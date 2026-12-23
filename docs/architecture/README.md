@@ -1,6 +1,6 @@
 # Architecture
 
-Nothing is built yet, so this folder holds decisions and the qualities the system must have. It does not describe folders or modules: once code exists, the code shows that.
+This folder holds decisions and the qualities the system must have. It does not describe folders or modules: the code shows that.
 
 ## What the system must guarantee
 

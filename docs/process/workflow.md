@@ -38,7 +38,7 @@ A slice is the smallest change a person can use or see from start to finish, for
 
 1. Every acceptance criterion in the slice has a test or a recorded observation, and passes.
 2. The app was run and the flow was used. For screens: screenshots of the normal, empty, loading, error and offline states, right-to-left, on a small phone.
-3. The project check passes: `node scripts/check.mjs` today, one command that includes it once code exists.
+3. The project check passes: `pnpm check`. For a change to documents only, `node scripts/check.mjs` is enough.
 4. The review found nothing important that is still open.
 5. The roadmap and any rule that changed are updated.
 6. The report names what is weak, what was not checked and what the owner must do.

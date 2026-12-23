@@ -1,0 +1,93 @@
+// What the acceptance criteria do not name: answers that are wrong, and an impatient user.
+import { expect, test } from '../acceptance/environment.ts';
+
+const ADDRESS = '**/v1/connection-checks';
+const NOT_REACHABLE = 'تعذّر الوصول إلى نوينا. تحقق من الإنترنت ثم أعد المحاولة.';
+
+test('an unexpected error shows the code of the request', async ({ page, nawaina: _ }) => {
+  const problem = {
+    type: 'about:blank',
+    title: '',
+    status: 500,
+    code: 'from_the_future',
+    requestId: 'abc-123',
+  };
+  await page.route(ADDRESS, (route) =>
+    route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify(problem) }),
+  );
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(
+    'حدث خطأ غير متوقع. أعد المحاولة، وإن تكرر فأرسل لنا هذا الرمز: abc-123',
+  );
+});
+
+test('the page of a network that wants a sign-in is not taken for our answer', async ({
+  page,
+  nawaina: _,
+}) => {
+  await page.route(ADDRESS, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Welcome</h1>' }),
+  );
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
+});
+
+test('two presses at once and one while waiting send a single request', async ({ page, nawaina }) => {
+  const before = (await nawaina.connectionChecks()).length;
+  await page.route(ADDRESS, async (route) => {
+    await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  const button = page.getByRole('button');
+  await button.evaluate((element: HTMLButtonElement) => {
+    element.click();
+    element.click();
+  });
+  await expect(button).toBeDisabled();
+  await button.evaluate((element: HTMLButtonElement) => element.click());
+  await expect(page.getByRole('status')).toContainText('وصل طلبك');
+  expect((await nawaina.connectionChecks()).length).toBe(before + 1);
+});
+
+test('a request without any answer ends after 15 seconds', async ({ page, nawaina: _ }) => {
+  await page.route(ADDRESS, () => {});
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText('الاتصال بطيء، ما زلنا نحاول…', { timeout: 5_000 });
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE, { timeout: 14_000 });
+  await expect(page.getByRole('button', { name: 'أعد المحاولة' })).toBeEnabled();
+});
+
+test('on a small phone with text twice as large nothing is cut off, right to left', async ({
+  page,
+  nawaina: _,
+}) => {
+  await page.addStyleTag({ content: ':root { font-size: 200% }' });
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toContainText('وصل طلبك');
+  await expect(page.locator('html')).toHaveCSS('direction', 'rtl');
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(360);
+});
+
+test('a browser that cannot limit the wait still ends in a message', async ({ page, nawaina }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(AbortSignal, 'timeout'));
+  await page.goto(nawaina.adminUrl);
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
+});
+
+test('the button keeps its name while a retry is under way', async ({ page, nawaina: _ }) => {
+  await page.route(ADDRESS, (route) => route.abort(), { times: 1 });
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
+  await page.route(ADDRESS, () => {});
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText('جارٍ الاتصال…');
+  await expect(page.getByRole('button')).toHaveText('أعد المحاولة');
+});
+
+test('a page whose script does not arrive says so', async ({ page, nawaina }) => {
+  await page.route('**/*.js', (route) => route.abort());
+  await page.goto(nawaina.adminUrl);
+  await expect(page.getByText('إن بقيت هكذا فأعد تحميلها')).toBeVisible();
+});

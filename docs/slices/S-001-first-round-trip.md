@@ -28,7 +28,7 @@ The owner runs `pnpm start`, opens the admin panel, presses «جرّب الات�
 ## Out of scope
 
 - `pnpm bootstrap`, helpful messages when something on the computer is missing, a check split into parts, and proof that a stale contract is noticed: S-002. Until then `pnpm install` and a copied `.env.example` are enough.
-- The mobile client: S-003. The other web applications: S-004.
+- The other web applications: S-002. The mobile apps: S-003.
 - Any look beyond readable, right-to-left and usable on a small phone: M0.3.
 
 ## Notes

@@ -1,6 +1,6 @@
 # ADR-0005: Conventions of the API
 
-**Status:** Proposed. Comes with the [M0.2 spec](../../specs/M0.2-skeleton.md) and is accepted when the owner approves it. Needed before S-001.
+**Status:** Accepted by D-014 on 2026-12-24, together with the [M0.2 spec](../../specs/M0.2-skeleton.md).
 
 ## Context
 

@@ -8,5 +8,6 @@ One file per technical decision that would be expensive to reverse. Status: `Pro
 | [0002](0002-single-inventory-record.md) | One inventory record, protected by the database | Accepted (D-004, D-005) |
 | [0003](0003-money-and-ledger.md) | Money as integers in a double-entry ledger | Proposed, needed before M0.4 |
 | [0004](0004-maps.md) | OpenStreetMap instead of Google Maps | Accepted as a constraint (LAW-9); the components are proposed, needed before M1.1 |
+| [0005](0005-api-conventions.md) | Conventions of the API: versions, safe repetition, errors, time | Accepted (D-014) |
 
 New record: copy the headings of an existing one (Status, Context, Decision, Alternatives, Consequences), take the next number and add a row here.

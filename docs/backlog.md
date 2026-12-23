@@ -5,3 +5,5 @@ Work noticed while doing something else: one line, with where it was seen and wh
 | Noticed | What | Why it matters |
 | --- | --- | --- |
 | 2026-12-24, while discussing shipping | [Postal Law 38 of 2017](https://sytpra.gov.sy/public/uploads/files/%D8%A7%D9%84%D8%A7%D8%B7%D8%A7%D8%B1%20%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%D9%8A/kanon38.pdf) is missing from `docs/domain/compliance.md`. A lawyer should say whether a taxi or a coach may carry parcels for Nawaina | F096, F112 and F122 are approved, and article 41 punishes postal services without a licence with prison. Ask before any of the three is specified |
+| 2026-12-24, M0.2 spec | Remove the connection check (screen, request and table) in the first slice of M1.1 | It writes to the database without sign-in, so it must be gone before any server is reachable from outside |
+| 2026-12-24, M0.2 spec | The check compares the API contract with the published one and refuses removed or renamed fields inside `/v1`. Due before the first store upload | ADR-0005 point 1. Without it an installed app can break while every test passes |

@@ -28,13 +28,14 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before a committed acceptance test changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
 | `skills/` | `/next`, `/spec`, `/build-slice`, `/record-decision` | No |
+| `.github/workflows/check.yml` | Runs `scripts/check.mjs` on every pull request, outside this folder but part of the same protection | Yes, through the rule on `main` |
 | `agents/spec-reviewer.md` | Compares a finished change with its spec | No |
 
 The owner's own `critic` agent and the `/polish` and `/sync` skills live in their user folder and work here too.
 
 ### What this does not protect
 
-- A guard reads the text of a command. A script that does the same thing inside passes. Branch protection on the server and tested backups are the real protection, and neither exists yet (Q-03, phase 1 gate).
+- A guard reads the text of a command. A script that does the same thing inside passes. Branch protection on the server is the real one: GitHub accepts a change to `main` only through a pull request whose `check` passed (D-010). Tested backups do not exist yet (phase 1 gate).
 - Deny rules stop the file tools and recognised shell commands. A program that opens `.env` itself is not stopped, and native Windows has no sandbox. Keep only test values in local `.env` files.
 - Settings and hooks load from the folder the session starts in. Start it in the root of the repository.
 - Skipping permission prompts (`bypassPermissions`) is meant for isolated machines. Deny rules, ask rules and guards still work there, but nothing else checks a command. Auto mode adds a second model that reviews each risky command, and is the better everyday choice on a personal computer.
@@ -82,7 +83,6 @@ A good request has four parts; leave out what the documents already say.
 | A team of role agents (architect, developer, tester) | Splitting work by job title loses detail at every handover; one session with skills often does better [9], [10] |
 | Many MCP servers | Each adds tools to every session. Add one when a task needs it |
 | A `verify` skill today | There is no app to start. It is part of M0.2 |
-| CI and branch protection today | They need the repository's host (Q-03). They are part of M0.2 |
 | Working on several slices at once | Worth it only with CI in place and slices that touch different files |
 
 ## Keeping the setup healthy

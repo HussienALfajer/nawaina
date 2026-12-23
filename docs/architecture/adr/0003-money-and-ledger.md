@@ -1,6 +1,6 @@
 # ADR-0003: Money as integers in a double-entry ledger
 
-**Status:** Proposed, decided together with ADR-0001.
+**Status:** Proposed. D-008 covers the stack, not this record; the owner has not been asked about it yet. Needed before M0.4.
 
 ## Context
 

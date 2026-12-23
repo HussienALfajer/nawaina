@@ -2,7 +2,7 @@
 
 A Syrian platform for taxis, coach seats, tours and Umrah trips, starting in Azaz and Aleppo. The owner directs the work through Claude Code and does not read code, so explanations and evidence have to stand on their own.
 
-There is no application code yet. The stack in ADR-0001 waits for the owner's approval (Q-01); do not scaffold before it.
+There is no application code yet. The stack is decided in ADR-0001 (D-008); the skeleton, M0.2 in the roadmap, comes first.
 
 ## Where the truth is
 

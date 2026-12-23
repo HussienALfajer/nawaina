@@ -1,6 +1,6 @@
 # ADR-0001: Technology stack
 
-**Status:** Proposed. The owner decides (Q-01). No code may be scaffolded before that.
+**Status:** Accepted by D-008 on 2026-12-24.
 
 ## Context
 
@@ -11,7 +11,7 @@
 - No Apple store in Syria, so iPhone users need a web version (LAW-10). Web pages must be light (F019).
 - The owner already works with TypeScript, Flutter and PostgreSQL in other projects.
 
-## Decision (proposed)
+## Decision
 
 | Part | Choice | Why |
 | --- | --- | --- |

@@ -8,9 +8,9 @@ If work reaches an open question, do not guess. Build what does not depend on it
 
 | ID | Question | Recommendation | Needed before |
 | --- | --- | --- | --- |
-| Q-01 | Which technology stack? | The one in [ADR-0001](architecture/adr/0001-stack.md) | Phase 0 |
-| Q-02 | Is the build order in [roadmap.md](roadmap.md) right? | Taxi in Azaz first, then the office system with coaches, then tourism and Umrah | Phase 0 |
-| Q-03 | Where does the repository live? | A private GitHub repository, with the check required on every pull request. The guard refuses every push to `main`, so the first one is made by `gh repo create nawaina --private --source=. --push`, after the owner agrees. On a private repository, branch protection needs a paid GitHub plan | First slice of phase 0 |
+| Q-01 | Which technology stack? | **Closed** by D-008 on 2026-12-24 | — |
+| Q-02 | Is the build order in [roadmap.md](roadmap.md) right? | **Closed** by D-009 on 2026-12-24 | — |
+| Q-03 | Where does the repository live? | **Closed** by D-010 on 2026-12-24 | — |
 | Q-04 | Where are the servers? | Decide after L-05. Until then use invented data only | Any real person's data |
 | Q-05 | What commission do captains pay? | No commission for 3 to 6 months with an announced end, then 10% with caps (CAP-11 to CAP-13) | Phase 1, balance and commission |
 | Q-06 | What commission do companies pay? | The table in [companies.md](domain/companies.md), tested with three companies | Phase 2, invoices |

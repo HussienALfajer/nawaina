@@ -1,6 +1,6 @@
 # Roadmap and build status
 
-**The order below is proposed and waits for the owner (Q-02).** It has no dates on purpose. This is the only file that says what is built.
+The order of the phases is approved (D-009). Moving a feature to another phase is the owner's decision; a spec may regroup features inside a phase. There are no dates on purpose. This is the only file that says what is built.
 
 How to read it: each milestone ends with something a person can use from start to finish. Every feature is in exactly one milestone; `node scripts/check.mjs` verifies that. When a slice that completes a feature is merged, its ID goes in the **Done** column with a link to the slice, for example `F001 ([S-004](slices/S-004-sign-in.md))`.
 
@@ -12,8 +12,8 @@ No features. It makes every later phase safe to build.
 
 | Milestone | Result | Status |
 | --- | --- | --- |
-| M0.1 Decisions | Q-01, Q-02 and Q-03 answered and recorded | not started |
-| M0.2 Skeleton | Repository on its host; one command installs, one starts everything, one checks everything; the check runs on every pull request and is required; a `verify` skill that starts the real apps and drives them; a trivial request travels from app to database and back | not started |
+| M0.1 Decisions | Q-01, Q-02 and Q-03 answered and recorded (D-008 to D-010) | done |
+| M0.2 Skeleton | Repository on its host; one command installs, one starts everything, one checks everything; the check runs on every pull request and is required; a `verify` skill that starts the real apps and drives them; a trivial request travels from app to database and back. Done so far: the host, and the check on pull requests (D-010) | in progress |
 | M0.3 Design direction | Two or three clickable drafts of the same key screens; one chosen; colours, type, spacing and the basic Arabic components in code (Q-15, Q-16) | not started |
 | M0.4 Money and record core | The ledger (MON-10 to MON-14) and the seat record (COACH-1) proved with property tests and simultaneous requests, before any screen depends on them | not started |
 

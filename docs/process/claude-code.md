@@ -48,6 +48,7 @@ Start with Opus 5.6 at `medium`. When a result is not good enough, in this order
 | --- | --- | --- |
 | Features, fixes, documents | Opus 5.6 | `medium` |
 | Specs, money, seats, permissions, migrations, a bug that is hard to reproduce, final review | Opus 5.6 | `high` |
+| Logo, visual drafts, design system | Opus 5.6 | `medium` |
 | Quick exchanges where the owner looks at every result: wording, colours, a first sketch | Opus 5.6 or Sonnet 5.6 | `low` |
 | Well-described routine work, when usage limits matter | Sonnet 5.6 | `medium` |
 | A side task that reads many files or long logs | A subagent on Haiku 5.5 or Sonnet 5.6 | default |

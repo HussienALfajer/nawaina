@@ -35,7 +35,7 @@ Cut it into slices with `docs/slices/_template.md`, following the slice and tier
 
 Have a fresh agent read only the spec and the domain files it cites, and answer: what would you have to guess to build this, and which rule does it contradict? Fix what is real. One round.
 
-Then give the owner a short Arabic summary: what the person will be able to do, the choices made on their behalf, what is left out, the slices in order. Ask for approval, and give the exact message that starts the first slice in a new session.
+Then give the owner a short Arabic summary: what the person will be able to do, the choices made on their behalf, what is left out, the slices in order. Ask for approval, and give the model, the effort and the exact message that starts the first slice in a new session.
 
 ## Gotchas
 

@@ -40,4 +40,4 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 - Do what was asked. Put other work you notice in `docs/backlog.md`.
 - Findings from another agent are claims: check each against the code before acting on it.
 - Work on a branch. When a slice is done, commit, push and open the pull request; the owner merges.
-- Reports are in Arabic and end with what is weak or unchecked, what is needed from the owner, and the exact message to send next.
+- Reports are in Arabic and end with what is weak or unchecked, what is needed from the owner, and the next step: the exact message, whether it goes in a new session, and the model and effort to choose for it (table in `docs/process/claude-code.md`).

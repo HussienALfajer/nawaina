@@ -17,6 +17,6 @@ Answer with:
 
 1. **أين نحن**: the current milestone, what works today, and what is half done.
 2. **ما يوقفنا**: only the open questions that block the next step, each with a recommendation. Leave the others out.
-3. **الخطوة التالية**: one step, why it comes first, and the exact message to send for it in its own code block. Say whether to send it here or in a new session.
+3. **الخطوة التالية**: one step, why it comes first, and the exact message to send for it in its own code block. Say whether to send it here or in a new session, and which model and effort to choose for it, from the table in `docs/process/claude-code.md`.
 
 Order of preference: finish what is started, then answer what blocks, then build the next slice whose dependencies are merged, then write the next spec.

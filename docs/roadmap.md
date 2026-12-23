@@ -13,7 +13,7 @@ No features. It makes every later phase safe to build.
 | Milestone | Result | Status |
 | --- | --- | --- |
 | M0.1 Decisions | Q-01, Q-02 and Q-03 answered and recorded (D-008 to D-010) | done |
-| M0.2 Skeleton | Repository on its host; one command installs, one starts everything, one checks everything; the check runs on every pull request and is required; a `verify` skill that starts the real apps and drives them; a trivial request travels from app to database and back. Done so far: the host, and the check on pull requests (D-010) | in progress |
+| M0.2 Skeleton | Repository on its host; one command installs, one starts everything, one checks everything; the check runs on every pull request and is required; a `verify` skill that starts the real apps and drives them; a trivial request travels from app to database and back. Done so far: the host, and the rule that `main` needs a passing check (D-010). On 2026-12-24 GitHub did not start the check because of a billing problem in the owner's account, so nothing can be merged until that is solved | in progress |
 | M0.3 Design direction | Two or three clickable drafts of the same key screens; one chosen; colours, type, spacing and the basic Arabic components in code (Q-15, Q-16) | not started |
 | M0.4 Money and record core | The ledger (MON-10 to MON-14) and the seat record (COACH-1) proved with property tests and simultaneous requests, before any screen depends on them | not started |
 

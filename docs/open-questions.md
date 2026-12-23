@@ -8,9 +8,9 @@ If work reaches an open question, do not guess. Build what does not depend on it
 
 | ID | Question | Recommendation | Needed before |
 | --- | --- | --- | --- |
-| Q-01 | Which technology stack? | The one in [ADR-0001](architecture/adr/0001-stack.md) | Phase 0 |
-| Q-02 | Is the build order in [roadmap.md](roadmap.md) right? | Taxi in Azaz first, then the office system with coaches, then tourism and Umrah | Phase 0 |
-| Q-03 | Where does the repository live? | A private GitHub repository, with the check required on every pull request. The guard refuses every push to `main`, so the first one is made by `gh repo create nawaina --private --source=. --push`, after the owner agrees. On a private repository, branch protection needs a paid GitHub plan | First slice of phase 0 |
+| Q-01 | Which technology stack? | **Closed** by D-008 on 2026-12-24 | — |
+| Q-02 | Is the build order in [roadmap.md](roadmap.md) right? | **Closed** by D-009 on 2026-12-24 | — |
+| Q-03 | Where does the repository live? | **Closed** by D-010 on 2026-12-24 | — |
 | Q-04 | Where are the servers? | Decide after L-05. Until then use invented data only | Any real person's data |
 | Q-05 | What commission do captains pay? | No commission for 3 to 6 months with an announced end, then 10% with caps (CAP-11 to CAP-13) | Phase 1, balance and commission |
 | Q-06 | What commission do companies pay? | The table in [companies.md](domain/companies.md), tested with three companies | Phase 2, invoices |
@@ -23,7 +23,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-13 | Cash to the captain and payment to the company are approved (F012, F025, F033). Should Nawaina ever receive customers' money itself, for example with electronic payment (F091)? | No, unless the lawyer confirms the licence (L-04) | Phase 4, payments |
 | Q-14 | Should any creative feature be built earlier than phase 5? | Consider the short list at the end of [roadmap.md](roadmap.md) when phase 1 is under way | Nothing; may wait |
 | Q-15 | Which digits do the screens show: 123 or ١٢٣? | 123, as in Syrian fares and phone numbers today | Design system |
-| Q-16 | What do the brand and the screens look like? | Settle a design direction with two or three clickable drafts before building screens | Phase 1, first screen |
+| Q-16 | What do the logo, the brand and the screens look like? | Choose in M0.3: a logo direction first, then one of two or three clickable drafts | Phase 1, first screen |
 | Q-17 | The customer pays less than the price, or nothing: is commission still due, and who pays the captain's cover (F105)? | Commission on the locked price, reversed when support confirms non-payment. If it followed the amount the captain reports, reporting less would pay. Nawaina pays the cover, with a monthly limit per captain | Phase 1, balance |
 | Q-18 | What happens to commission when a booking is refunded? | The rule in CO-26 | Phase 2, invoices |
 | Q-19 | Deleting an account (F018): what blocks it, what is erased, what stays without a name, and how long is each kind of data kept? | Blocked during a ride, an active booking or an open complaint. A captain's remaining balance is paid out first. Personal data is erased, money records stay without the name (MON-12). Periods after L-09 | Phase 1, account deletion |

@@ -2,7 +2,7 @@
 
 A Syrian platform for taxis, coach seats, tours and Umrah trips, starting in Azaz and Aleppo. The owner directs the work through Claude Code and does not read code, so explanations and evidence have to stand on their own.
 
-There is no application code yet. The stack in ADR-0001 waits for the owner's approval (Q-01); do not scaffold before it.
+There is no application code yet. The stack is decided in ADR-0001 (D-008); the skeleton, M0.2 in the roadmap, comes first.
 
 ## Where the truth is
 
@@ -25,6 +25,7 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 - Nawaina never holds customers' money and takes no Hajj bookings; both would break the law as we understand it (INV-3, INV-7).
 - No Google Maps in any app, directly or through a package: Syria is on its prohibited list (ADR-0004).
 - Use invented people in tests, screenshots and examples. Real names, phone numbers and passports never enter the repository.
+- The repository is public (D-011), and what is pushed once stays public. Company contracts and agreed rates, a lawyer's written answers, server addresses, security weaknesses that are still open and anything about the owner's own machine stay out; tell the owner instead.
 - Text that users see is Arabic. Code, documents and commits are English.
 
 ## Checking
@@ -39,4 +40,4 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 - Do what was asked. Put other work you notice in `docs/backlog.md`.
 - Findings from another agent are claims: check each against the code before acting on it.
 - Work on a branch. When a slice is done, commit, push and open the pull request; the owner merges.
-- Reports are in Arabic and end with what is weak or unchecked, what is needed from the owner, and the exact message to send next.
+- Reports are in Arabic and end with what is weak or unchecked, what is needed from the owner, and the next step: the exact message, whether it goes in a new session, and the model and effort to choose for it (table in `docs/process/claude-code.md`).

@@ -78,4 +78,9 @@ Everything else that can be undone: decide, continue and mention the choice in t
 
 ## Reports to the owner
 
-In Arabic, in plain words, shortest useful form: what now works, how it was proved, what is weak or unchecked, **what is needed from you**, and the exact message to send next.
+In Arabic, in plain words, shortest useful form: what now works, how it was proved, what is weak or unchecked, **what is needed from you**, and the next step. The next step always has four parts, because the owner has to set them before sending:
+
+1. the exact message, in its own code block;
+2. here or in a new session;
+3. the model, from the table in [claude-code.md](claude-code.md#models-and-effort);
+4. the effort, with half a sentence on why this step needs it.

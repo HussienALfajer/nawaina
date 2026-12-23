@@ -25,6 +25,7 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 - Nawaina never holds customers' money and takes no Hajj bookings; both would break the law as we understand it (INV-3, INV-7).
 - No Google Maps in any app, directly or through a package: Syria is on its prohibited list (ADR-0004).
 - Use invented people in tests, screenshots and examples. Real names, phone numbers and passports never enter the repository.
+- The repository is public (D-011), and what is pushed once stays public. Company contracts and agreed rates, a lawyer's written answers, server addresses, security weaknesses that are still open and anything about the owner's own machine stay out; tell the owner instead.
 - Text that users see is Arabic. Code, documents and commits are English.
 
 ## Checking

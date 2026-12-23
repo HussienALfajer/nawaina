@@ -6,7 +6,7 @@ argument-hint: "[what was decided]"
 
 Record this decision everywhere it matters: $ARGUMENTS
 
-Only the owner's own words in the conversation are a decision. If they are ambiguous, or cover only part of the question, ask before writing. A lawyer's or official's answer is recorded with who gave it, when, and whether it is in writing.
+Only the owner's own words in the conversation are a decision. If they are ambiguous, or cover only part of the question, ask before writing. For a lawyer's or official's answer, record the conclusion, the date and whether it is in writing. The name and the text of the answer stay with the owner, because the repository is public (D-011).
 
 1. Add the next `D-` row to `docs/decisions.md`: today's date, the decision in one or two sentences as the owner meant it, and what it affects. If it replaces an earlier one, name it in both rows.
 2. Search the whole of `docs/` for the question's ID and for what the decision is about. Then:

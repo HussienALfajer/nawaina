@@ -1,0 +1,73 @@
+# Taxi rides
+
+Features F002–F017, F038–F042, F075–F077. Status letters are explained in [README.md](README.md).
+
+## Life of a ride
+
+| State | Means | Leaves to |
+| --- | --- | --- |
+| `searching` | Ordered; offers are going out | `accepted`, `no_car`, `cancelled` |
+| `accepted` | One captain won and is on the way | `arrived`, `searching` (the captain withdrew), `cancelled` |
+| `arrived` | The captain is at the pickup point; the waiting timer runs | `in_progress`, `no_show`, `cancelled` |
+| `in_progress` | The start code was entered | `completed` |
+| `completed` | Arrived, cash recorded, commission posted | — |
+| `no_car` | Nobody accepted within the search limits | — |
+| `no_show` | The customer did not come within the waiting limit | — |
+| `cancelled` | Ended by the customer, the captain or support, with who and why | — |
+
+The state names and transitions are **P**: the ride spec confirms them, including what happens when a ride must stop midway.
+
+## Ordering and price
+
+| ID | Status | Rule |
+| --- | --- | --- |
+| RIDE-1 | A | The customer sets the pickup and destination by map pin or landmark, and may add a written note (F002) |
+| RIDE-2 | A | The final price in Syrian pounds appears before ordering and is stored on the ride with the tariff version that produced it (F003, F077) |
+| RIDE-3 | A | Only three things change a locked price: a new destination, an added stop, or waiting beyond the free minutes. Each shows the customer the new amount and its reason (F003) |
+| RIDE-4 | A | In the basic stage a ride has at most one added stop (F085) |
+| RIDE-5 | P | Price = opening amount + rate per km + rate per expected minute, at least the minimum fare, rounded to the nearest 10 SYP. The route estimate behind it is kept with the ride (Q-11) |
+| RIDE-6 | A | The customer chooses a yellow taxi or a licensed private car (F004), subject to LAW-1 and LAW-2 |
+| RIDE-7 | A | Azaz–Aleppo is sold as a whole car at a published price, with named pickup points such as Bab al-Salama and Aleppo airport (F005) |
+| RIDE-8 | A | A phone order is entered by an agent into the same system and becomes an ordinary ride, marked with its channel (F015, F076) |
+
+## Finding a captain
+
+| ID | Status | Rule |
+| --- | --- | --- |
+| RIDE-10 | P | An order is offered to a small group of the nearest free captains at the same time. The first acceptance the server receives wins; the others are told at once |
+| RIDE-11 | P | "Nearest" is by estimated driving time, not straight distance |
+| RIDE-12 | A | No captain receives an offer beyond the maximum pickup distance (F040) |
+| RIDE-13 | P | If nobody accepts, the search widens in steps up to that maximum, then stops |
+| RIDE-14 | A | When the search stops, the customer is told plainly that no car is available and may try later or call (F014) |
+| RIDE-15 | A | An offer shows the destination, the fare, the distance to the customer and the payment method (F038) |
+| RIDE-16 | A | Refusing an offer never lowers a captain's score (F040) |
+| RIDE-17 | P | The same holds for ignoring an offer, for priority in dispatch, and for captain levels (F104) |
+
+No study with numbers for a small city was found. Group size, seconds per offer, distance steps and the maximum are settings; the spec proposes starting values and labels them as values to test.
+
+## Pickup, start and arrival
+
+| ID | Status | Rule |
+| --- | --- | --- |
+| RIDE-20 | A | Before pickup the customer sees the captain's name, photo, vehicle type, plate and rating (F006) |
+| RIDE-21 | A | The ride starts only with the customer's four-digit code (F008). For a phone order the agent reads the code to the caller |
+| RIDE-22 | A | The waiting timer starts when the captain is actually at the pickup point, by location, not by pressing a button from afar. Free minutes come first, then the published rate (F042) |
+| RIDE-23 | A | Tracking resumes by itself after a network drop (F007) |
+| RIDE-24 | A | A ride can be followed from a link without the app (F009) |
+| RIDE-27 | P | After arrival the link shows that the ride ended, so the family knows, and stops working some time later |
+| RIDE-25 | P | The captain records the amount received at the end. Ending the ride, recording the cash and posting the commission happen together or not at all (F012, MON-10). What happens when the amount is short or nothing is open (Q-17) |
+| RIDE-26 | A | Both sides have an emergency button that sends the location to the support team on duty (F010, F046) |
+
+How a ride starts when the captain's phone is offline at the pickup point is not settled: the ride spec must answer it without putting the code on the captain's device.
+
+## Cancellation and disputes
+
+| ID | Status | Rule |
+| --- | --- | --- |
+| RIDE-30 | A | The screen says when cancelling is free and when a penalty applies, before the customer confirms (F013) |
+| RIDE-31 | A | A penalty is recorded on the customer's next ride (F013). Its amount, the free period, whether `no_show` causes it and who receives it are open (Q-12) |
+| RIDE-32 | A | Customer and captain rate each other after the ride (F016) |
+| RIDE-33 | A | A complaint belongs to one ride and has a follow-up number. Support sees the route, the chat and the amount on one page (F016, F079) |
+| RIDE-34 | A | A captain may refuse a dangerous area without penalty (F046) |
+| RIDE-35 | A | Customer and captain call and write to each other inside the app (F011) |
+| RIDE-36 | P | Neither sees the other's number, and contact closes some time after the ride. A customer who ordered by phone has no app: how the captain reaches them is part of Q-21 |

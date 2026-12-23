@@ -1,0 +1,43 @@
+# Secrets: never in Git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+secrets/
+
+# Data that may hold real people
+dumps/
+*.dump
+*.sql.gz
+
+# Claude Code: personal or temporary
+.claude/settings.local.json
+.claude/state/
+.claude/worktrees/
+CLAUDE.local.md
+
+# Dependencies and builds
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+.dart_tool/
+.fvm/
+*.log
+
+# Editors and systems
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

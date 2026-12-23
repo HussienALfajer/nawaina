@@ -1,0 +1,40 @@
+# Title
+
+- **Status:** draft | approved on YYYY-MM-DD
+- **Features:** F000
+- **Tier:** T0 | T1 | T2
+- **Rules it relies on:** link each file and list the IDs
+
+## Problem and result
+
+Who has which problem today, and what they can do afterwards. Name a person from the [vision](../product/vision.md).
+
+## Behaviour
+
+The flow step by step from the user's side, then what the server guarantees. Cover: the normal path, empty, slow and lost connection, repeated tap, two people at the same moment, expired time, no permission, cancelled halfway.
+
+## Data and interfaces
+
+New or changed records, their constraints, and the requests that change them. Put what is expensive to change first.
+
+## Texts
+
+The exact Arabic wording of buttons, messages and errors that matter.
+
+## Acceptance criteria
+
+Numbered, observable from outside, able to fail.
+
+## Settings
+
+Every number the owner may change: name, starting value, scope.
+
+## Out of scope
+
+## Questions
+
+Answered ones with the answer and date; open ones with a recommendation.
+
+## Slices
+
+In build order, each with its result in one sentence, and which can run at the same time.

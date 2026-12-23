@@ -1,0 +1,81 @@
+# Roadmap and build status
+
+**The order below is proposed and waits for the owner (Q-02).** It has no dates on purpose. This is the only file that says what is built.
+
+How to read it: each milestone ends with something a person can use from start to finish. Every feature is in exactly one milestone; `node scripts/check.mjs` verifies that. When a slice that completes a feature is merged, its ID goes in the **Done** column with a link to the slice, for example `F001 ([S-004](slices/S-004-sign-in.md))`.
+
+Milestone status: `not started`, `in progress`, `done`.
+
+## Phase 0: foundation
+
+No features. It makes every later phase safe to build.
+
+| Milestone | Result | Status |
+| --- | --- | --- |
+| M0.1 Decisions | Q-01, Q-02 and Q-03 answered and recorded | not started |
+| M0.2 Skeleton | Repository on its host; one command installs, one starts everything, one checks everything; the check runs on every pull request and is required; a `verify` skill that starts the real apps and drives them; a trivial request travels from app to database and back | not started |
+| M0.3 Design direction | Two or three clickable drafts of the same key screens; one chosen; colours, type, spacing and the basic Arabic components in code (Q-15, Q-16) | not started |
+| M0.4 Money and record core | The ledger (MON-10 to MON-14) and the seat record (COACH-1) proved with property tests and simultaneous requests, before any screen depends on them | not started |
+
+## Phase 1: taxi in Azaz
+
+| Milestone | A person can… | Features | Done | Status |
+| --- | --- | --- | --- | --- |
+| M1.1 First ride | order a car, be matched, start with a code, pay cash and see it in the history | F001 F002 F003 F004 F006 F007 F008 F012 F014 F017 F019 F038 F039 F040 F041 F077 | — | not started |
+| M1.2 Captains join | apply, be reviewed, activated, suspended with a reason and appeal | F037 F047 F073 F082 | — | not started |
+| M1.3 Balance and commission | top up, see every deduction and the day's earnings | F043 F044 F045 F078 | — | not started |
+| M1.4 Safety and trust | share a ride, press the emergency button, rate, complain and be answered | F009 F010 F011 F016 F018 F046 F075 F079 F081 | — | not started |
+| M1.5 Local reality | order by phone, wait fairly, cancel clearly, ride Azaz–Aleppo, use local place names | F005 F013 F015 F042 F076 F080 | — | not started |
+
+F078 covers captains here; its company invoices and resale alert are finished in M2.4.
+
+**Gate before the public:** L-01, L-02, L-04, L-05, L-06, L-09, Q-07, Q-08 and Q-10 are answered, a backup was restored in a test, and 20 real test rides were driven in Azaz.
+
+## Phase 2: office system and coaches
+
+**Before building it:** U-07 is answered, because a no from the companies would change the whole phase.
+
+| Milestone | A person can… | Features | Done | Status |
+| --- | --- | --- | --- | --- |
+| M2.1 Counter | sell and print a seat at the counter, close the till, with roles and a log | F048 F049 F052 F053 F054 F055 F059 F060 F061 F062 F063 | — | not started |
+| M2.2 One record with the app | find a departure, pick a real seat, hold it, pay at the office and get a ticket | F020 F021 F022 F023 F024 F025 F026 F027 F028 F050 F051 | — | not started |
+| M2.3 A normal bad day | sell while offline, change the coach, print the manifest | F056 F064 F065 | — | not started |
+| M2.4 Company relations | be approved, read reports, export data, receive an invoice | F057 F058 F074 | — | not started |
+
+**Gate before the public:** U-05 and L-08 are answered, one company has worked for two weeks on the system beside its notebook without a seat conflict, and offline selling was tried with that company only.
+
+## Phase 3: tourism and Umrah
+
+| Milestone | A person can… | Features | Done | Status |
+| --- | --- | --- | --- | --- |
+| M3.1 Dated trips | publish a complete, licensed offer and compare three fairly | F029 F030 F031 F032 F036 F066 F067 | — | not started |
+| M3.2 Booking to return | hold a place, pay in instalments with receipts and follow every stage | F033 F034 F035 F069 F071 | — | not started |
+| M3.3 Office paperwork | keep traveller files, allocate rooms, import a list | F068 F070 F072 | — | not started |
+
+**Gate before the public:** L-03 and L-07 are answered. Passport images need L-05 (TRVL-22).
+
+## Phase 4: second stage
+
+| Milestone | Covers | Features | Done | Status |
+| --- | --- | --- | --- | --- |
+| M4.1 More ways to ride | shared seat, booking ahead, stops, for someone else, women's option, subscriptions, school | F083 F084 F085 F086 F087 F088 F089 F097 | — | not started |
+| M4.2 Payments and loyalty | change credit, electronic payment, instalments, discounts | F090 F091 F094 F098 | — | not started |
+| M4.3 Coach and travel extras | driver app, tracking, date change, hotels, flights and visas, parcels, WhatsApp, languages | F092 F093 F095 F096 F099 F100 F109 | — | not started |
+| M4.4 Captain tools | payment plans, way home, demand, levels, cover, face check, block, fatigue | F101 F102 F103 F104 F105 F106 F107 F108 | — | not started |
+| M4.5 Company tools | branches, segments, freight, profit, group leader, passport reading, accounts, integration, settlement | F110 F111 F112 F113 F114 F115 F116 F117 F118 | — | not started |
+
+F083 also needs the governorate's approval; F090, F091 and F106 need legal advice first.
+
+## Phase 5: creative
+
+| Milestone | Covers | Features | Done | Status |
+| --- | --- | --- | --- | --- |
+| M5.1 Connected services | door to door, smart ticket, catch-your-coach, parcel | F119 F120 F121 F122 | — | not started |
+| M5.2 For Azaz and Aleppo | crossing, local names, voice note, return ride, expatriates | F123 F124 F125 F126 F127 | — | not started |
+| M5.3 Trust and price | guarantee, honesty score, frozen offer, live badge, real coach | F128 F129 F130 F131 F132 | — | not started |
+| M5.4 Umrah and tourism | room map, family page, guide, design a trip, fill counter | F133 F134 F135 F136 F137 | — | not started |
+| M5.5 Captains and companies | spoken offer, rescue, what-if, owner's phone, season, waiting list, seating | F138 F139 F140 F141 F142 F143 F144 | — | not started |
+
+## Worth pulling forward
+
+Suggestions only; moving a feature is the owner's decision. Each is small once its base exists and answers a complaint the research found: F138 spoken offer (after M1.3), F128 price guarantee (after M1.4, because it starts from a complaint), F125 voice pickup note (after M1.5), F131 live licence badge and F130 frozen offer (with M3.1 and M3.2).

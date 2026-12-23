@@ -83,6 +83,16 @@ F083 also needs the governorate's approval; F090, F091 and F106 need legal advic
 | M5.4 Umrah and tourism | room map, family page, guide, design a trip, fill counter | F133 F134 F135 F136 F137 | — | not started |
 | M5.5 Captains and companies | spoken offer, rescue, what-if, owner's phone, season, waiting list, seating | F138 F139 F140 F141 F142 F143 F144 | — | not started |
 
+## After the project: proposed studies
+
+Not approved work. A study here starts only when every phase above is finished and the owner asks for it (D-013).
+
+**Shipping goods, inside Syria and abroad, with contracted shipping companies.** The study answers whether Nawaina should offer it at all, in which form, under which licence and with which companies. No features are approved or listed. Known on 2026-12-24, to be checked again when the study starts:
+
+- [Postal Law 38 of 2017](https://sytpra.gov.sy/public/uploads/files/%D8%A7%D9%84%D8%A7%D8%B7%D8%A7%D8%B1%20%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%D9%8A/kanon38.pdf) requires a licence for postal services, parcels included (articles 1, 7 and 41), and reserved light parcels for the state post for an extendable five years (article 23). A licensed operator may contract a carrier (article 26). Whether the law was amended or the reservation extended is unknown.
+- Companies already deliver parcels between governorates with tracking and cash on delivery; [SAT](https://sat-cargo.com/) lists Azaz.
+- The Ministry of Transport announced a [national platform for road freight](https://shafaq.com/en/Middle-East/Syria-to-digitize-road-freight-with-new-electronic-system) in September 2025.
+
 ## Worth pulling forward
 
 Suggestions only; moving a feature is the owner's decision. Each is small once its base exists and answers a complaint the research found: F138 spoken offer (after M1.3), F128 price guarantee (after M1.4, because it starts from a complaint), F125 voice pickup note (after M1.5), F131 live licence badge and F130 frozen offer (with M3.1 and M3.2).

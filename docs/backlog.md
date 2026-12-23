@@ -4,3 +4,4 @@ Work noticed while doing something else: one line, with where it was seen and wh
 
 | Noticed | What | Why it matters |
 | --- | --- | --- |
+| 2026-12-24, while discussing shipping | [Postal Law 38 of 2017](https://sytpra.gov.sy/public/uploads/files/%D8%A7%D9%84%D8%A7%D8%B7%D8%A7%D8%B1%20%D8%A7%D9%84%D9%82%D8%A7%D9%86%D9%88%D9%86%D9%8A/kanon38.pdf) is missing from `docs/domain/compliance.md`. A lawyer should say whether a taxi or a coach may carry parcels for Nawaina | F096, F112 and F122 are approved, and article 41 punishes postal services without a licence with prison. Ask before any of the three is specified |

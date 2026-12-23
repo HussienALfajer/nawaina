@@ -70,7 +70,7 @@ if (testsRan) {
     part('Admin panel in the browser', () =>
       node([programPath('playwright'), 'test'], { cwd: 'apps/admin' }),
     ),
-    part('pnpm start', () => node(['--test', 'acceptance/start.test.mjs'])),
+    part('pnpm start', () => node(['--test', 'acceptance/start.test.mjs', 'scripts/start.test.mjs'])),
   ]);
 }
 

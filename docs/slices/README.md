@@ -4,6 +4,6 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 
 | Slice | Milestone | Status |
 | --- | --- | --- |
-| [S-001](S-001-first-round-trip.md) One press in the admin panel reaches the database and comes back | M0.2 | building |
+| [S-001](S-001-first-round-trip.md) One press in the admin panel reaches the database and comes back | M0.2 | merged |
 | [S-002](S-002-web-applications-and-the-guard.md) Every web application on any computer, and a check nothing slips past | M0.2 | ready |
 | [S-003](S-003-mobile-apps-and-verify.md) Both mobile apps on Android, and Claude shows every application running | M0.2 | ready |

@@ -2,9 +2,14 @@
 // Runs the database, the server and the admin panel on this computer until Ctrl+C. The data stays.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { node, programPath, root } from './run.mjs';
+
+const running = new Map();
+let databaseStarted = false;
+let ending = false;
 
 if (existsSync(resolve(root, '.env'))) process.loadEnvFile(resolve(root, '.env'));
 const setting = (name) => {
@@ -26,8 +31,6 @@ const adminUrl = `http://127.0.0.1:${setting('ADMIN_PORT')}`;
 const compose = (...args) =>
   spawnSync('docker', ['compose', ...args], { cwd: root, env, stdio: 'inherit', windowsHide: true })
     .status === 0;
-const running = new Map();
-let ending = false;
 
 /** Ends everything this command started. With a problem, the command has failed. */
 function end(problem) {
@@ -35,7 +38,7 @@ function end(problem) {
   ending = true;
   if (problem) console.error(`\n✗ ${problem}`);
   for (const child of running.values()) child.kill();
-  if (running.size) compose('stop');
+  if (databaseStarted) compose('stop');
   process.exit(problem ? 1 : 0);
 }
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => end());
@@ -56,6 +59,19 @@ async function answers(name, url) {
   end(`${name} did not answer on ${url} within 30 seconds.`);
 }
 
+// Before anything starts: a second `pnpm start` must not take the database from the first one.
+for (const name of ['SERVER_PORT', 'ADMIN_PORT']) {
+  const probe = createServer();
+  const free = await new Promise((done) => {
+    probe.once('error', () => done(false)).listen(Number(setting(name)), '127.0.0.1', () => done(true));
+  });
+  if (!free) {
+    end(`Port ${setting(name)} is taken. Is Nawaina running already? If not, change ${name} in .env.`);
+  }
+  await new Promise((done) => probe.close(done));
+}
+
+databaseStarted = true;
 if (!compose('up', '--detach', '--wait')) {
   end('The database did not start. Is Docker running, and is POSTGRES_PORT in .env free?');
 }

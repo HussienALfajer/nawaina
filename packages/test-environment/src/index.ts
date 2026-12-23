@@ -127,6 +127,15 @@ export type TestDatabase = {
   close(): Promise<void>;
 };
 
+/** What earlier runs left behind when they were killed. Only containers with our label. */
+async function removeLeftovers(): Promise<void> {
+  const filters = ['--filter', `label=${LABEL}`, '--filter', 'until=1h'];
+  await docker('container', 'prune', '--force', ...filters).catch((error: Error) => {
+    // Docker allows one at a time. Environments start side by side, so another one is doing it.
+    if (!error.message.includes('a prune operation is already running')) throw error;
+  });
+}
+
 /** An empty PostgreSQL that is thrown away afterwards. */
 export async function startTestDatabase(): Promise<TestDatabase> {
   const image = /^\s*image: (postgis\/\S+)$/m.exec(readFileSync(resolve(root, 'compose.yaml'), 'utf8'))?.[1];
@@ -155,8 +164,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     process.removeListener('exit', removeNow);
   };
 
-  // What earlier runs left behind when they were killed. Only containers with our label.
-  await docker('container', 'prune', '--force', '--filter', `label=${LABEL}`, '--filter', 'until=1h');
+  await removeLeftovers();
   process.once('exit', removeNow);
   try {
     await docker(

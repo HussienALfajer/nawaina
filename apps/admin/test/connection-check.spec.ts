@@ -68,3 +68,26 @@ test('on a small phone with text twice as large nothing is cut off, right to lef
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(360);
 });
+
+test('a browser that cannot limit the wait still ends in a message', async ({ page, nawaina }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(AbortSignal, 'timeout'));
+  await page.goto(nawaina.adminUrl);
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
+});
+
+test('the button keeps its name while a retry is under way', async ({ page, nawaina: _ }) => {
+  await page.route(ADDRESS, (route) => route.abort(), { times: 1 });
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
+  await page.route(ADDRESS, () => {});
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText('جارٍ الاتصال…');
+  await expect(page.getByRole('button')).toHaveText('أعد المحاولة');
+});
+
+test('a page whose script does not arrive says so', async ({ page, nawaina }) => {
+  await page.route('**/*.js', (route) => route.abort());
+  await page.goto(nawaina.adminUrl);
+  await expect(page.getByText('إن بقيت هكذا فأعد تحميلها')).toBeVisible();
+});

@@ -45,6 +45,13 @@ h1 {
   border-color: #a32020;
 }
 
+/* One piece from left to right, so that it can be copied without a mistake. */
+.code {
+  display: inline-block;
+  direction: ltr;
+  user-select: all;
+}
+
 button {
   display: flex;
   gap: 0.5rem;

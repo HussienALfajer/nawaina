@@ -62,7 +62,8 @@ await Promise.all([
   ),
   part('Build of the admin panel', () => node([programPath('vite'), 'build'], { cwd: 'apps/admin' })),
 ]);
-if (!failed) {
+const testsRan = !failed;
+if (testsRan) {
   // Each part starts its own PostgreSQL and its own applications on free ports.
   await Promise.all([
     part('Server tests', () => node([programPath('vitest'), 'run'], { cwd: 'apps/server' })),
@@ -74,7 +75,9 @@ if (!failed) {
 }
 
 if (failed) {
-  console.error('✗ The check failed. The tests run only when everything before them has passed.');
+  console.error(
+    `✗ The check failed.${testsRan ? '' : ' The tests did not run, because something before them failed.'}`,
+  );
   process.exitCode = 1;
 } else {
   console.log('✓ Everything passed.');

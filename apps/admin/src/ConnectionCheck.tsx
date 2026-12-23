@@ -4,7 +4,7 @@ import { type State, useConnectionCheck } from './use-connection-check.ts';
 
 /** Scaffolding: the first slice of M1.1 removes this screen (docs/backlog.md). */
 export function ConnectionCheck() {
-  const { state, send } = useConnectionCheck();
+  const { state, isRetry, send } = useConnectionCheck();
   const busy = state.kind === 'waiting' || state.kind === 'slow';
   const failed = !busy && state.kind !== 'new' && state.kind !== 'saved';
 
@@ -22,7 +22,7 @@ export function ConnectionCheck() {
       {/* Not `disabled`: that would take the keyboard's place on the page away. The hook sends once. */}
       <button type="button" aria-disabled={busy} onClick={send}>
         {busy && <span className="spinner" aria-hidden="true" />}
-        <Text id={failed ? 'retry' : 'try'} />
+        <Text id={isRetry ? 'retry' : 'try'} />
       </button>
     </main>
   );
@@ -33,7 +33,7 @@ function Status({ state }: { state: State }) {
     case 'saved':
       return <Text id="saved" values={{ number: state.number, time: syrianTime(state.receivedAt) }} />;
     case 'unexpected':
-      return <Text id="unexpected" values={{ code: state.code }} />;
+      return <Text id="unexpected" values={{ code: <span className="code">{state.code}</span> }} />;
     default:
       return <Text id={state.kind} />;
   }

@@ -9,13 +9,17 @@ export type Outcome =
   | { kind: 'databaseDown' }
   | { kind: 'unexpected'; code: string };
 
-/** Sends one connection check. Never throws: every way to fail has a text on the screen. */
-export async function checkConnection(key: string): Promise<Outcome> {
-  const { data, error } = await createConnectionCheck({
+// `async`, so that a browser that lacks something here is a failed request and not a frozen screen.
+const request = async (key: string) =>
+  createConnectionCheck({
     body: { app: 'admin' },
     headers: { 'Idempotency-Key': key },
     signal: AbortSignal.timeout(GIVE_UP_AFTER_MS),
-  }).catch((reason: unknown) => ({ data: undefined, error: reason }));
+  });
+
+/** Sends one connection check. Never throws: every way to fail has a text on the screen. */
+export async function checkConnection(key: string): Promise<Outcome> {
+  const { data, error } = await request(key).catch((reason: unknown) => ({ data: undefined, error: reason }));
 
   // A network that asks for a sign-in answers every address with a page of its own, so the shape
   // is looked at and not only the status.

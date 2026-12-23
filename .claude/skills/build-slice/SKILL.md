@@ -44,9 +44,9 @@ Check each finding against the code. Fix the real ones, note why the others were
 
 ## Close
 
-Run the full check once. In the same branch: tick the criteria with their evidence, set the slice to `in review`, update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
+Run the full check once. In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
 
-Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Leave the merge to the owner. Report in Arabic as described at the end of the workflow document.
+Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Turn on auto-merge at once, as the Git section of `docs/process/workflow.md` describes. Report in Arabic as described at the end of the workflow document.
 
 ## Gotchas
 

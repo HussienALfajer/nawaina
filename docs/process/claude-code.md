@@ -24,7 +24,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | Part | Purpose | Enforced? |
 | --- | --- | --- |
 | `settings.json` | Opus as the project's model; secrets cannot be read by the file tools; approved features and research cannot be edited; the guards themselves need the owner's yes to change | Yes |
-| `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database | Yes, by the text of the command |
+| `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request directly instead of through auto-merge; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database | Yes, by the text of the command |
 | `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before a committed acceptance test changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
 | `skills/` | `/next`, `/spec`, `/build-slice`, `/record-decision` | No |

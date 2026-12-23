@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!.claude",
+      "!scripts/check.mjs",
+      "!docs",
+      "!**/*.generated.*",
+      "!packages/api-client/src/generated",
+      "!apps/server/openapi.json"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "javascript": {
+    "formatter": { "quoteStyle": "single" },
+    "parser": { "unsafeParameterDecoratorsEnabled": true }
+  }
+}

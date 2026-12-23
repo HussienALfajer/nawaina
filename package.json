@@ -1,0 +1,24 @@
+{
+  "name": "nawaina",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.4.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "check": "node scripts/check-all.mjs",
+    "generate": "node scripts/generate.mjs",
+    "format": "biome check --write",
+    "build": "pnpm --recursive run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@hey-api/openapi-ts": "0.99.0",
+    "@types/node": "^24.19.5",
+    "kysely-codegen": "0.20.0",
+    "pg": "8.23.1",
+    "typescript": "7.1.2"
+  }
+}

@@ -1,6 +1,6 @@
 # S-001: One press in the admin panel reaches the database and comes back
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M0.2
 - **Features:** none
 - **Rules:** INV-11, INV-12, ADR-0001, ADR-0005

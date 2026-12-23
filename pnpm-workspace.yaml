@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+savePrefix: ""
+engineStrict: true
+allowBuilds:
+  # Only reports installations to its maker.
+  "@scarf/scarf": false

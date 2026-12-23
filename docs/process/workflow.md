@@ -11,7 +11,7 @@ From an idea to merged code. The reasons behind it, with sources, are in [claude
 | 3. Build | One slice, end to end: data, server, screen | Claude chooses the method | same session |
 | 4. Prove | Run the tests for what changed, then use the running app as a person would, including something that should fail | Evidence, not claims | same session |
 | 5. Review | A fresh agent compares the change with the spec; `/code-review` looks for bugs; tier T0 adds `/security-review` | Claude fixes what is real and says why it dropped the rest | same session |
-| 6. Pull request | What changed, evidence, risks, how to undo it, what the owner must do | The owner merges | GitHub |
+| 6. Pull request | What changed, evidence, risks, how to undo it, what the owner must do | Merges by itself when the check passes (D-012) | GitHub |
 | 7. Close | Roadmap updated in the same pull request; repeated mistakes become a test, a rule or a line in a skill | Claude | same pull request |
 
 Small things skip steps: a wording or colour change needs no spec. The test is whether someone could reasonably build it in two different ways. If yes, write the spec.
@@ -22,7 +22,7 @@ The change decides the tier, not the person in a hurry. When a slice touches two
 
 | Tier | What belongs here | Extra care |
 | --- | --- | --- |
-| **T0 critical** | Money and commissions; seats and places; sign-in and permissions; personal documents; emergency; migrations on real data; anything in `.claude/hooks/`, the settings or `scripts/check.mjs` | Plan first. Property tests and simultaneous requests. Effort `high`. `/code-review high` and `/security-review`. The owner merges after reading the summary of risks |
+| **T0 critical** | Money and commissions; seats and places; sign-in and permissions; personal documents; emergency; migrations on real data; anything in `.claude/hooks/`, the settings or `scripts/check.mjs` | Plan first. Property tests and simultaneous requests. Effort `high`. `/code-review high` and `/security-review`, finished before the pull request opens. The report starts with the risks |
 | **T1 core** | Ordering and matching rides, booking flows, office daily work, notifications | Acceptance tests, reviewer against the spec, `/code-review` |
 | **T2 peripheral** | Texts, layout, reports that change nothing, internal tools, documents | The checks that exist, and a look at the result |
 
@@ -74,7 +74,12 @@ Everything else that can be undone: decide, continue and mention the choice in t
 
 - A branch per slice, `s-004-seat-hold`. Nothing is committed to `main` directly; a guard refuses it.
 - Commit after each meaningful part with its tests passing. The message says why. End it with the attribution line Claude Code provides.
-- The pull request leaves merging to the owner. A merge must never deploy to production by itself.
+- A pull request merges by itself when its `check` passes (D-012), so open it only when the work is finished, reviewed and has no question left for the owner.
+- Turn on auto-merge straight after opening it, with the app's pull request tool (`mcp__ccd_pr__set_auto_merge`, method `merge`). GitHub refuses once the check has finished: run the check again with `gh run rerun` and turn it on while it runs. A guard still refuses `gh pr merge`, because that would not wait. Where the app's tool is missing, as in a terminal, give the owner the link and ask them to press "Enable auto-merge".
+- When the owner asked to try the work first («لا تدمج قبل أن أجرّب»), leave auto-merge off until they agree.
+- The report says whether the pull request has merged, is still waiting or has failed.
+- Only for pull requests opened here for the owner's work. The repository is public, so anyone can send one; those wait for the owner.
+- A merge must never deploy to production by itself.
 
 ## Reports to the owner
 

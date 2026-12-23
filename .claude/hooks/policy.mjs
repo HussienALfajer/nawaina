@@ -22,7 +22,7 @@ const rule = (pattern, reason, flags = '') => ({ test: new RegExp(pattern, flags
 
 const OVERWRITES =
   'this overwrites uncommitted changes for good. Undo your own edit in the file, or stash the changes.';
-const MAIN_IS_MERGED = 'main changes only through a pull request that the owner merges. Push your branch and open one.';
+const MAIN_IS_MERGED = 'main changes only through a pull request whose check passed. Push your branch and open one.';
 
 const COMMAND_RULES = [
   rule(
@@ -53,7 +53,7 @@ const COMMAND_RULES = [
   ),
   rule(
     String.raw`\bgh(?:\.exe)?\s+pr\s+merge\b|\bgh(?:\.exe)?\s+api\b[^\n;&|]*\/merge\b`,
-    'the owner merges pull requests. Give them the link and the summary of risks.',
+    'a direct merge does not wait for the check. Turn on auto-merge instead, as docs/process/workflow.md describes (D-012).',
   ),
   rule(
     String.raw`\bgh(?:\.exe)?\s+repo\s+(?:delete\b|edit\b[^\n;&|]*--visibility|create\b[^\n;&|]*--public)`,
@@ -100,7 +100,7 @@ function checkMain(action, args) {
   if (action === 'merge') {
     return /\sorigin\/(?:main|master)\b|\s--abort\b/.test(args)
       ? null
-      : 'nothing is merged into main here. Push the branch and open a pull request; the owner merges it.';
+      : 'nothing is merged into main here. Push the branch and open a pull request; it merges when its check passes.';
   }
   return 'nothing is committed to main directly. Create a branch first: `git switch -c s-000-name`.';
 }

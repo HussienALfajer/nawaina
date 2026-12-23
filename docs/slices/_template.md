@@ -1,6 +1,6 @@
 # S-000: Title a customer or clerk would understand
 
-- **Status:** ready | building | in review | merged
+- **Status:** ready | building | merged
 - **Milestone:** M0.0
 - **Features:** F000
 - **Rules:** COACH-0, MON-0

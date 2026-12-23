@@ -6,7 +6,7 @@
       "**",
       "!.claude",
       "!scripts/check.mjs",
-      "!docs",
+      "!**/*.md",
       "!**/*.generated.*",
       "!packages/api-client/src/generated",
       "!apps/server/openapi.json"

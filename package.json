@@ -15,7 +15,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
-    "@hey-api/openapi-ts": "0.99.0",
     "@types/node": "^24.19.5",
     "kysely-codegen": "0.20.0",
     "pg": "8.23.1",

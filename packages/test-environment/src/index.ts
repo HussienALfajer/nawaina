@@ -105,6 +105,9 @@ export type TestEnvironment = {
   connectionChecks(): Promise<ConnectionCheckRow[]>;
   stopDatabase(): Promise<void>;
   startDatabase(): Promise<void>;
+  /** The database keeps its connections and answers nothing, like a machine that is stuck. */
+  freezeDatabase(): Promise<void>;
+  thawDatabase(): Promise<void>;
   stopServer(): Promise<void>;
   startServer(): Promise<void>;
   serverOutput(): string;
@@ -119,6 +122,8 @@ export type TestDatabase = {
   query: TestEnvironment['query'];
   stop(): Promise<void>;
   start(): Promise<void>;
+  freeze(): Promise<void>;
+  thaw(): Promise<void>;
   close(): Promise<void>;
 };
 
@@ -177,6 +182,8 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       await docker('start', container);
       await answers();
     },
+    freeze: async () => void (await docker('pause', container)),
+    thaw: async () => void (await docker('unpause', container)),
     close,
   };
 }
@@ -232,6 +239,8 @@ export async function startTestEnvironment({ admin = false } = {}): Promise<Test
       database.query('select id, number, app, received_at from connection_checks order by number'),
     stopDatabase: database.stop,
     startDatabase: database.start,
+    freezeDatabase: database.freeze,
+    thawDatabase: database.thaw,
     stopServer: () => server.stop(),
     startServer,
     serverOutput: () => server.output,

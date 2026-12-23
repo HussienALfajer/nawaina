@@ -1,0 +1,58 @@
+import { randomUUID } from 'node:crypto';
+import { startTestEnvironment, type TestEnvironment } from '@nawaina/test-environment';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+
+let nawaina: TestEnvironment;
+beforeAll(async () => {
+  nawaina = await startTestEnvironment();
+});
+afterAll(() => nawaina?.close());
+
+const send = (body: string, key = randomUUID()) =>
+  fetch(`${nawaina.apiUrl}/v1/connection-checks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+    body,
+  });
+const CHECK = JSON.stringify({ app: 'admin' });
+
+test('a body that is no JSON and an unknown address are problems with a code', async () => {
+  const broken = await send('{"app":');
+  expect(broken.status).toBe(400);
+  expect(await broken.json()).toMatchObject({ code: 'validation_failed' });
+
+  const nowhere = await fetch(`${nawaina.apiUrl}/v1/nowhere`);
+  expect(nowhere.status).toBe(404);
+  expect(nowhere.headers.get('content-type')).toContain('application/problem+json');
+  expect(await nowhere.json()).toMatchObject({ code: 'not_found' });
+});
+
+test('INV-12 the log names the request, and holds neither its key nor its query', async () => {
+  const key = randomUUID();
+  const answer = await send(CHECK, key);
+  const id = answer.headers.get('x-request-id') ?? 'missing';
+  await fetch(`${nawaina.apiUrl}/v1/nowhere?name=Invented`);
+  await expect.poll(() => nawaina.serverOutput()).toContain(id);
+  await expect.poll(() => nawaina.serverOutput()).toContain('/v1/nowhere');
+  expect(nawaina.serverOutput()).not.toContain(key);
+  expect(nawaina.serverOutput()).not.toContain('Invented');
+});
+
+test('a database that hangs or is gone is a 503 before the applications give up, and comes back', async () => {
+  expect((await fetch(`${nawaina.apiUrl}/health`)).status).toBe(200);
+
+  await nawaina.freezeDatabase();
+  const started = Date.now();
+  const key = randomUUID();
+  const stuck = await send(CHECK, key).finally(() => nawaina.thawDatabase());
+  expect(stuck.status).toBe(503);
+  expect(await stuck.json()).toMatchObject({ code: 'database_unavailable' });
+  expect(Date.now() - started).toBeLessThan(12_000);
+  // The stuck request may have arrived after all. Its key still leads to one record.
+  expect([200, 201]).toContain((await send(CHECK, key)).status);
+
+  await nawaina.stopDatabase();
+  const gone = await fetch(`${nawaina.apiUrl}/health`).finally(() => nawaina.startDatabase());
+  expect(gone.status).toBe(503);
+  expect((await fetch(`${nawaina.apiUrl}/health`)).status).toBe(200);
+});

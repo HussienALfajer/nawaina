@@ -50,12 +50,25 @@ function folders(parent) {
 
 const has = (folder, file) => existsSync(resolve(root, folder, file));
 
-/** How the tests of an application run, or nothing when it has none. */
-function testRunner(folder) {
-  const [name, args] = has(folder, 'playwright.config.ts') ? ['playwright', ['test']] : ['vitest', ['run']];
-  const tests = globSync('{acceptance,test}/**/*.{spec,test}.ts', { cwd: resolve(root, folder) });
-  if (tests.length === 0 || !has(folder, `${name}.config.ts`)) return;
-  return () => node([programPath(name, folder), ...args], { cwd: folder });
+/** Which files each runner takes, by the configuration that a folder has. */
+const RUNNERS = [
+  { name: 'playwright', args: ['test'], takes: /\.spec\.ts$/ },
+  { name: 'vitest', args: ['run'], takes: /\.test\.ts$/ },
+];
+
+/** How the tests of an application or a package run, and what would never run. */
+function testsOf(folder) {
+  const files = globSync('**/*.{spec,test}.{ts,tsx,js,mjs}', {
+    cwd: resolve(root, folder),
+    exclude: (path) => /(^|[\\/])(node_modules|dist|build)$/.test(String(path)),
+  }).map((file) => file.replaceAll('\\', '/'));
+  const runner = RUNNERS.find(({ name }) => has(folder, `${name}.config.ts`));
+  const taken = files.filter((file) => /^(acceptance|test)\//.test(file) && runner?.takes.test(file));
+  return {
+    run:
+      taken.length > 0 && (() => node([programPath(runner.name, folder), ...runner.args], { cwd: folder })),
+    never: files.filter((file) => !taken.includes(file)).map((file) => `${folder}/${file}`),
+  };
 }
 
 const read = (folder) =>
@@ -97,23 +110,28 @@ async function web() {
     return;
   }
   const apps = folders('apps');
-  const runners = new Map(apps.map((folder) => [folder, testRunner(folder)]));
-  const typed = [...apps, ...folders('packages')].filter((folder) => has(folder, 'tsconfig.json'));
+  const all = [...apps, ...folders('packages')];
+  const tests = new Map(all.map((folder) => [folder, testsOf(folder)]));
+  const typed = all.filter((folder) => has(folder, 'tsconfig.json'));
 
   await Promise.all([
     part('Format and lint', () => node([programPath('biome'), 'ci'])),
-    part('Every application has tests', () => {
-      const without = apps.filter((folder) => !runners.get(folder));
-      if (without.length > 0) {
-        throw new Error(
-          without
-            .map(
-              (folder) =>
-                `${folder} has no tests that run. Add them in its acceptance folder, as apps/office does.`,
-            )
-            .join('\n'),
-        );
-      }
+    part('Every application has tests, and every test runs', () => {
+      const problems = [
+        ...apps
+          .filter((folder) => !tests.get(folder).run)
+          .map(
+            (folder) =>
+              `${folder} has no tests that run. Add them in its acceptance folder, as apps/office does.`,
+          ),
+        ...all
+          .flatMap((folder) => tests.get(folder).never)
+          .map(
+            (file) =>
+              `${file} would never run. Tests are in a folder named acceptance or test, end in .spec.ts for Playwright and in .test.ts for Vitest, and need its configuration beside them.`,
+          ),
+      ];
+      if (problems.length > 0) throw new Error(problems.join('\n'));
     }),
     part('Generated files are up to date', generatedFiles),
     part('Types', () =>
@@ -136,8 +154,9 @@ async function web() {
   const env = { OFFICE_PORT: String(await freePort()), CUSTOMER_WEB_PORT: String(await freePort()) };
   // Each part starts its own PostgreSQL and its own applications on free ports.
   await Promise.all([
-    ...apps.map((folder) => part(`Tests of ${folder}`, runners.get(folder))),
-    part('Tests of packages/api-client', testRunner('packages/api-client')),
+    ...all
+      .filter((folder) => tests.get(folder).run)
+      .map((folder) => part(`Tests of ${folder}`, tests.get(folder).run)),
     part('Tests of the commands', () =>
       node(['--test', ...globSync('{acceptance,scripts}/*.test.mjs', { cwd: root })], { env }),
     ),
@@ -153,7 +172,13 @@ function tidy() {
       const path = resolve(builds, name);
       const own = path === resolve(root, folder, process.env.BUILD_FOLDER);
       const age = Date.now() - (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0);
-      if (own ? !failed : age > 24 * 3_600_000) rmSync(path, { recursive: true, force: true, maxRetries: 5 });
+      if (own ? !failed : age > 24 * 3_600_000) {
+        try {
+          rmSync(path, { recursive: true, force: true, maxRetries: 5 });
+        } catch {
+          // Windows keeps a file that another program has open. A later check deletes it.
+        }
+      }
     }
   }
 }

@@ -19,7 +19,7 @@ No features. It makes every later phase safe to build.
 
 M0.3 goes in this order, and the owner chooses after each of the first two steps:
 
-1. **Brand.** What Nawaina should feel like, then three different logo directions with the Arabic name first, colours, and an Arabic typeface whose licence allows apps. The trademark check and the domain (Q-09) come before anything is printed or paid for.
+1. **Brand.** What Nawaina should feel like, then three different logo directions with the Arabic name first, and an Arabic typeface whose licence allows apps. The colours are chosen (D-015, [brand.md](product/brand.md)); try each direction on a coach ticket and an Umrah file as well as a car, because yellow alone says "taxi". The trademark check and the domain (Q-09) come before anything is printed or paid for.
 2. **Drafts.** Two or three clickable designs of the same key screens with invented data: order a taxi, pick a coach seat, sell at the office counter, accept a ride as a captain.
 3. **Design system.** The chosen direction as one source of colours, type, spacing and icons, and the basic Arabic components with their normal, empty, loading, error and offline states, used by both Flutter and the web applications.
 4. **App icon and store pictures** wait until real screens exist, before the public launch.

@@ -324,6 +324,18 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5))
 
+  packages/brand:
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.66.1
+        version: 1.66.1
+      '@types/node':
+        specifier: 24.19.5
+        version: 24.19.5
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@24.19.5)(vite@8.4.5(@types/node@24.19.5))
+
   packages/test-environment:
     dependencies:
       '@playwright/test':

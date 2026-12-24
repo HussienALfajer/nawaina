@@ -17,7 +17,7 @@ A passenger sitting back in a seat, who is also «نـ», the first letter of th
 - **The name is drawn, not typed.** «نوينا» and NAWAINA under it were drawn for the symbol after the picture the owner gave, with level teeth and the dots slightly to the left like the head. The owner has seen it and raised no objection.
 - **Lockups:** horizontal first; stacked for narrow places; Arabic only below 3 cm or 120 px, because the Latin letters become too small to read; the symbol alone when the name is written nearby.
 - **Free space** around the logo is at least the size of the passenger's head.
-- **The slogan is «نوينا… ووصلنا»** (D-019). It stands apart from the logo, because it contains the name. It promises arrival, so it does not belong beside a delayed or cancelled trip.
+- **The slogan is «نوينا… ووصلنا»** (D-019). It is set in Alexandria with one change: the dots of ن stand to the left as in the drawn name (the owner noticed that they did not). It stands apart from the logo, because it contains the name. It promises arrival, so it does not belong beside a delayed or cancelled trip.
 
 ## Typeface
 
@@ -35,7 +35,7 @@ Umrah uses the same film in black and white, slower, with a passenger who does n
 
 ## Where the files are
 
-The logo in every form, the films, the pictures and the rules with drawings are in the owner's private brand page, not here. This repository is public and the mark is not registered (Q-09), so the owner decides whether the drawing is committed; the first app screen will need that answer.
+The logo in every form and the two films are in [packages/brand](../../packages/brand/README.md) (D-020), which says which file is for what. The six presentation pictures and the drawings of the rules below are in the owner's private brand page.
 
 ## Colours
 

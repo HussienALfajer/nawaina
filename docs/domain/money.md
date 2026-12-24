@@ -35,7 +35,7 @@ Details and reasons in [ADR-0003](../architecture/adr/0003-money-and-ledger.md),
 | MON-12 | A | Posted lines are never edited or deleted; the database role the application uses cannot do it. A correction is a new reversing entry with a reason and a name. The captain sees both, the wrong line and its correction |
 | MON-13 | A | Every money request carries an idempotency key. Repeating it returns the first result and posts nothing new |
 | MON-14 | A | A displayed balance can always be recomputed from the ledger. A daily check compares the two and raises an alert if they differ |
-| MON-15 | A | One person of the support team may correct or credit by hand alone up to a limit, at first 200 SYP. Above it a second person approves (D-031). **P:** the limit counts everything the same person did by hand on the same account that Syrian day, so that it cannot be split into small amounts |
+| MON-15 | A | One person of the support team may correct or credit by hand alone up to a limit, at first 200 SYP. Above it a second person approves (D-031). The limit counts everything the same person did by hand on the same account that Syrian day, so that it cannot be split into small amounts (D-036) |
 | MON-16 | A | A top-up agent owes Nawaina what it collected, without a limit, and settles periodically, at first every week (D-032). Who confirms that the cash arrived is open (Q-23) |
 
 ## Cases the approved features create

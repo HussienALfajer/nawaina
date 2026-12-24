@@ -33,3 +33,4 @@ Only the owner's own words make a decision. A recommendation in the research, a 
 | D-033 | 2026-12-24 | A ride or booking keeps the commission rate of the moment it was ordered, however late it ends or departs | MON-5 |
 | D-034 | 2026-12-24 | Fractions of a pound in a commission are kept to a hundredth of a pound; what is smaller is dropped in favour of the captain or the company | MON-2, MON-4 |
 | D-035 | 2026-12-24 | The seat record understands parts of a line from the first version. Selling them (F111) stays in the second stage | COACH-14 |
+| D-036 | 2026-12-24 | The M0.4 spec is approved with its two slices, and with it three choices made for the owner: the limit for lines by hand counts the whole day of one person on one account, a commission of zero posts nothing, and a hold that ran out has to be claimed again even if the seat is still free | [M0.4 spec](specs/M0.4-money-and-seat-record.md), MON-15 |

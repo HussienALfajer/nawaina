@@ -9,9 +9,11 @@
   "scripts": {
     "bootstrap": "node scripts/bootstrap.mjs",
     "start": "node scripts/start.mjs",
+    "phone": "node scripts/phone.mjs",
     "check": "node scripts/check-all.mjs",
+    "check:phone": "node scripts/check-phone.mjs",
     "generate": "node scripts/generate.mjs",
-    "format": "biome check --write",
+    "format": "node scripts/format.mjs",
     "build": "pnpm --recursive run build"
   },
   "devDependencies": {

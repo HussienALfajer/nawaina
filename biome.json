@@ -13,6 +13,7 @@
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "linter": { "rules": { "correctness": { "noUndeclaredVariables": "error" } } },
   "javascript": {
     "formatter": { "quoteStyle": "single" },
     "parser": { "unsafeParameterDecoratorsEnabled": true }

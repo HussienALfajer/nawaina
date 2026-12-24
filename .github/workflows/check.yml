@@ -38,14 +38,74 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm bootstrap
+      - run: pnpm bootstrap --only web
       - run: pnpm check --only web
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/fvm/versions
+            ~/.pub-cache
+          key: flutter-${{ hashFiles('.fvmrc', 'pubspec.lock') }}
+      - run: pnpm bootstrap --only mobile
+      - run: pnpm check --only mobile
+
+  # Both mobile apps on an emulator, from the button to the database and back.
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/fvm/versions
+            ~/.pub-cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: phone-${{ hashFiles('.fvmrc', 'pubspec.lock', 'apps/*/android/**') }}
+      - run: pnpm bootstrap --only mobile
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: pnpm check:phone
+      - name: Pictures of the states that were reached
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone
+          path: build/check-*/screenshots
+          if-no-files-found: ignore
 
   # The one result that main waits for, so it keeps this name. GitHub counts a skipped job as
   # passed, and skips a job when one before it failed: this one always runs and looks for itself.
   check:
     if: always()
-    needs: [documents, web]
+    needs: [documents, web, mobile, phone]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

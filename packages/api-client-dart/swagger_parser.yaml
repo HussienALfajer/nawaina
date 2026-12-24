@@ -1,0 +1,12 @@
+# Read by `pnpm generate`. The files in lib/src/generated are never edited by hand.
+swagger_parser:
+  schema_path: ../../apps/server/openapi.json
+  output_directory: lib/src/generated
+  generation:
+    root_api_class_name: NawainaApi
+    http_client: http
+    serializer: plain
+    # The default accepts one status only and would fail on 201, the answer for a new record.
+    response_mode: all_statuses
+    # ADR-0005 point 2: an installed app meets values from a newer server.
+    unknown_enum_values: preserve

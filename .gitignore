@@ -41,3 +41,13 @@ coverage/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# The mobile apps: what Flutter and Gradle write for this computer
+.flutter-plugins-dependencies
+local.properties
+GeneratedPluginRegistrant.java
+.gradle/
+.kotlin/
+.cxx/
+*.apk
+*.aab

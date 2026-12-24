@@ -23,3 +23,7 @@ test('every group of pnpm check runs on GitHub', async () => {
   const run = [...jobs.matchAll(/check(?:-all\.mjs)? --only ([\w-]+)$/gm)].map(([, group]) => group);
   assert.deepEqual(run.sort(), groups?.sort());
 });
+
+test('the mobile apps run on an emulator on GitHub', () => {
+  assert.match(jobs, /^ +script: pnpm check:phone$/m);
+});

@@ -1,0 +1,14 @@
+name: nawaina_api_client
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  http: 1.6.0
+
+dev_dependencies:
+  swagger_parser: 2.5.0
+  test: any

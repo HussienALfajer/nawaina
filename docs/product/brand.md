@@ -1,6 +1,6 @@
 # Brand
 
-How Nawaina looks, as far as the owner has decided. Today that is the colours (D-015). The logo, the typeface and the screens are still open (Q-16), and so are the digits (Q-15).
+How Nawaina looks, as far as the owner has decided. Today that is the colours (D-015) and the digits, which are 123 everywhere (D-016). The logo, the typeface and the screens are still open (Q-16).
 
 When the design system exists, its tokens hold the values and this file keeps the reasons.
 

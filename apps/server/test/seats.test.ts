@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import {
+  CHECK_BROKEN,
   customer,
   device,
   employee,
@@ -118,6 +119,29 @@ test('COACH-3 only a clerk confirms or rejects a declared payment, not a device 
   }
   expect(await seats.saved(departureId)).toEqual(before);
   expect(await seats.change(booking, SOLD)).toMatchObject([{ state: 'sold' }]);
+});
+
+test('COACH-3 the database refuses a release dated in the future, which would be an end by time', async () => {
+  const departureId = await seats.departure();
+  const [claim] = await seats.claim({ departureId, seats: ['1'], ...FROM.phone() });
+  if (!claim) throw new Error('no claim');
+  await seats.change([claim], { to: 'payment_submitted', channel: 'app', maker: customer() });
+  const later = sql`clock_timestamp() + interval '1 minute'`;
+  await expect(
+    sql`with later as materialized (select ${later} as moment)
+      update seat_claims set released_at = moment, valid = tstzrange(lower(valid), moment)
+      from later where id = ${claim.id}`.execute(seats.db),
+  ).rejects.toMatchObject({ code: CHECK_BROKEN, constraint: 'seat_claims_end' });
+});
+
+test('COACH-3 who comes too late hears that the hold is over, also when their deadline has passed as well', async () => {
+  const departureId = await seats.departure();
+  const claims = await seats.claim({ departureId, seats: ['1'] });
+  await seats.runOut(claims);
+  const finish = { to: 'awaiting_payment', channel: 'app', maker: customer() } as const;
+  await expect(seats.change(claims, { ...finish, until: inMinutes(-5) })).rejects.toMatchObject({
+    code: 'claim_expired',
+  });
 });
 
 test('COACH-6 claims on two departures change together, as for a journey there and back', async () => {

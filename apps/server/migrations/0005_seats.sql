@@ -56,9 +56,11 @@ create table seat_claims (
   -- COACH-1. The server locks the seats and looks first; this is for code that forgets it.
   constraint seat_claims_one_owner
     exclude using gist (departure_id with =, seat with =, segments with &&, valid with &&),
-  -- COACH-3: time ends only what is unpaid. The rest ends when somebody releases it, at that moment.
+  -- COACH-3: time ends only what is unpaid. The rest ends when somebody releases it, at that moment:
+  -- a release dated in the future would be an end by time.
   constraint seat_claims_end check (
     coalesce(isempty(valid) or isfinite(lower(valid)), false) and
+    coalesce(released_at <= clock_timestamp(), true) and
     case
       when released_at is not null then isempty(valid) or coalesce(upper(valid) = released_at, false)
       when state in ('held', 'awaiting_payment', 'blocked') then coalesce(isfinite(upper(valid)), false)

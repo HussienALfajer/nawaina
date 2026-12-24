@@ -137,7 +137,8 @@ export async function claimSeats(
     await mustHaveSegments(trx, departureId, segments);
     if (!TRANSITIONS.available.includes(state)) throw notPossible(`A free seat cannot become ${state}`);
     if (state === 'held' && until) throw invalid('The length of a hold comes from the setting');
-    const now = await clock(trx, until);
+    const { now, isOver } = await clock(trx, until);
+    if (isOver) throw invalid('The end lies in the past');
     const between = sql`int4range(${segments.first}, ${segments.last}, '[]')`;
     const { rows: taken } = await sql<{ seat: string }>`
       select distinct seat from seat_claims
@@ -201,7 +202,7 @@ async function move(
     const first = await earlierAnswer(trx, key, asked);
     if (first) return first;
 
-    const now = await clock(trx, until);
+    const { now, isOver } = await clock(trx, until);
     const { rows: claims } = await sql<{
       state: ClaimState;
       holder_type: Holder['type'];
@@ -228,6 +229,8 @@ async function move(
         throw notPossible('This seat is allotted to a device');
       }
     }
+    // After the claims: who comes too late hears that, and not that the deadline is wrong.
+    if (isOver) throw invalid('The end lies in the past');
 
     await saveRequest(trx, key, asked);
     await trace(trx, key, these, sql`state`, to, { channel, maker, reason });
@@ -255,16 +258,17 @@ async function refusing<T>(work: () => Promise<T>): Promise<T> {
 
 /**
  * Read after the locks. `now()` is the start of the transaction, which can lie before the release of the
- * claim that made us wait.
+ * claim that made us wait. Also says whether the end that the caller wants has passed already.
  */
-async function clock(trx: Transaction<DB>, until: Date | undefined): Promise<Moment> {
-  const { rows } = await sql<{ now: Moment; is_over: boolean | null }>`
-    select now::text, ${until ?? null}::timestamptz <= now as is_over from clock_timestamp() as now`.execute(
-    trx,
-  );
-  const [row] = rows as [{ now: Moment; is_over: boolean | null }];
-  if (row.is_over) throw invalid('The end lies in the past');
-  return row.now;
+async function clock(
+  trx: Transaction<DB>,
+  until: Date | undefined,
+): Promise<{ now: Moment; isOver: boolean | null }> {
+  type Row = { now: Moment; isOver: boolean | null };
+  const { rows } = await sql<Row>`
+    select now::text, ${until ?? null}::timestamptz <= now as "isOver"
+    from clock_timestamp() as now`.execute(trx);
+  return (rows as [Row])[0];
 }
 
 async function mustHaveSegments(

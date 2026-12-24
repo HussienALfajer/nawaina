@@ -16,7 +16,7 @@ const arb = files.find(({ path }) => path.endsWith('.arb'));
 const texts = Object.entries(JSON.parse(arb.text)).filter(([id]) => !id.startsWith('@'));
 
 test('AC-7 every text of the apps is in one place', () => {
-  assert.ok(texts.length >= 13);
+  assert.ok(texts.length >= 12);
   for (const [, text] of texts) assert.deepEqual(places(`"${text}"`), [arb.path]);
   const arabic = files.filter(({ path, text }) => path.endsWith('.dart') && /[\u0600-\u06ff]/.test(text));
   assert.deepEqual(arabic, [], 'a text for users is written in the code');

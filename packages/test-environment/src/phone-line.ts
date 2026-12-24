@@ -76,6 +76,7 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
   const appPort = await listen(line);
 
   const orders: Record<string, (how: never) => unknown> = {
+    /** The line works again. The screen stays as it is. */
     async reset() {
       delay = 0;
       silent = false;
@@ -83,7 +84,6 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
       answerNext = undefined;
       line.closeAllConnections();
       await phone.connect(appPort);
-      await phone.restoreScreen();
     },
     records: async () => ({
       records: (await environment.connectionChecks()).map(({ number, app, received_at }) => ({
@@ -110,6 +110,7 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
       answerNext = answer;
     },
     'small-phone': () => phone.makeSmall(),
+    'own-screen': () => phone.restoreScreen(),
     screenshot: ({ name }: { name: string }) => phone.screenshot(name),
   };
   const control = createServer(async (incoming: IncomingMessage, response: ServerResponse) => {

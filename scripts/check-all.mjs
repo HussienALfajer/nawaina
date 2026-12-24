@@ -1,46 +1,29 @@
 // pnpm check
 // Everything that decides whether a change is good. GitHub runs the same command, one group per job:
-// `pnpm check --only documents` and `pnpm check --only web` (.github/workflows/check.yml).
+// `pnpm check --only documents`, `--only web` and `--only mobile` (.github/workflows/check.yml).
+// What needs a phone is `pnpm check:phone`.
 import { randomUUID } from 'node:crypto';
 import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { dockerProblem, node, programPath, root } from './run.mjs';
+import { copyMobile, dart, flutter, flutterIsInstalled, projectFiles } from './mobile.mjs';
+import { failedParts, part } from './parts.mjs';
+import { dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
 
-const GROUPS = ['documents', 'web'];
-
-const [flag, only] = process.argv.slice(2);
-if (flag !== undefined && !(flag === '--only' && GROUPS.includes(only))) {
-  console.error(`✗ \`pnpm check\` takes nothing, or --only with one of: ${GROUPS.join(', ')}.`);
-  process.exit(1);
-}
-const wanted = (group) => only === undefined || only === group;
+const wanted = onlyOne('pnpm check', ['documents', 'web', 'mobile']);
 
 let failed = false;
-const failedParts = [];
 let testsRan = false;
-
-async function part(name, work) {
-  const started = Date.now();
-  const seconds = () => `${((Date.now() - started) / 1000).toFixed(1)} s`;
-  try {
-    const output = [await work()].flat().join('\n');
-    const summary = /^\s*(✓ \d+ documents.*|Tests +\d.*|\d+ passed.*|ℹ pass \d+)/m.exec(
-      stripColours(output),
-    )?.[1];
-    console.log(`✓ ${name} (${seconds()})${summary ? `: ${summary.trim()}` : ''}`);
-  } catch (error) {
-    failed = true;
-    failedParts.push(name);
-    console.error(`✗ ${name} (${seconds()})\n${error.message}\n`);
-  }
+/** Something is missing without which no part can start. */
+function impossible(problem) {
+  failed = true;
+  console.error(`✗ ${problem}`);
 }
-const stripColours = (text) => text.replaceAll(new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*m`, 'g'), '');
 
 const documents = () => part('Documents and Claude Code setup', () => node(['scripts/check.mjs']));
 
 /** The folders in `apps/` or `packages/`. What Git ignores can stay behind after a switch of branches. */
 function folders(parent) {
-  const leftovers = ['node_modules', 'dist', 'build'];
+  const leftovers = ['node_modules', 'dist', 'build', '.dart_tool', '.flutter-plugins-dependencies'];
   return readdirSync(resolve(root, parent), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map(({ name }) => `${parent}/${name}`)
@@ -60,6 +43,7 @@ const RUNNERS = [
 
 /** How the tests of an application or a package run, and what would never run. */
 function testsOf(folder) {
+  if (has(folder, 'pubspec.yaml')) return dartTestsOf(folder);
   const files = globSync('**/*.{spec,test}.{ts,tsx,js,mjs}', {
     cwd: resolve(root, folder),
     exclude: (path) => /(^|[\\/])(node_modules|dist|build)$/.test(String(path)),
@@ -73,13 +57,31 @@ function testsOf(folder) {
   };
 }
 
+/**
+ * The tests of an app run on a phone, by `pnpm check:phone`; it takes every app there is. Those of
+ * a package run here, in the mobile part.
+ */
+function dartTestsOf(folder) {
+  const place = folder.startsWith('apps/') ? /^integration_test\/acceptance\// : /^(acceptance|test)\//;
+  const files = projectFiles(folder)
+    .filter((file) => file.endsWith('_test.dart'))
+    .map((file) => file.slice(folder.length + 1));
+  return {
+    onPhone: folder.startsWith('apps/') && files.some((file) => place.test(file)),
+    never: files.filter((file) => !place.test(file)).map((file) => `${folder}/${file}`),
+  };
+}
+
 const read = (folder) =>
   new Map(
     globSync(
       [
         'apps/server/src/database/schema.generated.ts',
         'apps/server/openapi.json',
-        'packages/api-client/src/generated/**/*',
+        ...(wanted('web') ? ['packages/api-client/src/generated/**/*'] : []),
+        ...(wanted('mobile')
+          ? ['packages/api-client-dart/lib/src/generated/**/*', 'packages/mobile/lib/src/l10n/*.dart']
+          : []),
       ],
       { cwd: folder },
     )
@@ -97,20 +99,21 @@ async function generatedFiles() {
   );
   if (different.length > 0) {
     throw new Error(
-      'The migrations or the server changed, and the files made from them did not:\n' +
+      'The migrations, the server or the texts changed, and the files made from them did not:\n' +
         different.map((file) => `  ${file.replaceAll('\\', '/')}\n`).join('') +
         'Run `pnpm generate`, read the difference, then commit it.',
     );
   }
 }
 
+/** One time for both sides, because both clients follow from the same contract. */
+let generated;
+const generatedPart = () => {
+  generated ??= part('Generated files are up to date', generatedFiles);
+  return generated;
+};
+
 async function web() {
-  const problem = await dockerProblem();
-  if (problem) {
-    failed = true;
-    console.error(`✗ ${problem}`);
-    return;
-  }
   const apps = folders('apps');
   const all = [...apps, ...folders('packages')];
   const tests = new Map(all.map((folder) => [folder, testsOf(folder)]));
@@ -126,21 +129,21 @@ async function web() {
       const problems = [
         // The client as well: its test keeps installed apps working with a newer server (ADR-0005).
         ...[...apps, 'packages/api-client']
-          .filter((folder) => !tests.get(folder)?.run)
+          .filter((folder) => !tests.get(folder)?.run && !tests.get(folder)?.onPhone)
           .map(
             (folder) =>
-              `${folder} has no tests that run. Add them in its acceptance folder, as apps/office does.`,
+              `${folder} has no tests that run. Add them in its acceptance folder, as apps/office does, or in integration_test/acceptance for a mobile app, as apps/customer does.`,
           ),
         ...all
           .flatMap((folder) => tests.get(folder).never)
           .map(
             (file) =>
-              `${file} would never run. Tests are in a folder named acceptance or test, end in .spec.ts for Playwright and in .test.ts for Vitest, and need its configuration beside them.`,
+              `${file} would never run. Tests are in a folder named acceptance or test, end in .spec.ts for Playwright and in .test.ts for Vitest, and need its configuration beside them. Those of a mobile app are in integration_test/acceptance and end in _test.dart.`,
           ),
       ];
       if (problems.length > 0) throw new Error(problems.join('\n'));
     }),
-    part('Generated files are up to date', generatedFiles),
+    generatedPart(),
     part('Types', () =>
       Promise.all(typed.map((folder) => node([programPath('tsc'), '--noEmit'], { cwd: folder }))),
     ),
@@ -150,8 +153,8 @@ async function web() {
         part(`Build of ${folder}`, () => node([programPath('vite', folder), 'build'], { cwd: folder })),
       ),
   ]);
-  if (failed) {
-    console.error('✗ The tests did not run, because something before them failed.');
+  if (failedParts.length > 0) {
+    console.error('✗ The web tests did not run, because something before them failed.');
     return;
   }
 
@@ -165,7 +168,45 @@ async function web() {
       .filter((folder) => tests.get(folder).run)
       .map((folder) => part(`Tests of ${folder}`, tests.get(folder).run)),
     part('Tests of the commands', () =>
-      node(['--test', ...globSync('{acceptance,scripts}/*.test.mjs', { cwd: root })], { env }),
+      node(['--test', ...commandTests().filter((file) => !MOBILE.test(file))], {
+        env: { ...env, NAWAINA_ONLY: 'web' },
+      }),
+    ),
+  ]);
+}
+
+const commandTests = () => globSync('{acceptance,scripts}/*.test.mjs', { cwd: root });
+const MOBILE = /[\\/]mobile-[^\\/]*$/;
+
+async function mobile() {
+  if (!flutterIsInstalled()) {
+    return impossible('Flutter is not installed in the version of this project. Run `pnpm bootstrap`.');
+  }
+  const copy = resolve(root, process.env.BUILD_FOLDER, 'mobile');
+  const files = projectFiles('*.dart').filter((file) => !/\/(generated|l10n)\//.test(file));
+  await Promise.all([
+    generatedPart(),
+    part('Format of the mobile apps', () =>
+      dart(['format', '--output=none', '--set-exit-if-changed', ...files]).catch(({ message }) => {
+        throw new Error(`${message}\nRun \`pnpm format\`.`);
+      }),
+    ),
+    (async () => {
+      if (!(await part('A copy of the mobile apps', () => copyMobile(copy)))) return;
+      await Promise.all([
+        part('Analysis of the mobile apps', () => flutter(['analyze', '--no-pub'], { cwd: copy })),
+        part('Tests of packages/mobile', () =>
+          flutter(['test', '--no-pub'], { cwd: resolve(copy, 'packages/mobile') }),
+        ),
+        part('Tests of packages/api-client-dart', () =>
+          dart(['test', 'acceptance'], { cwd: resolve(copy, 'packages/api-client-dart') }),
+        ),
+      ]);
+    })(),
+    part('Tests of the commands for the mobile apps', () =>
+      node(['--test', ...commandTests().filter((file) => MOBILE.test(file))], {
+        env: { NAWAINA_ONLY: 'mobile' },
+      }),
     ),
   ]);
 }
@@ -191,7 +232,17 @@ function tidy() {
 }
 
 process.env.BUILD_FOLDER = `build/check-${randomUUID()}`;
-await Promise.all([wanted('documents') && documents(), wanted('web') && web()]);
+
+/** Everything except the documents needs Docker, because the contract comes out of the server. */
+async function applications() {
+  if (!wanted('web') && !wanted('mobile')) return;
+  const problem = await dockerProblem();
+  if (problem) return impossible(problem);
+  await Promise.all([wanted('web') && web(), wanted('mobile') && mobile()]);
+}
+
+await Promise.all([wanted('documents') && documents(), applications()]);
+failed ||= failedParts.length > 0;
 tidy();
 
 if (failed) {
@@ -200,6 +251,7 @@ if (failed) {
     console.error(`  Pictures of failed browser tests: apps/*/${process.env.BUILD_FOLDER}/test-results`);
   process.exitCode = 1;
 } else {
-  console.log(only ? `✓ Everything in "${only}" passed.` : '✓ Everything passed.');
+  const all = ['documents', 'web', 'mobile'].filter(wanted);
+  console.log(all.length === 3 ? '✓ Everything passed.' : `✓ Everything in "${all.join(', ')}" passed.`);
 }
-console.log('Not run: a phone or an emulator. The mobile apps come with S-003.');
+console.log('Not run: the mobile apps on a phone. `pnpm check:phone` does that on a running emulator.');

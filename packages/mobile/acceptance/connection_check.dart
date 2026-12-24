@@ -98,8 +98,13 @@ void connectionCheckIn(void Function() main, {required String app, required Stri
     await _shows(tester, _nothingYet, seconds: 15);
   }
 
-  setUp(() => _ask('reset'));
-  tearDownAll(() => _ask('reset'));
+  Future<void> asAtFirst() async {
+    await _ask('reset');
+    await _ask('own-screen');
+  }
+
+  setUp(asAtFirst);
+  tearDownAll(asAtFirst);
 
   testWidgets('AC-1 a press shows the number and Syrian time of the saved record, a second a greater one', (
     tester,
@@ -196,6 +201,8 @@ void connectionCheckIn(void Function() main, {required String app, required Stri
     Future<void> complete(String state) async {
       await tester.pump(const Duration(milliseconds: 300));
       final width = tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      final scaler = MediaQuery.textScalerOf(tester.element(find.byType(RichText).first));
+      expect((width - 360).abs() < 1 && scaler.scale(10) > 19, isTrue, reason: '$state: not a small phone');
       final paragraphs = find.byType(RichText);
       for (final element in paragraphs.evaluate()) {
         final paragraph = element.renderObject! as RenderParagraph;

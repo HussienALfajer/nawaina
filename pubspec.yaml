@@ -1,0 +1,16 @@
+# The Dart side of the repository: one set of versions for both apps, in pubspec.lock.
+# The Flutter version is in .fvmrc. `pnpm bootstrap` installs both.
+name: nawaina
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - apps/captain
+  - apps/customer
+  - packages/api-client-dart
+  - packages/mobile
+
+dev_dependencies:
+  flutter_lints: 6.0.0

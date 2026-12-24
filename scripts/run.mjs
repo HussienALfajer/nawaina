@@ -68,10 +68,10 @@ const dockerFails = (...args) =>
 /** What is missing before anything can be installed, in words, or nothing. */
 export async function dockerMissing() {
   if ((await dockerFails('--version'))?.code === 'ENOENT') {
-    return 'Docker is missing. Install it from https://docs.docker.com/get-started/get-docker/ and try again.';
+    return 'Docker is missing. Install it from https://docs.docker.com/get-started/get-docker/, start it, open a new terminal and try again.';
   }
   if (await dockerFails('compose', 'version')) {
-    return 'Docker Compose is missing. Install it from https://docs.docker.com/compose/install/ and try again.';
+    return 'Docker Compose is missing. Install it from https://docs.docker.com/compose/install/, open a new terminal and try again.';
   }
 }
 

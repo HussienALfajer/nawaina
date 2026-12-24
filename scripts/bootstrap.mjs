@@ -23,7 +23,7 @@ if (missing) stop(missing);
 // pnpm is a script on Windows, so a shell has to find it. The words are fixed: nothing to escape.
 if (!(await show('pnpm install --frozen-lockfile', [], { shell: true }))) {
   stop(
-    'The packages could not be installed. Is there an internet connection? Then run `pnpm bootstrap` again.',
+    'The packages could not be installed; the reason is above. If it is the connection, run `pnpm bootstrap` again. If it names Node or pnpm, install the version in README.md.',
   );
 }
 
@@ -69,7 +69,8 @@ if (!(await opens())) {
 
 const problem = await dockerProblem();
 if (problem) {
-  console.log(`\n✓ Everything is installed, but not the database: ${problem}`);
+  console.log(`\nThe packages are installed. The database is not yet: ${problem}`);
+  console.log('Then run `pnpm bootstrap` again, or `pnpm start`, which downloads it as well.');
 } else {
   const env = { ...process.env, POSTGRES_PORT: '1', POSTGRES_OWNER_PASSWORD: 'unused' };
   if (!(await show('docker', ['compose', 'pull', '--policy', 'missing'], { env }))) {

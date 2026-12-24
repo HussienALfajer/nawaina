@@ -16,6 +16,7 @@ if (flag !== undefined && !(flag === '--only' && GROUPS.includes(only))) {
 const wanted = (group) => only === undefined || only === group;
 
 let failed = false;
+const failedParts = [];
 let testsRan = false;
 
 async function part(name, work) {
@@ -29,6 +30,7 @@ async function part(name, work) {
     console.log(`✓ ${name} (${seconds()})${summary ? `: ${summary.trim()}` : ''}`);
   } catch (error) {
     failed = true;
+    failedParts.push(name);
     console.error(`✗ ${name} (${seconds()})\n${error.message}\n`);
   }
 }
@@ -115,7 +117,11 @@ async function web() {
   const typed = all.filter((folder) => has(folder, 'tsconfig.json'));
 
   await Promise.all([
-    part('Format and lint', () => node([programPath('biome'), 'ci'])),
+    part('Format and lint', () =>
+      node([programPath('biome'), 'ci']).catch(({ message }) => {
+        throw new Error(`${message}\nRun \`pnpm format\`. It repairs most of this by itself.`);
+      }),
+    ),
     part('Every application has tests, and every test runs', () => {
       const problems = [
         ...apps
@@ -188,7 +194,7 @@ await Promise.all([wanted('documents') && documents(), wanted('web') && web()]);
 tidy();
 
 if (failed) {
-  console.error('✗ The check failed.');
+  console.error(`✗ The check failed${failedParts.length > 0 ? `: ${failedParts.join(', ')}` : ''}.`);
   if (testsRan)
     console.error(`  Pictures of failed browser tests: apps/*/${process.env.BUILD_FOLDER}/test-results`);
   process.exitCode = 1;

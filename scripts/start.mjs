@@ -13,6 +13,8 @@ const WEB_APPLICATIONS = [
   { name: 'Customer web', folder: 'apps/customer-web', port: 'CUSTOMER_WEB_PORT' },
 ];
 
+const AGAIN = 'Run `pnpm start` again. If it repeats, copy the lines above to Claude Code.';
+
 const running = new Set();
 let databaseStarted = false;
 let interrupted = false;
@@ -81,7 +83,7 @@ function run(name, args, cwd) {
   // The server must not get the owner's password: it could then change tables after all.
   const { MIGRATION_DATABASE_URL, POSTGRES_OWNER_PASSWORD, ...own } = env;
   const child = start(process.execPath, args, { cwd: resolve(root, cwd), env: own });
-  child.once('exit', () => end(`${name} ended. The reason is above.`));
+  child.once('exit', () => end(`${name} ended. ${AGAIN}`));
 }
 
 async function answers(name, url) {
@@ -89,7 +91,7 @@ async function answers(name, url) {
     const answer = await fetch(url, { signal: AbortSignal.timeout(5_000) }).catch(() => undefined);
     if (answer?.ok) return;
   }
-  await end(`${name} did not answer on ${url} within 30 seconds.`);
+  await end(`${name} did not answer on ${url} within 30 seconds. ${AGAIN}`);
 }
 
 /** Asks both ways: Windows lets two programs share a port when one of them listens on every network. */
@@ -122,8 +124,16 @@ async function mustBeFree(name) {
 const ports = ['SERVER_PORT', ...WEB_APPLICATIONS.map(({ port }) => port)];
 for (const name of ports) await mustBeFree(name);
 const all = [...ports, 'POSTGRES_PORT'];
-const twice = all.find((name) => all.some((other) => other !== name && setting(other) === setting(name)));
-if (twice) await end(`Two settings in .env use port ${setting(twice)}. Change ${twice}.`);
+for (const name of all) {
+  const other = all.find(
+    (candidate) => candidate !== name && Number(setting(candidate)) === Number(setting(name)),
+  );
+  if (other) {
+    await end(
+      `${name} and ${other} both use port ${setting(name)}. Give one of them another number in .env.`,
+    );
+  }
+}
 
 const problem = await dockerProblem();
 if (problem) await end(problem);
@@ -135,13 +145,13 @@ const ownDatabase = await new Promise((done) => {
 if (ownDatabase !== `127.0.0.1:${setting('POSTGRES_PORT')}`) await mustBeFree('POSTGRES_PORT');
 
 databaseStarted = true;
-if (!(await compose(['up', '--detach', '--wait'])))
-  await end('The database did not start. The reason is above.');
+if (!(await compose(['up', '--detach', '--wait']))) await end(`The database did not start. ${AGAIN}`);
 try {
   await buildServer();
   process.stdout.write(await node([`${serverBuild()}/migrate.js`], { cwd: 'apps/server', env }));
 } catch (error) {
-  await end(error.message);
+  console.error(error.message);
+  await end(`The server could not be prepared. ${AGAIN}`);
 }
 if (!ending) {
   run('The server', [`${serverBuild()}/main.js`], 'apps/server');

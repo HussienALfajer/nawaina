@@ -1,6 +1,6 @@
 # S-003: Both mobile apps work on Android, and Claude can show every application running
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M0.2
 - **Features:** none
 - **Rules:** INV-11, ADR-0001, ADR-0004, ADR-0005

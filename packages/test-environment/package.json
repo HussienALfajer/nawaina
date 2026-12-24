@@ -2,11 +2,15 @@
   "name": "@nawaina/test-environment",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./web-application": "./acceptance/web-application.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@playwright/test": "1.66.1",
     "pg": "8.23.1"
   },
   "devDependencies": {

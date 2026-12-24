@@ -1,17 +1,15 @@
-import { syrianTime } from './syrian-time.ts';
-import { Text } from './Text.tsx';
-import { type State, useConnectionCheck } from './use-connection-check.ts';
+import { type State, syrianTime, Text, useConnectionCheck } from '@nawaina/web';
 
 /** Scaffolding: the first slice of M1.1 removes this screen (docs/backlog.md). */
 export function ConnectionCheck() {
-  const { state, isRetry, send } = useConnectionCheck();
+  const { state, isRetry, send } = useConnectionCheck('admin');
   const busy = state.kind === 'waiting' || state.kind === 'slow';
   const failed = !busy && state.kind !== 'new' && state.kind !== 'saved';
 
   return (
     <main>
       <p className="app-name">
-        <Text id="appName" />
+        <Text id="admin" />
       </p>
       <h1>
         <Text id="title" />

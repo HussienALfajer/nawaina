@@ -1,10 +1,22 @@
 // pnpm generate
 // Writes everything that follows from the migrations and the server's code: the types of the
 // database, the API contract and the TypeScript client. Run it after changing either of them.
-import { rm } from 'node:fs/promises';
+// The check names a folder instead, and compares what is written there with what is committed.
+import { mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { startTestDatabase } from '../packages/test-environment/src/index.ts';
-import { node, programPath, root } from './run.mjs';
+import { buildServer, dockerProblem, node, programPath, root, serverBuild } from './run.mjs';
+
+const problem = await dockerProblem();
+if (problem) {
+  console.error(`✗ ${problem}`);
+  process.exit(1);
+}
+
+const [folder] = process.argv.slice(2);
+/** Where a generated file goes. */
+const target = (path) => resolve(root, folder ?? '.', path);
+await mkdir(target('apps/server/src/database'), { recursive: true });
 
 const database = await startTestDatabase();
 try {
@@ -17,13 +29,25 @@ try {
     // Not what PostGIS brings along.
     ...['--include-pattern', 'public.*'],
     ...['--exclude-pattern', '(spatial_ref_sys|geometry_columns|geography_columns)'],
-    ...['--out-file', resolve(root, 'apps/server/src/database/schema.generated.ts')],
+    ...['--out-file', target('apps/server/src/database/schema.generated.ts')],
   ]);
 } finally {
   await database.close();
 }
 
-await rm(resolve(root, 'apps/server/dist'), { recursive: true, force: true });
-await node([programPath('tsc'), '-p', 'tsconfig.build.json'], { cwd: 'apps/server' });
-await node(['dist/openapi.js'], { cwd: 'apps/server' });
-await node([programPath('openapiTs')], { cwd: 'packages/api-client' });
+const own = process.env.BUILD_FOLDER ? undefined : `build/generate-${process.pid}`;
+if (own) process.env.BUILD_FOLDER = own;
+try {
+  await buildServer();
+  await node([`${serverBuild()}/openapi.js`, target('apps/server/openapi.json')], { cwd: 'apps/server' });
+} finally {
+  if (own) await rm(resolve(root, 'apps/server', own), { recursive: true, force: true });
+}
+await node(
+  [
+    programPath('openapiTs', 'packages/api-client'),
+    ...['--input', target('apps/server/openapi.json')],
+    ...['--output', target('packages/api-client/src/generated')],
+  ],
+  { cwd: 'packages/api-client' },
+);

@@ -13,8 +13,21 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: true
 
+# Every part of `pnpm check` runs on every pull request, side by side. A new part goes in `needs`
+# below as well: scripts/check-workflow.test.mjs fails when it is forgotten.
 jobs:
-  check:
+  documents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Works with nothing installed.
+      - run: node scripts/check-all.mjs --only documents
+
+  web:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,6 +38,20 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @nawaina/admin exec playwright install --with-deps --only-shell chromium
-      - run: pnpm check
+      - run: pnpm bootstrap
+      - run: pnpm check --only web
+
+  # The one result that main waits for, so it keeps this name. GitHub counts a skipped job as
+  # passed, and skips a job when one before it failed: this one always runs and looks for itself.
+  check:
+    if: always()
+    needs: [documents, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part ended in success
+        env:
+          PARTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$PARTS" | jq --raw-output 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$PARTS" | jq --exit-status 'length > 0 and all(.[]; .result == "success")'

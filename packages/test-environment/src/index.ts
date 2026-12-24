@@ -10,6 +10,8 @@ import { promisify } from 'node:util';
 import pg from 'pg';
 
 const root = resolve(import.meta.dirname, '../../..');
+/** Each run of the check has a build of its own (scripts/run.mjs). */
+const serverBuild = process.env.BUILD_FOLDER ? `${process.env.BUILD_FOLDER}/server` : 'dist';
 const docker = async (...args: string[]) => (await promisify(execFile)('docker', args)).stdout.trim();
 
 const LABEL = 'nawaina.test';
@@ -95,8 +97,14 @@ class Program {
 
 export type ConnectionCheckRow = { id: string; number: number; app: string; received_at: Date };
 
+/** The name of its folder in `apps/`. */
+export type WebApplication = 'admin' | 'office' | 'customer-web';
+
 export type TestEnvironment = {
   apiUrl: string;
+  /** Where the web application answers that was asked for. */
+  webUrl: string;
+  /** The same under the name that the acceptance tests of S-001 use. */
   adminUrl: string;
   /** What the server itself uses to connect. */
   serverDatabaseUrl: string;
@@ -196,43 +204,51 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   };
 }
 
-/** Needs the built server, and the built admin panel when `admin` is true. */
-export async function startTestEnvironment({ admin = false } = {}): Promise<TestEnvironment> {
+/** Needs the built server and, when one is asked for, the built web application. */
+export async function startTestEnvironment({
+  admin = false,
+  web = admin ? 'admin' : undefined,
+}: {
+  admin?: boolean;
+  web?: WebApplication;
+} = {}): Promise<TestEnvironment> {
   const database = await startTestDatabase();
-  const [serverPort, adminPort] = await Promise.all([freePort(), freePort()]);
+  const [serverPort, webPort] = await Promise.all([freePort(), freePort()]);
   const apiUrl = `http://127.0.0.1:${serverPort}`;
-  const adminUrl = `http://127.0.0.1:${adminPort}`;
+  const webUrl = `http://127.0.0.1:${webPort}`;
 
-  const server = new Program('the server', ['dist/main.js'], 'apps/server', {
+  const server = new Program('the server', [`${serverBuild}/main.js`], 'apps/server', {
     SERVER_PORT: String(serverPort),
     DATABASE_URL: database.serverUrl,
   });
-  const migrations = new Program('the migrations', ['dist/migrate.js'], 'apps/server', {
+  const migrations = new Program('the migrations', [`${serverBuild}/migrate.js`], 'apps/server', {
     MIGRATION_DATABASE_URL: database.ownerUrl,
     DATABASE_URL: database.serverUrl,
   });
   // Vite allows one process per project unless told otherwise, and each test worker needs its own.
   const preview = ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock'];
-  const web = new Program('the admin panel', preview, 'apps/admin', {
-    ADMIN_PORT: String(adminPort),
-    SERVER_PORT: String(serverPort),
-  });
+  const page = web
+    ? new Program(`the preview of ${web}`, preview, `apps/${web}`, {
+        [`${web.toUpperCase().replace('-', '_')}_PORT`]: String(webPort),
+        SERVER_PORT: String(serverPort),
+      })
+    : undefined;
   const startServer = () => server.startAndAnswer(apiUrl);
 
   const killNow = () => {
     server.kill();
-    web.kill();
+    page?.kill();
   };
   process.once('exit', killNow);
   const close = async () => {
-    await Promise.all([server.stop(), web.stop()]);
+    await Promise.all([server.stop(), page?.stop()]);
     await database.close();
     process.removeListener('exit', killNow);
   };
 
   try {
     await migrations.finish();
-    await Promise.all([startServer(), admin ? web.startAndAnswer(adminUrl) : undefined]);
+    await Promise.all([startServer(), page?.startAndAnswer(webUrl)]);
   } catch (error) {
     await close();
     throw error;
@@ -240,7 +256,8 @@ export async function startTestEnvironment({ admin = false } = {}): Promise<Test
 
   return {
     apiUrl,
-    adminUrl,
+    webUrl,
+    adminUrl: webUrl,
     serverDatabaseUrl: database.serverUrl,
     query: database.query,
     connectionChecks: () =>

@@ -1,13 +1,15 @@
 // Brings the database up to date: `node dist/migrate.js`. Running it again changes nothing.
 // It connects as the owner of the tables; the server never does.
 import { readdir, readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { findPackageJSON } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import { Kysely, PostgresDialect, sql } from 'kysely';
 import { type Migration, Migrator } from 'kysely/migration';
 import pg from 'pg';
 import { requiredSetting } from './settings.ts';
 
-const folder = resolve(import.meta.dirname, '../migrations');
+// Found from the package, because the built file can lie at any depth in it.
+const folder = resolve(dirname(findPackageJSON(import.meta.url) ?? ''), 'migrations');
 
 async function migrationFiles(): Promise<Record<string, Migration>> {
   const migrations: Record<string, Migration> = {};

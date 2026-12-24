@@ -7,7 +7,7 @@ effort: high
 
 Produce a spec that a fresh session can build from without asking the owner anything: $ARGUMENTS
 
-Finished when the owner has approved `docs/specs/<IDs>-<name>.md`, its slices exist in `docs/slices/`, both index tables list them, and everything is committed on a branch.
+Finished when the owner has approved the drawn screens and `docs/specs/<IDs>-<name>.md`, its slices exist in `docs/slices/`, both index tables list them, and everything is committed on a branch.
 
 ## Before the interview
 
@@ -24,6 +24,15 @@ Then list for yourself what is still unclear. Drop what the documents answer and
 - Stop when the answers no longer change the design. Usually five to ten questions are enough.
 
 If an answer settles an open question or a **P** rule, record it with the `record-decision` skill.
+
+## The screens
+
+The owner approves every new screen before anything behind it is built (D-021). Skip this part when nobody will see anything new.
+
+- Draw them after the interview and before the data and interfaces, because what a screen shows decides what the server has to send.
+- A private page the owner can click through on a phone, in the style and with the components of the design system, with invented people. Include the states that change the layout: empty, loading, error, offline.
+- Look at it as rendered first. Then ask for changes and repeat until the owner approves in their own words. Silence is not approval.
+- Put the link and the date under Screens in the spec. A later change to an approved screen goes back to the owner.
 
 ## Writing
 

@@ -6,15 +6,15 @@ From an idea to merged code. The reasons behind it, with sources, are in [claude
 
 | Step | What happens | Who decides | Where |
 | --- | --- | --- | --- |
-| 1. Spec | Claude interviews the owner about one feature or milestone, one question at a time, starting with the answers that would change the design, and writes the spec with acceptance criteria and a list of slices | The owner approves the spec | `/spec F020`, its own session |
+| 1. Spec | Claude interviews the owner about one feature or milestone, one question at a time, starting with the answers that would change the design, draws the screens it needs so that they can be clicked, and writes the spec with acceptance criteria and a list of slices | The owner approves the drawn screens (D-021), then the spec | `/spec F020`, its own session |
 | 2. Acceptance tests | In the build session, before any code: tests that describe the result from outside, seen failing for the right reason, then committed | For tier T0 the owner approves what they check, in plain Arabic. Otherwise Claude continues | `/build-slice S-004`, a fresh session |
-| 3. Build | One slice, end to end: data, server, screen | Claude chooses the method | same session |
+| 3. Build | One slice, end to end: data, server, and the screen as it was approved | Claude chooses the method | same session |
 | 4. Prove | Run the tests for what changed, then use the running app as a person would, including something that should fail | Evidence, not claims | same session |
 | 5. Review | A fresh agent compares the change with the spec; `/code-review` looks for bugs; tier T0 adds `/security-review` | Claude fixes what is real and says why it dropped the rest | same session |
 | 6. Pull request | What changed, evidence, risks, how to undo it, what the owner must do | Merges by itself when the check passes (D-012) | GitHub |
 | 7. Close | Roadmap updated in the same pull request; repeated mistakes become a test, a rule or a line in a skill | Claude | same pull request |
 
-Small things skip steps: a wording or colour change needs no spec. The test is whether someone could reasonably build it in two different ways. If yes, write the spec.
+Small things skip steps: a wording or colour change needs no spec and no drawing. The test is whether someone could reasonably build it in two different ways. If yes, write the spec.
 
 ## Risk tiers
 

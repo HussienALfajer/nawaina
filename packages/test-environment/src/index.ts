@@ -118,6 +118,9 @@ export type TestEnvironment = {
   thawDatabase(): Promise<void>;
   stopServer(): Promise<void>;
   startServer(): Promise<void>;
+  /** Another one on the same database, as in production. `stopServer` stops it too. */
+  startSecondServer(): Promise<void>;
+  /** What all servers printed. */
   serverOutput(): string;
   close(): Promise<void>;
 };
@@ -213,14 +216,17 @@ export async function startTestEnvironment({
   web?: WebApplication;
 } = {}): Promise<TestEnvironment> {
   const database = await startTestDatabase();
-  const [serverPort, webPort] = await Promise.all([freePort(), freePort()]);
+  const [serverPort, secondPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
   const apiUrl = `http://127.0.0.1:${serverPort}`;
   const webUrl = `http://127.0.0.1:${webPort}`;
 
-  const server = new Program('the server', [`${serverBuild}/main.js`], 'apps/server', {
-    SERVER_PORT: String(serverPort),
-    DATABASE_URL: database.serverUrl,
-  });
+  const serverOn = (port: number) =>
+    new Program('the server', [`${serverBuild}/main.js`], 'apps/server', {
+      SERVER_PORT: String(port),
+      DATABASE_URL: database.serverUrl,
+    });
+  const server = serverOn(serverPort);
+  const secondServer = serverOn(secondPort);
   const migrations = new Program('the migrations', [`${serverBuild}/migrate.js`], 'apps/server', {
     MIGRATION_DATABASE_URL: database.ownerUrl,
     DATABASE_URL: database.serverUrl,
@@ -234,14 +240,16 @@ export async function startTestEnvironment({
       })
     : undefined;
   const startServer = () => server.startAndAnswer(apiUrl);
+  const stopServer = async () => void (await Promise.all([server.stop(), secondServer.stop()]));
 
   const killNow = () => {
     server.kill();
+    secondServer.kill();
     page?.kill();
   };
   process.once('exit', killNow);
   const close = async () => {
-    await Promise.all([server.stop(), page?.stop()]);
+    await Promise.all([stopServer(), page?.stop()]);
     await database.close();
     process.removeListener('exit', killNow);
   };
@@ -266,9 +274,10 @@ export async function startTestEnvironment({
     startDatabase: database.start,
     freezeDatabase: database.freeze,
     thawDatabase: database.thaw,
-    stopServer: () => server.stop(),
+    stopServer,
     startServer,
-    serverOutput: () => server.output,
+    startSecondServer: () => secondServer.startAndAnswer(`http://127.0.0.1:${secondPort}`),
+    serverOutput: () => server.output + secondServer.output,
     close,
   };
 }

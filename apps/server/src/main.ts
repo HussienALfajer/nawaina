@@ -1,5 +1,5 @@
 import { createApp } from './app.ts';
-import { requiredSetting } from './settings.ts';
+import { requiredSetting } from './environment.ts';
 
 const app = await createApp();
 // Only this computer: there is no sign-in yet, and NestJS listens on every network by default.

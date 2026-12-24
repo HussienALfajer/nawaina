@@ -1,10 +1,10 @@
 // pnpm start
 // Runs the database, the server and the web applications on this computer until Ctrl+C. The data stays.
 import { execFile, spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { databaseUrl, setting } from './environment.mjs';
 import { buildServer, dockerProblem, node, programPath, root, serverBuild } from './run.mjs';
 
 const WEB_APPLICATIONS = [
@@ -59,19 +59,6 @@ const compose = (args, options) => {
   return new Promise((done) => child.once('error', done).once('close', done)).then((code) => code === 0);
 };
 
-// What .env does not name, for example because it is older than the setting, comes from the example.
-for (const file of ['.env', '.env.example']) {
-  if (existsSync(resolve(root, file))) process.loadEnvFile(resolve(root, file));
-}
-const setting = (name) => {
-  const value = process.env[name];
-  if (value) return value;
-  console.error(`✗ ${name} is empty. Give it a value in .env, as .env.example does.`);
-  process.exit(1);
-};
-
-const databaseUrl = (role, password) =>
-  `postgres://${role}:${encodeURIComponent(setting(password))}@127.0.0.1:${setting('POSTGRES_PORT')}/nawaina`;
 const env = {
   ...process.env,
   MIGRATION_DATABASE_URL: databaseUrl('nawaina_owner', 'POSTGRES_OWNER_PASSWORD'),

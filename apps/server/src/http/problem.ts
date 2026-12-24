@@ -12,8 +12,14 @@ export const Problem = z
   .meta({ id: 'Problem' });
 export type Problem = z.infer<typeof Problem>;
 
-export type ProblemCode =
-  'validation_failed' | 'idempotency_key_reused' | 'not_found' | 'database_unavailable' | 'internal_error';
+/** What a caller asked for and may not have, or not like this. */
+export type RefusalCode =
+  | 'validation_failed'
+  | 'idempotency_key_reused'
+  | 'second_person_required'
+  | 'already_reversed'
+  | 'not_reversible';
+export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 /** A refusal the applications can act on. Anything else that is thrown becomes `internal_error`. */
 export class ProblemError extends Error {

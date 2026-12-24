@@ -25,6 +25,10 @@ export function asProblem(error: unknown): unknown {
     const code = error.message as RefusalCode;
     return new ProblemError(STATUS[code], code, error.detail ?? code);
   }
+  // Only code that forgot to lock the seats comes here. Its caller still hears the truth.
+  if (error.constraint === 'seat_claims_one_owner') {
+    return new ProblemError(409, 'seats_taken', 'A seat is already taken');
+  }
   // 22 is a value that does not fit its type, 23 a constraint.
   if (/^2[23]/.test(error.code ?? '')) {
     return new ProblemError(400, 'validation_failed', error.constraint ?? 'A value has the wrong form');

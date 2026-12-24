@@ -2,7 +2,7 @@
 
 A Syrian platform for taxis, coach seats, tours and Umrah trips, starting in Azaz and Aleppo. The owner directs the work through Claude Code and does not read code, so explanations and evidence have to stand on their own.
 
-The skeleton (M0.2 in the roadmap) is being built: the server and the admin panel exist, the other applications follow. The stack is decided in ADR-0001 (D-008).
+The skeleton (M0.2 in the roadmap) is being built: the server and the three web applications exist, the mobile apps follow (S-003). The stack is decided in ADR-0001 (D-008).
 
 ## Where the truth is
 
@@ -30,7 +30,7 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 
 ## Checking
 
-- `pnpm check` decides whether a change is good; GitHub runs the same command. It needs Docker and its own ports, and leaves a running `pnpm start` alone.
+- `pnpm check` decides whether a change is good; GitHub runs the same command. It needs Docker, builds in folders of its own (`build/check-…`), and leaves a running `pnpm start` and another check alone.
 - `node scripts/check.mjs` is its part for the documents and the Claude Code setup, enough for a change to documents only.
 - After changing a migration or the server's API, run `pnpm generate` and commit what it writes. Never edit those files by hand.
 - Run the tests for what you changed once, and the full check once at the end. Re-run only after a change that could affect the result. For a migration, money, seats or a bug that is hard to reproduce, check as much as it needs.

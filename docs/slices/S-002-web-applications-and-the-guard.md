@@ -1,6 +1,6 @@
 # S-002: Every web application works on any computer, and nothing broken slips past the check
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M0.2
 - **Features:** none
 - **Rules:** INV-11, ADR-0001, ADR-0005, D-012

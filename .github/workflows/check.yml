@@ -47,7 +47,7 @@ jobs:
           for port in 3405 3406 3407; do
             curl --fail --silent --show-error http://127.0.0.1:$port/v1/connection-checks -H 'content-type: application/json' -H "idempotency-key: $(uuidgen)" -d '{"app":"office"}'; echo
           done
-          kill -INT -- -$(ps -o pgid= -C node | sort -u | head -1 | tr -d ' ')
+          kill -INT -- "-$(ps -o pgid= -p "$(pgrep -o -f scripts/start.mjs)" | tr -d ' ')"
           sleep 8; docker ps; ! curl --silent http://127.0.0.1:3405
       - run: pnpm check --only web
 

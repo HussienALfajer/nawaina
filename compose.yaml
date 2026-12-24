@@ -12,6 +12,9 @@ services:
     ports:
       # Docker listens on every network unless the address is given.
       - "127.0.0.1:${POSTGRES_PORT:?copy .env.example to .env}:5432"
+    # Docker's own network, which always exists. Compose would create one per project, and on Linux
+    # a new network makes Chromium drop what it is loading (ERR_NETWORK_CHANGED) in every test beside it.
+    network_mode: bridge
     volumes:
       - database:/var/lib/postgresql
     healthcheck:

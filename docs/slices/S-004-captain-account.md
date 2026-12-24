@@ -1,0 +1,68 @@
+# S-004: Every deduction from a captain's balance can be proved
+
+- **Status:** ready
+- **Milestone:** M0.4
+- **Features:** none (foundation for F043, F044, F078)
+- **Rules:** INV-4, INV-9, INV-11, INV-12, MON-2, MON-4, MON-5, MON-10, MON-11, MON-12, MON-13, MON-14, MON-15, MON-16
+- **Tier:** T0
+- **Spec:** [M0.4](../specs/M0.4-money-and-seat-record.md)
+- **Depends on:** S-001
+
+## Result
+
+The server can post top-ups, commissions, settlements, adjustments and corrections, and give a statement in which every line has a reason. `pnpm ledger:check` recomputes every balance and says whether all of them are right.
+
+## Acceptance criteria
+
+What people would see:
+
+- [ ] AC-1: Given an invented captain tops up 500 SYP at an agent and drives a ride of 350 SYP at 10%, when the ride turns out not to have taken place and support reverses the commission, then the statement shows three lines, +500, −35 and +35, with the balances 500, 465 and 500, and the third names its reason and the line it corrects. The agent holds 500 SYP, and the commission earned is 0.
+- [ ] AC-2: Given a coach seat of 890 SYP at 5%, the company owes 44.50 SYP. Given 333.33 SYP at 10%, the commission is 33.33 SYP. Given an amount that is not an integer of minor units, it is refused. Given a rate of 0%, nothing is posted and the event is still saved.
+
+Together or not at all:
+
+- [ ] AC-3: Given an event and its entry in one transaction, when the step after the entry fails, or the server is killed before the end, then neither of them exists and the balance is unchanged.
+- [ ] AC-4: Given the database role of the server, PostgreSQL refuses to update, delete or truncate entries, lines and balances, to add a line to a posted entry and to change a stored balance, each with "insufficient privilege". An entry that does not add up to zero, has one line or a line of zero is refused by the database, without the server's code in between.
+
+Repetition and the same moment:
+
+- [ ] AC-5: Given 50 simultaneous posts with one key, there is one entry, and all 50 answers name it. The same key with another amount, or used to reverse another entry, is refused with `idempotency_key_reused`, and nothing changes. A correction and its replacement in one request with one key are both posted, and the repeated request posts neither again.
+- [ ] AC-6: Given 50 simultaneous reversals of one entry with different keys, one succeeds, the others get `already_reversed`, and the balance moves once. A reversal of a reversal is refused with `not_reversible`.
+- [ ] AC-7: Given 200 simultaneous entries of all kinds on the same few captains, agents and companies, all succeed without a deadlock, and every stored balance equals the sum of its lines. Given a transaction that posted a commission for one captain and is still open, a commission for another captain does not wait for it.
+
+By hand:
+
+- [ ] AC-8: Given a limit of 200 SYP, one person of the support team alone may credit 200 SYP. 200.01 SYP is refused with `second_person_required`, and so are 150 and then 60 SYP on the same account on the same Syrian day. With another person as approver they pass. The maker as approver is refused, and so is an entry by hand without a reason.
+- [ ] AC-9: Given two simultaneous credits of 150 SYP by the same person on the same account, one succeeds. Given 150 SYP at 23:59 Syrian time, another 150 SYP two minutes later succeeds. A reversal of 5,000 SYP by the system needs no approver.
+
+Settings:
+
+- [ ] AC-10: Given a limit that changes at midnight, the value asked for 23:50 is the old one and for 00:20 the new one, today and a year later. A change that takes effect in the past is refused. A change announced for Friday still counts on Saturday when another one for Wednesday is saved after it. The role of the server cannot edit or delete a change.
+
+The check:
+
+- [ ] AC-11: `pnpm ledger:check` ends well on a correct database and prints how many accounts and entries it looked at. Given one stored balance was changed as the owner of the tables, it names that account with both amounts and ends with an error, and the balance stays as it was. Given an unbalanced entry was planted the same way, it names the entry.
+- [ ] AC-12: Given the last check is older than 24 hours, a starting server makes one, saves the result and logs a difference as an error with the code `ledger_difference`; two servers that start together make one. While entries are being posted all the time, the check reports no difference.
+
+Always:
+
+- [ ] AC-13: For at least 1,000 random sequences of all kinds, repeated keys, reversals and refused entries included: every entry adds up to zero, every balance equals its lines, the balance after the last line of a statement is the shown balance, and a refused entry changes nothing. A failure prints the shortest sequence that causes it.
+
+## Out of scope
+
+- Requests over the network, screens, permissions, rates and caps: see the spec.
+- The alert reaching a person: [backlog](../backlog.md).
+- The seat record: S-005.
+
+## Notes
+
+- The posting function in the database runs with the rights of the owner of the tables (`security definer`). Fix its `search_path`, and take the right to execute it away from `public`: PostgreSQL gives it to everybody by default.
+- Lock the accounts that belong to somebody, and only those, before numbering the lines and before adding up the entries by hand, always in the same order. AC-7 and AC-9 depend on it.
+- PostgreSQL returns `bigint` as text through `pg`. Adding two of them in JavaScript joins the texts.
+- Calculate a commission with integers: price times rate in hundredths of a percent, then divide once and round down.
+- For AC-9 and AC-12 do not wait for midnight or for a day. Move the stored time as the owner of the tables; no function of the server accepts "now" from outside.
+- AC-3 needs a business event, and there is none yet. Use a table that the test creates.
+- `fast-check` is the usual library for random sequences with Vitest. Pin the version. Ask the owner before installing anything else.
+- The time limit of the server's database connection is 6 seconds. The check may need longer, so it gets a connection of its own.
+- Show the owner the statement of AC-1 as the test printed it, and the output of the command for a correct and a wrong database. That is the visible part of this slice.
+- Before the build the owner approves in plain Arabic what the acceptance tests check (T0).

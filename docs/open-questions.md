@@ -30,6 +30,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-20 | Do offers to a captain stop by themselves when the licence or insurance expires? Only a warning is approved (F073) | Yes, after warnings 30, 7 and 1 days before | Phase 1, captains join |
 | Q-21 | Who sees whose phone number, and when does contact end? | Nobody; calls go through the app and close shortly after the ride. For phone orders the captain calls through the phone agent | Phase 1, call and chat |
 | Q-22 | May someone who drives another person's car join as a captain? D-002 speaks of owners | Owners only at launch. Later, with the owner's written agreement | Phase 1, captains join |
+| Q-23 | Who confirms that a top-up agent handed over the cash, and does one person suffice? An employee could take the money and mark it as received | Two people for every settlement: the one who takes the cash and one who counts it. The agent gets a receipt | Phase 1, top-up |
 
 ## For a lawyer
 

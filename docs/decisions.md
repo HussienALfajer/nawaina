@@ -2,6 +2,8 @@
 
 What the owner has decided, newest last. An entry is never rewritten: a change of mind is a new entry that names the one it replaces. Technical decisions with alternatives and consequences get an ADR in [architecture/adr/](architecture/adr/README.md) and one line here.
 
+The numbers 021 to 029 are kept free for M0.3, which is decided in another session at the same time.
+
 Only the owner's own words make a decision. A recommendation in the research, a proposal in an ADR or silence is not one.
 
 | ID | Date | Decision | Affects |
@@ -26,3 +28,10 @@ Only the owner's own words make a decision. A recommendation in the research, a 
 | D-018 | 2026-12-24 | One typeface, Alexandria, for everything people read: the apps, the web pages and tickets. Chosen over Alexandria for headings with IBM Plex Sans Arabic for text. Answers the typeface part of Q-16 | [brand.md](product/brand.md), M0.3 |
 | D-019 | 2026-12-24 | The slogan is «نوينا… ووصلنا». Chosen over «لوين ناويين؟» and «مكانك محفوظ» | [brand.md](product/brand.md), M0.3 |
 | D-020 | 2026-12-24 | The logo is kept in the repository, in every form. The owner was told that the repository is public and the mark is not registered yet, and chose this over keeping the drawing private | [packages/brand](../packages/brand/README.md), [brand.md](product/brand.md) |
+| D-030 | 2026-12-24 | The ledger of ADR-0003 is approved with its five rules: an event and its amounts are saved together, every amount has two sides, nothing saved is changed or deleted, a repeated request counts once, and every balance is recomputed daily. A captain sees a wrong deduction and, under it, the line that gives the amount back with the reason; nothing is hidden | INV-4, MON-10 to MON-14, [ADR-0003](architecture/adr/0003-money-and-ledger.md) |
+| D-031 | 2026-12-24 | One employee may add a ledger line by hand up to a limit, starting at 200 SYP; above it a second person approves. Name and reason are kept in every case | MON-15 |
+| D-032 | 2026-12-24 | A top-up agent may owe Nawaina without a limit and hands the cash over periodically, starting with every week. Chosen over a limit per agent, prepaid agents and crediting the captain after the cash arrives. The owner was told that Nawaina then loses what an agent who disappears has collected | MON-16, F044 |
+| D-033 | 2026-12-24 | A ride or booking keeps the commission rate of the moment it was ordered, however late it ends or departs | MON-5 |
+| D-034 | 2026-12-24 | Fractions of a pound in a commission are kept to a hundredth of a pound; what is smaller is dropped in favour of the captain or the company | MON-2, MON-4 |
+| D-035 | 2026-12-24 | The seat record understands parts of a line from the first version. Selling them (F111) stays in the second stage | COACH-14 |
+| D-036 | 2026-12-24 | The M0.4 spec is approved with its two slices, and with it three choices made for the owner: the limit for lines by hand counts the whole day of one person on one account, a commission of zero posts nothing, and a hold that ran out has to be claimed again even if the seat is still free | [M0.4 spec](specs/M0.4-money-and-seat-record.md), MON-15 |

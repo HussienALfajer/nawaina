@@ -7,3 +7,4 @@ A spec refines the rules in [domain/](../domain/README.md); it does not repeat t
 | Spec | Features | Status |
 | --- | --- | --- |
 | [M0.2 Skeleton](M0.2-skeleton.md) | none (foundation) | approved (D-014) |
+| [M0.4 Money ledger and seat record](M0.4-money-and-seat-record.md) | none (foundation) | approved (D-036) |

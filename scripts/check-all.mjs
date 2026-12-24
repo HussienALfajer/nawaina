@@ -124,8 +124,9 @@ async function web() {
     ),
     part('Every application has tests, and every test runs', () => {
       const problems = [
-        ...apps
-          .filter((folder) => !tests.get(folder).run)
+        // The client as well: its test keeps installed apps working with a newer server (ADR-0005).
+        ...[...apps, 'packages/api-client']
+          .filter((folder) => !tests.get(folder)?.run)
           .map(
             (folder) =>
               `${folder} has no tests that run. Add them in its acceptance folder, as apps/office does.`,

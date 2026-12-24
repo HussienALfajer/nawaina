@@ -1,6 +1,6 @@
 # S-004: Every deduction from a captain's balance can be proved
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M0.4
 - **Features:** none (foundation for F043, F044, F078)
 - **Rules:** INV-4, INV-9, INV-11, INV-12, MON-2, MON-4, MON-5, MON-10, MON-11, MON-12, MON-13, MON-14, MON-15, MON-16
@@ -66,3 +66,22 @@ Always:
 - The time limit of the server's database connection is 6 seconds. The check may need longer, so it gets a connection of its own.
 - Show the owner the statement of AC-1 as the test printed it, and the output of the command for a correct and a wrong database. That is the visible part of this slice.
 - Before the build the owner approves in plain Arabic what the acceptance tests check (T0).
+
+### Plan (T0, written before the code)
+
+**Data.** Two migrations, `settings` first because posting reads the limit from it. `ledger_entries` and `ledger_lines` carry every rule a constraint can express: key with position unique, one reversal per entry, reason, approver other than the maker, who may make which kind, amount not zero. What a constraint cannot see (the sum of an entry, the day's sum by hand, the stored balance) is in one function, `post_ledger_entry`. The server's role may read, and execute that function.
+
+**Two ways to call the function, compared.** Thirteen typed parameters, or one `jsonb` with the names of the columns. The second is chosen: a later migration can add a field without changing the signature, so the server that is still running during a deploy keeps working. Its weakness is that a misspelt name would be ignored; so an unknown name is refused.
+
+**Two ways to protect the balance, compared.** Lock the rows of the accounts and then number the lines, or run every transaction as `serializable`. Locks are chosen: nobody has to repeat a transaction, and only entries of the same captain, agent or company wait for each other.
+
+**Order.** Settings, tables and rights, posting function, one function per kind in the server, statement, check, command, daily run. Each step is committed with its tests passing.
+
+**What could go wrong.**
+
+- Money: two entries at once lose an update (locks, AC-7); a repeated request counts twice (unique key, AC-5); amounts joined as text (`bigint`, AC-13); a commission rounded up (AC-2).
+- The limit: split into small amounts or sent twice at once (sum under the lock, AC-8, AC-9); the wrong midnight (Syrian day, AC-9).
+- Privacy: only IDs are stored, and messages of refusals carry no values.
+- Rights: `security definer` with a fixed `search_path`, and `public` may not execute it (AC-4).
+
+**Undo.** Nothing calls these parts and no real amount exists, so reverting the pull request is enough for the code. The tables would stay behind empty; a new migration can remove them.

@@ -9,7 +9,7 @@ const slowAfter = Duration(seconds: 3);
 const giveUpAfter = Duration(seconds: 15);
 
 /// Where the server is. `pnpm phone` lets the phone reach the server of this computer there.
-const _apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://127.0.0.1:3400');
+const _apiUrl = 'http://127.0.0.1:9';
 
 sealed class Outcome {
   const Outcome();

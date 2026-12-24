@@ -4,11 +4,13 @@ import { sql } from 'kysely';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import {
   customer,
+  device,
   employee,
   FROM,
   inMinutes,
   key,
   type Seats,
+  SYSTEM,
   startSeats,
   WHOLE_LINE,
 } from '../acceptance/seats/world.ts';
@@ -101,6 +103,21 @@ test('a seat can be freed and taken again many times within one transaction', as
     }
   });
   expect((await seats.saved(departureId)).trace.length).toBe(100);
+});
+
+test('COACH-3 only a clerk confirms or rejects a declared payment, not a device and not the customer', async () => {
+  const departureId = await seats.departure();
+  const person = customer();
+  const booking = await seats.claim({ departureId, seats: ['1'], ...FROM.phone(), holder: person });
+  await seats.change(booking, { to: 'payment_submitted', channel: 'app', maker: person });
+  const before = await seats.saved(departureId);
+  for (const maker of [person, device(), SYSTEM]) {
+    const refused = { code: 'transition_refused', status: 409 };
+    await expect(seats.change(booking, { ...SOLD, maker })).rejects.toMatchObject(refused);
+    await expect(seats.release(booking, { maker, reason: 'Wanted' })).rejects.toMatchObject(refused);
+  }
+  expect(await seats.saved(departureId)).toEqual(before);
+  expect(await seats.change(booking, SOLD)).toMatchObject([{ state: 'sold' }]);
 });
 
 test('COACH-6 claims on two departures change together, as for a journey there and back', async () => {

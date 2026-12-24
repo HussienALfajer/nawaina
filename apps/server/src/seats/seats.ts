@@ -218,9 +218,9 @@ async function move(
       if (released) throw notPossible('This claim was released');
       if (!is_valid) throw new ProblemError(409, 'claim_expired', 'The time of this claim is over');
       if (!TRANSITIONS[state].includes(to)) throw notPossible(`${state} cannot become ${to}`);
-      // COACH-3: once a payment is declared, only a person decides.
-      if (state === 'payment_submitted' && maker.type === 'system') {
-        throw notPossible('Only a person decides about a declared payment');
+      // COACH-3: once a payment is declared, only a clerk confirms or rejects it.
+      if (state === 'payment_submitted' && maker.type !== 'employee') {
+        throw notPossible('Only a clerk decides about a declared payment');
       }
       // COACH-20: the device may have sold it already without a connection.
       const isHolder = maker.type === holder_type && maker.id === holder_id;

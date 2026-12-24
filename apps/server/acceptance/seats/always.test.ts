@@ -181,7 +181,7 @@ function apply(model: Model, { key, asked }: Sent): { model: Model; answer: Answ
   const refused = wanted.flatMap((claim) => {
     if (claim.ended === 'ran out') return ['claim_expired'];
     if (claim.ended === 'released' || !TABLE[claim.state]?.includes(to)) return ['transition_refused'];
-    if (claim.state === 'payment_submitted' && asked.maker === 'system') return ['transition_refused'];
+    if (claim.state === 'payment_submitted' && asked.maker !== 'employee') return ['transition_refused'];
     const mayEndAllotment =
       asked.maker === claim.holder || (to === 'available' && asked.maker === 'employee');
     if (claim.state === 'allotted' && !mayEndAllotment) return ['transition_refused'];

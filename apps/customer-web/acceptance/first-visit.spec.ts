@@ -1,5 +1,6 @@
 // AC-4: mobile data is slow and expensive here (F019, ADR-0001). Raise the limit only on purpose,
 // in a pull request that says why.
+import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { testOf } from '@nawaina/test-environment/web-application';
 import { expect, type Page } from '@playwright/test';
@@ -34,12 +35,11 @@ test('AC-4 the first visit loads at most 150 KB of compressed files', async ({ p
 });
 
 test('AC-4 a page that became heavier is noticed', async ({ page, nawaina }) => {
-  const extra = Array.from(crypto.getRandomValues(new Uint8Array(LIMIT / 2)), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
+  // Random, because anything else would disappear in the compression.
+  const extra = randomBytes(LIMIT).toString('hex');
   await page.route('**/*.js', async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: `${await response.text()}\n//${extra}${extra}${extra}` });
+    await route.fulfill({ response, body: `${await response.text()}\n//${extra}` });
   });
   expect((await firstVisit(page, nawaina.webUrl)).total).toBeGreaterThan(LIMIT);
 });

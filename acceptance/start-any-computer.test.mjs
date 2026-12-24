@@ -29,8 +29,8 @@ async function settings() {
   };
 }
 
-function run(script, env) {
-  const child = spawn(process.execPath, [script], { cwd: root, env, windowsHide: true });
+function run(script, env, program = process.execPath, args = [script], options = {}) {
+  const child = spawn(program, args, { cwd: root, env, windowsHide: true, ...options });
   const command = { child, output: '', closed: new Promise((done) => child.once('close', done)) };
   for (const stream of [child.stdout, child.stderr]) {
     stream.setEncoding('utf8').on('data', (text) => {
@@ -52,29 +52,48 @@ const containers = (project) =>
     encoding: 'utf8',
   }).stdout.trim();
 
-/** What the keyboard sends. On Windows that is an event of the console and not a signal. */
-function pressCtrlC({ pid }) {
-  if (process.platform !== 'win32') return process.kill(pid, 'SIGINT');
-  const code = `
-    Add-Type -Namespace Win32 -Name Console -MemberDefinition @'
-      [DllImport("kernel32.dll")] public static extern bool FreeConsole();
-      [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint pid);
-      [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(System.IntPtr handler, bool add);
-      [DllImport("kernel32.dll")] public static extern bool GenerateConsoleCtrlEvent(uint type, uint group);
+// The keyboard sends Ctrl+C to every program of a terminal. On Linux these are a group of processes,
+// on Windows those that share a console, and there it is an event of the console and not a signal.
+const windows = process.platform === 'win32';
+const CONSOLE = `Add-Type -Namespace Win32 -Name Console -MemberDefinition @'
+  [DllImport("kernel32.dll")] public static extern bool FreeConsole();
+  [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint pid);
+  [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(System.IntPtr handler, bool add);
+  [DllImport("kernel32.dll")] public static extern bool GenerateConsoleCtrlEvent(uint type, uint group);
 '@
-    [void][Win32.Console]::FreeConsole()
+`;
+const powershell = (code) => ['-NoProfile', '-NonInteractive', '-Command', CONSOLE + code];
+
+/** `pnpm start` in a terminal of its own. */
+function runInTerminal(env) {
+  if (!windows)
+    return run('scripts/start.mjs', env, process.execPath, ['scripts/start.mjs'], { detached: true });
+  // Whether Ctrl+C is ignored is inherited, and some programs that start this test switch it off.
+  const code = `[void][Win32.Console]::SetConsoleCtrlHandler([System.IntPtr]::Zero, $false)
+    & '${process.execPath}' scripts/start.mjs`;
+  return run('scripts/start.mjs', env, 'powershell', powershell(code));
+}
+
+function pressCtrlC({ pid }) {
+  if (!windows) return process.kill(-pid, 'SIGINT');
+  const code = `[void][Win32.Console]::FreeConsole()
     if (-not [Win32.Console]::AttachConsole(${pid})) { exit 1 }
     [void][Win32.Console]::SetConsoleCtrlHandler([System.IntPtr]::Zero, $true)
-    if (-not [Win32.Console]::GenerateConsoleCtrlEvent(0, 0)) { exit 2 }`;
-  const { status } = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', code], {
-    windowsHide: true,
-  });
+    if (-not [Win32.Console]::GenerateConsoleCtrlEvent(0, 0)) { exit 2 }
+    Start-Sleep -Milliseconds 200`;
+  const { status } = spawnSync('powershell', powershell(code), { windowsHide: true });
   assert.equal(status, 0, 'Ctrl+C could not be sent');
+}
+
+/** When something went wrong: nothing may stay behind. */
+function closeTerminal({ pid }) {
+  if (windows) spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true });
+  else process.kill(-pid, 'SIGKILL');
 }
 
 async function untilStarted(started, env) {
   const deadline = Date.now() + 90_000;
-  while (!WEB.every((name) => started.output.includes(`http://127.0.0.1:${env[name]}`))) {
+  while (![...WEB, 'SERVER_PORT'].every((name) => started.output.includes(`http://127.0.0.1:${env[name]}`))) {
     assert.equal(started.child.exitCode, null, `pnpm start ended:\n${started.output}`);
     assert.ok(Date.now() < deadline, `pnpm start was not ready:\n${started.output}`);
     await sleep(200);
@@ -109,7 +128,7 @@ test('AC-9 Ctrl+C ends everything, and a record saved before is there after the 
 
   let first;
   for (const round of ['first start', 'next start']) {
-    const started = run('scripts/start.mjs', env);
+    const started = runInTerminal(env);
     try {
       await untilStarted(started, env);
       if (round === 'first start') {
@@ -130,7 +149,7 @@ test('AC-9 Ctrl+C ends everything, and a record saved before is there after the 
       ]);
       assert.ok(ended, `pnpm start did not end:\n${started.output}`);
     } finally {
-      if (started.child.exitCode === null) started.child.kill('SIGKILL');
+      if (started.child.exitCode === null && started.child.signalCode === null) closeTerminal(started.child);
     }
     for (const name of PORTS) {
       assert.equal(await answers('127.0.0.1', env[name]), false, `${name} still answers after Ctrl+C`);
@@ -161,7 +180,8 @@ for (const name of PORTS) {
 
 for (const [how, handle] of [
   ['refuses', undefined],
-  ['never answers', () => {}],
+  // It breaks off when the command gives up waiting.
+  ['never answers', (socket) => socket.on('error', () => {})],
 ]) {
   for (const script of ['scripts/start.mjs', 'scripts/check-all.mjs']) {
     test(`AC-7 ${script} says so within 30 seconds when Docker ${how}`, async () => {

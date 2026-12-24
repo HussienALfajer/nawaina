@@ -1,21 +1,71 @@
 // pnpm start
-// Runs the database, the server and the admin panel on this computer until Ctrl+C. The data stays.
-import { spawn, spawnSync } from 'node:child_process';
+// Runs the database, the server and the web applications on this computer until Ctrl+C. The data stays.
+import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { node, programPath, root } from './run.mjs';
+import { buildServer, dockerProblem, node, programPath, root, serverBuild } from './run.mjs';
 
-const running = new Map();
+const WEB_APPLICATIONS = [
+  { name: 'Admin panel', folder: 'apps/admin', port: 'ADMIN_PORT' },
+  { name: 'Office system', folder: 'apps/office', port: 'OFFICE_PORT' },
+  { name: 'Customer web', folder: 'apps/customer-web', port: 'CUSTOMER_WEB_PORT' },
+];
+
+const running = new Set();
 let databaseStarted = false;
-let ending = false;
+let interrupted = false;
+let ending;
 
-if (existsSync(resolve(root, '.env'))) process.loadEnvFile(resolve(root, '.env'));
+/** Ends everything this command started, then the command itself. With a problem, it has failed. */
+function end(problem) {
+  ending ??= stopAll(problem);
+  return ending;
+}
+async function stopAll(problem) {
+  // Ctrl+C reaches our programs as well. One that ended because of it is not a problem.
+  if (problem) await sleep(300);
+  if (problem && !interrupted) console.error(`\n✗ ${problem}`);
+  await Promise.all(
+    [...running].map(async (child) => {
+      const closed = new Promise((done) => child.once('close', done));
+      child.kill();
+      await Promise.race([closed, sleep(5_000).then(() => child.kill('SIGKILL'))]);
+    }),
+  );
+  // Apart from this terminal, so that a second Ctrl+C does not leave the database running.
+  if (databaseStarted) await compose(['stop'], { detached: true, windowsHide: true });
+  process.exit(problem && !interrupted ? 1 : 0);
+}
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+  process.on(signal, () => {
+    interrupted = true;
+    end();
+  });
+}
+
+function start(command, args, options) {
+  const child = spawn(command, args, { stdio: 'inherit', ...options });
+  running.add(child);
+  child.once('close', () => running.delete(child));
+  return child;
+}
+
+const compose = (args, options) => {
+  const child = start('docker', ['compose', ...args], { cwd: root, env, ...options });
+  return new Promise((done) => child.once('error', done).once('close', done)).then((code) => code === 0);
+};
+
+// What .env does not name, for example because it is older than the setting, comes from the example.
+for (const file of ['.env', '.env.example']) {
+  if (existsSync(resolve(root, file))) process.loadEnvFile(resolve(root, file));
+}
 const setting = (name) => {
   const value = process.env[name];
-  if (!value) end(`${name} is not set. Copy .env.example to .env, then run \`pnpm start\` again.`);
-  return value;
+  if (value) return value;
+  console.error(`✗ ${name} is empty. Give it a value in .env, as .env.example does.`);
+  process.exit(1);
 };
 
 const databaseUrl = (role, password) =>
@@ -25,29 +75,12 @@ const env = {
   MIGRATION_DATABASE_URL: databaseUrl('nawaina_owner', 'POSTGRES_OWNER_PASSWORD'),
   DATABASE_URL: databaseUrl('nawaina_server', 'POSTGRES_SERVER_PASSWORD'),
 };
-const serverUrl = `http://127.0.0.1:${setting('SERVER_PORT')}`;
-const adminUrl = `http://127.0.0.1:${setting('ADMIN_PORT')}`;
-
-const compose = (...args) =>
-  spawnSync('docker', ['compose', ...args], { cwd: root, env, stdio: 'inherit', windowsHide: true })
-    .status === 0;
-
-/** Ends everything this command started. With a problem, the command has failed. */
-function end(problem) {
-  if (ending) return;
-  ending = true;
-  if (problem) console.error(`\n✗ ${problem}`);
-  for (const child of running.values()) child.kill();
-  if (databaseStarted) compose('stop');
-  process.exit(problem ? 1 : 0);
-}
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => end());
+const address = (name) => `http://127.0.0.1:${setting(name)}`;
 
 function run(name, args, cwd) {
   // The server must not get the owner's password: it could then change tables after all.
   const { MIGRATION_DATABASE_URL, POSTGRES_OWNER_PASSWORD, ...own } = env;
-  const child = spawn(process.execPath, args, { cwd: resolve(root, cwd), env: own, stdio: 'inherit' });
-  running.set(name, child);
+  const child = start(process.execPath, args, { cwd: resolve(root, cwd), env: own });
   child.once('exit', () => end(`${name} ended. The reason is above.`));
 }
 
@@ -56,39 +89,75 @@ async function answers(name, url) {
     const answer = await fetch(url, { signal: AbortSignal.timeout(5_000) }).catch(() => undefined);
     if (answer?.ok) return;
   }
-  end(`${name} did not answer on ${url} within 30 seconds.`);
+  await end(`${name} did not answer on ${url} within 30 seconds.`);
+}
+
+/** Asks both ways: Windows lets two programs share a port when one of them listens on every network. */
+async function isTaken(port) {
+  const somebodyAnswers = await new Promise((done) => {
+    const socket = connect({ port, host: '127.0.0.1', timeout: 1_000 });
+    const answer = (taken) => () => done(socket.destroy() && taken);
+    socket.once('connect', answer(true)).once('error', answer(false)).once('timeout', answer(false));
+  });
+  if (somebodyAnswers) return true;
+  const probe = createServer();
+  const free = await new Promise((done) => {
+    probe.once('error', () => done(false)).listen(port, '127.0.0.1', () => done(true));
+  });
+  if (free) await new Promise((done) => probe.close(done));
+  return !free;
+}
+
+async function mustBeFree(name) {
+  const port = Number(setting(name));
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    await end(`${name} in .env is "${setting(name)}". A port is a number from 1 to 65535.`);
+  }
+  if (await isTaken(port)) {
+    await end(`Port ${port} is taken. Is Nawaina running already? If not, change ${name} in .env.`);
+  }
 }
 
 // Before anything starts: a second `pnpm start` must not take the database from the first one.
-for (const name of ['SERVER_PORT', 'ADMIN_PORT']) {
-  const probe = createServer();
-  const free = await new Promise((done) => {
-    probe.once('error', () => done(false)).listen(Number(setting(name)), '127.0.0.1', () => done(true));
-  });
-  if (!free) {
-    end(`Port ${setting(name)} is taken. Is Nawaina running already? If not, change ${name} in .env.`);
-  }
-  await new Promise((done) => probe.close(done));
-}
+const ports = ['SERVER_PORT', ...WEB_APPLICATIONS.map(({ port }) => port)];
+for (const name of ports) await mustBeFree(name);
+const all = [...ports, 'POSTGRES_PORT'];
+const twice = all.find((name) => all.some((other) => other !== name && setting(other) === setting(name)));
+if (twice) await end(`Two settings in .env use port ${setting(twice)}. Change ${twice}.`);
+
+const problem = await dockerProblem();
+if (problem) await end(problem);
+// Our own database may still run, for example after the computer was restarted without Ctrl+C.
+const ownDatabase = await new Promise((done) => {
+  const question = ['compose', 'port', 'database', '5432'];
+  execFile('docker', question, { cwd: root, env, windowsHide: true }, (_, answer) => done(answer.trim()));
+});
+if (ownDatabase !== `127.0.0.1:${setting('POSTGRES_PORT')}`) await mustBeFree('POSTGRES_PORT');
 
 databaseStarted = true;
-if (!compose('up', '--detach', '--wait')) {
-  end('The database did not start. Is Docker running, and is POSTGRES_PORT in .env free?');
-}
+if (!(await compose(['up', '--detach', '--wait'])))
+  await end('The database did not start. The reason is above.');
 try {
-  await node([programPath('tsc'), '-p', 'tsconfig.build.json'], { cwd: 'apps/server' });
-  process.stdout.write(await node(['dist/migrate.js'], { cwd: 'apps/server', env }));
+  await buildServer();
+  process.stdout.write(await node([`${serverBuild()}/migrate.js`], { cwd: 'apps/server', env }));
 } catch (error) {
-  end(error.message);
+  await end(error.message);
 }
-run('The server', ['dist/main.js'], 'apps/server');
-// The port decides whether a second one may run, not Vite.
-run('The admin panel', [programPath('vite'), '--bypass-lock'], 'apps/admin');
-await Promise.all([answers('The server', `${serverUrl}/health`), answers('The admin panel', adminUrl)]);
+if (!ending) {
+  run('The server', [`${serverBuild()}/main.js`], 'apps/server');
+  for (const { name, folder } of WEB_APPLICATIONS) {
+    // The port decides whether a second one may run, not Vite.
+    run(name, [programPath('vite', folder), '--bypass-lock'], folder);
+  }
+}
+await Promise.all([
+  answers('The server', `${address('SERVER_PORT')}/health`),
+  ...WEB_APPLICATIONS.map(({ name, port }) => answers(name, address(port))),
+]);
 
 console.log(`
 ✓ Nawaina is running on this computer.
-  Admin panel: ${adminUrl}
-  Server:      ${serverUrl}
+${WEB_APPLICATIONS.map(({ name, port }) => `  ${`${name}:`.padEnd(14)} ${address(port)}`).join('\n')}
+  Server:        ${address('SERVER_PORT')}
   Ctrl+C stops everything. The data stays.
 `);

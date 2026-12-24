@@ -1,11 +1,22 @@
 // pnpm check
-// Everything that decides whether a change is good. GitHub runs the same command.
-import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
+// Everything that decides whether a change is good. GitHub runs the same command, one group per job:
+// `pnpm check --only documents` and `pnpm check --only web` (.github/workflows/check.yml).
+import { randomUUID } from 'node:crypto';
+import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { node, programPath, root } from './run.mjs';
+import { dockerProblem, node, programPath, root } from './run.mjs';
+
+const GROUPS = ['documents', 'web'];
+
+const [flag, only] = process.argv.slice(2);
+if (flag !== undefined && !(flag === '--only' && GROUPS.includes(only))) {
+  console.error(`✗ \`pnpm check\` takes nothing, or --only with one of: ${GROUPS.join(', ')}.`);
+  process.exit(1);
+}
+const wanted = (group) => only === undefined || only === group;
 
 let failed = false;
+let testsRan = false;
 
 async function part(name, work) {
   const started = Date.now();
@@ -23,63 +34,140 @@ async function part(name, work) {
 }
 const stripColours = (text) => text.replaceAll(new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*m`, 'g'), '');
 
-/** The content of every file that `pnpm generate` writes. */
-function generated() {
-  const client = 'packages/api-client/src/generated';
-  const files = [
-    'apps/server/src/database/schema.generated.ts',
-    'apps/server/openapi.json',
-    ...readdirSync(resolve(root, client), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => resolve(entry.parentPath, entry.name)),
-  ];
-  const hash = createHash('sha256');
-  for (const file of files.sort()) hash.update(file).update(readFileSync(resolve(root, file)));
-  return hash.digest('hex');
+const documents = () => part('Documents and Claude Code setup', () => node(['scripts/check.mjs']));
+
+/** The folders in `apps/` or `packages/`. What Git ignores can stay behind after a switch of branches. */
+function folders(parent) {
+  const leftovers = ['node_modules', 'dist', 'build'];
+  return readdirSync(resolve(root, parent), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => `${parent}/${name}`)
+    .filter((folder) => {
+      const content = readdirSync(resolve(root, folder));
+      return content.length === 0 || content.some((name) => !leftovers.includes(name));
+    });
 }
 
-const typecheck = (folder) => node([programPath('tsc'), '--noEmit'], { cwd: folder });
+const has = (folder, file) => existsSync(resolve(root, folder, file));
 
-await Promise.all([
-  part('Documents and Claude Code setup', () => node(['scripts/check.mjs'])),
-  part('Format and lint', () => node([programPath('biome'), 'ci'])),
-  part('Generated files are up to date', async () => {
-    const before = generated();
-    await node(['scripts/generate.mjs']);
-    if (generated() !== before) {
-      throw new Error(
-        'The migrations or the server changed, and the files made from them did not. ' +
-          'They are regenerated now: read the difference, then commit it. (`pnpm generate`)',
-      );
-    }
-  }),
-]);
-await Promise.all([
-  part('Types', () =>
-    Promise.all(
-      ['apps/server', 'apps/admin', 'packages/test-environment', 'packages/api-client'].map(typecheck),
+/** How the tests of an application run, or nothing when it has none. */
+function testRunner(folder) {
+  const [name, args] = has(folder, 'playwright.config.ts') ? ['playwright', ['test']] : ['vitest', ['run']];
+  const tests = globSync('{acceptance,test}/**/*.{spec,test}.ts', { cwd: resolve(root, folder) });
+  if (tests.length === 0 || !has(folder, `${name}.config.ts`)) return;
+  return () => node([programPath(name, folder), ...args], { cwd: folder });
+}
+
+const read = (folder) =>
+  new Map(
+    globSync(
+      [
+        'apps/server/src/database/schema.generated.ts',
+        'apps/server/openapi.json',
+        'packages/api-client/src/generated/**/*',
+      ],
+      { cwd: folder },
+    )
+      .filter((file) => statSync(resolve(folder, file)).isFile())
+      .map((file) => [file, readFileSync(resolve(folder, file), 'utf8')]),
+  );
+
+/** Generates into a folder of its own, so that a check never changes the project. */
+async function generatedFiles() {
+  const folder = resolve(root, process.env.BUILD_FOLDER, 'generated');
+  await node(['scripts/generate.mjs', folder]);
+  const [committed, fresh] = [read(root), read(folder)];
+  const different = [...new Set([...committed.keys(), ...fresh.keys()])].filter(
+    (file) => committed.get(file) !== fresh.get(file),
+  );
+  if (different.length > 0) {
+    throw new Error(
+      'The migrations or the server changed, and the files made from them did not:\n' +
+        different.map((file) => `  ${file.replaceAll('\\', '/')}\n`).join('') +
+        'Run `pnpm generate`, read the difference, then commit it.',
+    );
+  }
+}
+
+async function web() {
+  const problem = await dockerProblem();
+  if (problem) {
+    failed = true;
+    console.error(`✗ ${problem}`);
+    return;
+  }
+  const apps = folders('apps');
+  const runners = new Map(apps.map((folder) => [folder, testRunner(folder)]));
+  const typed = [...apps, ...folders('packages')].filter((folder) => has(folder, 'tsconfig.json'));
+
+  await Promise.all([
+    part('Format and lint', () => node([programPath('biome'), 'ci'])),
+    part('Every application has tests', () => {
+      const without = apps.filter((folder) => !runners.get(folder));
+      if (without.length > 0) {
+        throw new Error(
+          without
+            .map(
+              (folder) =>
+                `${folder} has no tests that run. Add them in its acceptance folder, as apps/office does.`,
+            )
+            .join('\n'),
+        );
+      }
+    }),
+    part('Generated files are up to date', generatedFiles),
+    part('Types', () =>
+      Promise.all(typed.map((folder) => node([programPath('tsc'), '--noEmit'], { cwd: folder }))),
     ),
-  ),
-  part('Build of the admin panel', () => node([programPath('vite'), 'build'], { cwd: 'apps/admin' })),
-]);
-const testsRan = !failed;
-if (testsRan) {
+    ...apps
+      .filter((folder) => has(folder, 'vite.config.ts'))
+      .map((folder) =>
+        part(`Build of ${folder}`, () => node([programPath('vite', folder), 'build'], { cwd: folder })),
+      ),
+  ]);
+  if (failed) {
+    console.error('✗ The tests did not run, because something before them failed.');
+    return;
+  }
+
+  testsRan = true;
+  const { freePort } = await import('../packages/test-environment/src/index.ts');
+  // The acceptance test of S-001 knows only the applications of its time. The others need a port too.
+  const env = { OFFICE_PORT: String(await freePort()), CUSTOMER_WEB_PORT: String(await freePort()) };
   // Each part starts its own PostgreSQL and its own applications on free ports.
   await Promise.all([
-    part('Server tests', () => node([programPath('vitest'), 'run'], { cwd: 'apps/server' })),
-    part('Admin panel in the browser', () =>
-      node([programPath('playwright'), 'test'], { cwd: 'apps/admin' }),
+    ...apps.map((folder) => part(`Tests of ${folder}`, runners.get(folder))),
+    part('Tests of packages/api-client', testRunner('packages/api-client')),
+    part('Tests of the commands', () =>
+      node(['--test', ...globSync('{acceptance,scripts}/*.test.mjs', { cwd: root })], { env }),
     ),
-    part('pnpm start', () => node(['--test', 'acceptance/start.test.mjs', 'scripts/start.test.mjs'])),
   ]);
 }
 
+/** What this run built. Kept after a failure, because the pictures of failed tests are in it. */
+function tidy() {
+  for (const folder of ['.', ...folders('apps')]) {
+    const builds = resolve(root, folder, 'build');
+    if (!existsSync(builds)) continue;
+    for (const name of readdirSync(builds).filter((name) => /^check-/.test(name))) {
+      const path = resolve(builds, name);
+      const own = path === resolve(root, folder, process.env.BUILD_FOLDER);
+      const age = Date.now() - (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0);
+      if (own ? !failed : age > 24 * 3_600_000) rmSync(path, { recursive: true, force: true, maxRetries: 5 });
+    }
+  }
+}
+
+process.env.BUILD_FOLDER = `build/check-${randomUUID()}`;
+await Promise.all([wanted('documents') && documents(), wanted('web') && web()]);
+tidy();
+
 if (failed) {
-  console.error(
-    `✗ The check failed.${testsRan ? '' : ' The tests did not run, because something before them failed.'}`,
-  );
+  console.error('✗ The check failed.');
+  if (testsRan)
+    console.error(`  Pictures of failed browser tests: apps/*/${process.env.BUILD_FOLDER}/test-results`);
   process.exitCode = 1;
 } else {
-  console.log('✓ Everything passed.');
+  console.log(only ? `✓ Everything in "${only}" passed.` : '✓ Everything passed.');
 }
 console.log('Not run: a phone or an emulator. The mobile apps come with S-003.');

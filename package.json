@@ -7,6 +7,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
     "start": "node scripts/start.mjs",
     "check": "node scripts/check-all.mjs",
     "generate": "node scripts/generate.mjs",

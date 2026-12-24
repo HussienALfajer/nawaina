@@ -1,0 +1,14 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - "**/build/**"
+    - "**/node_modules/**"
+    - packages/api-client-dart/lib/src/generated/**
+    - packages/mobile/lib/src/l10n/*.dart
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+formatter:
+  page_width: 110

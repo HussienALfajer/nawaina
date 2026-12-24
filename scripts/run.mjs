@@ -28,29 +28,47 @@ const programs = {
  */
 export const programPath = (name, folder = '.') => resolve(root, folder, 'node_modules', programs[name]);
 
-/** Runs a Node program to its end and returns what it printed. Fails with that output. */
-export async function node(args, { cwd = '.', env = {} } = {}) {
-  const [program, ...rest] = args;
-  const child = spawn(
-    process.execPath,
-    [program.startsWith('-') ? program : resolve(root, cwd, program), ...rest],
-    {
-      cwd: resolve(root, cwd),
-      env: { ...process.env, ...env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-      windowsHide: true,
-    },
-  );
+/**
+ * Reads `--only <part>` and returns which parts are wanted. A command that a check starts takes the
+ * part of that check from NAWAINA_ONLY, so that the web part never downloads Flutter.
+ */
+export function onlyOne(command, parts) {
+  const [flag, name] = process.argv.slice(2);
+  if (flag !== undefined && !(flag === '--only' && parts.includes(name))) {
+    console.error(`✗ \`${command}\` takes nothing, or --only with one of: ${parts.join(', ')}.`);
+    process.exit(1);
+  }
+  const only = name ?? (process.env.NAWAINA_ONLY || undefined);
+  if (only) process.env.NAWAINA_ONLY = only;
+  return (part) => only === undefined || only === part;
+}
+
+/** Runs a program to its end, without a shell, and returns what it printed. Fails with that output. */
+export async function output(command, args, { cwd = '.', env = {}, encoding = 'utf8' } = {}) {
+  const child = spawn(command, args, {
+    cwd: resolve(root, cwd),
+    env: { ...process.env, ...env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
   let output = '';
   for (const stream of [child.stdout, child.stderr]) {
-    stream.setEncoding('utf8').on('data', (text) => {
+    stream.setEncoding(encoding).on('data', (text) => {
       output += text;
     });
   }
   const code = await new Promise((done, fail) => child.once('error', fail).once('close', done));
-  if (code !== 0) throw new Error(output.trim() || `${program} ended with ${code}`);
+  if (code !== 0) throw new Error(output.trim() || `${args[0] ?? command} ended with ${code}`);
   return output;
 }
+
+/** Runs a Node program to its end and returns what it printed. Fails with that output. */
+export const node = ([program, ...rest], options = {}) =>
+  output(
+    process.execPath,
+    [program.startsWith('-') ? program : resolve(root, options.cwd ?? '.', program), ...rest],
+    options,
+  );
 
 export const buildServer = () => {
   const folder = serverBuild();

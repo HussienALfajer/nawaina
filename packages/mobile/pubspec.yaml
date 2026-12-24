@@ -1,0 +1,29 @@
+name: nawaina_mobile
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  http: 1.6.0
+  intl: any
+  material_ui: 1.14.0
+  nawaina_api_client:
+  timezone: 0.11.2
+  uuid: 4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+
+flutter:
+  # Lets `flutter gen-l10n` write the texts.
+  generate: true

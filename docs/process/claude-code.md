@@ -17,7 +17,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | 7 | One fresh reviewer, tuned to what matters and with a limit on rounds, is better than several | [4], [6] | `REVIEW.md`, `spec-reviewer`, two rounds at most |
 | 8 | `medium` effort is the default for Opus 5.6 and suits features. Raise it where hidden cases are likely; it does not repair a wrong approach | [1], [5], [7] | The table below |
 | 9 | Opus 5.6 tests more than earlier models by itself. Say how much checking is wanted, or simple work becomes slow | [1] | "Checking" in `CLAUDE.md` |
-| 10 | Move repeated procedures into skills, and grow their "gotchas" from real failures | [8] | Four skills, with empty gotchas on purpose |
+| 10 | Move repeated procedures into skills, and grow their "gotchas" from real failures | [8] | Five skills, with gotchas only from real failures |
 
 ## What is in `.claude/`
 
@@ -27,7 +27,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request directly instead of through auto-merge; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database | Yes, by the text of the command |
 | `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before a committed acceptance test changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
-| `skills/` | `/next`, `/spec`, `/build-slice`, `/record-decision` | No |
+| `skills/` | `/next`, `/spec`, `/build-slice`, `/verify`, `/record-decision` | No |
 | `.github/workflows/check.yml` | Runs the parts of `pnpm check` side by side on every pull request; the last job, `check`, fails when one of them failed, was cancelled or was skipped. It lies outside this folder but part of the same protection | Yes, through the rule on `main` |
 | `agents/spec-reviewer.md` | Compares a finished change with its spec | No |
 
@@ -83,7 +83,6 @@ A good request has four parts; leave out what the documents already say.
 | A hook that runs all checks at the end of every turn | It would slow the rounds of small changes the owner sends while trying the app. Add it for cloud sessions, where nobody is watching |
 | A team of role agents (architect, developer, tester) | Splitting work by job title loses detail at every handover; one session with skills often does better [9], [10] |
 | Many MCP servers | Each adds tools to every session. Add one when a task needs it |
-| A `verify` skill today | There is no app to start. It is part of M0.2 |
 | Working on several slices at once | Worth it only with CI in place and slices that touch different files |
 
 ## Keeping the setup healthy

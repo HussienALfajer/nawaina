@@ -1,13 +1,22 @@
 // pnpm generate
 // Writes everything that follows from the migrations and the server's code: the types of the
-// database, the API contract and the TypeScript client. Run it after changing either of them.
+// database, the API contract and both clients. The class with the texts of the mobile apps as well.
+// Run it after changing one of these.
 // The check names a folder instead, and compares what is written there with what is committed.
 import { mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { startTestDatabase } from '../packages/test-environment/src/index.ts';
+import { copyMobile, dart, flutter, flutterIsInstalled } from './mobile.mjs';
 import { buildServer, dockerProblem, node, programPath, root, serverBuild } from './run.mjs';
 
-const problem = await dockerProblem();
+/** One side alone, when a part of the check on GitHub has not installed the other. */
+const wanted = (side) => !process.env.NAWAINA_ONLY || process.env.NAWAINA_ONLY === side;
+
+const problem =
+  (await dockerProblem()) ??
+  (wanted('mobile') && !flutterIsInstalled()
+    ? 'Flutter is not installed in the version of this project. Run `pnpm bootstrap`.'
+    : undefined);
 if (problem) {
   console.error(`✗ ${problem}`);
   process.exit(1);
@@ -43,11 +52,22 @@ try {
 } finally {
   if (own) await rm(resolve(root, 'apps/server', own), { recursive: true, force: true });
 }
-await node(
-  [
-    programPath('openapiTs', 'packages/api-client'),
-    ...['--input', target('apps/server/openapi.json')],
-    ...['--output', target('packages/api-client/src/generated')],
-  ],
-  { cwd: 'packages/api-client' },
-);
+
+async function typeScriptClient() {
+  await node(
+    [
+      programPath('openapiTs', 'packages/api-client'),
+      ...['--input', target('apps/server/openapi.json')],
+      ...['--output', target('packages/api-client/src/generated')],
+    ],
+    { cwd: 'packages/api-client' },
+  );
+}
+
+async function dartFiles() {
+  if (folder) await copyMobile(target('.'));
+  await dart(['run', 'swagger_parser'], { cwd: target('packages/api-client-dart') });
+  await flutter(['gen-l10n'], { cwd: target('packages/mobile') });
+}
+
+await Promise.all([wanted('web') && typeScriptClient(), wanted('mobile') && dartFiles()]);

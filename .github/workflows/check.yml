@@ -29,9 +29,8 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
-    if: false
     steps:
-      - run: true
+      - run: sleep 120
 
   # The one result that main waits for, so it keeps this name. GitHub counts a skipped job as
   # passed, and skips a job when one before it failed: this one always runs and looks for itself.

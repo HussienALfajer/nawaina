@@ -20,6 +20,8 @@ export class Database extends Kysely<DB> implements OnApplicationShutdown {
     // An idle connection reports the loss of the database here. Without a listener that ends the
     // server; the next query opens a new connection or fails with an answer.
     pool.on('error', () => {});
+    // A connection in use reports it itself, beside the query that fails and answers its request.
+    pool.on('connect', (client) => client.on('error', () => {}));
     super({ dialect: new PostgresDialect({ pool }) });
   }
 

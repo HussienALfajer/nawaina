@@ -1,5 +1,5 @@
-// What a phone cannot show quickly or reliably: answers from something that is not our server, and
-// every state at the largest text size. The flow itself is proved on a phone (acceptance/).
+// What a phone cannot show quickly or reliably: answers from something that is not our server,
+// and the limits of time to the second. The flow itself is proved on a phone (acceptance/).
 import 'dart:async';
 import 'dart:convert';
 

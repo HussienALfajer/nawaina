@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { copyMobile, dart, flutter, flutterIsInstalled, projectFiles } from './mobile.mjs';
+import { copyMobile, dart, dartPackages, flutter, flutterIsInstalled, projectFiles } from './mobile.mjs';
 import { failedParts, part } from './parts.mjs';
 import { dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
 
@@ -62,12 +62,22 @@ function testsOf(folder) {
  * a package run here, in the mobile part.
  */
 function dartTestsOf(folder) {
-  const place = folder.startsWith('apps/') ? /^integration_test\/acceptance\// : /^(acceptance|test)\//;
+  const isApp = folder.startsWith('apps/');
+  const place = isApp ? /^integration_test\/acceptance\// : /^(acceptance|test)\//;
   const files = projectFiles(folder)
     .filter((file) => file.endsWith('_test.dart'))
     .map((file) => file.slice(folder.length + 1));
+  const taken = files.filter((file) => place.test(file));
   return {
-    onPhone: folder.startsWith('apps/') && files.some((file) => place.test(file)),
+    onPhone: isApp && taken.length > 0,
+    /** In the copy of the mobile apps. A package that needs Flutter cannot be tested by Dart alone. */
+    runIn: (copy) => {
+      const run = /^\s+sdk: flutter$/m.test(readFileSync(resolve(root, folder, 'pubspec.yaml'), 'utf8'))
+        ? (args) => flutter(['test', '--no-pub', ...args], { cwd: resolve(copy, folder) })
+        : (args) => dart(['test', ...args], { cwd: resolve(copy, folder) });
+      return run(taken);
+    },
+    has: taken.length > 0,
     never: files.filter((file) => !place.test(file)).map((file) => `${folder}/${file}`),
   };
 }
@@ -195,12 +205,11 @@ async function mobile() {
       if (!(await part('A copy of the mobile apps', () => copyMobile(copy)))) return;
       await Promise.all([
         part('Analysis of the mobile apps', () => flutter(['analyze', '--no-pub'], { cwd: copy })),
-        part('Tests of packages/mobile', () =>
-          flutter(['test', '--no-pub'], { cwd: resolve(copy, 'packages/mobile') }),
-        ),
-        part('Tests of packages/api-client-dart', () =>
-          dart(['test', 'acceptance'], { cwd: resolve(copy, 'packages/api-client-dart') }),
-        ),
+        ...dartPackages()
+          .filter((folder) => folder.startsWith('packages/'))
+          .map((folder) => [folder, dartTestsOf(folder)])
+          .filter(([, tests]) => tests.has)
+          .map(([folder, tests]) => part(`Tests of ${folder}`, () => tests.runIn(copy))),
       ]);
     })(),
     part('Tests of the commands for the mobile apps', () =>

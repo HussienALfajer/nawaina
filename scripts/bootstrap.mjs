@@ -130,6 +130,6 @@ if (problem) {
 }
 if (wanted('mobile') && !androidSdk()) {
   console.log(
-    '! The Android SDK is missing: the mobile apps cannot run on a phone. Everything else works. To add it, install Android Studio from https://developer.android.com/studio and open it once.',
+    '! The Android SDK is missing: the mobile apps cannot run on a phone, and `pnpm check` fails in its mobile part. Everything else works. To add it, install Android Studio from https://developer.android.com/studio and open it once.',
   );
 }

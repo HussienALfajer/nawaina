@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import {
   adb,
@@ -55,6 +56,21 @@ async function choose() {
   );
 }
 const { serial } = await choose();
+
+/**
+ * One check for each phone: a second one would replace the apps of the first and change its screen.
+ * The system gives the name back when this process ends, also when it was killed.
+ */
+await new Promise((done) => {
+  const name = `nawaina-check-phone-${serial}`;
+  createServer()
+    .once('error', () =>
+      stop(
+        `Another \`pnpm check:phone\` is using ${serial}. Wait until it ends, or start a second emulator.`,
+      ),
+    )
+    .listen(process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : `\0${name}`, done);
+});
 const problem = await dockerProblem();
 if (problem) stop(problem);
 
@@ -98,9 +114,17 @@ const phone = {
   },
 };
 
-/** Puts the phone back as it was, also after Ctrl+C. */
 let environment;
 let line;
+async function closeEnvironment() {
+  const [oldLine, oldEnvironment] = [line, environment];
+  line = undefined;
+  environment = undefined;
+  await oldLine?.close();
+  await oldEnvironment?.close();
+}
+
+/** Puts the phone back as it was, also after Ctrl+C. */
 let tidied;
 function tidy() {
   tidied ??= (async () => {
@@ -108,8 +132,7 @@ function tidy() {
     const attempt = (work) => work().catch((error) => problems.push(error.message));
     await attempt(() => phone.restoreScreen());
     await attempt(() => setZone(before.zone));
-    await attempt(async () => line?.close());
-    await attempt(async () => environment?.close());
+    await attempt(closeEnvironment);
     if (problems.length > 0) console.error(`✗ Not everything could be put back:\n${problems.join('\n')}`);
   })();
   return tidied;
@@ -142,24 +165,27 @@ try {
   const copy = join(folder, 'mobile');
   const ready = await part('Preparing the server and a copy of the apps', async () => {
     await Promise.all([buildServer(), copyMobile(copy)]);
-    environment = await startTestEnvironment();
-    line = await startPhoneLine(environment, phone);
   });
 
   if (ready) {
     const releasePort = await freePort();
     for (const app of apps) {
       const cwd = join(copy, app.path);
-      await part(`${app.name}: the flow on the phone`, () =>
-        flutter(
+      await part(`${app.name}: the flow on the phone`, async () => {
+        // One for each app: a test database ends by itself after half an hour, and the first builds
+        // on a computer can take that long together.
+        environment = await startTestEnvironment();
+        line = await startPhoneLine(environment, phone);
+        return flutter(
           [
             ...['test', 'integration_test', '--device-id', serial, '--reporter', 'expanded'],
             `--dart-define=API_URL=http://127.0.0.1:${line.appPort}`,
             `--dart-define=CONTROL_URL=http://127.0.0.1:${line.controlPort}`,
           ],
           { cwd },
-        ),
-      );
+        );
+      });
+      await closeEnvironment();
       app.built = await part(`${app.name}: a development and a release build`, async () => {
         const address = `http://127.0.0.1:${releasePort}`;
         app.development = await buildApp(serial, cwd, 'debug', address);
@@ -187,11 +213,12 @@ if (failedParts.length > 0) {
 } else {
   console.log(`✓ Both mobile apps work on ${serial}.`);
   if (process.env.KEEP_PICTURES) console.log(`  Pictures: ${process.env.BUILD_FOLDER}/screenshots`);
-  for (const name of readdirSync(folder)) {
-    if (name === 'screenshots' && process.env.KEEP_PICTURES) continue;
+  const built = resolve(root, 'apps/server', process.env.BUILD_FOLDER);
+  const names = readdirSync(folder).filter((name) => !(name === 'screenshots' && process.env.KEEP_PICTURES));
+  for (const path of [built, ...names.map((name) => join(folder, name))]) {
     // Windows keeps a file that another program has open. The next check deletes it.
     try {
-      rmSync(join(folder, name), { recursive: true, force: true, maxRetries: 5 });
+      rmSync(path, { recursive: true, force: true, maxRetries: 5 });
     } catch {}
   }
 }

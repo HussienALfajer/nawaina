@@ -65,7 +65,8 @@ class _ConnectionCheckScreenState extends State<ConnectionCheckScreen> {
       ),
       NotReachable() => texts.notReachable,
       DatabaseDown() => texts.databaseDown,
-      Unexpected(:final code) => texts.unexpected(_inItsOwnOrder(code)),
+      // On a line of its own, so that the end of the sentence does not cut it in two.
+      Unexpected(:final code) => texts.unexpected('\n${_inItsOwnOrder(code)}'),
     };
   }
 
@@ -107,25 +108,30 @@ class _ConnectionCheckScreenState extends State<ConnectionCheckScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Container(
-                // Room for three lines, so that the button stays in place while the text changes.
-                constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(16) * 4.5 + 26),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  border: BorderDirectional(
-                    start: BorderSide(color: _edge, width: 6),
-                    top: BorderSide(color: _edge),
-                    end: BorderSide(color: _edge),
-                    bottom: BorderSide(color: _edge),
+              // The code of an unexpected error can be copied.
+              SelectionArea(
+                child: Container(
+                  // Room for three lines, so that the button stays in place while the text changes.
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.textScalerOf(context).scale(16) * 4.5 + 26,
                   ),
-                ),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _status(texts),
-                    style: const TextStyle(fontSize: 16, color: _black),
-                    // Every line as high as the room above counts on, whichever font draws it.
-                    strutStyle: const StrutStyle(fontSize: 16, height: 1.5, forceStrutHeight: true),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    border: BorderDirectional(
+                      start: BorderSide(color: _edge, width: 6),
+                      top: BorderSide(color: _edge),
+                      end: BorderSide(color: _edge),
+                      bottom: BorderSide(color: _edge),
+                    ),
+                  ),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _status(texts),
+                      style: const TextStyle(fontSize: 16, color: _black),
+                      // Every line as high as the room above counts on, whichever font draws it.
+                      strutStyle: const StrutStyle(fontSize: 16, height: 1.5, forceStrutHeight: true),
+                    ),
                   ),
                 ),
               ),

@@ -52,11 +52,11 @@ async function onScreen() {
   });
 }
 
-async function shows(text) {
+async function shows(text, matches = (shown) => shown.includes(text)) {
   let last = [];
   for (const deadline = Date.now() + 40_000; Date.now() < deadline; await sleep(300)) {
     last = await onScreen();
-    const found = last.find((item) => item.text.includes(text));
+    const found = last.find((item) => matches(item.text));
     if (found) return found;
   }
   assert.fail(`«${text}» did not appear. On the screen: ${last.map((item) => item.text).join(' | ')}`);
@@ -68,7 +68,8 @@ async function open({ id }) {
 }
 
 async function pressTry() {
-  const { x, y } = await shows('جرّب الاتصال');
+  // The whole text, because the words of the button are also inside «لم تجرّب الاتصال بعد.».
+  const { x, y } = await shows('جرّب الاتصال', (shown) => shown === 'جرّب الاتصال');
   await phone('shell', 'input', 'tap', String(x), String(y));
 }
 

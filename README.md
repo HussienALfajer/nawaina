@@ -2,7 +2,7 @@
 
 A platform for getting around and travelling in Syria: taxis, coach seats, tours and Umrah trips, with an office system for the companies that sell them. It starts in Azaz and Aleppo.
 
-**State:** product and rules documented; the skeleton is being built. The server, the admin panel, the office system, the customer web version and both mobile apps (Android) run and are tested together.
+**State:** product and rules documented; the skeleton is built. The server, the admin panel, the office system, the customer web version and both mobile apps (Android) run and are tested together.
 
 | Start here | For |
 | --- | --- |
@@ -13,7 +13,7 @@ A platform for getting around and travelling in Syria: taxis, coach seats, tours
 
 ## Run it
 
-Needs Node.js 24, pnpm 12, Git and Docker with Compose, which must be running. Works in PowerShell on Windows and on Linux. The mobile apps also need Android Studio, for its Android SDK and Java; everything else works without it.
+Needs Node.js 24, pnpm 12, Git and Docker with Compose, which must be running. Works in PowerShell on Windows and on Linux. The mobile apps also need Android Studio, for its Android SDK and Java, and so does `pnpm check`; everything else works without it.
 
 | Command | Does |
 | --- | --- |

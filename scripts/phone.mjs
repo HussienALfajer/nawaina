@@ -3,7 +3,15 @@
 // `pnpm start` runs on this computer.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { adb, androidSdk, devices, flutterIsInstalled, mobileApps, SDK_MISSING } from './mobile.mjs';
+import {
+  adb,
+  androidSdk,
+  buildApp,
+  devices,
+  flutterIsInstalled,
+  mobileApps,
+  SDK_MISSING,
+} from './mobile.mjs';
 import { root } from './run.mjs';
 
 function stop(problem) {

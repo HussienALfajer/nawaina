@@ -8,7 +8,7 @@ Find out whether it works for a person, and show it. Tests that pass are not the
 
 ## What to answer
 
-A verdict in Arabic, then one row per application: what you did, what you saw, its screenshot. The verdict is one of:
+A verdict in Arabic, the worst one that any application got, then one row per application: its own verdict, what you did, what you saw, its screenshot. The verdict is one of:
 
 - **verified**: you saw every promised behaviour in every application the change touches;
 - **failed**: name the application, what should have been there and what was there instead. One failed application is enough, and the change is not verified;
@@ -16,10 +16,11 @@ A verdict in Arabic, then one row per application: what you did, what you saw, i
 
 For each application the change touches:
 
-1. Do what a person does, and read the result on the screen. Compare it with the texts in the spec, not with the code.
+1. Do what a person does, and read the result on the screen. Compare it with the texts in the spec, not with the code. Make a mistake too: press again while an answer is slow.
 2. Confirm it behind the screen where something is saved: the row in the database, with the right content.
-3. For one web application and one mobile app at least: lose the connection, see the state for it, bring it back and recover without starting the application again.
-4. Look at every screenshot before you use it. A screenshot of a loading screen or of another application proves nothing.
+3. Go on after a failure: the other states and applications still need an answer.
+4. For one web application and one mobile app at least: lose the connection, see the state for it, bring it back and recover without starting the application again.
+5. Look at every screenshot before you use it. A screenshot of a loading screen or of another application proves nothing.
 
 Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the connection check, that is all five.
 
@@ -34,32 +35,35 @@ The owner may have the project running, and their data must be the same afterwar
 | What | How |
 | --- | --- |
 | Server and web applications | `pnpm start` in the background; ready when it prints «Nawaina is running». Admin panel, office system and customer web version are on the three ports above, `127.0.0.1` only |
-| Database | `docker compose exec -T database psql -U nawaina_owner nawaina -c "select number, app, received_at from connection_checks order by number desc limit 10"` |
+| Database | `docker compose exec -T database psql -U nawaina_owner nawaina -c "select number, app, received_at, idempotency_key from connection_checks order by number desc limit 20"`. Gaps in the numbers are normal: a retry uses one up |
 | Logs | The output of `pnpm start`; on the phone `adb logcat -d -s flutter` |
-| Browser | The one of the tests: Playwright from `apps/admin` (`chromium.launch()`), 360 × 640. The browser pane of the app works too |
-| Mobile apps | `pnpm phone customer --device emulator-5580`, then `captain`. Both stay installed side by side |
+| Browser | The one of the tests: Playwright, 360 × 640. A script outside the project gets it with `createRequire('<project>/apps/admin/package.json')('@playwright/test')`. The browser pane of the app works too |
+| Mobile apps | `pnpm phone customer --device emulator-5580`, then `captain`. Both stay installed side by side. Go on only after «✓ The app is open». When the command itself fails, that is a failed verdict; installing by hand may still show the rest |
 
 ## The emulator
 
 - **Never use a connected phone**, unless the owner asked for it in this conversation: it is somebody's own. Every `adb` command names the emulator with `-s emulator-5580`.
 - `adb` and `emulator` are in the Android SDK, usually not in the PATH: `$ANDROID_HOME`, or `%LOCALAPPDATA%\Android\Sdk`, or `~/Android/Sdk`, in `platform-tools` and `emulator`.
-- Take any phone from `emulator -list-avds` and start it so that nothing in it changes for good, in the background: `emulator -avd <name> -port 5580 -read-only -no-snapshot -no-window -no-audio`. Other projects use the same ones; `-read-only` allows two at once. When port 5580 is taken by another session, choose another even number. Ready when `adb shell getprop sys.boot_completed` prints `1`.
+- Take any phone (not a television) from `emulator -list-avds` and start it so that nothing in it changes for good, in the background: `emulator -avd <name> -port 5580 -read-only -no-snapshot -no-window -no-audio`. Other projects use the same ones; `-read-only` allows two at once. When port 5580 is taken by another session, choose another even number. Ready when `adb shell getprop sys.boot_completed` prints `1`.
 - No emulator, or it does not start: go on with the web applications and answer «not checked» for the mobile apps, with the reason.
 - See: `adb exec-out screencap -p > file.png` in Git Bash. PowerShell 5 damages the file.
-- Read and press: `adb exec-out uiautomator dump /dev/tty` gives every text (in `content-desc`) with its place in `bounds`; `adb shell input tap <x> <y>` presses its middle. The first dump after opening can be empty: ask again. Invisible marks (U+2066 to U+2069) surround numbers.
+- Read and press: `adb exec-out uiautomator dump /dev/tty` gives every text (in `content-desc`) with its place in `bounds`; `adb shell input tap <x> <y>` presses its middle. Before pressing, the dump must show `package="com.nawaina.<app>"`. The first one after opening can be empty: ask again. Press the button, not «لم تجرّب الاتصال بعد.», which holds the same words. Invisible marks (U+2066 to U+2069) surround numbers.
 - In Git Bash put `MSYS_NO_PATHCONV=1` before `adb` commands with a path on the phone, or it turns `/dev/tty` into a Windows path.
 
-## Cutting the connection
+## Cutting the connection, and the other states
 
-- **Mobile:** `adb reverse --remove tcp:3500`, and back with `adb reverse tcp:3500 tcp:3500`. Flight mode does not cut it, because the traffic goes through the cable.
+- **Mobile:** `adb reverse --remove tcp:3500`, then wait 8 seconds, because an open connection lives on; back with `adb reverse tcp:3500 tcp:3500`. Flight mode does not cut it, because the traffic goes through the cable.
 - **Web:** `context.setOffline(true)` in Playwright, then `false`. Do not end the server for this: `pnpm start` ends everything when one part ends, and the page would load again when it returns.
+- **Slow, lost or unexpected answer:** `page.route` in Playwright. On the phone a small proxy outside the project, reached with `adb reverse tcp:3500 tcp:<proxy>` and the same wait.
+- **Database down:** `docker compose stop database`, then `docker compose up --detach --wait`. `pnpm start` survives it.
 
 ## Afterwards
 
 Nothing you started may still run, also after a failure:
 
-- `pnpm start`: Ctrl+C where you can send it. Otherwise end its process with its children (Windows: `taskkill /PID <pid> /T /F`, only the one with your ports), then `docker compose stop` with the variables above. The database volume of `nawaina-verify` stays for the next time; it holds nothing of the owner's.
+- `pnpm start`: Ctrl+C where you can send it. Otherwise find it from your port, because another `pnpm start` looks the same: in PowerShell `(Get-NetTCPConnection -LocalPort 3500 -State Listen).OwningProcess`, then its parents up to `node scripts/start.mjs`, and `taskkill /PID <pid> /T /F` there. Then `docker compose stop` with the variables above. The database volume of `nawaina-verify` stays for the next time; it holds nothing of the owner's.
 - The emulator: `adb -s emulator-5580 emu kill`, only the one you started.
+- The `adb` service stays: other sessions use the same one. Gradle ends by itself after a minute.
 - Then look: your ports do not answer, `docker ps` shows no `nawaina-verify`, `git status` shows no new file.
 
 ## Gotchas

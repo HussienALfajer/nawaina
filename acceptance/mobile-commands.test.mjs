@@ -82,7 +82,8 @@ test('AC-9 a field renamed in the server only fails the check for the Dart clien
   writeFileSync(file, source);
   assert.notEqual(code, 0);
   assert.match(output, /✗ Generated files/);
-  assert.match(output, /packages\/api-client-dart/);
+  // A generated file of the client itself: the folder alone is also in the name of another part.
+  assert.match(output, /packages\/api-client-dart\/lib\/src\/generated\/\S+\.dart/);
   assert.match(output, /pnpm generate/);
 });
 

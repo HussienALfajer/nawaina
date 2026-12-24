@@ -43,6 +43,7 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | رحلة بولمان | departure | `departure` | One coach leaving on one line at one date and time |
 | مخطط الباص | seat map | `seatMap` | The real layout of one coach |
 | المقطع | segment | `segment` | The part of a line between two consecutive stops |
+| إشغال المقعد | seat claim | `seatClaim` | What makes a seat not available on a departure and part of its line, in any state: held, sold, blocked and so on |
 | الحجز المؤقت | hold | `hold` | A seat kept for minutes while the customer completes the booking |
 | الحجز | booking | `booking` | One or more places taken under one reference |
 | التذكرة | ticket | `ticket` | Proof of a paid seat, with a QR code |
@@ -78,3 +79,9 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | الوردية | shift | `shift` | The period between opening and closing a till |
 | الوصل | receipt | `receipt` | Proof of one payment |
 | الفاتورة | invoice | `invoice` | What a company owes Nawaina for a period |
+| دفتر الحسابات | ledger | `ledger` | Every movement of money that concerns Nawaina, append-only (INV-4) |
+| القيد | entry | `ledgerEntry` | One movement with all its lines, which add up to zero |
+| السطر | line | `ledgerLine` | One amount on one account inside an entry |
+| الإلغاء | reversal | `reversal` | The entry that takes an earlier one back in full. The captain reads it as «تصحيح» |
+| التعديل اليدوي | manual adjustment | `manualAdjustment` | An amount an employee gives or takes by hand, with a reason (MON-15) |
+| التسوية | settlement | `settlement` | A top-up agent hands over the cash it collected (MON-16) |

@@ -54,7 +54,7 @@ Any other transition is an error.
 | COACH-11 | A | A block needs a reason, a name and an expiry date (F063) |
 | COACH-12 | A | The company decides how many seats the app may sell (F051) |
 | COACH-13 | P | App sales close before departure at a time the company sets, so the manifest can be printed |
-| COACH-14 | P | Segments are stored from the first version, though only whole lines are sold. Selling part of the route (F111) then needs no migration of old bookings |
+| COACH-14 | A | Segments are stored from the first version, though only whole lines are sold (D-035). Selling part of the route (F111) then needs no migration of old bookings |
 | COACH-15 | A | The terminal and stops belong to the company, not to the city (F062) |
 
 ## Selling without internet (F056)

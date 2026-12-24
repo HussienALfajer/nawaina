@@ -7,10 +7,10 @@ Features F003, F012, F013, F025, F034, F043–F045, F053, F069, F078 and, later,
 | ID | Status | Rule |
 | --- | --- | --- |
 | MON-1 | C | One currency: the new Syrian pound (LAW-6). Never show a second currency, not even as an "equivalent", before the lawyer agrees |
-| MON-2 | P | An amount is an integer of minor units (1 SYP = 100) together with its currency code. No floating point anywhere, tests and reports included |
+| MON-2 | A | An amount is an integer of minor units (1 SYP = 100) together with its currency code (D-034). No floating point anywhere, tests and reports included |
 | MON-3 | C | The smallest banknote is 10 SYP, so anything paid in cash to a captain is a multiple of 10 SYP |
-| MON-4 | P | A commission is rounded down to the minor unit, in favour of the captain or the company |
-| MON-5 | P | Every percentage and cap is stored with the date it takes effect. A ride or booking keeps the values it was made with; a later change never touches it |
+| MON-4 | A | A commission is rounded down to the minor unit, in favour of the captain or the company (D-034). 5% of 890 SYP is 44.50 SYP |
+| MON-5 | A | Every percentage and cap is stored with the date it takes effect. A ride or booking keeps the values of the moment it was ordered; a later change never touches it (D-033) |
 | MON-6 | P | Amounts are formatted in one shared place, with Western digits and «ل.س» (Q-15) |
 
 ## Who pays whom
@@ -26,15 +26,17 @@ How customers pay is approved: cash to the captain (F012), at the office or by t
 
 ## Ledger
 
-Details and reasons in [ADR-0003](../architecture/adr/0003-money-and-ledger.md).
+Details and reasons in [ADR-0003](../architecture/adr/0003-money-and-ledger.md), approved by D-030.
 
 | ID | Status | Rule |
 | --- | --- | --- |
-| MON-10 | P | A business event and its ledger entry are saved in one database transaction |
-| MON-11 | P | Every entry balances: debits equal credits |
-| MON-12 | P | Posted lines are never edited or deleted; the database role the application uses cannot do it. A correction is a new reversing entry with a reason and a name |
-| MON-13 | P | Every money request carries an idempotency key. Repeating it returns the first result and posts nothing new |
-| MON-14 | P | A displayed balance can always be recomputed from the ledger. A scheduled check compares the two and raises an alert if they differ |
+| MON-10 | A | A business event and its ledger entry are saved in one database transaction |
+| MON-11 | A | Every entry balances: debits equal credits |
+| MON-12 | A | Posted lines are never edited or deleted; the database role the application uses cannot do it. A correction is a new reversing entry with a reason and a name. The captain sees both, the wrong line and its correction |
+| MON-13 | A | Every money request carries an idempotency key. Repeating it returns the first result and posts nothing new |
+| MON-14 | A | A displayed balance can always be recomputed from the ledger. A daily check compares the two and raises an alert if they differ |
+| MON-15 | A | An employee may correct or credit by hand alone up to a limit, at first 200 SYP. Above it a second person approves (D-031). **P:** the limit counts everything the same employee did by hand on the same account that Syrian day, so that it cannot be split into small amounts |
+| MON-16 | A | A top-up agent owes Nawaina what it collected, without a limit, and settles periodically, at first every week (D-032). Who confirms that the cash arrived is open (Q-23) |
 
 ## Cases the approved features create
 
@@ -45,7 +47,7 @@ Details and reasons in [ADR-0003](../architecture/adr/0003-money-and-ledger.md).
 | Customer pays less or nothing | P | Commission is posted on the locked price. If the captain reports non-payment and support confirms it, the commission is reversed (Q-17) |
 | Non-payment cover (F105) | P | A credit to the captain's balance is approved; that Nawaina pays for it is not (Q-17) |
 | Change credit (F090) | P | The customer paid more than the price. It is a debt to the customer, so it waits for legal advice (L-04) |
-| Top-up (F044) | P | Cash sits with the agent until settled. The agent is an account in the ledger, not a note |
+| Top-up (F044) | A | Cash sits with the agent until settled. The agent is an account in the ledger, not a note (MON-16) |
 | Refund of a booking (F055) | P | The company returns the money itself. Commission follows CO-26 |
 
 A discount or a penalty is an entitlement on a next ride. It cannot be withdrawn, transferred or turned into cash; otherwise it becomes a wallet (INV-3).

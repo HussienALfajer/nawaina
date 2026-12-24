@@ -33,11 +33,17 @@ test('a claim that does not exist, is named twice or is no UUID is refused, and 
   const [claim] = await seats.claim({ departureId, seats: ['1'], ...FROM.phone() });
   if (!claim) throw new Error('no claim');
   const before = await seats.saved(departureId);
-  for (const claims of [[], [claim, claim], [claim, { ...claim, id: randomUUID() }], [{ ...claim, id: '1' }]]) {
+  for (const claims of [
+    [],
+    [claim, claim],
+    [claim, { ...claim, id: randomUUID() }],
+    [{ ...claim, id: '1' }],
+  ]) {
     await expect(seats.change(claims, SOLD)).rejects.toMatchObject(INVALID);
   }
-  await expect(seats.change([claim], SOLD, { key: 'again' })).rejects.toMatchObject(INVALID);
-  await expect(seats.claim({ departureId, seats: ['2'] }, { key: 'again' })).rejects.toMatchObject(INVALID);
+  const noKey = { key: 'again' as ReturnType<typeof randomUUID> };
+  await expect(seats.change([claim], SOLD, noKey)).rejects.toMatchObject(INVALID);
+  await expect(seats.claim({ departureId, seats: ['2'] }, noKey)).rejects.toMatchObject(INVALID);
   await expect(seats.claim({ departureId: 'none', seats: ['2'] })).rejects.toMatchObject(INVALID);
   expect(await seats.saved(departureId)).toEqual(before);
 });

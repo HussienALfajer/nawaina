@@ -248,7 +248,8 @@ class Sequence {
     const existing = this.model.claims;
     if (existing.length === 0) return undefined;
     const names = wanted.claims.map((index) => existing[index % existing.length]?.name as string);
-    return { ...wanted, names: [...new Set(names)].sort() };
+    // Without the numbers: 1 and 4 can be the same claim, and then it is the same request.
+    return { ...wanted, claims: [], names: [...new Set(names)].sort() };
   }
 
   readonly #keys = new Map<string, string>();

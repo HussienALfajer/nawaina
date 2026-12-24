@@ -14,6 +14,7 @@ import {
   race,
   type Seats,
   startSeats,
+  WHOLE_LINE,
 } from './world.ts';
 
 let seats: Seats;
@@ -25,6 +26,8 @@ afterAll(async () => {
   await seats?.close();
 });
 
+/** PostgreSQL's code for two transactions that wait for each other. */
+const DEADLOCK = '40P01';
 const CHANNELS = [FROM.app, FROM.counter, FROM.phone, FROM.device];
 
 describe('AC-1: one free seat', () => {
@@ -68,18 +71,21 @@ describe('AC-2: code that skips every check and lock', () => {
   });
 
   test('COACH-1 PostgreSQL refuses it at the same moment too', async () => {
-    const departureId = await seats.departure();
-    const clients = await Promise.all(Array.from({ length: 20 }, connect));
+    const clients = await Promise.all([connect(), connect()]);
     try {
-      const { succeeded, refused } = await outcomes(
-        clients.map((client) => insertPastOurCode(client, { departureId })),
-      );
-      expect(succeeded.length).toBe(1);
-      expect(new Set(refused)).toEqual(new Set([OVERLAPS]));
+      for (let round = 0; round < 20; round++) {
+        const departureId = await seats.departure();
+        const { succeeded, refused } = await outcomes(
+          clients.map((client) => insertPastOurCode(client, { departureId })),
+        );
+        expect(succeeded.length).toBe(1);
+        // Without locks each can wait for the other. PostgreSQL then ends one of them as a deadlock.
+        expect([OVERLAPS, DEADLOCK]).toContain(refused[0]);
+        expect((await seats.saved(departureId)).claims.length).toBe(1);
+      }
     } finally {
       await Promise.all(clients.map((client) => client.end()));
     }
-    expect((await seats.saved(departureId)).claims.length).toBe(1);
   });
 
   test('COACH-1 PostgreSQL refuses a late sale after somebody else took the seat', async () => {
@@ -246,14 +252,28 @@ describe('AC-8: the seat becomes free while somebody waits', () => {
   test('INV-1 a claim that waits for the release gets the seat', async () => {
     const departureId = await seats.departure();
     const sold = await seats.claim({ departureId, seats: ['1'], ...FROM.counter() });
-    let waiting: ReturnType<typeof seats.claim> | undefined;
+    // The transaction of the waiting customer begins before the release, so its own start is too early.
+    let began = () => {};
+    const hasBegun = new Promise<void>((done) => {
+      began = done;
+    });
+    let ask = () => {};
+    const mayAsk = new Promise<void>((done) => {
+      ask = done;
+    });
+    const waiting = seats.post(async (trx) => {
+      began();
+      await mayAsk;
+      return claimSeats(trx, key(), { departureId, seats: ['1'], segments: WHOLE_LINE, ...FROM.app() });
+    });
+    waiting.catch(() => {});
+    await hasBegun;
     await seats.post(async (trx) => {
       await releaseClaims(trx, key(), {
         ...{ claimIds: sold.map(({ id }) => id), channel: 'counter', maker: employee() },
         reason: 'Cancelled by the customer',
       });
-      waiting = seats.claim({ departureId, seats: ['1'] });
-      waiting.catch(() => {});
+      ask();
       await vi.waitFor(
         async () => {
           const blocked = await seats.query(

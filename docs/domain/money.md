@@ -11,7 +11,7 @@ Features F003, F012, F013, F025, F034, F043–F045, F053, F069, F078 and, later,
 | MON-3 | C | The smallest banknote is 10 SYP, so anything paid in cash to a captain is a multiple of 10 SYP |
 | MON-4 | A | A commission is rounded down to the minor unit, in favour of the captain or the company (D-034). 5% of 890 SYP is 44.50 SYP |
 | MON-5 | A | Every percentage and cap is stored with the date it takes effect. A ride or booking keeps the values of the moment it was ordered; a later change never touches it (D-033) |
-| MON-6 | P | Amounts are formatted in one shared place, with Western digits and «ل.س» (Q-15) |
+| MON-6 | P | Amounts are formatted in one shared place, with «ل.س». The digits are 123 (decided, D-016) |
 
 ## Who pays whom
 

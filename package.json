@@ -12,6 +12,7 @@
     "phone": "node scripts/phone.mjs",
     "check": "node scripts/check-all.mjs",
     "check:phone": "node scripts/check-phone.mjs",
+    "ledger:check": "node scripts/ledger-check.mjs",
     "generate": "node scripts/generate.mjs",
     "format": "node scripts/format.mjs",
     "build": "pnpm --recursive run build"

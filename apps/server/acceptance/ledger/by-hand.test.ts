@@ -197,11 +197,11 @@ describe('AC-10: settings and their history', () => {
   });
 
   test('MON-5 a change in the past is refused', async () => {
-    const before = await limitAt();
     const minuteAgo = new Date(Date.now() - 60_000);
+    const [then, now] = [await limitAt(minuteAgo), await limitAt()];
     await expect(change(100_00, minuteAgo)).rejects.toMatchObject(REFUSED);
-    expect(await limitAt(minuteAgo)).toBe(before);
-    expect(await limitAt()).toBe(before);
+    expect(await limitAt(minuteAgo)).toBe(then);
+    expect(await limitAt()).toBe(now);
   });
 
   test('a change announced for Friday still counts on Saturday after one for Wednesday was saved', async () => {

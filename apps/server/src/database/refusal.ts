@@ -1,0 +1,30 @@
+import pg from 'pg';
+import { ProblemError, type RefusalCode } from '../http/problem.ts';
+
+/** The functions of the database refuse with this SQLSTATE and one of our codes as the message. */
+const REFUSED = 'NW001';
+
+const STATUS: Record<RefusalCode, number> = {
+  validation_failed: 400,
+  second_person_required: 403,
+  idempotency_key_reused: 409,
+  already_reversed: 409,
+  not_reversible: 409,
+};
+
+/**
+ * What the database refused, in the shape of ADR-0005; everything else as it was. The title names the
+ * constraint and no values, because it reaches the caller.
+ */
+export function asProblem(error: unknown): unknown {
+  if (!(error instanceof pg.DatabaseError)) return error;
+  if (error.code === REFUSED) {
+    const code = error.message as RefusalCode;
+    return new ProblemError(STATUS[code], code, error.detail ?? code);
+  }
+  // 22 is a value that does not fit its type, 23 a constraint.
+  if (/^2[23]/.test(error.code ?? '')) {
+    return new ProblemError(400, 'validation_failed', error.constraint ?? 'A value has the wrong form');
+  }
+  return error;
+}

@@ -172,7 +172,9 @@ class Sequence {
     const earlier = this.entries.find((entry) => entry.key === key);
     if (earlier) {
       const same = JSON.stringify(earlier.content) === JSON.stringify(wanted);
-      return same ? { id: earlier.id } : { refused: ['idempotency_key_reused'] };
+      if (same) return { id: earlier.id };
+      // With an impossible amount there are two reasons to refuse, and both are right.
+      return { refused: ['idempotency_key_reused', ...(isPossible(wanted) ? [] : ['validation_failed'])] };
     }
     const lines = new Map<OwnedAccount, number>();
     const refused: string[] = [];
@@ -192,9 +194,7 @@ class Sequence {
     }
 
     const amount = wanted.do === 'commission' ? wanted.price : wanted.amount;
-    // A price of zero is a free ride. Every other amount has to be above zero.
-    const possible = Number.isInteger(amount) && (amount > 0 || (amount === 0 && wanted.do === 'commission'));
-    if (!possible) return { refused: ['validation_failed'] };
+    if (!isPossible(wanted)) return { refused: ['validation_failed'] };
     switch (wanted.do) {
       case 'top up':
         lines.set(this.ownerOf('captain', wanted.captain), amount);
@@ -316,6 +316,14 @@ async function play(steps: (typeof step extends fc.Arbitrary<infer T> ? T : neve
       expect(await balanceOf(world.db, account)).toBe(balance);
     }),
   );
+}
+
+/** A price of zero is a free ride, and an adjustment below zero is one against the owner. */
+function isPossible(wanted: Content): boolean {
+  if (wanted.do === 'reversal') return true;
+  const amount = wanted.do === 'commission' ? wanted.price : wanted.amount;
+  if (!Number.isInteger(amount)) return false;
+  return amount > 0 || (amount === 0 ? wanted.do === 'commission' : wanted.do === 'adjustment');
 }
 
 /** The same request, one minor unit higher; a reversal of another entry. */

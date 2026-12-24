@@ -1,5 +1,9 @@
-import type { Kysely, Transaction } from 'kysely';
+// The ledger (ADR-0003): what feature code may post, and what an account has seen. The rules that must
+// hold whatever this code does are in the function `post_ledger_entry` of the database.
+import { type Kysely, sql, type Transaction } from 'kysely';
+import { asProblem } from '../database/refusal.ts';
 import type { DB } from '../database/schema.generated.ts';
+import { ProblemError } from '../http/problem.ts';
 
 /** An account that belongs to somebody. */
 export type OwnedAccount = {
@@ -73,34 +77,248 @@ export type StatementLine = {
   postedAt: Date;
 };
 
-const missing = async (): Promise<never> => {
-  throw new Error('not built yet');
+/** A line as the database takes it: above zero a debit, below zero a credit. */
+type Line = { account: Account; amount: number };
+type Entry = {
+  kind: EntryKind;
+  source: Source;
+  maker: { type: 'system' } | { type: 'support' | 'top_up_agent'; id: string };
+  approverId?: string;
+  reason?: string;
+  usedValues?: Record<string, number>;
+  reversesEntryId?: string;
+  occurredAt?: Date;
+  lines?: Line[];
 };
 
-/** Each posts one entry inside the caller's transaction and returns its ID (MON-10). */
-export const postTopUp = (_trx: Transaction<DB>, _request: Request, _topUp: TopUp): Promise<string> =>
-  missing();
-/** Returns null when the commission is zero: then nothing is posted. */
-export const postCommission = (
-  _trx: Transaction<DB>,
-  _request: Request,
-  _commission: Commission,
-): Promise<string | null> => missing();
-export const postSettlement = (
-  _trx: Transaction<DB>,
-  _request: Request,
-  _settlement: Settlement,
-): Promise<string> => missing();
-export const postManualAdjustment = (
-  _trx: Transaction<DB>,
-  _request: Request,
-  _adjustment: ManualAdjustment,
-): Promise<string> => missing();
-export const postReversal = (
-  _trx: Transaction<DB>,
-  _request: Request,
-  _reversal: Reversal,
-): Promise<string> => missing();
+/** On these a credit is what the owner of the account counts as more. */
+const CREDIT_ACCOUNTS: Account['kind'][] = ['captain_balance', 'commission_earned'];
+/** Between a line and what is shown, in both directions. Subtracting avoids a zero below zero. */
+export const shown = (kind: Account['kind'], amount: number) =>
+  CREDIT_ACCOUNTS.includes(kind) ? 0 - amount : amount;
 
-export const balanceOf = (_db: Kysely<DB>, _account: Account): Promise<number> => missing();
-export const statementOf = (_db: Kysely<DB>, _account: Account): Promise<StatementLine[]> => missing();
+/** PostgreSQL sends a bigint as text, and adding two texts joins them. */
+export function toAmount(text: string): number {
+  const amount = Number(text);
+  if (!Number.isSafeInteger(amount)) throw new Error('An amount is too large to calculate with');
+  return amount;
+}
+
+const refuse = (title: string) => new ProblemError(400, 'validation_failed', title);
+
+function mustBeAmount(name: string, amount: number): void {
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    throw refuse(`${name} must be an integer of minor units above zero`);
+  }
+}
+
+/*
+ * Every function below posts one entry inside the caller's transaction and returns its ID (MON-10); the
+ * ID of the first one when the request is repeated.
+ *
+ * An entry locks the accounts of its owners until the transaction ends. One entry can never wait for
+ * another in a circle; a transaction with entries on different people's accounts can. PostgreSQL then
+ * ends one of the two with 40P01, nothing of it is saved, and the same request may be sent again.
+ */
+
+/** A captain pays cash at an agent, who then holds that much of Nawaina's money. */
+export async function postTopUp(
+  trx: Transaction<DB>,
+  request: Request,
+  { topUpId, captainId, agentId, amount, occurredAt }: TopUp,
+): Promise<string> {
+  mustBeAmount('A top-up', amount);
+  return post(trx, request, {
+    kind: 'top_up',
+    source: { type: 'top_up', id: topUpId },
+    maker: { type: 'top_up_agent', id: agentId },
+    occurredAt,
+    lines: [
+      { account: { kind: 'top_up_agent', ownerId: agentId }, amount },
+      { account: { kind: 'captain_balance', ownerId: captainId }, amount: -amount },
+    ],
+  });
+}
+
+/** Rounded down (MON-4). Returns null when that leaves nothing: then nothing is posted. */
+export async function postCommission(
+  trx: Transaction<DB>,
+  request: Request,
+  { source, payer, price, rate, occurredAt }: Commission,
+): Promise<string | null> {
+  if (!Number.isSafeInteger(price) || price < 0) {
+    throw refuse('A price must be an integer of minor units, zero or above');
+  }
+  if (!Number.isInteger(rate) || rate < 0 || rate > 10_000) {
+    throw refuse('A rate must be an integer of hundredths of a percent, 0 to 10000');
+  }
+  const amount = Number((BigInt(price) * BigInt(rate)) / 10_000n);
+  if (amount === 0) {
+    await mustBeUnused(trx, request);
+    return null;
+  }
+  return post(trx, request, {
+    kind: 'commission',
+    source,
+    maker: { type: 'system' },
+    usedValues: { price, rate },
+    occurredAt,
+    lines: [
+      { account: payer, amount },
+      { account: { kind: 'commission_earned' }, amount: -amount },
+    ],
+  });
+}
+
+/** An agent hands over cash that it collected (MON-16). */
+export async function postSettlement(
+  trx: Transaction<DB>,
+  request: Request,
+  { settlementId, agentId, amount, supportId, occurredAt }: Settlement,
+): Promise<string> {
+  mustBeAmount('A settlement', amount);
+  return post(trx, request, {
+    kind: 'settlement',
+    source: { type: 'settlement', id: settlementId },
+    maker: { type: 'support', id: supportId },
+    occurredAt,
+    lines: [
+      { account: { kind: 'cash_received' }, amount },
+      { account: { kind: 'top_up_agent', ownerId: agentId }, amount: -amount },
+    ],
+  });
+}
+
+/** Above the limit of MON-15 it needs an approver. */
+export async function postManualAdjustment(
+  trx: Transaction<DB>,
+  request: Request,
+  { supportCaseId, account, amount, supportId, approverId, reason, occurredAt }: ManualAdjustment,
+): Promise<string> {
+  mustBeAmount('An adjustment', Math.abs(amount));
+  return post(trx, request, {
+    kind: 'manual_adjustment',
+    source: { type: 'support_case', id: supportCaseId },
+    maker: { type: 'support', id: supportId },
+    approverId,
+    reason,
+    occurredAt,
+    lines: [
+      { account: { kind: 'support_cost' }, amount },
+      { account, amount: -amount },
+    ],
+  });
+}
+
+/** Takes back one entry in full (MON-12). By a person it needs an approver above the limit of MON-15. */
+export async function postReversal(
+  trx: Transaction<DB>,
+  request: Request,
+  { entryId, source, maker, approverId, reason, occurredAt }: Reversal,
+): Promise<string> {
+  return post(trx, request, {
+    kind: 'reversal',
+    source,
+    maker: maker === 'system' ? { type: 'system' } : { type: 'support', id: maker.supportId },
+    approverId,
+    reason,
+    reversesEntryId: entryId,
+    occurredAt,
+  });
+}
+
+async function post(trx: Transaction<DB>, { key, position = 1 }: Request, entry: Entry): Promise<string> {
+  const { kind, source, maker, approverId, reason, usedValues = {}, reversesEntryId, occurredAt } = entry;
+  const content = JSON.stringify({
+    idempotency_key: key,
+    position,
+    kind,
+    source_type: source.type,
+    source_id: source.id,
+    maker_type: maker.type,
+    maker_id: maker.type === 'system' ? null : maker.id,
+    approver_id: approverId,
+    reason,
+    used_values: usedValues,
+    reverses_entry_id: reversesEntryId,
+    occurred_at: occurredAt,
+    lines: entry.lines?.map(({ account, amount }) => ({
+      kind: account.kind,
+      owner_id: 'ownerId' in account ? account.ownerId : null,
+      amount,
+      currency: 'SYP',
+    })),
+  });
+  try {
+    const { rows } = await sql<{ id: string }>`select post_ledger_entry(${content}::jsonb) as id`.execute(
+      trx,
+    );
+    return (rows[0] as { id: string }).id;
+  } catch (error) {
+    throw asProblem(error);
+  }
+}
+
+/** A commission of zero leaves no entry, so it has to look for itself whether the key had another use. */
+async function mustBeUnused(trx: Transaction<DB>, { key, position = 1 }: Request): Promise<void> {
+  const used = await trx
+    .selectFrom('ledger_entries')
+    .select('id')
+    .where('idempotency_key', '=', key)
+    .where('position', '=', position)
+    .executeTakeFirst();
+  if (used) throw new ProblemError(409, 'idempotency_key_reused', 'This key was used for another entry');
+}
+
+const isOf = (account: Account) =>
+  'ownerId' in account
+    ? sql<boolean>`a.kind = ${account.kind} and a.owner_id = ${account.ownerId}`
+    : sql<boolean>`a.kind = ${account.kind} and a.owner_id is null`;
+
+/** The balance as the owner of the account sees it. Zero for somebody who never had an entry. */
+export async function balanceOf(db: Kysely<DB>, account: Account): Promise<number> {
+  const amount =
+    'ownerId' in account
+      ? sql`select b.amount from ledger_accounts a join ledger_balances b on b.account_id = a.id
+            where ${isOf(account)}`
+      : sql`select sum(l.amount) from ledger_accounts a join ledger_lines l on l.account_id = a.id
+            where ${isOf(account)}`;
+  const { rows } = await sql<{ amount: string }>`select coalesce((${amount}), 0) as amount`.execute(db);
+  return shown(account.kind, toAmount(rows[0]?.amount ?? '0'));
+}
+
+/** Every line of an account in the order of posting, each with the balance after it. */
+export async function statementOf(db: Kysely<DB>, account: Account): Promise<StatementLine[]> {
+  const { rows } = await sql<{
+    number: string;
+    entry_id: string;
+    kind: EntryKind;
+    source_type: Source['type'];
+    source_id: string;
+    reason: string | null;
+    amount: string;
+    balance: string;
+    reverses_entry_id: string | null;
+    occurred_at: Date;
+    posted_at: Date;
+  }>`
+    select l.number, l.entry_id, e.kind, e.source_type, e.source_id, e.reason, l.amount,
+      sum(l.amount) over (order by l.number) as balance, e.reverses_entry_id, e.occurred_at, e.posted_at
+    from ledger_accounts a
+    join ledger_lines l on l.account_id = a.id
+    join ledger_entries e on e.id = l.entry_id
+    where ${isOf(account)}
+    order by l.number`.execute(db);
+  return rows.map((row) => ({
+    number: toAmount(row.number),
+    entryId: row.entry_id,
+    kind: row.kind,
+    source: { type: row.source_type, id: row.source_id },
+    reason: row.reason,
+    amount: shown(account.kind, toAmount(row.amount)),
+    balance: shown(account.kind, toAmount(row.balance)),
+    corrects: row.reverses_entry_id,
+    occurredAt: row.occurred_at,
+    postedAt: row.posted_at,
+  }));
+}

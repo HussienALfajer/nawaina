@@ -249,7 +249,7 @@ describe('AC-4: what the role of the server cannot do, whatever our code does', 
     'delete from ledger_balances',
     ['truncate', 'table ledger_balances'].join(' '),
     'insert into ledger_balances select * from ledger_balances',
-    'insert into ledger_entries select * from ledger_entries',
+    `insert into ledger_entries (kind) values ('top_up')`,
     'insert into ledger_lines (entry_id, account_id, amount) select entry_id, account_id, 1 from ledger_lines limit 1',
   ])('MON-12 PostgreSQL refuses: %s', async (statement) => {
     await topUp(randomUUID(), randomUUID(), 500_00);

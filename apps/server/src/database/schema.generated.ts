@@ -9,6 +9,20 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
 
+export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
+
+export type Json = JsonValue;
+
+export type JsonArray = JsonValue[];
+
+export type JsonObject = {
+  [x: string]: JsonValue | undefined;
+};
+
+export type JsonPrimitive = boolean | number | string | null;
+
+export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface ConnectionChecks {
@@ -19,6 +33,68 @@ export interface ConnectionChecks {
   received_at: Generated<Timestamp>;
 }
 
+export interface LedgerAccounts {
+  currency: Generated<string>;
+  id: Generated<string>;
+  kind: string;
+  owner_id: string | null;
+}
+
+export interface LedgerBalances {
+  account_id: string;
+  amount: Generated<Int8>;
+}
+
+export interface LedgerChecks {
+  accounts: Int8;
+  differences: Json;
+  ended_at: Timestamp;
+  entries: Int8;
+  number: Generated<Int8>;
+  started_at: Timestamp;
+}
+
+export interface LedgerEntries {
+  approver_id: string | null;
+  id: Generated<string>;
+  idempotency_key: string;
+  kind: string;
+  maker_id: string | null;
+  maker_type: string;
+  number: Generated<Int8>;
+  occurred_at: Timestamp;
+  position: number;
+  posted_at: Timestamp;
+  reason: string | null;
+  reverses_entry_id: string | null;
+  source_id: string;
+  source_type: string;
+  used_values: Json;
+}
+
+export interface LedgerLines {
+  account_id: string;
+  amount: Int8;
+  entry_id: string;
+  number: Generated<Int8>;
+}
+
+export interface SettingChanges {
+  effective_at: Generated<Timestamp>;
+  made_by: string | null;
+  name: string;
+  number: Generated<Int8>;
+  reason: string;
+  saved_at: Generated<Timestamp>;
+  value: Json;
+}
+
 export interface DB {
   connection_checks: ConnectionChecks;
+  ledger_accounts: LedgerAccounts;
+  ledger_balances: LedgerBalances;
+  ledger_checks: LedgerChecks;
+  ledger_entries: LedgerEntries;
+  ledger_lines: LedgerLines;
+  setting_changes: SettingChanges;
 }

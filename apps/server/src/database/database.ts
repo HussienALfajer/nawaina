@@ -1,7 +1,7 @@
 import { Global, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { Kysely, PostgresDialect } from 'kysely';
 import pg from 'pg';
-import { requiredSetting } from '../settings.ts';
+import { requiredSetting } from '../environment.ts';
 import type { DB } from './schema.generated.ts';
 
 /** Together shorter than the 15 seconds the applications wait, so that they hear the reason. */

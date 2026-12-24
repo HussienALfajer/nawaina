@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { Kysely, PostgresDialect, sql } from 'kysely';
 import { type Migration, Migrator } from 'kysely/migration';
 import pg from 'pg';
-import { requiredSetting } from './settings.ts';
+import { requiredSetting } from './environment.ts';
 
 // Found from the package, because the built file can lie at any depth in it.
 const folder = resolve(dirname(findPackageJSON(import.meta.url) ?? ''), 'migrations');

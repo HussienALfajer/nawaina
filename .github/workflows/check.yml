@@ -29,27 +29,8 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      # The version of pnpm is the one in package.json.
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm bootstrap
-      - name: Throwaway, pnpm start on a fresh Linux computer, then Ctrl+C
-        run: |
-          setsid pnpm start > start.txt 2>&1 &
-          for i in $(seq 1 120); do grep -q 'Ctrl+C stops' start.txt && break; sleep 1; done
-          cat start.txt
-          for port in 3405 3406 3407; do
-            curl --fail --silent --show-error http://127.0.0.1:$port/v1/connection-checks -H 'content-type: application/json' -H "idempotency-key: $(uuidgen)" -d '{"app":"office"}'; echo
-          done
-          kill -INT -- "-$(ps -o pgid= -p "$(pgrep -o -f scripts/start.mjs)" | tr -d ' ')"
-          sleep 8; docker ps; ! curl --silent http://127.0.0.1:3405
-      - run: pnpm check --only web
+      - run: exit 1
 
   # The one result that main waits for, so it keeps this name. GitHub counts a skipped job as
   # passed, and skips a job when one before it failed: this one always runs and looks for itself.

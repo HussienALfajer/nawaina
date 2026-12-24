@@ -1,8 +1,18 @@
 # Brand
 
-How Nawaina looks, as far as the owner has decided. Today that is the colours (D-015) and the digits, which are 123 everywhere (D-016). The logo, the typeface and the screens are still open (Q-16).
+How Nawaina looks, as far as the owner has decided. Today that is the symbol (D-017), the colours (D-015) and the digits, which are 123 everywhere (D-016). The wordmark, the typeface and the screens are still open (Q-16).
 
 When the design system exists, its tokens hold the values and this file keeps the reasons.
+
+## Symbol
+
+A passenger sitting back in a seat, who is also «نـ», the first letter of the name: the letter is the body and its dot is the head. Everything Nawaina sells is a place for a person, in a taxi, on a coach or on a journey, so one shape serves all of them.
+
+- **The proportions are the owner's choice.** The head sits slightly left of the back, not on top of it, and the upper leg narrows to a point. Do not straighten, round or shorten them.
+- **One colour at a time:** black on yellow, black on white, or yellow on black.
+- **It moves as a passenger moves:** pressed back when the car pulls away, then at rest. For Umrah it stays still or moves slowly.
+
+The drawing itself is not in this repository yet, because the repository is public and the mark is not registered (Q-09).
 
 ## Colours
 

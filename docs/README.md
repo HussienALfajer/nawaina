@@ -8,7 +8,7 @@ Each fact lives in one place. If two files disagree, the one higher in this tabl
 | [product/approved-features.ar.md](product/approved-features.ar.md) | The approved Arabic wording of the 144 features | Never |
 | [product/features.md](product/features.md) | The same features in English with IDs | A feature decision |
 | [product/vision.md](product/vision.md) | What Nawaina is, its promises, its people | Rarely |
-| [product/brand.md](product/brand.md) | How Nawaina looks: the colours and their rules | The owner decides |
+| [product/brand.md](product/brand.md) | How Nawaina looks, and the rules for using its logo, colours and typeface | The owner decides |
 | [domain/](domain/README.md) | Numbered rules of behaviour, glossary, legal constraints | A decision, or a spec that reveals a gap |
 | [open-questions.md](open-questions.md) | What is not decided or verified | A question appears or is answered |
 | [architecture/](architecture/README.md) | Qualities the system must have, and technical decisions | A technical decision |

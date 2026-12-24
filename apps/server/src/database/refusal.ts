@@ -10,6 +10,9 @@ const STATUS: Record<RefusalCode, number> = {
   idempotency_key_reused: 409,
   already_reversed: 409,
   not_reversible: 409,
+  seats_taken: 409,
+  claim_expired: 409,
+  transition_refused: 409,
 };
 
 /**

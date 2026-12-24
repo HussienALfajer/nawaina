@@ -1,6 +1,6 @@
 # S-005: One seat, one winner
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M0.4
 - **Features:** none (foundation for F022, F023, F049, F050, F056, F063, F111)
 - **Rules:** INV-1, INV-9, INV-11, COACH-1, COACH-2, COACH-3, COACH-6, COACH-7, COACH-11, COACH-14, COACH-20
@@ -56,3 +56,26 @@ Always:
 - "Free" must have one definition in the code, or a list of seats and the claim itself will disagree.
 - Before the build the owner approves in plain Arabic what the acceptance tests check (T0).
 - Mark M0.4 as `done` in the roadmap in the same pull request.
+
+### Plan (T0, written before the code)
+
+**Data.** One migration: the starting value of `seatHoldMinutes`, then `departures`, `departure_seats`, `seat_requests`, `seat_claims` and `seat_claim_changes`. The database itself refuses two overlapping claims, a state with the wrong end, a released claim that has not ended, a range that is empty or open, a block or a release by an employee without a reason, and every change of the trace. The server's role may add requests, claims and lines, and change three columns of a claim: state, period and time of release. It cannot make departures or seats yet; M2.1 brings that right together with the feature.
+
+**Where the logic lives, compared.** A function in the database, as in the ledger, or the server's code with narrow rights. The spec chose the second, and it fits: the sum of an entry cannot be a constraint, but "one seat, one claim" can. So code that forgets everything still cannot sell a seat twice.
+
+**How to refuse, compared.** Try to insert and read the violated constraint, or lock, look and then insert. The first cannot name all seats that are taken, ends the caller's transaction and runs into deadlocks. The second is chosen, and the constraint stays behind it.
+
+**One request, in this order.** Lock the seats in one fixed order; look for the key; read the clock; check; save the key; write the claims and the trace. Everything after the first step sees what the request before it did. The key is saved after the checks, so a refused request leaves nothing even when the caller goes on.
+
+**Who may end what.** `payment_submitted` and `allotted` never end by themselves (COACH-3, COACH-20), so the maker `system` can neither sell nor release them, and only the device that holds an allotted seat, or an employee, gives it back. The spec said this only for the sale; it is now in its point 4.
+
+**Order.** Tables and rights with the tests that use the database alone; claiming; change and release; repetition; random sequences.
+
+**What could go wrong.**
+
+- Seats: two winners (constraint, AC-1, AC-2); one of two seats taken (AC-3, AC-4); an old hold that comes back over the new owner (AC-6); a clock read too early (AC-8); a time cut to milliseconds by JavaScript, which would lie before the release of the same millisecond (the time stays in the database's own form).
+- Payments: a declared payment that runs out (constraint, AC-7) or that a program cancels (AC-11).
+- Repetition: a repeated confirmation that looks like an error (AC-5).
+- Privacy: only IDs are stored.
+
+**Undo.** Nothing calls this part and no real seat exists, so reverting the pull request is enough for the code. The tables would stay behind empty; a new migration can remove them.

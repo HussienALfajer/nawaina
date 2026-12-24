@@ -83,5 +83,5 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | القيد | entry | `ledgerEntry` | One movement with all its lines, which add up to zero |
 | السطر | line | `ledgerLine` | One amount on one account inside an entry |
 | الإلغاء | reversal | `reversal` | The entry that takes an earlier one back in full. The captain reads it as «تصحيح» |
-| التعديل اليدوي | manual adjustment | `manualAdjustment` | An amount an employee gives or takes by hand, with a reason (MON-15) |
+| التعديل اليدوي | manual adjustment | `manualAdjustment` | An amount the support team gives or takes by hand, with a reason (MON-15) |
 | التسوية | settlement | `settlement` | A top-up agent hands over the cash it collected (MON-16) |

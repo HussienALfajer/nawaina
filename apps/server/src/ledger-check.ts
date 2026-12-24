@@ -5,9 +5,9 @@ import { requiredSetting } from './environment.ts';
 import { checkLedger, connectForCheck, type Difference } from './ledger/check.ts';
 
 /** Minor units as pounds, without a floating point on the way. */
-function pounds(amount: number): string {
-  const digits = String(Math.abs(amount)).padStart(3, '0');
-  return `${amount < 0 ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)} SYP`;
+function pounds(amount: string): string {
+  const digits = amount.replace('-', '').padStart(3, '0');
+  return `${amount.startsWith('-') ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)} SYP`;
 }
 
 function inWords(difference: Difference): string {
@@ -36,7 +36,11 @@ try {
     await client.end();
   }
 } catch (error) {
-  if (!isDatabaseUnavailable(error)) throw error;
-  console.error('✗ The database does not answer, so nothing was checked. Is `pnpm start` running?');
+  const reason = error instanceof Error ? error.message : String(error);
+  console.error(
+    isDatabaseUnavailable(error)
+      ? '✗ The database does not answer, so nothing was checked. Is `pnpm start` running?'
+      : `✗ Nothing was checked: ${reason}. After an update, \`pnpm start\` brings the database up to date.`,
+  );
   process.exitCode = 1;
 }

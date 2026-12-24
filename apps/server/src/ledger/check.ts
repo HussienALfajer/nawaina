@@ -1,14 +1,15 @@
 // MON-14: recomputes every stored balance from the lines, and looks at every entry. Repairs nothing.
 import pg from 'pg';
-import { type OwnedAccount, shown, toAmount } from './ledger.ts';
+import { isCreditAccount, type OwnedAccount, toAmount } from './ledger.ts';
 
 /** The connection of the server gives up after seconds; a large ledger may take longer. */
 const LIMIT_MS = 10 * 60_000;
 
+/** Amounts are minor units as text: a damaged one can be larger than JavaScript calculates exactly. */
 export type Difference =
   /** Both as the owner of the account sees them. Null when no balance is stored at all. */
-  | { what: 'balance'; account: OwnedAccount; stored: number | null; fromLines: number }
-  | { what: 'entry'; entryId: string; sum: number; lines: number };
+  | { what: 'balance'; account: OwnedAccount; stored: string | null; fromLines: string }
+  | { what: 'entry'; entryId: string; sum: string; lines: number };
 export type CheckResult = {
   startedAt: Date;
   endedAt: Date;
@@ -57,6 +58,9 @@ const CHECK = `
     statement_timestamp() as started_at,
     clock_timestamp() as ended_at`;
 
+const shownExactly = (kind: OwnedAccount['kind'], amount: string) =>
+  String(isCreditAccount(kind) ? -BigInt(amount) : BigInt(amount));
+
 export async function checkLedger(client: pg.Client): Promise<CheckResult> {
   const { rows } = await client.query<{
     accounts: string;
@@ -78,12 +82,12 @@ export async function checkLedger(client: pg.Client): Promise<CheckResult> {
         ({ kind, ownerId, stored, fromLines }): Difference => ({
           what: 'balance',
           account: { kind, ownerId },
-          stored: stored === null ? null : shown(kind, toAmount(stored)),
-          fromLines: shown(kind, toAmount(fromLines)),
+          stored: stored === null ? null : shownExactly(kind, stored),
+          fromLines: shownExactly(kind, fromLines),
         }),
       ),
       ...row.wrong_entries.map(
-        ({ id, sum, lines }): Difference => ({ what: 'entry', entryId: id, sum: toAmount(sum), lines }),
+        ({ id, sum, lines }): Difference => ({ what: 'entry', entryId: id, sum, lines }),
       ),
     ],
   };

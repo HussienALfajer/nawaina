@@ -92,10 +92,10 @@ type Entry = {
 };
 
 /** On these a credit is what the owner of the account counts as more. */
-const CREDIT_ACCOUNTS: Account['kind'][] = ['captain_balance', 'commission_earned'];
+export const isCreditAccount = (kind: Account['kind']) =>
+  kind === 'captain_balance' || kind === 'commission_earned';
 /** Between a line and what is shown, in both directions. Subtracting avoids a zero below zero. */
-export const shown = (kind: Account['kind'], amount: number) =>
-  CREDIT_ACCOUNTS.includes(kind) ? 0 - amount : amount;
+const shown = (kind: Account['kind'], amount: number) => (isCreditAccount(kind) ? 0 - amount : amount);
 
 /** PostgreSQL sends a bigint as text, and adding two texts joins them. */
 export function toAmount(text: string): number {

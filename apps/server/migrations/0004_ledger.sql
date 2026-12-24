@@ -45,7 +45,7 @@ create table ledger_entries (
     case kind
       when 'commission' then maker_type = 'system'
       when 'manual_adjustment' then maker_type = 'support'
-      when 'top_up' then true
+      when 'top_up' then maker_type = 'top_up_agent'
       else maker_type <> 'top_up_agent'
     end
   ),
@@ -87,9 +87,12 @@ create table ledger_checks (
   amount and currency. A reversal has no lines: they follow from the entry that it takes back.
 
   A refusal has the SQLSTATE NW001 and a code of the API as its message.
+
+  It runs with the rights of the owner. PostgreSQL looks for types among the temporary ones of the caller
+  first, even with an empty search_path, and a type can run code. So pg_temp is named, as the last one.
 */
 create function post_ledger_entry(entry jsonb) returns uuid
-language plpgsql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
   wanted public.ledger_entries;
   first public.ledger_entries;
@@ -185,6 +188,19 @@ begin
         from unnest(accounts, amounts) as l (account_id, amount)) then
       raise exception using errcode = 'NW001', message = 'validation_failed',
         detail = 'An entry has at least two lines on different accounts, which add up to zero';
+    end if;
+    -- Or a person could credit a captain without limit by calling it a settlement (MON-15).
+    if exists (
+      select from public.ledger_accounts a where a.id = any (accounts) and not case wanted.kind
+        when 'top_up' then a.kind in ('top_up_agent', 'captain_balance')
+        when 'commission' then a.kind in ('captain_balance', 'company_receivable', 'commission_earned')
+        when 'settlement' then a.kind in ('top_up_agent', 'cash_received')
+        when 'manual_adjustment' then a.owner_id is not null or a.kind = 'support_cost'
+        else true
+      end
+    ) then
+      raise exception using errcode = 'NW001', message = 'validation_failed',
+        detail = 'This kind of entry does not touch such an account';
     end if;
 
     wanted.posted_at := clock_timestamp();

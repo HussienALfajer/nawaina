@@ -86,12 +86,16 @@ function run(name, args, cwd) {
   child.once('exit', () => end(`${name} ended. ${AGAIN}`));
 }
 
+/**
+ * Waits long: after an installation Windows looks through thousands of new files before the server
+ * runs. A program that ends is reported at once, by `run`.
+ */
 async function answers(name, url) {
-  for (const deadline = Date.now() + 30_000; Date.now() < deadline; await sleep(200)) {
+  for (const deadline = Date.now() + 180_000; Date.now() < deadline; await sleep(200)) {
     const answer = await fetch(url, { signal: AbortSignal.timeout(5_000) }).catch(() => undefined);
     if (answer?.ok) return;
   }
-  await end(`${name} did not answer on ${url} within 30 seconds. ${AGAIN}`);
+  await end(`${name} did not answer on ${url} within 3 minutes. ${AGAIN}`);
 }
 
 /** Asks both ways: Windows lets two programs share a port when one of them listens on every network. */
@@ -160,10 +164,14 @@ if (!ending) {
     run(name, [programPath('vite', folder), '--bypass-lock'], folder);
   }
 }
+const patience = setTimeout(() => {
+  if (!ending) console.log('Still starting. The first start after an installation can take a minute or two.');
+}, 15_000);
 await Promise.all([
   answers('The server', `${address('SERVER_PORT')}/health`),
   ...WEB_APPLICATIONS.map(({ name, port }) => answers(name, address(port))),
 ]);
+clearTimeout(patience);
 
 console.log(`
 ✓ Nawaina is running on this computer.

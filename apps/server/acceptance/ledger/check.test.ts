@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { postCommission, postTopUp } from '../../src/ledger/ledger.ts';
 import { agent, captain, request, ride, startWorld, type World } from './world.ts';
 
@@ -12,7 +12,7 @@ let shop: ReturnType<typeof agent>;
 beforeAll(async () => {
   world = await startWorld();
   // The check of the server's first start is over before a test damages anything.
-  await expect.poll(async () => (await checks()).length, { timeout: 20_000 }).toBe(1);
+  await vi.waitFor(async () => expect((await checks()).length).toBe(1), { timeout: 20_000 });
 });
 beforeEach(async () => {
   [driver, shop] = [captain(), agent()];

@@ -33,6 +33,17 @@ export interface ConnectionChecks {
   received_at: Generated<Timestamp>;
 }
 
+export interface Departures {
+  id: Generated<string>;
+  segment_count: number;
+}
+
+export interface DepartureSeats {
+  departure_id: string;
+  for_locking: boolean | null;
+  seat: string;
+}
+
 export interface LedgerAccounts {
   currency: Generated<string>;
   id: Generated<string>;
@@ -79,6 +90,39 @@ export interface LedgerLines {
   number: Generated<Int8>;
 }
 
+export interface SeatClaimChanges {
+  changed_at: Generated<Timestamp>;
+  channel: string;
+  claim_id: string;
+  from_state: string;
+  maker_id: string | null;
+  maker_type: string;
+  number: Generated<Int8>;
+  reason: string | null;
+  request_key: string;
+  to_state: string;
+}
+
+export interface SeatClaims {
+  channel: string;
+  departure_id: string;
+  holder_id: string;
+  holder_type: string;
+  id: Generated<string>;
+  released_at: Timestamp | null;
+  request_key: string;
+  seat: string;
+  segments: string;
+  state: string;
+  valid: string;
+}
+
+export interface SeatRequests {
+  asked: Json;
+  key: string;
+  saved_at: Generated<Timestamp>;
+}
+
 export interface SettingChanges {
   effective_at: Generated<Timestamp>;
   made_by: string | null;
@@ -91,10 +135,15 @@ export interface SettingChanges {
 
 export interface DB {
   connection_checks: ConnectionChecks;
+  departure_seats: DepartureSeats;
+  departures: Departures;
   ledger_accounts: LedgerAccounts;
   ledger_balances: LedgerBalances;
   ledger_checks: LedgerChecks;
   ledger_entries: LedgerEntries;
   ledger_lines: LedgerLines;
+  seat_claim_changes: SeatClaimChanges;
+  seat_claims: SeatClaims;
+  seat_requests: SeatRequests;
   setting_changes: SettingChanges;
 }

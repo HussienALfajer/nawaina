@@ -6,6 +6,8 @@ import type { DB } from '../database/schema.generated.ts';
 export type Settings = {
   /** Minor units one person may post by hand on one account in one Syrian day (MON-15). */
   manualEntryLimit: number;
+  /** How long a seat stays held while the customer completes the booking. **P** in coach.md: proposed, not decided. */
+  seatHoldMinutes: number;
 };
 
 export type SettingChange<Name extends keyof Settings> = {

@@ -56,3 +56,31 @@ test('a database that hangs or is gone is a 503 before the applications give up,
   expect(gone.status).toBe(503);
   expect((await fetch(`${nawaina.apiUrl}/health`)).status).toBe(200);
 });
+
+test('a database that goes away in the middle of requests does not end the server', async () => {
+  const answers: (number | string)[] = [];
+  let going = true;
+  const customer = async () => {
+    while (going) {
+      const answer = await send(CHECK).then(
+        ({ status }) => status,
+        (error) => String(error.cause?.code ?? error),
+      );
+      answers.push(answer);
+      if (answer !== 201) await new Promise((done) => setTimeout(done, 50));
+    }
+  };
+  const customers = Array.from({ length: 20 }, customer);
+  try {
+    await expect.poll(() => answers.length).toBeGreaterThan(100);
+    await nawaina.stopDatabase();
+    await expect.poll(() => answers.at(-1)).not.toBe(201);
+  } finally {
+    going = false;
+    await Promise.all(customers);
+    await nawaina.startDatabase();
+  }
+  // An answer to every request, never a connection that the server dropped.
+  expect([...new Set(answers)].sort()).toEqual([201, 503]);
+  expect((await fetch(`${nawaina.apiUrl}/health`)).status).toBe(200);
+});

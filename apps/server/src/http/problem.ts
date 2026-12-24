@@ -18,7 +18,10 @@ export type RefusalCode =
   | 'idempotency_key_reused'
   | 'second_person_required'
   | 'already_reversed'
-  | 'not_reversible';
+  | 'not_reversible'
+  | 'seats_taken'
+  | 'claim_expired'
+  | 'transition_refused';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 /** A refusal the applications can act on. Anything else that is thrown becomes `internal_error`. */

@@ -10,6 +10,9 @@ const STATUS: Record<RefusalCode, number> = {
   idempotency_key_reused: 409,
   already_reversed: 409,
   not_reversible: 409,
+  seats_taken: 409,
+  claim_expired: 409,
+  transition_refused: 409,
 };
 
 /**
@@ -21,6 +24,10 @@ export function asProblem(error: unknown): unknown {
   if (error.code === REFUSED) {
     const code = error.message as RefusalCode;
     return new ProblemError(STATUS[code], code, error.detail ?? code);
+  }
+  // Only code that forgot to lock the seats comes here. Its caller still hears the truth.
+  if (error.constraint === 'seat_claims_one_owner') {
+    return new ProblemError(409, 'seats_taken', 'A seat is already taken');
   }
   // 22 is a value that does not fit its type, 23 a constraint.
   if (/^2[23]/.test(error.code ?? '')) {

@@ -8,7 +8,7 @@ Build the slice $ARGUMENTS and open its pull request. "Done" is defined in `docs
 
 ## Start
 
-Read the slice, its spec and the rules it cites. Check that what it depends on is merged and that no open question decides its outcome. If something is missing, say what and stop.
+Read the slice, its spec and the rules it cites. Check that what it depends on is merged, that no open question decides its outcome and, when it has a new screen, that the spec links a drawing the owner approved (D-021). If something is missing, say what and stop.
 
 Tell the owner in two sentences what they will have at the end and how you will prove it. Create the branch. Set the slice to `building`.
 
@@ -30,7 +30,7 @@ If building shows that the spec is wrong, change the spec in the same branch and
 
 Run the tests for what you changed. Then start the app and use the flow as the person in the spec would, with a slow or lost connection and a mistake included. The project's `verify` skill says how to start and drive it.
 
-For screens, look at screenshots of every state on a small phone, right-to-left, then have the `critic` agent review them. Two rounds at most.
+For screens, look at screenshots of every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. Two rounds at most. Where the screen has to differ from the drawing, show the owner both.
 
 ## Review
 

@@ -13,9 +13,13 @@ Who has which problem today, and what they can do afterwards. Name a person from
 
 The flow step by step from the user's side, then what the server guarantees. Cover: the normal path, empty, slow and lost connection, repeated tap, two people at the same moment, expired time, no permission, cancelled halfway.
 
+## Screens
+
+The link to the clickable drawing and the date the owner approved it (D-021), then one line per screen: its name, its main action and the states drawn for it. "None" if nobody will see anything new.
+
 ## Data and interfaces
 
-New or changed records, their constraints, and the requests that change them. Put what is expensive to change first.
+What the approved screens show and send decides this part. New or changed records, their constraints, and the requests that change them. Put what is expensive to change first.
 
 ## Texts
 

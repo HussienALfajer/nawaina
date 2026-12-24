@@ -1,6 +1,6 @@
 # Brand
 
-How Nawaina looks, as far as the owner has decided. Today that is the symbol (D-017), the colours (D-015) and the digits, which are 123 everywhere (D-016). The wordmark, the typeface and the screens are still open (Q-16).
+How Nawaina looks, as far as the owner has decided. That is the symbol (D-017), the slogan (D-019), the typeface (D-018), the colours (D-015) and the digits, which are 123 everywhere (D-016). The screens are still open (Q-16).
 
 When the design system exists, its tokens hold the values and this file keeps the reasons.
 
@@ -12,7 +12,30 @@ A passenger sitting back in a seat, who is also «نـ», the first letter of th
 - **One colour at a time:** black on yellow, black on white, or yellow on black.
 - **It moves as a passenger moves:** pressed back when the car pulls away, then at rest. For Umrah it stays still or moves slowly.
 
-The drawing itself is not in this repository yet, because the repository is public and the mark is not registered (Q-09).
+## Name and slogan
+
+- **The name is drawn, not typed.** «نوينا» and NAWAINA under it were drawn for the symbol after the picture the owner gave, with level teeth and the dots slightly to the left like the head. The owner has seen it and raised no objection.
+- **Lockups:** horizontal first; stacked for narrow places; Arabic only below 3 cm or 120 px, because the Latin letters become too small to read; the symbol alone when the name is written nearby.
+- **Free space** around the logo is at least the size of the passenger's head.
+- **The slogan is «نوينا… ووصلنا»** (D-019). It stands apart from the logo, because it contains the name. It promises arrival, so it does not belong beside a delayed or cancelled trip.
+
+## Typeface
+
+Alexandria, for everything people read (D-018): 700 for headings and buttons, 500 for short important lines, 400 for text. Text a customer or a captain reads on a phone is at least 16 px. Amounts in columns use tabular digits, so that thousands stand under thousands.
+
+It is under the SIL Open Font License 1.1, read at its source on 2026-12-24: it may be bundled with apps and changed, and no font name is reserved. Every app and page that ships the font file ships the licence text with it. The font may not be sold by itself.
+
+It is about a fifth wider than IBM Plex Sans Arabic. Check office tables on a small laptop screen before the design system fixes their sizes.
+
+## Motion
+
+One idea: the passenger stays and the world passes, from left to right, because the seat faces left. The back is pressed into the seat when the world speeds up and leans forward when it brakes; how far comes from the acceleration, not from a chosen effect. Nothing fades in.
+
+Umrah uses the same film in black and white, slower, with a passenger who does not move.
+
+## Where the files are
+
+The logo in every form, the films, the pictures and the rules with drawings are in the owner's private brand page, not here. This repository is public and the mark is not registered (Q-09), so the owner decides whether the drawing is committed; the first app screen will need that answer.
 
 ## Colours
 
@@ -40,6 +63,16 @@ The number is the contrast between the text and the colour behind it. 4.5 is the
 - **Yellow alone never says which car is coming.** The customer chooses between a yellow taxi and a private car (F004), so the type is always written.
 
 The colours began as those of a taxi app design the owner liked. Only the colours and general principles are taken from it; its screens, drawings and logo belong to its makers.
+
+## On real things
+
+Proposed (**P**) on 2026-12-24, not decided by the owner:
+
+- **Taxi:** the symbol on the front door and the name on the rear door, first as stickers that come off, because the car belongs to its owner. The logo is never mirrored, on the right side either: mirrored, the letter ن no longer reads.
+- **Coach:** it belongs to the company, so the company's name stays the largest. Nawaina is a small sticker near the front door; painting a whole coach needs a written agreement.
+- **Umrah file:** the pilgrim's name is the largest thing on the cover. The logo is small, appears there once and is not repeated on the official papers.
+- **Captain's card:** photo, name and number are larger than the logo, because the passenger checks them.
+- **Office:** a black sign with the yellow logo beside the office's own sign. It comes down when the agreement ends.
 
 ## Still to be tested
 

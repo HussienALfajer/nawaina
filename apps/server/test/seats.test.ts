@@ -50,11 +50,15 @@ test('a claim that does not exist, is named twice or is no UUID is refused, and 
 
 test('INV-11 a repeated claim returns its answer also after the deadline it carried', async () => {
   const departureId = await seats.departure();
-  const wanted = { departureId, seats: ['1'], ...FROM.phone(), until: new Date(Date.now() + 1_500) };
+  // By the clock of the database, which decides. The clock of this computer can differ from it.
+  const [soon] = await seats.query<{ until: Date }>(
+    `select clock_timestamp() + interval '1.5 seconds' as until`,
+  );
+  const wanted = { departureId, seats: ['1'], ...FROM.phone(), until: soon?.until };
   const request = key();
   const claims = await seats.claim(wanted, request);
   // The deadline is part of what was asked, so moving time in the database would not test this.
-  await new Promise((done) => setTimeout(done, 1_600));
+  await seats.query('select pg_sleep_until($1::timestamptz)', [soon?.until]);
   expect(await seats.claim(wanted, request)).toMatchObject([{ id: claims[0]?.id, isValid: false }]);
 });
 

@@ -10,7 +10,7 @@ paths:
 
 # Money, seats and data
 
-This is tier T0. The rules are in `docs/domain/money.md`, `docs/domain/coach.md` and ADR-0002 and ADR-0003; read the one that applies before changing code here.
+Money and seats are tier T0, and so is a migration that touches them or real data. The rules are in `docs/domain/money.md`, `docs/domain/coach.md` and ADR-0002 and ADR-0003; read the one that applies before changing code here.
 
 What goes wrong most easily:
 

@@ -34,9 +34,15 @@ M0.3 goes in this order, and the owner chooses after each of the first two steps
 | M1.4 Safety and trust | share a ride, press the emergency button, rate, complain and be answered | F009 F010 F011 F016 F018 F046 F075 F079 F081 | — | not started |
 | M1.5 Local reality | order by phone, wait fairly, cancel clearly, ride Azaz–Aleppo, use local place names | F005 F013 F015 F042 F076 F080 | — | not started |
 
+| M1.6 Ready for real people | open the apps on a phone over the internet, on a server in the chosen country, while last night's backup has been restored in a test, a stopped server or a wrong ledger reaches somebody's phone within minutes, and the key that signs the apps lies in two safe places outside the repository | — | — | not started |
+
+M1.6 comes before the test rides (D-039). It needs its own spec and is tier T0. Everything except the choice of the server (L-05, Q-04) can be built earlier with invented data.
+
 F078 covers captains here; its company invoices and resale alert are finished in M2.4.
 
-**Gate before the public:** L-01, L-02, L-04, L-05, L-06, L-09, Q-07, Q-08 and Q-10 are answered, a backup was restored in a test, and 20 real test rides were driven in Azaz.
+**Gate before the 20 test rides** (D-039), because a test ride has a real captain and real personal data: M1.6 is done, L-01, L-02, L-05, L-06, L-09, Q-04, Q-10 and Q-11 are answered, and sign-in codes reach the test phones (Q-07, or a temporary way that is written down as such). If a captain tops up real money, L-04 as well.
+
+**Gate before the public:** also L-04, Q-07 in its final form and Q-08, and 20 real test rides were driven in Azaz.
 
 ## Phase 2: office system and coaches
 

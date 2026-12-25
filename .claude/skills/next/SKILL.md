@@ -10,6 +10,7 @@ State right now:
 
 - Branch and changes: !`git status --short --branch`
 - Last commits: !`git log --oneline -8 || true`
+- Last checks on `main`: !`gh run list --branch main --limit 3 || true`
 
 Work it out from `docs/roadmap.md`, the slice files in `docs/slices/` that are not merged, and `docs/open-questions.md`. If a pull request is open and `gh` is available, check its state. When Git and a document disagree, Git is right: say which document is out of date.
 
@@ -17,6 +18,6 @@ Answer with:
 
 1. **أين نحن**: the current milestone, what works today, and what is half done.
 2. **ما يوقفنا**: only the open questions that block the next step, each with a recommendation. Leave the others out.
-3. **الخطوة التالية**: one step, why it comes first, and the exact message to send for it in its own code block. Say whether to send it here or in a new session, and which model and effort to choose for it, from the table in `docs/process/claude-code.md`.
+3. **الخطوة التالية**: one step, in the five parts at the end of `docs/process/workflow.md`. The first part matters most: say in two or three plain sentences what the step will do, what the owner will have afterwards and what they will be asked.
 
-Order of preference: finish what is started, then answer what blocks, then build the next slice whose dependencies are merged, then write the next spec.
+Order of preference: repair `main` when its last check failed, then finish what is started, then answer what blocks, then build the next slice whose dependencies are merged, then write the next spec.

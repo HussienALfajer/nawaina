@@ -16,9 +16,11 @@ Look for:
 1. A criterion with no test, or with a test that would still pass if the behaviour were removed. Read the assertion, not the test's name.
 2. Behaviour the spec describes that is missing, different or only half there: errors, empty states, lost connection, repeated tap, two people at once.
 3. A broken domain rule, or a value marked **P** or still in question that was fixed in code instead of being a setting.
-4. Acceptance tests changed after they were committed, checks weakened, errors swallowed, placeholders left behind.
-5. Changes the slice did not ask for.
-6. Documents that are no longer true: roadmap, rules, spec.
+4. Acceptance tests changed after they were first committed. Compare each file with its first version (`git log --follow --diff-filter=A` finds it) and name every change that lets more through than before, even when the author gives a reason. A test may be corrected only while its criterion stays word for word the same.
+5. For tier T0: the attackers of `docs/SECURITY.md` that this change meets, and what stops each.
+6. Checks weakened, errors swallowed, placeholders left behind.
+7. Changes the slice did not ask for.
+8. Documents that are no longer true: roadmap, rules, spec.
 
 Skip style, naming and anything the check enforces.
 

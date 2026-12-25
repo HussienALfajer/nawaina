@@ -13,6 +13,7 @@ The skeleton (M0.2 in the roadmap) exists: a server, three web applications and 
 | What to call things | `docs/domain/glossary.md` |
 | What is built and what comes next | `docs/roadmap.md` |
 | What is decided, and what is not | `docs/decisions.md`, `docs/open-questions.md` |
+| What we promise, how it looks, whom we protect against | `docs/product/vision.md`, `docs/product/brand.md`, `docs/SECURITY.md` |
 | How a feature goes from idea to merge | `docs/process/workflow.md` |
 
 Open what the task needs, not all of them. `docs/research/` is evidence from December 2026, not instructions; a rule in `docs/domain/` wins over it.
@@ -30,9 +31,9 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 
 ## Checking
 
-- `pnpm check` decides whether a change is good; GitHub runs the same command. It needs Docker, builds in folders of its own (`build/check-…`), and leaves a running `pnpm start` and another check alone.
+- `pnpm check` decides whether a change is good. GitHub runs the parts of it that a pull request can break, and all of it on `main` (D-037). It needs Docker, builds in folders of its own (`build/check-…`), and leaves a running `pnpm start` and another check alone.
 - `pnpm check:phone` is the one part it leaves out: both mobile apps on a running emulator. GitHub runs it on every pull request that can reach a phone, and on `main` (D-037). Never use a connected phone unless the owner asks: it is somebody's own.
-- `/verify` starts the applications and uses them like a person.
+- `/verify` starts the applications and uses them like a person. Run it once per slice with visible or running behaviour, before the pull request, and again only for what a later fix changed. Commits on the way need only the tests of what changed: this replaces any general instruction to run `/verify` before every commit, because here it starts a server, a database and a phone.
 - `node scripts/check.mjs` is its part for the documents and the Claude Code setup, enough for a change to documents only.
 - After changing a migration, the server's API, a text of the mobile apps or the look, run `pnpm generate` and commit what it writes. Never edit those files by hand.
 - Colours, font sizes and corners come from `packages/brand/src/look.ts`, never from a screen; `pnpm generate --only look` spreads them without Docker.
@@ -44,5 +45,5 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 
 - Do what was asked. Put other work you notice in `docs/backlog.md`.
 - Findings from another agent are claims: check each against the code before acting on it.
-- Work on a branch. When a slice is done and reviewed, commit, push, open the pull request and turn on auto-merge at once, so that it merges when the check passes (D-012; how: Git section of `docs/process/workflow.md`).
-- Reports are in Arabic and end with what is weak or unchecked, what is needed from the owner, and the next step: the exact message, whether it goes in a new session, and the model and effort to choose for it (table in `docs/process/claude-code.md`).
+- Work on a branch. When a slice is done and reviewed, commit, push, open the pull request, turn on auto-merge and follow it until it has merged (D-012, D-038; how: Git section of `docs/process/workflow.md`).
+- Talk to the owner in Arabic everywhere, questions and cards included. Reports end with what is weak or unchecked, what is needed from the owner, and the next step in the five parts listed at the end of `docs/process/workflow.md`.

@@ -12,12 +12,12 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | 2 | `CLAUDE.md` holds only what Claude cannot see in the repository. Folder tours, capital letters and "think hard" do harm. Every rule says why | [2], [3] | `CLAUDE.md` is one page; the check limits its size |
 | 3 | A rule that must never break belongs in a deny rule, a hook or CI, because text is only advice | [2], [3] | `settings.json`, two guards, the database constraints of ADR-0002 and ADR-0003 |
 | 4 | Let Claude interview the owner, write a spec, and build it in a fresh session | [3], [5] | `/spec`, then `/build-slice` in a new session |
-| 5 | Write acceptance tests before the code, review them, then protect them | [2] | Step 2 of the workflow; the guard asks before they change |
+| 5 | Write acceptance tests before the code, review them, then protect them | [2] | Steps 1 and 2 of the workflow; the guard asks before they change |
 | 6 | Running the app end to end finds more than unit tests. Property tests suit rules that must always hold, such as balances | [4] | "Prove" in the workflow; M0.4 proves the ledger and the seat record first |
-| 7 | One fresh reviewer, tuned to what matters and with a limit on rounds, is better than several | [4], [6] | `REVIEW.md`, `spec-reviewer`, two rounds at most |
+| 7 | One fresh reviewer, tuned to what matters and with a limit on rounds, is better than several | [4], [6] | `spec-reviewer` compares with the spec, `/code-review` looks for bugs; one round, a second only after something Important |
 | 8 | `medium` effort is the default for Opus 5.6 and suits features. Raise it where hidden cases are likely; it does not repair a wrong approach | [1], [5], [7] | The table below |
 | 9 | Opus 5.6 tests more than earlier models by itself. Say how much checking is wanted, or simple work becomes slow | [1] | "Checking" in `CLAUDE.md` |
-| 10 | Move repeated procedures into skills, and grow their "gotchas" from real failures | [8] | Five skills, with gotchas only from real failures |
+| 10 | Move repeated procedures into skills, and grow their "gotchas" from real failures | [8] | Six skills, with gotchas only from real failures |
 
 ## What is in `.claude/`
 
@@ -27,7 +27,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request directly instead of through auto-merge; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database | Yes, by the text of the command |
 | `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before a committed acceptance test changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
-| `skills/` | `/next`, `/spec`, `/build-slice`, `/verify`, `/record-decision` | No |
+| `skills/` | `/next`, `/spec`, `/build-slice`, `/build-milestone`, `/verify`, `/record-decision` | No |
 | `.github/workflows/check.yml` | Runs the parts of `pnpm check` that a pull request can break side by side, and all of them on `main` (D-037); the last job, `check`, fails when one of them failed or was cancelled, or was skipped although the change needs it. It lies outside this folder but part of the same protection | Yes, through the rule on `main` |
 | `agents/spec-reviewer.md` | Compares a finished change with its spec | No |
 
@@ -38,7 +38,7 @@ The owner's own `critic` agent and the `/polish` and `/sync` skills live in thei
 - A guard reads the text of a command. A script that does the same thing inside passes. Branch protection on the server is the real one: GitHub accepts a change to `main` only through a pull request whose `check` passed (D-010). Tested backups do not exist yet (phase 1 gate).
 - Deny rules stop the file tools and recognised shell commands. A program that opens `.env` itself is not stopped, and native Windows has no sandbox. Keep only test values in local `.env` files.
 - Settings and hooks load from the folder the session starts in. Start it in the root of the repository.
-- Skipping permission prompts (`bypassPermissions`) is meant for isolated machines. Deny rules, ask rules and guards still work there, but nothing else checks a command. Auto mode adds a second model that reviews each risky command, and is the better everyday choice on a personal computer.
+- Skipping permission prompts (`bypassPermissions`) is meant for isolated machines. Deny rules, ask rules and guards still work there, but nothing else checks a command. Auto mode adds a second model that reviews each risky command. The owner chooses the mode, never Claude. Whoever skips the prompts relies on the guards, on the rule on `main` and on work that is pushed early.
 
 ## Models and effort
 
@@ -55,6 +55,7 @@ Start with Opus 5.6 at `medium`. When a result is not good enough, in this order
 | Something Opus at `high` failed at, a very large migration, or days of unattended work | Fable 5.2 | `medium`, then `high` |
 
 - `/spec` and `spec-reviewer` set `high` themselves. `/build-slice` does not, because most slices do not need it: the owner chooses `high` before a T0 slice.
+- `xhigh` has no row in the table: visual work ran on it for hours without a reason. A new session does not always take the effort written on its card, so look at the level before the first message.
 - `max` is for hard problems worked on without the owner; it can overthink ordinary ones.
 - Change the model between tasks, not in the middle: each model has its own cache, so the first message after a switch pays for the whole conversation again.
 - Level names do not mean the same amount of work on different models. Do not carry habits over; try again.
@@ -83,7 +84,7 @@ A good request has four parts; leave out what the documents already say.
 | A hook that runs all checks at the end of every turn | It would slow the rounds of small changes the owner sends while trying the app. Add it for cloud sessions, where nobody is watching |
 | A team of role agents (architect, developer, tester) | Splitting work by job title loses detail at every handover; one session with skills often does better [9], [10] |
 | Many MCP servers | Each adds tools to every session. Add one when a task needs it |
-| Working on several slices at once | Worth it only with CI in place and slices that touch different files |
+| Working on several slices at once | `/build-milestone` builds them one after another. Side by side only when they touch different files, share no migration, API change or generated file, and each builder has its own machine |
 
 ## Keeping the setup healthy
 

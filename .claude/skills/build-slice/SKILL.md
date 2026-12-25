@@ -8,9 +8,11 @@ Build the slice $ARGUMENTS and open its pull request. "Done" is defined in `docs
 
 ## Start
 
-Read the slice, its spec and the rules it cites. Check that what it depends on is merged, that no open question decides its outcome and, when it has a new screen, that the spec links a drawing the owner approved (D-021). If something is missing, say what and stop.
+Read the slice, its spec and the rules it cites. Check that what it depends on is merged, that no open question decides its outcome, that a slice with a new screen has a drawing the owner approved, linked in the spec (D-021), and for tier T0 that the spec holds the approved list of what the tests prove (D-038). If something is missing, say what and stop.
 
-Tell the owner in two sentences what they will have at the end and how you will prove it. Create the branch. Set the slice to `building`.
+Tell the owner in two sentences what they will have at the end and how you will prove it. Set the slice to `building`.
+
+Look at the last run on `main` (`gh run list --branch main --limit 1`): when it failed, repair that first, in a pull request of its own. Then `git fetch --prune`, create the branch from `origin/main`, and delete local branches that are already merged with `git branch -d`.
 
 For tier T0, remind the owner to set the effort to high if they have not, then write the plan first: the data and constraints, the order of the steps, what could go wrong with money, seats or privacy, and how to undo the change. Compare two approaches where the choice is hard to reverse.
 
@@ -18,19 +20,19 @@ For tier T0, remind the owner to set the effort to high if they have not, then w
 
 Write the acceptance tests in a folder named `acceptance`, one or more per criterion, from the outside, so that any correct solution passes. Run them and check that each fails because the behaviour is missing, not because of a typing error. Commit them.
 
-For T0, describe to the owner in plain Arabic what each test checks and wait for approval, because these tests decide what "correct" means for money and seats. For T1 and T2, go on.
+Then go on. For T0 the owner approved with the spec what these tests prove. Compare each test with that list; when one needs a rule that is not there, or another meaning, ask before building on it, because these tests decide what "correct" means for money and seats.
 
 ## Build
 
 How is up to you. A thin version through every layer first, then fill it in; commit whenever a part works. Real errors are handled where they happen and explained to the user in Arabic that says what to do next.
 
-If building shows that the spec is wrong, change the spec in the same branch and mention it. If it shows the slice is really two, stop at the first one.
+If building shows that the spec is wrong, change the spec in the same branch and mention it. If the slice cannot be finished and proved in this session, close the part that works.
 
 ## Prove
 
 Run the tests for what you changed. Then start the app and use the flow as the person in the spec would, with a slow or lost connection and a mistake included. The project's `verify` skill says how to start and drive it.
 
-For screens, look at screenshots of every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. Two rounds at most. Where the screen has to differ from the drawing, show the owner both.
+For screens, look at screenshots of every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. One round; a second only when the first found something important. Where the screen has to differ from the drawing, show the owner both.
 
 ## Review
 
@@ -40,14 +42,18 @@ Run in parallel, on the committed change:
 - `/code-review` (`high` for T0);
 - `/security-review` for T0.
 
-Check each finding against the code. Fix the real ones, note why the others were dropped, and review only the new changes afterwards. Two rounds at most; what is still open goes to the owner.
+Fix the real findings and note why the others were dropped. One round is the rule. A second one only when the first found something Important, and only on the new changes; what is still open goes to the owner.
 
 ## Close
 
 Run the full check once. In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
 
-Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Turn on auto-merge at once, as the Git section of `docs/process/workflow.md` describes. Report in Arabic as described at the end of the workflow document.
+Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
 
 ## Gotchas
 
-Grown from real failures. None yet.
+Grown from real failures.
+
+- GitHub's computer is several times slower than the owner's. A test that must act while something is under way holds the answer itself, with a promise it resolves, and never relies on seconds (S-006). Run a new browser test once with the processor slowed down (`Emulation.setCPUThrottlingRate`, 8) before the pull request.
+- In four of the first six slices an acceptance test measured the wrong thing. Before committing them, look up every count, text and size they expect in the slice or the spec, not in your memory.
+- Run `pnpm format` before the full check: the only full check of S-006 failed on formatting alone.

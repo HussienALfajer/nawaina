@@ -146,7 +146,13 @@ jobs:
           yes | "$tools/sdkmanager" --licenses > /dev/null || true
           "$tools/sdkmanager" --install emulator "$image" > /dev/null
           echo no | "$tools/avdmanager" create avd --force --name test --package "$image" --device pixel_6
-          exec "$ANDROID_HOME/emulator/emulator" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics &
+          echo $! > "$RUNNER_TEMP/emulator.pid"
+          # GitHub's computer has other versions of it, and Gradle would fetch this one inside the first
+          # build (about 50 seconds). After the image, because two sdkmanagers disturb each other.
+          "$tools/sdkmanager" --install 'ndk;28.2.13676358' > /dev/null || true
+          touch "$RUNNER_TEMP/ndk-is-there"
+          wait
           EOF
           nohup bash "$RUNNER_TEMP/emulator.sh" > "$RUNNER_TEMP/emulator.log" 2>&1 &
       - uses: actions/checkout@v7
@@ -171,7 +177,7 @@ jobs:
       - name: Wait for the emulator
         timeout-minutes: 5
         run: |
-          until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
+          until [ -e "$RUNNER_TEMP/ndk-is-there" ] && [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
             kill -0 "$(cat "$RUNNER_TEMP/emulator.pid")" || { echo 'The emulator has ended.'; exit 1; }
             sleep 1
           done

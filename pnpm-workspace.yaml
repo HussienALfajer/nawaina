@@ -6,3 +6,9 @@ engineStrict: true
 allowBuilds:
   # Only reports installations to its maker.
   "@scarf/scarf": false
+# The generator of packages/api-client pins versions with known holes, and 0.99.0 is its newest.
+# Remove a line when the generator asks for that version or a later one by itself.
+overrides:
+  "@hey-api/json-schema-ref-parser>js-yaml": 4.3.3
+  "@hey-api/shared>cross-spawn": 7.1.1
+  "@hey-api/shared>semver": 7.8.6

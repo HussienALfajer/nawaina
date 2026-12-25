@@ -147,6 +147,32 @@ async function removeLeftovers(): Promise<void> {
   });
 }
 
+/**
+ * How a test reaches its database. On Linux every container with a network of its own adds an
+ * interface to the computer, and Chromium then drops what it is loading (ERR_NETWORK_CHANGED), in
+ * every test beside it. There the database uses the network of the computer, which stays as it is.
+ * Docker Desktop and a Docker without root keep containers away from that network, and their
+ * interfaces away from the browser.
+ */
+async function network(port: number): Promise<{ options: string[]; settings: string[] }> {
+  const about =
+    process.platform === 'linux'
+      ? await docker('info', '--format', '{{.OperatingSystem}} {{.SecurityOptions}}')
+      : 'Docker Desktop';
+  if (/Docker Desktop|rootless/.test(about)) {
+    return { options: ['--publish', `127.0.0.1:${port}:5432`], settings: [] };
+  }
+  return {
+    // PGPORT also tells the programs that prepare the database. Without the second setting
+    // PostgreSQL would believe every program of this computer, whatever password it sends.
+    options: [
+      ...['--network', 'host', '--env', `PGPORT=${port}`],
+      ...['--env', 'POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256'],
+    ],
+    settings: ['-c', 'listen_addresses=127.0.0.1'],
+  };
+}
+
 /** An empty PostgreSQL that is thrown away afterwards. */
 export async function startTestDatabase(): Promise<TestDatabase> {
   const image = /^\s*image: (postgis\/\S+)$/m.exec(readFileSync(resolve(root, 'compose.yaml'), 'utf8'))?.[1];
@@ -175,16 +201,17 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     process.removeListener('exit', removeNow);
   };
 
+  const { options, settings } = await network(port);
   await removeLeftovers();
   process.once('exit', removeNow);
   try {
     await docker(
       ...['run', '--detach', '--name', container, '--label', LABEL],
-      ...['--publish', `127.0.0.1:${port}:5432`],
+      ...options,
       ...['--env', 'POSTGRES_DB=nawaina', '--env', 'POSTGRES_USER=nawaina_owner'],
       ...['--env', 'POSTGRES_PASSWORD=test', '--entrypoint', 'timeout', image],
       // A test database may lose its data in a power cut, and is faster for it.
-      ...[String(LONGEST_RUN), 'docker-entrypoint.sh', 'postgres', '-c', 'fsync=off'],
+      ...[String(LONGEST_RUN), 'docker-entrypoint.sh', 'postgres', '-c', 'fsync=off', ...settings],
     );
     await answers();
   } catch (error) {

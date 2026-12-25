@@ -34,7 +34,8 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 - `pnpm check:phone` is the one part it leaves out: both mobile apps on a running emulator. GitHub runs it on every pull request that can reach a phone, and on `main` (D-037). Never use a connected phone unless the owner asks: it is somebody's own.
 - `/verify` starts the applications and uses them like a person.
 - `node scripts/check.mjs` is its part for the documents and the Claude Code setup, enough for a change to documents only.
-- After changing a migration, the server's API or a text of the mobile apps, run `pnpm generate` and commit what it writes. Never edit those files by hand.
+- After changing a migration, the server's API, a text of the mobile apps or the look, run `pnpm generate` and commit what it writes. Never edit those files by hand.
+- Colours, font sizes and corners come from `packages/brand/src/look.ts`, never from a screen; `pnpm generate --only look` spreads them without Docker.
 - Run the tests for what you changed once, and the full check once at the end. Re-run only after a change that could affect the result. For a migration, money, seats or a bug that is hard to reproduce, check as much as it needs.
 - Show the command and its result. "Should work" is not evidence.
 - If the same check fails after three different attempts, stop and report what you tried.

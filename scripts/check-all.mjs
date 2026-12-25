@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { checkLook } from './look.mjs';
 import { copyMobile, dart, dartPackages, flutter, flutterIsInstalled, projectFiles } from './mobile.mjs';
 import { failedParts, part } from './parts.mjs';
 import { buildServer, dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
@@ -19,7 +20,12 @@ function impossible(problem) {
   console.error(`✗ ${problem}`);
 }
 
-const documents = () => part('Documents and Claude Code setup', () => node(['scripts/check.mjs']));
+/** What needs nothing installed. It runs for every change, so that no pull request misses it. */
+const documents = () =>
+  Promise.all([
+    part('Documents and Claude Code setup', () => node(['scripts/check.mjs'])),
+    part('One look, from packages/brand', checkLook),
+  ]);
 
 /** The folders in `apps/` or `packages/`. What Git ignores can stay behind after a switch of branches. */
 function folders(parent) {

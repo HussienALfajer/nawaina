@@ -2,7 +2,7 @@
 
 How Nawaina looks, as far as the owner has decided. That is the symbol (D-017), the slogan (D-019), the typeface (D-018), the colours (D-015) and the digits, which are 123 everywhere (D-016), the direction of the screens (D-022), and the pieces and icons they are built from (D-023).
 
-The values of the pieces are in the [design system spec](../specs/M0.3-design-system.md) until S-006 is built; then the source in `packages/brand` holds them and this file keeps the reasons.
+The values are in one source, [packages/brand](../../packages/brand/README.md#the-look-of-the-applications), from which all five applications take them. This file keeps the reasons, and the [design system spec](../specs/M0.3-design-system.md) says how the pieces behave.
 
 ## Symbol
 

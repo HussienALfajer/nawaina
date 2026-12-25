@@ -1,6 +1,6 @@
 # Brand
 
-How Nawaina looks, as far as the owner has decided. That is the symbol (D-017), the slogan (D-019), the typeface (D-018), the colours (D-015) and the digits, which are 123 everywhere (D-016). The screens are still open (Q-16).
+How Nawaina looks, as far as the owner has decided. That is the symbol (D-017), the slogan (D-019), the typeface (D-018), the colours (D-015) and the digits, which are 123 everywhere (D-016), and the direction of the screens (D-022).
 
 When the design system exists, its tokens hold the values and this file keeps the reasons.
 
@@ -59,10 +59,26 @@ The number is the contrast between the text and the colour behind it. 4.5 is the
 - **Yellow is an area, never a line.** On white its contrast is 1.5, so yellow text, thin borders and routes on a light map disappear. On a dark map the route is yellow.
 - **A selected choice has a black frame and a tick.** One way to show selection everywhere, and it does not depend on colour (COACH-8).
 - **Yellow never means a warning.** It is Nawaina's own colour. A warning is dark orange with an icon and a sentence.
-- **Each service has its own dose.** Taxi may fill a screen with yellow. Umrah is white and black, with yellow on the main button only, because someone paying their savings for the journey needs calm and documents. Coaches, tours, the office system and the admin panel are not settled; decide them with the drafts of M0.3.
+- **Each service has its own dose.** Taxi may fill a screen with yellow. Umrah is white and black, with yellow on the main button only, because someone paying their savings for the journey needs calm and documents. Coaches and the counter follow D-022: grey and white surfaces, yellow on the main button, the chosen seat and the symbol on taken seats. Tours and the admin panel are not settled; decide them when their first screens are drawn.
 - **Yellow alone never says which car is coming.** The customer chooses between a yellow taxi and a private car (F004), so the type is always written.
 
 The colours began as those of a taxi app design the owner liked. Only the colours and general principles are taken from it; its screens, drawings and logo belong to its makers.
+
+## Screens
+
+The direction the owner approved on 2026-12-25 (D-022), as a clickable drawing on their private page. It is a style: every screen is drawn and approved with its own feature (D-021).
+
+- **Calm cards.** Rounded white cards on light grey, one yellow pill button with a black circle and an arrow, and a yellow area where the car or the coach stands.
+- **Few touches.** The usual taxi order is two: choose the place, then order. The car, the pickup point and the price share one screen.
+- **The price is the largest thing** on the screen where the customer agrees to it.
+- **Ordering a taxi is pulled, not pressed,** because it sends a real captain. The arrow starts at the right and moves left, as Arabic is read. A keyboard or a screen reader may press it.
+- **The ride** is a yellow ticket with the live map on it. It ends with the symbol, the slogan, the receipt and the rating on one yellow screen.
+- **The coach is seen from above** with every seat, the same at the customer's, the clerk's and the counter's, never mirrored. A taken seat is black with the symbol in yellow and a man or woman mark that is explained in words (COACH-8). A free seat is white with its number.
+- **The counter sells in one line** under the coach.
+- **Light and dark are the user's choice** in every app, the captain's too.
+- **A place's icon comes from its type,** not from the place: one table for the whole country, and a pin when the type is unknown. A drawn landmark stands for a main city, on coach and tour screens, never in search results.
+
+Before launch the look has to move further from the taxi app it began with (see Colours). The drawing's screen for the pickup point offers two fixed places; when it is drawn for its feature, the customer sets the point on the map and known places are only suggestions (RIDE-1).
 
 ## On real things
 

@@ -51,7 +51,9 @@ If one of these cannot be met, the slice is not done, and the report says which 
 - Choose tests that are hard to fool: first the real flow end to end, then properties that must always hold (balances, one winner per seat, repetition changes nothing), then unit tests for tricky calculations.
 - Name the rule in the test: `COACH-3 keeps a declared payment when the deadline passes`.
 - Tests use a real PostgreSQL and invented people.
-- Acceptance tests live in folders named `acceptance` and are committed before the code. If a test turns out to be wrong before it has merged, run `git fetch`, because the guard knows only what was fetched, and correct it in a commit of its own while its criterion in the slice stays word for word the same, and write in Notes what was wrong and how you saw it. `spec-reviewer` compares every one with its first version, and the report names each correction that lets more through. When the criterion or a rule would change, ask the owner. A test that is already on `main` changes only with the owner's approval, and the guard asks for it (D-038).
+- Acceptance tests live in folders named `acceptance` and are committed before the code. Push that commit at once and write its hash in the Notes of the slice: later versions are compared with it, so never amend, squash or rebase it away.
+- A test that turns out to be wrong before it has merged may be corrected without asking (D-040), in a commit of its own, while its criterion in the slice, and for T0 the approved list of what the tests prove, stay word for word the same. Run `git fetch` first, because the guard knows only what was fetched. Write in Notes what was wrong and how you saw it; the report names every correction and says which let more through. `spec-reviewer` compares them all. After the review a correction needs it again, on that change, before the push; when auto-merge is already on, turn it off until then.
+- When the criterion, the list or a rule would change, ask the owner. A test that is already on `main` changes only with their approval, and the guard asks for it.
 - A flaky test is a bug: find the cause. Do not add waits or retries to hide it.
 
 ## When to stop and ask
@@ -85,7 +87,7 @@ Everything else that can be undone: decide, continue and mention the choice in t
 
 ## Reports to the owner
 
-In Arabic, in plain words, shortest useful form: what now works, how it was proved, what is weak or unchecked, **what is needed from you**, and the next step. The next step always has five parts, because the owner has to understand it and set it before sending:
+In Arabic, in plain words, shortest useful form: what now works, how it was proved, which acceptance tests were corrected and which of them let more through, what is weak or unchecked, **what is needed from you**, and the next step. The next step always has five parts, because the owner has to understand it and set it before sending:
 
 1. what it will do: what the owner will have afterwards, why it comes now, what they will be asked on the way, and what can run beside it in another session, or that nothing can;
 2. the exact message, in its own code block;

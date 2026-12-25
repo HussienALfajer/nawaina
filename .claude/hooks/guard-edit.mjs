@@ -3,8 +3,8 @@
 // change are protected by deny rules in settings.json instead. Any failure here refuses the call.
 import { dirname, relative, resolve } from 'node:path';
 
-import { block, existsIn, movedSince, readEvent, repoRoot, run } from './io.mjs';
-import { checkEdit } from './policy.mjs';
+import { block, historyOf, readEvent, repoRoot, run } from './io.mjs';
+import { checkEdit, isGuarded } from './policy.mjs';
 
 run(async () => {
   const event = await readEvent();
@@ -15,10 +15,8 @@ run(async () => {
   if (!root) return;
   const path = relative(root, file).replaceAll('\\', '/');
   if (path.startsWith('..')) return;
-  const verdict = checkEdit(path, {
-    // A file that was only renamed is still the merged one.
-    inMain: ['main', 'origin/main'].some((ref) => existsIn(ref, path, root) || movedSince(ref, path, root)),
-  });
+  if (!isGuarded(path)) return;
+  const verdict = checkEdit(path, historyOf(path, root));
   if (!verdict) return;
   if (verdict.decision === 'deny') block(verdict.reason);
   process.stdout.write(

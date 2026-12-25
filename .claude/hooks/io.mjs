@@ -52,12 +52,29 @@ export function currentBranch(cwd) {
   return git(['symbolic-ref', '--short', 'HEAD'], cwd);
 }
 
-/** Whether this branch moved the file here from another path, which `ref` has. */
-export function movedSince(ref, path, root) {
-  const moved = git(['diff', '-M', '-z', '--diff-filter=R', '--name-only', `${ref}...HEAD`], root);
-  return moved !== null && moved.split('\0').includes(path);
-}
+const existsIn = (ref, path, root) => git(['cat-file', '-e', `${ref}:${path}`], root) !== null;
+const changes = (args, base, root) => (git(['diff', '-z', ...args, base, 'HEAD'], root) ?? '').split('\0');
 
-export function existsIn(ref, path, root) {
-  return git(['cat-file', '-e', `${ref}:${path}`], root) !== null;
+/**
+ * What Git knows about a file: is it committed, is it on `main` or was it when this branch began,
+ * can this branch be compared with `main` at all, and which files of `main` did it move here or delete.
+ */
+export function historyOf(path, root) {
+  const refs = ['main', 'origin/main'];
+  const bases = refs.map((ref) => git(['merge-base', ref, 'HEAD'], root)).filter(Boolean);
+  const history = {
+    committed: existsIn('HEAD', path, root),
+    inMain: [...refs, ...bases].some((ref) => existsIn(ref, path, root)),
+    comparable: bases.length > 0,
+    movedFrom: [],
+    deleted: [],
+  };
+  if (history.inMain || !history.committed) return history;
+  for (const base of new Set(bases)) {
+    // Status, old name, new name, and again.
+    const moves = changes(['-M', '--diff-filter=R', '--name-status'], base, root);
+    history.movedFrom.push(...moves.filter((_, at) => at % 3 === 1 && moves[at + 1] === path));
+    history.deleted.push(...changes(['--no-renames', '--diff-filter=D', '--name-only'], base, root).filter(Boolean));
+  }
+  return history;
 }

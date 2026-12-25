@@ -122,21 +122,31 @@ export function checkCommand(command, { branch = null } = {}) {
   return null;
 }
 
+const isMigration = (path) => /(^|\/)migrations\/.+/i.test(path);
+const isAcceptanceTest = (path) => /(^|\/)acceptance\/.+/i.test(path);
+
+/** Whether a rule may apply, so that Git is asked about no other file. */
+export const isGuarded = (path) => isMigration(path) || isAcceptanceTest(path);
+
 /**
  * What to do with an edit: `{ decision: 'deny' | 'ask', reason }` or null.
  * @param {string} path relative to the repository root, with forward slashes
- * @param {{ inMain: boolean }} state
+ * @param {{ committed: boolean, inMain: boolean, comparable: boolean, movedFrom: string[], deleted: string[] }} history
+ *   as `historyOf` in io.mjs gives it
  */
-export function checkEdit(path, { inMain }) {
-  if (/(^|\/)migrations\/.+/i.test(path) && inMain) {
+export function checkEdit(path, { committed, inMain, comparable, movedFrom, deleted }) {
+  if (isMigration(path) && (inMain || movedFrom.some(isMigration))) {
     return {
       decision: 'deny',
       reason: 'this migration is already merged and may have run on real data. Write a new migration instead.',
     };
   }
   // On its own branch a slice may correct its test while the criterion stays word for word the same;
-  // spec-reviewer compares it with its first version (D-038).
-  if (/(^|\/)acceptance\/.+/i.test(path) && inMain) {
+  // spec-reviewer compares it with its first version (D-040). A branch that removed a merged test may
+  // have rewritten it under another name, however different it looks, so there every test asks. So does
+  // every one in a copy that cannot be compared with main.
+  const mayBeMerged = committed && (!comparable || deleted.some(isAcceptanceTest));
+  if (isAcceptanceTest(path) && (inMain || mayBeMerged)) {
     return {
       decision: 'ask',
       reason: `اختبار قبول معتمد، وتعديله يغيّر معنى «انتهى»: ${path}`,

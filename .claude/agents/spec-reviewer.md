@@ -16,11 +16,12 @@ Look for:
 1. A criterion with no test, or with a test that would still pass if the behaviour were removed. Read the assertion, not the test's name.
 2. Behaviour the spec describes that is missing, different or only half there: errors, empty states, lost connection, repeated tap, two people at once.
 3. A broken domain rule, or a value marked **P** or still in question that was fixed in code instead of being a setting.
-4. Acceptance tests changed after they were first committed. Compare each file with its first version (`git log --reverse --format=%h <base>..HEAD -- <file>` lists its commits, the first one first; a test that is already on the base is compared with the base). `git diff --name-status --diff-filter=DR <base>...HEAD -- '*acceptance/*'` shows those that were deleted or moved. Read them all and name every change that lets more through than before, even when the author gives a reason. A test may be corrected only while its criterion stays word for word the same.
-5. For tier T0: the attackers of `docs/SECURITY.md` that this change meets, and what stops each.
-6. Checks weakened, errors swallowed, placeholders left behind.
-7. Changes the slice did not ask for.
-8. Documents that are no longer true: roadmap, rules, spec.
+4. Acceptance tests changed after they were first committed. The Notes of the slice name the commit that holds the first version; when they do not, or it is not among the ancestors of `HEAD`, report that. `git log --reverse --name-status <base>..HEAD -- '*acceptance/*'` shows every file that was added, changed, moved or deleted on the way. Compare each with its first version (a test that is already on the base with the base), read them all, and name every change that lets more through than before, even when the author gives a reason.
+5. A criterion in the slice, or a line of the approved list of what the tests prove in a T0 spec, whose words differ from the base branch. A test may be corrected only while they stay the same (D-040).
+6. For tier T0: the attackers of `docs/SECURITY.md` that this change meets, and what stops each.
+7. Checks weakened, errors swallowed, placeholders left behind.
+8. Changes the slice did not ask for.
+9. Documents that are no longer true: roadmap, rules, spec.
 
 Skip style, naming and anything the check enforces.
 

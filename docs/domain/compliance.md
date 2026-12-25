@@ -33,7 +33,7 @@ Ask for written answers.
 | L-06 | Who is liable in an accident, and which insurance is required for passenger and captain? | Terms of use; captain onboarding |
 | L-07 | How may an Umrah price calculated in dollars be written in Syrian pounds, and who bears a change in the exchange rate? | TRVL-9 |
 | L-08 | Does an app that sells coach seats for licensed companies need a licence, and which maximum fare applies to a ticket sold through it? | Selling coach seats to the public; the limits of F061 |
-| L-09 | Does Nawaina need the personal-data authority's licence today, how must consent be given for criminal records and faces, and how long may documents be kept? | Collecting captains' and travellers' documents; F037, F068, F106 |
+| L-09 | Does Nawaina need the personal-data authority's licence today, how must consent be given for criminal records and faces, how long may documents be kept, and who must report a leak within 72 hours, and to whom? | Collecting captains' and travellers' documents; F037, F068, F106 |
 
 ## Gates
 

@@ -91,3 +91,5 @@ In Arabic, in plain words, shortest useful form: what now works, how it was prov
 3. here or in a new session;
 4. the model, from the table in [claude-code.md](claude-code.md#models-and-effort);
 5. the effort, with half a sentence on why this step needs it.
+
+When a milestone closes, the owner also gets one private page in Arabic: what works today, how a ride, a seat or an amount moves through the system, and what waits for them. It starts with M0.3, and it is not a step of every slice (D-038).

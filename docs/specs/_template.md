@@ -29,6 +29,14 @@ The exact Arabic wording of buttons, messages and errors that matter.
 
 Numbered, observable from outside, able to fail.
 
+## What the tests will prove
+
+Tier T0 only, in Arabic: one plain sentence per criterion, with its numbers. Approved with the spec (D-038).
+
+## Attackers
+
+Tier T0 only: the rows of [SECURITY.md](../SECURITY.md) that this feature meets, and what stops each.
+
 ## Settings
 
 Every number the owner may change: name, starting value, scope.

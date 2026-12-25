@@ -12,6 +12,7 @@ Each fact lives in one place. If two files disagree, the one higher in this tabl
 | [domain/](domain/README.md) | Numbered rules of behaviour, glossary, legal constraints | A decision, or a spec that reveals a gap |
 | [open-questions.md](open-questions.md) | What is not decided or verified | A question appears or is answered |
 | [architecture/](architecture/README.md) | Qualities the system must have, and technical decisions | A technical decision |
+| [SECURITY.md](SECURITY.md) | What we protect, from whom, by which rule, and how to report a hole | A spec meets a new attacker, or the owner accepts a risk |
 | [roadmap.md](roadmap.md) | Build order and status | A slice is merged |
 | [specs/](specs/README.md) | The behaviour of one feature in detail | Before building it |
 | [slices/](slices/README.md) | One buildable piece, its criteria and its notes | While building it |

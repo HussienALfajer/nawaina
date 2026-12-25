@@ -32,19 +32,25 @@ The owner approves every new screen before anything behind it is built (D-021). 
 - Draw them after the interview and before the data and interfaces, because what a screen shows decides what the server has to send.
 - A private page the owner can click through on a phone, in the style and with the components of the design system, with invented people. Include the states that change the layout: empty, loading, error, offline.
 - Look at it as rendered first. Then ask for changes and repeat until the owner approves in their own words. Silence is not approval.
+- Draw a whole journey on one page, from the first tap to the end, and ask for one approval of all of it. Screen by screen, the owner answers the same question many times and never sees how the parts fit.
 - Put the link and the date under Screens in the spec. A later change to an approved screen goes back to the owner.
 
 ## Writing
 
 Use `docs/specs/_template.md`. Put what is expensive to change first: data, constraints, interfaces. Every acceptance criterion can be observed from outside and can fail. Every number the owner may change goes under Settings.
 
-Cut it into slices with `docs/slices/_template.md`, following the slice and tier rules in `docs/process/workflow.md`. The first slice goes through every layer, however thin.
+Cut it into the fewest slices that one session each can finish and prove, with `docs/slices/_template.md` and the slice and tier rules in `docs/process/workflow.md`. Start from one slice and give the reason for every further one. The first goes through every layer, however thin.
+
+For tier T0, add two lists to the spec:
+
+- **What the tests will prove**, in Arabic: one plain sentence per criterion, with its numbers, so that the owner can say «هذا خطأ» without reading code. It is approved with the spec and not asked again (D-038). When the build needs a rule that is not in it, that rule goes back to the owner.
+- the attackers of `docs/SECURITY.md` that this feature meets, and what stops each.
 
 ## Before showing it
 
 Have a fresh agent read only the spec and the domain files it cites, and answer: what would you have to guess to build this, and which rule does it contradict? Fix what is real. One round.
 
-Then give the owner a short Arabic summary: what the person will be able to do, the choices made on their behalf, what is left out, the slices in order. Ask for approval, and give the model, the effort and the exact message that starts the first slice in a new session.
+Then give the owner a short Arabic summary: what the person will be able to do, the choices made on their behalf, what the tests will prove for T0, what is left out, the slices in order. Ask for one approval of all of it, and give the next step in the five parts at the end of the workflow document.
 
 ## Gotchas
 

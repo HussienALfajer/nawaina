@@ -27,3 +27,10 @@ dev_dependencies:
 flutter:
   # Lets `flutter gen-l10n` write the texts.
   generate: true
+  # Both come from packages/brand (`pnpm generate --only look`).
+  fonts:
+    - family: Alexandria
+      fonts:
+        - asset: fonts/Alexandria.ttf
+  assets:
+    - licences/

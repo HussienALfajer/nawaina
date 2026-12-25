@@ -28,7 +28,7 @@ Whoever opens any of the five applications sees Nawaina: its typeface, its colou
 
 ## Out of scope
 
-- The other pieces and the page of pieces: S-007 to S-009.
+- The other pieces and the page of pieces: S-007.
 - The switch between light and dark: S-007 keeps the choice, the setting is drawn with its screen.
 - Another layout for the connection check. M1.1 removes it.
 

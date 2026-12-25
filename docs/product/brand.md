@@ -25,7 +25,7 @@ Alexandria, for everything people read (D-018): 700 for headings, buttons and im
 
 It is under the SIL Open Font License 1.1, read at its source on 2026-12-24: it may be bundled with apps and changed, and no font name is reserved. Every app and page that ships the font file ships the licence text with it. The font may not be sold by itself.
 
-It is about a fifth wider than IBM Plex Sans Arabic. The owner approved 15 px text and rows of 44 for office tables (D-023); S-009 tries them on a small laptop screen.
+It is about a fifth wider than IBM Plex Sans Arabic. The owner approved 15 px text and rows of 44 for office tables (D-023); S-007 tries them on a small laptop screen.
 
 ## Motion
 

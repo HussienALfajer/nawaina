@@ -65,7 +65,7 @@ const SCRIPT = [
   ),
   // Behind a condition: `color: open ? 'red' : 'blue'`.
   new RegExp(String.raw`(?:${PAINTED})\w*\s*(?:=|:)[^,;\n]*?['"\`](?:${NAMED})['"\`]`, 'gi'),
-  /\bfontSize\s*(?:=|:)\s*\{?\s*['"`]?\.?\d/g,
+  /\bfontSize\s*(?:=|:)(?:[^,;\n]*[?:])?\s*\{?\s*['"`]?\.?\d/g,
   /(?<![\w-])font\s*(?:=|:)\s*\{?\s*['"`][^'"`\n]*\d/g,
   // CSS inside a text.
   /(?<![\w-])(?:font-size|border(?:-[\w-]+)?-radius)\s*:\s*\.?[1-9]/g,
@@ -74,8 +74,8 @@ const SCRIPT = [
 const DART = [
   /\b(?:Color\s*\(|Color\.from\w*\(|HSLColor\.|HSVColor\.|CupertinoColors\.)/g,
   /\bColors\.(?!transparent\b)/g,
-  /\bfontSize\s*:\s*\.?\d/g,
-  /\b(?:Border)?Radius\.(?:circular|elliptical)\(\s*(?!0[,)])\.?\d/g,
+  /\bfontSize\s*:(?:[^,;\n]*[?:])?\s*\.?\d/g,
+  /\b(?:Border)?Radius(?:Directional)?\.(?:circular|elliptical)\(\s*(?!0[,)])\.?\d/g,
 ];
 const ANDROID = [
   new RegExp(HEX, 'gi'),

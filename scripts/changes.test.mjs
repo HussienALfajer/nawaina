@@ -18,6 +18,10 @@ test('documents and the setup of Claude Code need the check of the documents alo
   assert.deepEqual(partsFor(files), ['documents']);
 });
 
+test('the table of colours in a spec is compared with the source, which the web part does', () => {
+  assert.deepEqual(partsFor(['docs/specs/M0.3-design-system.md']), ['documents', 'web']);
+});
+
 test('a web application needs everything except the mobile apps', () => {
   assert.deepEqual(partsFor(['apps/admin/src/main.tsx', 'docs/roadmap.md']), [
     'documents',

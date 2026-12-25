@@ -11,6 +11,8 @@ export const PARTS = ['documents', 'web', 'commands', 'mobile', 'phone'];
 
 /** Only what is named here runs less. A file that no line knows runs everything. */
 const NARROW = [
+  // A test in packages/brand compares the colours of this one with the source.
+  { files: /^docs\/specs\/M0\.3-design-system\.md$/, parts: ['documents', 'web'] },
   // `documents` reads these, and no other part does. Not all of docs/: Biome reads what is code there.
   { files: /^\.claude\/|\.md$|^docs\/.*\.pdf$/, parts: ['documents'] },
   // No mobile app contains any of this.

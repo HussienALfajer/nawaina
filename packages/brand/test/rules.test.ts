@@ -6,6 +6,9 @@ describe('a value written by hand', () => {
   it.each([
     ['a.dart', 'BorderRadius.circular(8)'],
     ['a.dart', 'BorderRadius.all(Radius.circular(8))'],
+    ['a.dart', 'BorderRadiusDirectional.circular(8)'],
+    ['a.dart', 'TextStyle(fontSize: big ? 20 : 16)'],
+    ['a.tsx', 'style={{ fontSize: big ? 20 : 16 }}'],
     ['a.dart', 'const Color.fromARGB(255, 1, 2, 3)'],
     ['a.tsx', "<p style={{ font: '700 18px Arial' }}>"],
     ['a.tsx', "style={{ color: open ? 'red' : 'blue' }}"],
@@ -18,6 +21,7 @@ describe('a value written by hand', () => {
   it.each([
     ['a.dart', 'color: Color.lerp(one, other, 0.5), child: Radius.zero'],
     ['a.dart', 'BorderRadius.all(LookCorner.field)'],
+    ['a.dart', 'x(fontSize: big ? one : other, count: 3)'],
     ['a.tsx', "const what = open ? 'order' : 'tan(1)'; // color: 'red'"],
     ['a.tsx', "style={{ font: 'var(--type-text)', color: 'var(--red)' }}"],
     ['a.css', 'a { font: var(--type-text); border-radius: 0 }'],

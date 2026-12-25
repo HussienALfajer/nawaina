@@ -80,6 +80,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
       expect(await unlisted(tester, colours), isEmpty, reason: 'after an error');
 
+      final icons = <Path>{};
       for (final kind in NoticeKind.values) {
         await tester.pumpWidget(
           MaterialApp(
@@ -90,7 +91,9 @@ void main() {
           ),
         );
         expect(await unlisted(tester, colours), isEmpty, reason: kind.name);
+        icons.add(tester.widget<LookIcon>(find.byType(LookIcon)).shape);
       }
+      expect(icons, hasLength(NoticeKind.values.length), reason: 'told apart without colour');
 
       // And a pair that nobody measured is found.
       await tester.pumpWidget(
@@ -107,4 +110,26 @@ void main() {
       expect(await unlisted(tester, colours), hasLength(1));
     });
   }
+
+  testWidgets('of two sentences the first is bold, and one alone is not', (tester) async {
+    Future<List<String>> bold(String text) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: Notice(kind: NoticeKind.error, text: text),
+          ),
+        ),
+      );
+      final found = <String>[];
+      tester.widget<RichText>(find.byType(RichText)).text.visitChildren((span) {
+        final part = (span as TextSpan).text ?? '';
+        if (part.isNotEmpty && span.style?.fontWeight == FontWeight.w700) found.add(part);
+        return true;
+      });
+      return found;
+    }
+
+    expect(await bold('One. Two.'), ['One.']);
+    expect(await bold('One alone.'), isEmpty);
+  });
 }

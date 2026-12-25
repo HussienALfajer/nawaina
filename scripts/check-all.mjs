@@ -7,7 +7,7 @@ import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } fro
 import { resolve } from 'node:path';
 import { copyMobile, dart, dartPackages, flutter, flutterIsInstalled, projectFiles } from './mobile.mjs';
 import { failedParts, part } from './parts.mjs';
-import { dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
+import { buildServer, dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
 
 const wanted = onlyOne('pnpm check', ['documents', 'web', 'commands', 'mobile']);
 
@@ -178,6 +178,9 @@ async function web() {
 }
 
 async function commands() {
+  // Several of these tests start the server at the same time. Built before, it is not rewritten
+  // by one of them while another one reads it.
+  if (!(await part('Build of the server', buildServer))) return;
   const { freePort } = await import('../packages/test-environment/src/index.ts');
   // The acceptance test of S-001 knows only the applications of its time. The others need a port too.
   const env = { OFFICE_PORT: String(await freePort()), CUSTOMER_WEB_PORT: String(await freePort()) };

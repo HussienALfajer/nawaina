@@ -11,8 +11,8 @@ export const PARTS = ['documents', 'web', 'commands', 'mobile', 'phone'];
 
 /** Only what is named here runs less. A file that no line knows runs everything. */
 const NARROW = [
-  // `documents` reads all of these, and no other part reads any of them.
-  { files: /^(docs|\.claude)\/|\.md$/, parts: ['documents'] },
+  // `documents` reads these, and no other part does. Not all of docs/: Biome reads what is code there.
+  { files: /^\.claude\/|\.md$|^docs\/.*\.pdf$/, parts: ['documents'] },
   // No mobile app contains any of this.
   { files: /^(apps\/(admin|office|customer-web)|packages\/web)\//, parts: ['documents', 'web', 'commands'] },
 ];
@@ -34,7 +34,9 @@ export function partsFor(files) {
  */
 export function problems({ changes, ...parts }) {
   if (changes?.result !== 'success') return [`changes: ${changes?.result ?? 'missing'}`];
-  const run = JSON.parse(changes.outputs?.run ?? '[]');
+  // GitHub leaves out an output that is empty. Without the answer nobody knows what may be missing.
+  if (!changes.outputs?.run) return ['changes: did not say which parts are needed'];
+  const run = JSON.parse(changes.outputs.run);
   const missing = [...new Set([...run, 'documents'])].filter((part) => !(part in parts));
   return [
     ...missing.map((part) => `${part}: missing`),
@@ -51,7 +53,11 @@ export function problems({ changes, ...parts }) {
 function changedFiles() {
   // Without renames, so that a file moved into docs/ also counts where it was taken from.
   const args = ['diff', '--name-only', '--no-renames', '-z', 'HEAD^1', 'HEAD'];
-  const { status, stdout, stderr } = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  const { status, stdout, stderr } = spawnSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 2 ** 28,
+  });
   if (status !== 0) throw new Error(`git diff failed: ${stderr}`);
   return stdout.split('\0').filter(Boolean);
 }

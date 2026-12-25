@@ -8,7 +8,13 @@ import { mobileApps } from './mobile.mjs';
 import { root } from './run.mjs';
 
 test('documents and the setup of Claude Code need the check of the documents alone', () => {
-  const files = ['docs/roadmap.md', 'README.md', 'packages/brand/README.md', '.claude/hooks/policy.mjs'];
+  const files = [
+    'docs/roadmap.md',
+    'docs/research/market-report.ar.pdf',
+    'README.md',
+    'packages/brand/README.md',
+    '.claude/hooks/policy.mjs',
+  ];
   assert.deepEqual(partsFor(files), ['documents']);
 });
 
@@ -34,6 +40,8 @@ test('one file that can reach a phone, or that nobody thought of, runs everythin
     'packages/something-new/index.ts',
     'apps/web-of-tomorrow/index.html',
     'my-docs/readme.txt',
+    // Biome checks it in the web part.
+    'docs/example.json',
   ]) {
     assert.deepEqual(partsFor([file, 'docs/roadmap.md']), PARTS, file);
   }
@@ -73,6 +81,10 @@ test('without an answer to what changed nothing passes', () => {
   const parts = { documents: { result: 'success' }, ...skipped };
   assert.deepEqual(problems({ changes: { result: 'failure' }, ...parts }), ['changes: failure']);
   assert.deepEqual(problems({}), ['changes: missing']);
+  for (const outputs of [undefined, {}, { run: '' }]) {
+    const changes = { result: 'success', outputs };
+    assert.deepEqual(problems({ changes, ...parts }), ['changes: did not say which parts are needed']);
+  }
   const { phone: _, ...without } = needs(PARTS, {});
   assert.deepEqual(problems(without), ['phone: missing']);
 });

@@ -29,7 +29,12 @@ jobs:
         with:
           # The merge that is checked and both of its sides.
           fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - id: changes
+        # This shell also fails when the first of two programs does.
+        shell: bash
         run: node scripts/changes.mjs | tee -a "$GITHUB_OUTPUT"
 
   documents:
@@ -138,6 +143,10 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           image='system-images;android-36;google_apis;x86_64'
           yes | "$tools/sdkmanager" --licenses > /dev/null || true
+          # GitHub has other versions of it. Without this one Gradle downloads it in the middle of the
+          # build, beside the next line, and the two disturb each other.
+          "$tools/sdkmanager" --install 'ndk;28.2.13676358' > /dev/null
+          touch "$RUNNER_TEMP/ndk-is-there"
           "$tools/sdkmanager" --install emulator "$image" > /dev/null
           echo no | "$tools/avdmanager" create avd --force --name test --package "$image" --device pixel_6
           exec "$ANDROID_HOME/emulator/emulator" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
@@ -160,6 +169,8 @@ jobs:
           key: phone-${{ hashFiles('.fvmrc', 'pubspec.lock', 'apps/*/android/**') }}
           restore-keys: phone-
       - run: pnpm bootstrap --only mobile
+      - name: Wait for what the build needs
+        run: timeout 240 bash -c 'until [ -e "$RUNNER_TEMP/ndk-is-there" ]; do sleep 0.5; done'
       - run: pnpm check:phone --wait --only ${{ matrix.part }}
       # The part that builds both apps in both ways has downloaded what every part needs.
       - uses: actions/cache/save@v6
@@ -188,6 +199,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Every part that this change needs ended in success
         env:
           NEEDS: ${{ toJSON(needs) }}

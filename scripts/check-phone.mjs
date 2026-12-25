@@ -120,7 +120,8 @@ const buildBoth = (app, platform) =>
 
 /**
  * What can be built before there is a phone. The flow builds its app again, but only what differs.
- * One app after the other: two builds at once write to the same packages and break each other.
+ * One app after the other: two builds at once share the Android SDK and what Flutter adds to Gradle,
+ * and one of them broke.
  */
 async function ahead() {
   let built = await prepare();

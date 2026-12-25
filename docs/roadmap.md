@@ -33,7 +33,6 @@ M0.3 goes in this order, and the owner chooses after each of the first two steps
 | M1.3 Balance and commission | top up, see every deduction and the day's earnings | F043 F044 F045 F078 | — | not started |
 | M1.4 Safety and trust | share a ride, press the emergency button, rate, complain and be answered | F009 F010 F011 F016 F018 F046 F075 F079 F081 | — | not started |
 | M1.5 Local reality | order by phone, wait fairly, cancel clearly, ride Azaz–Aleppo, use local place names | F005 F013 F015 F042 F076 F080 | — | not started |
-
 | M1.6 Ready for real people | open the apps on a phone over the internet, on a server in the chosen country, while last night's backup has been restored in a test, a stopped server or a wrong ledger reaches somebody's phone within minutes, and the key that signs the apps lies in two safe places outside the repository | — | — | not started |
 
 M1.6 comes before the test rides (D-039). It needs its own spec and is tier T0. Everything except the choice of the server (L-05, Q-04) can be built earlier with invented data.

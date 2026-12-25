@@ -9,7 +9,7 @@ What Nawaina protects, from whom, and by which rule. This file is public, so it 
 | What | Harm if it is lost | Rules |
 | --- | --- | --- |
 | Personal documents: identity card, criminal record, passport | Cannot be taken back, and the law punishes it | INV-10, INV-12, LAW-7, TRVL-21, TRVL-22 |
-| Where people are, and their phone numbers | Danger to a person | RIDE-24, RIDE-26, INV-12 |
+| Where people are, and their phone numbers | Danger to a person | INV-12, LAW-7 |
 | The captain's balance | Captains leave when a deduction cannot be explained | INV-4, MON-10 to MON-16 |
 | One owner for each seat, bed and place | Two people with one ticket | INV-1, COACH-1 |
 | A company's sales and customers | Companies leave | CO-2, CO-6 |
@@ -22,7 +22,7 @@ What Nawaina protects, from whom, and by which rule. This file is public, so it 
 | A captain who cheats | Start without the customer, charge more, fake the location, open a second account | RIDE-21, INV-2, RIDE-3, RIDE-22, CAP-22 |
 | A customer who cheats | Cancel again and again, claim a transfer that never arrived | CAP-22, RIDE-31, COACH-3, COACH-4 |
 | An office clerk | Sell outside the system, change a price, cancel an app booking and sell the seat again | CO-3, CO-4, CO-23, COACH-11 |
-| A top-up agent | Keep the cash | MON-16 |
+| A top-up agent | Keep the cash | Every top-up is a debt of the agent in the ledger (MON-10, MON-16) |
 | Our own support staff | Credit a friend, look at documents out of curiosity | MON-15, INV-9, INV-10 |
 | Another company | See or change a competitor's data | CO-2, enforced below the screens ([architecture](architecture/README.md)) |
 | An office without a licence | Take money and disappear | INV-6, TRVL-30 to TRVL-32, TRVL-41 |
@@ -39,10 +39,9 @@ A T0 spec names the rows it meets and adds the ones it discovers.
 
 ## Risks the owner accepted
 
-- Agents may owe without a limit (D-032).
 - The repository is public (D-011), the logo included (D-020).
 - A pull request merges without a person reading the code (D-012). The check and the reviews stand in for that, which is why neither may be thinned out quietly.
 
 ## If personal data leaks
 
-LAW-7 gives 72 hours to report it. Who reports, and to whom, is part of L-09.
+LAW-7 gives 72 hours to report it. Who reports, and to whom, is asked in L-09.

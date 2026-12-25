@@ -92,6 +92,7 @@ A good request has four parts; leave out what the documents already say.
 - Remove a rule when its reason is gone. After a change of the main model, run `/doctor prompt-audit` and read its proposals.
 - `/context` shows what loads at the start; `/permissions` and `/hooks` show the active rules in the terminal.
 - Changing a guard means changing its test in the same commit.
+- Once a week a cloud task looks at the health of the project and only reports (D-038): the last runs on `main` and how long they took, tests that fail at random, pull requests that wait, documents that disagree with Git or with each other. It changes nothing, because nobody is watching when it runs.
 
 ## Sources
 

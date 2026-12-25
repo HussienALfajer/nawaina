@@ -16,9 +16,9 @@ Say in at most ten lines what is built, in which order, and what is left out and
 
 ## The run
 
-- You coordinate and keep your own context small. Each slice goes to a fresh subagent in its own worktree that follows the `build-slice` skill up to its pull request. Give it the slice path, its own ports and `COMPOSE_PROJECT_NAME` (see the `verify` skill), and what the slice before it learned.
+- You coordinate and keep your own context small. Each slice goes to a fresh subagent in its own worktree that follows the `build-slice` skill up to its pull request. Give it the slice path, its own ports and `COMPOSE_PROJECT_NAME` (see the `verify` skill), and what the slice before it learned. Start the subagent of a T0 slice with `effort: high`; the others inherit yours.
 - One after another. Two at once only when they touch different files, share no migration, API change or generated file, and each has a machine of its own; this computer does not hold two emulators.
-- Follow each pull request until it has merged. The app wakes you for a failed check or a conflict, not for a merge: look yourself before the next slice. The next one starts from the updated `origin/main`.
+- You, not the subagent, turn on auto-merge and the monitor; when `mcp__ccd_pr__get_status` does not show the pull request, bind it first with `mcp__ccd_pr__bind_pr`. Follow each one until it has merged. The app wakes you for a failed check or a conflict, not for a merge: look yourself before the next slice. The next one starts from the updated `origin/main`.
 - Leave the owner's checkout alone during the run. Update it once, at the end.
 
 ## Decisions

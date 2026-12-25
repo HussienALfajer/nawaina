@@ -1,15 +1,15 @@
 // pnpm check
 // Everything that decides whether a change is good. GitHub runs the same command, one group per job:
-// `pnpm check --only documents`, `--only web` and `--only mobile` (.github/workflows/check.yml).
+// `pnpm check --only documents`, `web`, `commands` or `mobile` (.github/workflows/check.yml).
 // What needs a phone is `pnpm check:phone`.
 import { randomUUID } from 'node:crypto';
 import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { copyMobile, dart, dartPackages, flutter, flutterIsInstalled, projectFiles } from './mobile.mjs';
 import { failedParts, part } from './parts.mjs';
-import { dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
+import { buildServer, dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
 
-const wanted = onlyOne('pnpm check', ['documents', 'web', 'mobile']);
+const wanted = onlyOne('pnpm check', ['documents', 'web', 'commands', 'mobile']);
 
 let failed = false;
 let testsRan = false;
@@ -169,20 +169,26 @@ async function web() {
   }
 
   testsRan = true;
+  // Each part starts its own PostgreSQL and its own applications on free ports.
+  await Promise.all(
+    all
+      .filter((folder) => tests.get(folder).run)
+      .map((folder) => part(`Tests of ${folder}`, tests.get(folder).run)),
+  );
+}
+
+async function commands() {
+  // Several of these tests start the server at the same time. Built before, it is not rewritten
+  // by one of them while another one reads it.
+  if (!(await part('Build of the server', buildServer))) return;
   const { freePort } = await import('../packages/test-environment/src/index.ts');
   // The acceptance test of S-001 knows only the applications of its time. The others need a port too.
   const env = { OFFICE_PORT: String(await freePort()), CUSTOMER_WEB_PORT: String(await freePort()) };
-  // Each part starts its own PostgreSQL and its own applications on free ports.
-  await Promise.all([
-    ...all
-      .filter((folder) => tests.get(folder).run)
-      .map((folder) => part(`Tests of ${folder}`, tests.get(folder).run)),
-    part('Tests of the commands', () =>
-      node(['--test', ...commandTests().filter((file) => !MOBILE.test(file))], {
-        env: { ...env, NAWAINA_ONLY: 'web' },
-      }),
-    ),
-  ]);
+  await part('Tests of the commands', () =>
+    node(['--test', ...commandTests().filter((file) => !MOBILE.test(file))], {
+      env: { ...env, NAWAINA_ONLY: 'web' },
+    }),
+  );
 }
 
 const commandTests = () => globSync('{acceptance,scripts}/*.test.mjs', { cwd: root });
@@ -244,10 +250,17 @@ process.env.BUILD_FOLDER = `build/check-${randomUUID()}`;
 
 /** Everything except the documents needs Docker, because the contract comes out of the server. */
 async function applications() {
-  if (!wanted('web') && !wanted('mobile')) return;
+  if (!wanted('web') && !wanted('commands') && !wanted('mobile')) return;
   const problem = await dockerProblem();
   if (problem) return impossible(problem);
-  await Promise.all([wanted('web') && web(), wanted('mobile') && mobile()]);
+  const webTests = wanted('web') ? web() : undefined;
+  // `pnpm start` runs its database as Compose does. On Linux that changes the network of the computer,
+  // and Chromium drops what it is loading, so the browser tests end first there.
+  const afterThem = async () => {
+    if (process.platform === 'linux') await webTests;
+    await commands();
+  };
+  await Promise.all([webTests, wanted('commands') && afterThem(), wanted('mobile') && mobile()]);
 }
 
 await Promise.all([wanted('documents') && documents(), applications()]);
@@ -260,7 +273,7 @@ if (failed) {
     console.error(`  Pictures of failed browser tests: apps/*/${process.env.BUILD_FOLDER}/test-results`);
   process.exitCode = 1;
 } else {
-  const all = ['documents', 'web', 'mobile'].filter(wanted);
-  console.log(all.length === 3 ? '✓ Everything passed.' : `✓ Everything in "${all.join(', ')}" passed.`);
+  const all = ['documents', 'web', 'commands', 'mobile'].filter(wanted);
+  console.log(all.length === 4 ? '✓ Everything passed.' : `✓ Everything in "${all.join(', ')}" passed.`);
 }
 console.log('Not run: the mobile apps on a phone. `pnpm check:phone` does that on a running emulator.');

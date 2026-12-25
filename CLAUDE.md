@@ -31,7 +31,7 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 ## Checking
 
 - `pnpm check` decides whether a change is good; GitHub runs the same command. It needs Docker, builds in folders of its own (`build/check-…`), and leaves a running `pnpm start` and another check alone.
-- `pnpm check:phone` is the one part it leaves out: both mobile apps on a running emulator. GitHub runs it on every pull request. Never use a connected phone unless the owner asks: it is somebody's own.
+- `pnpm check:phone` is the one part it leaves out: both mobile apps on a running emulator. GitHub runs it on every pull request that can reach a phone, and on `main` (D-037). Never use a connected phone unless the owner asks: it is somebody's own.
 - `/verify` starts the applications and uses them like a person.
 - `node scripts/check.mjs` is its part for the documents and the Claude Code setup, enough for a change to documents only.
 - After changing a migration, the server's API or a text of the mobile apps, run `pnpm generate` and commit what it writes. Never edit those files by hand.

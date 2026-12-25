@@ -97,13 +97,18 @@ export async function devices() {
   );
 }
 
-/** Builds an app for the processor of this phone only, which takes a third of the time. */
-export async function buildApp(serial, cwd, mode, address) {
+/** What Flutter calls the processor of this phone. */
+export async function platformOf(serial) {
   const processor = (await adb(serial, ['shell', 'getprop', 'ro.product.cpu.abi'])).trim();
   const platform = { x86_64: 'android-x64', 'arm64-v8a': 'android-arm64', 'armeabi-v7a': 'android-arm' }[
     processor
   ];
   if (!platform) throw new Error(`Flutter does not support the processor of this phone, ${processor}.`);
+  return platform;
+}
+
+/** Builds an app for one processor only, which takes a third of the time. */
+export async function buildApp(platform, cwd, mode, address) {
   const target = ['--target-platform', platform, `--dart-define=API_URL=${address}`];
   await flutter(['build', 'apk', `--${mode}`, ...target], { cwd });
   return resolve(root, cwd, `build/app/outputs/flutter-apk/app-${mode}.apk`);

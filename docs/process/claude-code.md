@@ -28,7 +28,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before a committed acceptance test changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
 | `skills/` | `/next`, `/spec`, `/build-slice`, `/verify`, `/record-decision` | No |
-| `.github/workflows/check.yml` | Runs the parts of `pnpm check` side by side on every pull request; the last job, `check`, fails when one of them failed, was cancelled or was skipped. It lies outside this folder but part of the same protection | Yes, through the rule on `main` |
+| `.github/workflows/check.yml` | Runs the parts of `pnpm check` that a pull request can break side by side, and all of them on `main` (D-037); the last job, `check`, fails when one of them failed or was cancelled, or was skipped although the change needs it. It lies outside this folder but part of the same protection | Yes, through the rule on `main` |
 | `agents/spec-reviewer.md` | Compares a finished change with its spec | No |
 
 The owner's own `critic` agent and the `/polish` and `/sync` skills live in their user folder and work here too.

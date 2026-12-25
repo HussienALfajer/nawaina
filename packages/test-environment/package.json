@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./look": "./acceptance/look.ts",
     "./web-application": "./acceptance/web-application.ts"
   },
   "scripts": {

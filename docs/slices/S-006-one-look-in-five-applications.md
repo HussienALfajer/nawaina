@@ -1,6 +1,6 @@
 # S-006: One look in all five applications
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M0.3
 - **Features:** none
 - **Rules:** D-015, D-016, D-018, D-023, INV-11

@@ -1,5 +1,3 @@
-// What the web applications share until M0.3: the texts, and how a request behaves. Not how it looks.
-export type { WebApplication } from './connection.ts';
-export { syrianTime } from './syrian-time.ts';
-export { Text } from './Text.tsx';
-export { type State, useConnectionCheck } from './use-connection-check.ts';
+// What the web applications share: the pieces of every screen, the texts, and how a request behaves.
+// Their look is in look.css, which each application imports.
+export { ConnectionCheck } from './ConnectionCheck.tsx';

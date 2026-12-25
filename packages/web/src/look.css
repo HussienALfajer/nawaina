@@ -1,0 +1,195 @@
+/* The pieces of every screen (docs/specs/M0.3-design-system.md). Each colour, size of text and corner
+   comes from packages/brand; the check refuses one written here. */
+@import "./look/look.generated.css";
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--ground);
+  font: var(--type-text);
+  font-variant-numeric: lining-nums;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: var(--size-focus) solid var(--link);
+  outline-offset: var(--size-focus);
+}
+
+.icon {
+  flex: none;
+  inline-size: var(--size-icon);
+  block-size: var(--size-icon);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Button */
+
+.button {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
+  min-block-size: var(--size-button);
+  padding-block: var(--space-tight);
+  padding-inline: var(--space-edge) var(--size-circle-inset);
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--on-brand);
+  background: var(--brand);
+  font: var(--type-strong);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.circle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-circle);
+  block-size: var(--size-circle);
+  border-radius: var(--corner-full);
+  color: var(--on-dark);
+  background: var(--on-brand);
+  transition: transform var(--motion-press);
+}
+
+.button:active .circle {
+  /* The arrow goes where it points. */
+  transform: translateX(calc(-1 * var(--space-hair)));
+}
+
+.button[aria-disabled="true"] {
+  color: var(--ink);
+  background: var(--bone);
+  cursor: default;
+}
+
+.button[aria-disabled="true"] .circle {
+  background: var(--disc);
+  box-shadow: 0 0 0 1.5px var(--disc-edge);
+  transform: none;
+}
+
+/* The noon that fills */
+
+.noon {
+  inline-size: var(--size-noon-in-circle);
+}
+
+.noon rect {
+  fill: var(--noon-rest);
+}
+
+.noon .wave {
+  fill: var(--brand);
+  animation: noon-wave var(--motion-noon-wave) linear infinite;
+}
+
+.noon .level {
+  animation: noon-fill var(--motion-noon-fill) var(--noon-curve) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circle {
+    transition: none;
+  }
+
+  .noon .wave,
+  .noon .level {
+    animation: none;
+  }
+
+  .noon .level {
+    transform: translateY(var(--noon-half));
+  }
+}
+
+/* Notice */
+
+.notice {
+  display: flex;
+  gap: var(--space-close);
+  /* Room for three lines, so that what is below stays in place while the text changes. */
+  min-block-size: calc(3lh + 2 * var(--space-near));
+  padding: var(--space-near);
+  border-radius: var(--corner-field);
+  background: var(--info-ground);
+}
+
+.notice .icon {
+  /* In the middle of the first line, however large the text is. */
+  margin-block-start: calc((1lh - var(--size-icon)) / 2);
+  color: var(--link);
+}
+
+.notice[data-kind="success"] {
+  background: var(--good-ground);
+}
+
+.notice[data-kind="success"] .icon {
+  color: var(--good);
+}
+
+.notice[data-kind="error"] {
+  background: var(--bad-ground);
+}
+
+.notice[data-kind="error"] .icon {
+  color: var(--bad);
+}
+
+.notice p {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* One piece from left to right, so that it can be copied without a mistake. */
+.code {
+  display: inline-block;
+  direction: ltr;
+  user-select: all;
+}
+
+/* The page before its script has run, and the connection check */
+
+.opening {
+  padding: var(--space-edge);
+}
+
+main {
+  display: grid;
+  gap: var(--space-near);
+  max-inline-size: 32rem;
+  margin-inline: auto;
+  padding: var(--space-edge);
+}
+
+main .app-name {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+main h1 {
+  margin-block-start: calc(-1 * var(--space-near));
+  font: var(--type-screen-title);
+}

@@ -1,17 +1,78 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { colours } from '@nawaina/brand/look';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 
+const texts = (): Record<string, string> =>
+  JSON.parse(readFileSync(resolve(import.meta.dirname, 'src/texts.ar.json'), 'utf8'));
+
 /** The page before its script runs takes its texts from the same place: `{opening}` in index.html. */
-const texts = (): Plugin => ({
+const textsInPage = (): Plugin => ({
   name: 'nawaina-texts',
   transformIndexHtml(html) {
-    const all = JSON.parse(readFileSync(resolve(import.meta.dirname, 'src/texts.ar.json'), 'utf8'));
+    const all = texts();
     return html.replace(/\{([\w-]+)\}/g, (_, id) => {
       if (typeof all[id] !== 'string')
         throw new Error(`index.html asks for the text "${id}", which does not exist`);
       return all[id];
+    });
+  },
+});
+
+/** The browser's own parts of the screen, the bar with the address among them, by day and by night. */
+const colourOfBrowser = (): Plugin => ({
+  name: 'nawaina-colour-of-browser',
+  transformIndexHtml: () => [
+    // Known before the styles have arrived, so that nothing flashes white at night.
+    { tag: 'meta', attrs: { name: 'color-scheme', content: 'light dark' } },
+    ...(['day', 'night'] as const).map((time) => ({
+      tag: 'meta',
+      attrs: {
+        name: 'theme-color',
+        media: `(prefers-color-scheme: ${time === 'day' ? 'light' : 'dark'})`,
+        content: colours.ground[time],
+      },
+    })),
+  ],
+});
+
+const LICENCES = 'licences.html';
+
+/** A page with the licence of the font and the credit of the icons. Both ask to go where the files go. */
+function licencePage(): string {
+  const read = (file: string) =>
+    readFileSync(fileURLToPath(import.meta.resolve(`@nawaina/brand/${file}`)), 'utf8')
+      .trim()
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;');
+  const { licences, brand } = texts();
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>${licences} | ${brand}</title>
+  </head>
+  <body>
+    <h1>${licences}</h1>
+    <p>${read('icons/CREDIT.ar.txt')}</p>
+    <pre lang="en" dir="ltr" style="white-space: pre-wrap">${read('font/OFL.txt')}</pre>
+  </body>
+</html>
+`;
+}
+
+const licences = (): Plugin => ({
+  name: 'nawaina-licences',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: LICENCES, source: licencePage() });
+  },
+  configureServer(server) {
+    server.middlewares.use(`/${LICENCES}`, (_, response) => {
+      response.setHeader('Content-Type', 'text/html; charset=utf-8').end(licencePage());
     });
   },
 });
@@ -28,7 +89,7 @@ export function webApplication(portSetting: string): UserConfig {
   };
   const { BUILD_FOLDER } = process.env;
   return defineConfig({
-    plugins: [react(), texts()],
+    plugins: [react(), textsInPage(), colourOfBrowser(), licences()],
     server: address,
     preview: address,
     // Each run of the check has a folder of its own (scripts/run.mjs).

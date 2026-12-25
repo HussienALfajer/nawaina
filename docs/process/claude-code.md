@@ -63,6 +63,29 @@ Start with Opus 5.6 at `medium`. When a result is not good enough, in this order
 
 Opus 5.6 needs a recent Claude Code. If `opus` still means an older version in the terminal, run `claude update`.
 
+## Working in the cloud
+
+A [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web) works without the owner's computer. A trial on 2026-12-25 ran this repository there without changing it: 4 processors, 15 GB of memory, Docker, no `/dev/kvm`.
+
+| Work | In the cloud |
+| --- | --- |
+| Documents, research, specs, reviews | Works as it is |
+| Server, database, web applications | Works after the preparation below: `pnpm check --only web` passed in 89 seconds, with an older test browser that was already there |
+| Logic and tests of the mobile apps | Works after the same preparation, except the part that downloads the test browser |
+| Looking at a phone screen, `/verify` of a mobile app | Not possible: without `/dev/kvm` no emulator runs. GitHub still tests both apps on every pull request that can reach a phone |
+
+What the environment needs. The pieces were tried one by one, never together in a fresh environment:
+
+- `cdn.playwright.dev` among the allowed domains, in addition to the default list;
+- the setup script: `apt-get update && apt-get install -y adb && mkdir -p /root/.local/bin && ln -sf /opt/node24/bin/node /root/.local/bin/node`, because the default is Node 22;
+- the variable `ANDROID_HOME=/usr/lib/android-sdk`, and `NODE_ENV` not set to `development`: that makes the web pages larger than their limit allows;
+- `dockerd` started in the background at the beginning of each session;
+- the correction of `acceptance/start.test.mjs` in the [backlog](../backlog.md).
+
+`gh pr` does not work there; `gh api` does. Nobody has opened a pull request or turned on auto-merge from there yet. The guards, skills and agents of this repository load, the owner's personal instructions do not.
+
+Until a slice has been built there from start to finish, slices with phone screens stay on the owner's computer.
+
 ## Writing prompts for this project
 
 A good request has four parts; leave out what the documents already say.

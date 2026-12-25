@@ -38,8 +38,8 @@ before(
   async () => {
     started = spawn(process.execPath, ['scripts/start.mjs'], { cwd: root, env, windowsHide: true });
     for (const stream of [started.stdout, started.stderr]) stream.on('data', (data) => (output += data));
-    const page = `http://127.0.0.1:${ports.ADMIN_PORT}`;
-    while (!output.includes(page)) {
+    // The last thing it prints. The address of the admin panel appears before the server answers.
+    while (!output.includes('Nawaina is running')) {
       assert.equal(started.exitCode, null, `pnpm start ended:\n${output}`);
       await sleep(200);
     }

@@ -36,7 +36,7 @@ The owner's `/polish` and `/sync` skills live in their user folder. They work on
 
 ### What this does not protect
 
-- A guard reads the text of a command. A script that does the same thing inside passes. Branch protection on the server is the real one: GitHub accepts a change to `main` only through a pull request whose `check` passed (D-010). Tested backups do not exist yet (phase 1 gate).
+- A guard reads the text of a command. A script that does the same thing inside passes. Branch protection on the server is the real one: GitHub accepts a change to `main` only through a pull request whose `check` passed (D-010). Tested backups do not exist yet (M1.6, before the test rides).
 - Deny rules stop the file tools and recognised shell commands. A program that opens `.env` itself is not stopped, and native Windows has no sandbox. Keep only test values in local `.env` files.
 - Settings and hooks load from the folder the session starts in. Start it in the root of the repository.
 - Skipping permission prompts (`bypassPermissions`) is meant for isolated machines. Deny rules, ask rules and guards still work there, but nothing else checks a command. Auto mode adds a second model that reviews each risky command. The owner chooses the mode, never Claude. Whoever skips the prompts relies on the guards, on the rule on `main` and on work that is pushed early.
@@ -48,14 +48,14 @@ Start with Opus 5.6 at `medium`. When a result is not good enough, in this order
 | Work | Model | Effort |
 | --- | --- | --- |
 | Features, fixes, documents | Opus 5.6 | `medium` |
-| Specs, money, seats, permissions, migrations, a bug that is hard to reproduce, final review | Opus 5.6 | `high` |
+| Specs, tier T0 (money, seats, permissions, migrations that touch them or real data), a bug that is hard to reproduce, final review | Opus 5.6 | `high` |
 | Logo, visual drafts, design system | Opus 5.6 | `medium` |
 | Quick exchanges where the owner looks at every result: wording, colours, a first sketch | Opus 5.6 or Sonnet 5.6 | `low` |
 | Well-described routine work, when usage limits matter | Sonnet 5.6 | `medium` |
 | A side task that reads many files or long logs | A subagent on Haiku 5.5 or Sonnet 5.6 | default |
 | Something Opus at `high` failed at, a very large migration, or days of unattended work | Fable 5.2 | `medium`, then `high` |
 
-- `/spec` and `spec-reviewer` set `high` themselves. `/build-slice` does not, because most slices do not need it: the owner chooses `high` before a T0 slice.
+- `/spec`, `spec-reviewer` and `critic` set `high` themselves, and `/build-milestone` starts a T0 slice with it. `/build-slice` does not, because most slices do not need it: the owner chooses `high` before a T0 slice.
 - `xhigh` has no row in the table: visual work ran on it for hours without a reason. A new session does not always take the effort written on its card, so look at the level before the first message.
 - `max` is for hard problems worked on without the owner; it can overthink ordinary ones.
 - Change the model between tasks, not in the middle: each model has its own cache, so the first message after a switch pays for the whole conversation again.
@@ -79,8 +79,7 @@ What the environment needs. The pieces were tried one by one, never together in 
 - `cdn.playwright.dev` among the allowed domains, in addition to the default list;
 - the setup script: `apt-get update && apt-get install -y adb && mkdir -p /root/.local/bin && ln -sf /opt/node24/bin/node /root/.local/bin/node`, because the default is Node 22;
 - the variable `ANDROID_HOME=/usr/lib/android-sdk`, and `NODE_ENV` not set to `development`: that makes the web pages larger than their limit allows;
-- `dockerd` started in the background at the beginning of each session;
-- the correction of `acceptance/start.test.mjs` in the [backlog](../backlog.md).
+- `dockerd` started in the background at the beginning of each session.
 
 `gh pr` does not work there; `gh api` does. Nobody has opened a pull request or turned on auto-merge from there yet. The guards, skills and agents of this repository load, the owner's personal instructions do not.
 
@@ -108,6 +107,7 @@ A good request has four parts; leave out what the documents already say.
 | A hook that runs all checks at the end of every turn | It would slow the rounds of small changes the owner sends while trying the app. Add it for cloud sessions, where nobody is watching |
 | A team of role agents (architect, developer, tester) | Splitting work by job title loses detail at every handover; one session with skills often does better [9], [10] |
 | Many MCP servers | Each adds tools to every session. Add one when a task needs it |
+| Claude Projects | Not tried yet. Only the owner can start one, with `/send-to-project`. Try it on one task of documents or research, not on code |
 | Working on several slices at once | `/build-milestone` builds them one after another. Side by side only when they touch different files, share no migration, API change or generated file, and each builder has its own machine |
 
 ## Keeping the setup healthy
@@ -116,7 +116,8 @@ A good request has four parts; leave out what the documents already say.
 - Remove a rule when its reason is gone. After a change of the main model, run `/doctor prompt-audit` and read its proposals.
 - `/context` shows what loads at the start; `/permissions` and `/hooks` show the active rules in the terminal.
 - Changing a guard means changing its test in the same commit.
-- Once a week a cloud task looks at the health of the project and only reports (D-038): the last runs on `main` and how long they took, tests that fail at random, pull requests that wait, documents that disagree with Git or with each other. It changes nothing, because nobody is watching when it runs.
+- Once a week a cloud task looks at the health of the project and only reports (D-038): the last runs on `main` and how long they took, tests that fail at random, pull requests that wait, documents that disagree with Git or with each other, code that nothing uses any more. It answers on one screen and changes nothing, because nobody is watching when it runs. It is a trial: after the third report, on 2027-01-09, the owner decides whether it stays.
+- The aim for the full check on a pull request: the slowest tenth within 8 minutes, then within 7. More important than the number: no failure at random in 30 runs in a row. The weekly report measures both.
 
 ## Sources
 

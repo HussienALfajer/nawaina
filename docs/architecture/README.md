@@ -13,7 +13,7 @@ This folder holds decisions and the qualities the system must have. It does not 
 | Privacy | Personal documents are encrypted, reachable only by role, logged on every view, and never in logs or test data | INV-10, INV-12, LAW-7 |
 | Company separation | No request can return another company's data, enforced below the screens | CO-2 |
 | Time | Stored in UTC, shown and reasoned about in Syrian time. Business days and deadlines use the server's clock | CAP-13, COACH-2 |
-| Recovery | A backup that has been restored in a test, not only taken | Phase 1 gate |
+| Recovery | A backup that has been restored in a test, not only taken | M1.6, before the test rides |
 
 ## Decisions
 

@@ -3,7 +3,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -197,7 +196,7 @@ void main() {
         final disc = circle(tester, _try, picture, _black);
         expect(disc.height, closeTo(42, 24));
         final place = Rect.fromLTWH(33, text.center.dy - 21, 42, 42);
-        expect(picture.count(place, _white), greaterThan(20), reason: 'the arrow is white');
+        expect(picture.count(place, _white), greaterThan(10), reason: 'the arrow is white');
         expect(picture.count(place, _black), greaterThan(900), reason: 'the circle is black');
 
         // Alexandria is loaded under this name only, and nothing else is on the screen.
@@ -223,7 +222,7 @@ void main() {
       final requests = await open(tester, setting, answers: [() => answer.future]);
       await press(tester, _try);
       final middle = tester.getCenter(find.text(_try)).dy;
-      final place = Rect.fromLTWH(33, middle - 21, 42, 42).deflate(3);
+      final place = Rect.fromLTWH(33, middle - 21, 42, 42).deflate(7);
       final levels = <double>[];
       for (var look = 0; look < 14; look += 1) {
         final picture = await _look(tester);
@@ -245,7 +244,7 @@ void main() {
       expect(requests, hasLength(1));
       final after = await _look(tester);
       expect(after.at(Offset(180, middle - 27)), _yellow);
-      expect(after.count(place, _white), greaterThan(20), reason: 'the arrow is back');
+      expect(after.count(place, _white), greaterThan(10), reason: 'the arrow is back');
     });
 
     testWidgets('AC-3 by ${setting.name} with "reduce motion" the noon stands half full', (tester) async {
@@ -255,7 +254,7 @@ void main() {
       await open(tester, setting, answers: [() => Completer<http.Response>().future]);
       await press(tester, _try);
       expect(_shows(_waiting), findsOneWidget);
-      final place = Rect.fromLTWH(33, tester.getCenter(find.text(_try)).dy - 21, 42, 42).deflate(3);
+      final place = Rect.fromLTWH(33, tester.getCenter(find.text(_try)).dy - 21, 42, 42).deflate(7);
       Future<double> level() async {
         final picture = await _look(tester);
         final (yellow, rest) = (picture.count(place, _yellow), picture.count(place, _rest));

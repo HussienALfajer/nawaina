@@ -109,7 +109,7 @@ describe('the noon', () => {
         expect(found, `the curve ${curve.join(' ')}`).toBeGreaterThanOrEqual(at);
         at = found + curve.length;
       }
-      expect(curves.length).toBeGreaterThan(15);
+      expect(curves).toHaveLength(15);
     },
   );
 });

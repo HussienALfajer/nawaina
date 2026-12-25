@@ -47,7 +47,7 @@ Future<void> _until(WidgetTester tester, String what, bool Function() holds, {in
 /// The colour behind everything, the button and the title, from what is drawn.
 Set<Color> _colours(WidgetTester tester) => {
   for (final paragraph in tester.renderObjectList<RenderParagraph>(find.byType(RichText)))
-    if (paragraph.text.style?.color case final colour?) colour,
+    ?paragraph.text.style?.color,
 };
 
 void lookIn(void Function() main, {required String app}) {

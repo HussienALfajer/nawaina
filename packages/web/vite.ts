@@ -55,11 +55,15 @@ function licencePage(): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>${licences} | ${brand}</title>
+    <style>
+      body { max-inline-size: 45rem; margin-inline: auto; padding: 1.5rem; font-family: system-ui, sans-serif; }
+      pre { white-space: pre-wrap; }
+    </style>
   </head>
   <body>
     <h1>${licences}</h1>
-    <p>${read('icons/CREDIT.ar.txt')}</p>
-    <pre lang="en" dir="ltr" style="white-space: pre-wrap">${read('font/OFL.txt')}</pre>
+    <p>${read('icons/CREDIT.ar.txt').replace('480 Design', '<bdi dir="ltr">480 Design</bdi>')}</p>
+    <pre lang="en" dir="ltr">${read('font/OFL.txt')}</pre>
   </body>
 </html>
 `;

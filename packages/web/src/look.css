@@ -167,6 +167,7 @@ p {
 .code {
   display: inline-block;
   direction: ltr;
+  text-align: end;
   user-select: all;
 }
 

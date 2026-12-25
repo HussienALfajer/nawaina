@@ -1,4 +1,4 @@
-// A pull request may run less only where that cannot hide anything (D-025).
+// A pull request may run less only where that cannot hide anything (D-037).
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';

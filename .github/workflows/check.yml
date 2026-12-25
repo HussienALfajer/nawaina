@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 # The parts run side by side, and a pull request runs those that its change can break
-# (scripts/changes.mjs, D-025). A new part goes in `needs` below and in `PARTS` there as well:
+# (scripts/changes.mjs, D-037). A new part goes in `needs` below and in `PARTS` there as well:
 # scripts/check-workflow.test.mjs fails when it is forgotten.
 jobs:
   changes:
@@ -103,8 +103,8 @@ jobs:
           path: &flutter |
             ~/fvm/versions
             ~/.pub-cache
-          key: flutter-${{ hashFiles('.fvmrc') }}-${{ hashFiles('pubspec.lock') }}
-          restore-keys: flutter-${{ hashFiles('.fvmrc') }}-
+          key: flutter-${{ hashFiles('.fvmrc', 'pubspec.lock') }}
+          restore-keys: flutter-
       - run: pnpm bootstrap --only mobile
       - uses: actions/cache/save@v6
         if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'
@@ -132,6 +132,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           cat > "$RUNNER_TEMP/emulator.sh" <<'EOF'
           set -ex
+          # The two programs look for the phone in different folders unless they are told where it is.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           image='system-images;android-36;google_apis;x86_64'
           yes | "$tools/sdkmanager" --licenses > /dev/null || true
@@ -154,8 +157,8 @@ jobs:
             ~/.pub-cache
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: phone-${{ hashFiles('.fvmrc') }}-${{ hashFiles('pubspec.lock', 'apps/*/android/**') }}
-          restore-keys: phone-${{ hashFiles('.fvmrc') }}-
+          key: phone-${{ hashFiles('.fvmrc', 'pubspec.lock', 'apps/*/android/**') }}
+          restore-keys: phone-
       - run: pnpm bootstrap --only mobile
       - run: pnpm check:phone --wait --only ${{ matrix.part }}
       # The part that builds both apps in both ways has downloaded what every part needs.

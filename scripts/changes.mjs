@@ -1,7 +1,7 @@
 // Which parts of the check a change needs, and whether all of them ended well.
 //   node scripts/changes.mjs           prints `run=[…]` for GitHub, from what the pull request changes
 //   node scripts/changes.mjs verdict   fails unless every part that was needed succeeded
-// Used by .github/workflows/check.yml. A change on main always runs everything (D-025).
+// Used by .github/workflows/check.yml. A change on main always runs everything (D-037).
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 

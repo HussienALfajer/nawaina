@@ -30,8 +30,9 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | `skills/` | `/next`, `/spec`, `/build-slice`, `/build-milestone`, `/verify`, `/record-decision` | No |
 | `.github/workflows/check.yml` | Runs the parts of `pnpm check` that a pull request can break side by side, and all of them on `main` (D-037); the last job, `check`, fails when one of them failed or was cancelled, or was skipped although the change needs it. It lies outside this folder but part of the same protection | Yes, through the rule on `main` |
 | `agents/spec-reviewer.md` | Compares a finished change with its spec | No |
+| `agents/critic.md` | Looks at a screen or page with fresh eyes before the owner sees it | No |
 
-The owner's own `critic` agent and the `/polish` and `/sync` skills live in their user folder and work here too.
+The owner's `/polish` and `/sync` skills live in their user folder. They work on their computer, not in the cloud, where only this repository is loaded. `critic` is here for that reason.
 
 ### What this does not protect
 

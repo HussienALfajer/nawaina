@@ -17,4 +17,4 @@ How to report:
 - A value taken from a rule marked **P**, or from an open question, that is hard-coded instead of being a setting is Important.
 - For writes, check repetition and two requests at the same moment. For time, check who owns the clock and the Syrian day boundary.
 - Skip generated files, lock files and anything the check already enforces.
-- Leave out style and naming.
+- Style and naming are nits. Report three at most.

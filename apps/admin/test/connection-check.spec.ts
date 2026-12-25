@@ -34,8 +34,12 @@ test('the page of a network that wants a sign-in is not taken for our answer', a
 
 test('two presses at once and one while waiting send a single request', async ({ page, nawaina }) => {
   const before = (await nawaina.connectionChecks()).length;
+  let answer = () => {};
+  const pressed = new Promise<void>((done) => {
+    answer = done;
+  });
   await page.route(ADDRESS, async (route) => {
-    await new Promise((done) => setTimeout(done, 500));
+    await pressed;
     await route.continue();
   });
   const button = page.getByRole('button');
@@ -45,6 +49,7 @@ test('two presses at once and one while waiting send a single request', async ({
   });
   await expect(button).toBeDisabled();
   await button.evaluate((element: HTMLButtonElement) => element.click());
+  answer();
   await expect(page.getByRole('status')).toContainText('وصل طلبك');
   expect((await nawaina.connectionChecks()).length).toBe(before + 1);
 });

@@ -18,6 +18,6 @@ Answer with:
 
 1. **أين نحن**: the current milestone, what works today, and what is half done.
 2. **ما يوقفنا**: only the open questions that block the next step, each with a recommendation. Leave the others out.
-3. **الخطوة التالية**: one step, in the five parts at the end of `docs/process/workflow.md`. The first part matters most: say in two or three plain sentences what the step will do, what the owner will have afterwards and what they will be asked.
+3. **الخطوة التالية**: one step, in the five parts at the end of `docs/process/workflow.md`. The first part matters most: say in two or three plain sentences what the step will do, what the owner will have afterwards, what they will be asked, and what can run beside it.
 
 Order of preference: repair `main` when its last check failed, then finish what is started, then answer what blocks, then build the next slice whose dependencies are merged, then write the next spec.

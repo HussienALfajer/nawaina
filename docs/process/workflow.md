@@ -22,7 +22,7 @@ The change decides the tier, not the person in a hurry. When a slice touches two
 
 | Tier | What belongs here | Extra care |
 | --- | --- | --- |
-| **T0 critical** | Money and commissions; seats and places; sign-in and permissions; personal documents; emergency; migrations on real data; whatever decides what may merge: `.claude/hooks/`, the settings, `scripts/check.mjs`, `scripts/check-all.mjs`, `scripts/changes.mjs`, `.github/workflows/` | Plan first. Property tests and simultaneous requests. Effort `high`. `/code-review high` and `/security-review`, finished before the pull request opens. The report starts with the risks |
+| **T0 critical** | Money and commissions; seats and places; sign-in and permissions; personal documents; emergency; migrations on real data; whatever decides what may merge: `.claude/hooks/`, the settings, `scripts/check.mjs`, `scripts/check-all.mjs`, `scripts/check-phone.mjs`, `scripts/parts.mjs`, `scripts/changes.mjs`, `.github/workflows/` | Plan first. Property tests and simultaneous requests. Effort `high`. `/code-review high` and `/security-review`, finished before the pull request opens. The report starts with the risks |
 | **T1 core** | Ordering and matching rides, booking flows, office daily work, notifications | Acceptance tests, reviewer against the spec, `/code-review` |
 | **T2 peripheral** | Texts, layout, reports that change nothing, internal tools, documents | A slice with code: the two reviews of T1. Texts, colours and documents without a slice: the checks that exist, and a look at the result |
 
@@ -65,6 +65,7 @@ Everything else that can be undone: decide, continue and mention the choice in t
 ## Sessions
 
 - One session, one purpose. Start a fresh one to build from a spec; continue the same one for corrections to the same slice.
+- A session whose work has merged is finished: say so, and offer to archive it. None stays open only to follow another one, because that costs usage and shows nothing that Git does not.
 - A session starts from files, not from memory: `/next` reads the roadmap, the open slices and Git, and says what comes next.
 - A session that ends mid-slice writes the state in the slice file under **Notes**: what works, what does not, what was tried and why it failed. Then it commits on the branch.
 
@@ -86,7 +87,7 @@ Everything else that can be undone: decide, continue and mention the choice in t
 
 In Arabic, in plain words, shortest useful form: what now works, how it was proved, what is weak or unchecked, **what is needed from you**, and the next step. The next step always has five parts, because the owner has to understand it and set it before sending:
 
-1. what it will do: what the owner will have afterwards, why it comes now, and what they will be asked on the way;
+1. what it will do: what the owner will have afterwards, why it comes now, what they will be asked on the way, and what can run beside it in another session, or that nothing can;
 2. the exact message, in its own code block;
 3. here or in a new session;
 4. the model, from the table in [claude-code.md](claude-code.md#models-and-effort);

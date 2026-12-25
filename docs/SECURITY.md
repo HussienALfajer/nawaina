@@ -15,12 +15,12 @@ What Nawaina protects, from whom, and by which rule. This file is public, so it 
 | A company's sales and customers | Companies leave | CO-2, CO-6 |
 | The record of who did what | No dispute can be settled | INV-9, CO-4 |
 
-## Who might attack, and what stops them
+## Who might attack, and what stands against it
 
-| Who | What they would try | What stops it |
+| Who | What they would try | What stops it, or brings it to light |
 | --- | --- | --- |
 | A captain who cheats | Start without the customer, charge more, fake the location, open a second account | RIDE-21, INV-2, RIDE-3, RIDE-22, CAP-22 |
-| A customer who cheats | Cancel again and again, claim a transfer that never arrived | CAP-22, RIDE-31, COACH-3, COACH-4 |
+| A customer who cheats | Cancel again and again, claim a transfer that never arrived | CAP-22, RIDE-31, COACH-4 |
 | An office clerk | Sell outside the system, change a price, cancel an app booking and sell the seat again | CO-3, CO-4, CO-23, COACH-11 |
 | A top-up agent | Keep the cash | Every top-up is a debt of the agent in the ledger (MON-10, MON-16) |
 | Our own support staff | Credit a friend, look at documents out of curiosity | MON-15, INV-9, INV-10 |
@@ -44,4 +44,4 @@ A T0 spec names the rows it meets and adds the ones it discovers.
 
 ## If personal data leaks
 
-LAW-7 gives 72 hours to report it. Who reports, and to whom, is asked in L-09.
+LAW-7 gives 72 hours to report it.

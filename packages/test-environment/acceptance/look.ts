@@ -277,9 +277,14 @@ export function lookIn(web: WebApplication, arabicName: string): void {
       }) => {
         await page.goto(nawaina.webUrl);
         let requests = 0;
+        // Not before the second press, however long the pictures take on a slow computer.
+        let pressedAgain = () => {};
+        const secondPress = new Promise<void>((done) => {
+          pressedAgain = done;
+        });
         await page.route(ADDRESS, async (route) => {
           requests += 1;
-          await new Promise((done) => setTimeout(done, 5_000));
+          await Promise.all([secondPress, new Promise((done) => setTimeout(done, 5_000))]);
           await route.continue();
         });
         const button = page.getByRole('button');
@@ -299,6 +304,7 @@ export function lookIn(web: WebApplication, arabicName: string): void {
 
         await button.click({ force: true });
         await expect(page.getByRole('status')).toHaveText(SLOW);
+        pressedAgain();
         await expect(page.getByRole('status')).toContainText('وصل طلبك', { timeout: 6_000 });
         expect(requests).toBe(1);
         await expect(button).toHaveCSS('background-color', rgb(YELLOW));

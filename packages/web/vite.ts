@@ -40,30 +40,45 @@ const colourOfBrowser = (): Plugin => ({
 
 const LICENCES = 'licences.html';
 
+const fileOf = (name: string) => fileURLToPath(import.meta.resolve(`@nawaina/brand/${name}`));
+
 /** A page with the licence of the font and the credit of the icons. Both ask to go where the files go. */
-function licencePage(): string {
-  const read = (file: string) =>
-    readFileSync(fileURLToPath(import.meta.resolve(`@nawaina/brand/${file}`)), 'utf8')
-      .trim()
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;');
-  const { licences, brand } = texts();
+function licencePage(font: string): string {
+  const read = (name: string) =>
+    readFileSync(fileOf(name), 'utf8').trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  const look = readFileSync(resolve(import.meta.dirname, 'src/look/look.generated.css'), 'utf8');
+  const all = texts();
+  const credit = read('icons/CREDIT.ar.txt')
+    // A name that begins with a number is turned round inside an Arabic sentence.
+    .replace('480 Design', '<bdi dir="ltr">480 Design</bdi>')
+    .replace(/creativecommons\.org[^\s)]+/, '<a dir="ltr" href="https://$&">$&</a>');
+  // Its lines are broken for a screen of 80 letters. A phone breaks them where it needs to.
+  const licence = read('font/OFL.txt')
+    .replace(/(?<![-\n])\n(?![-\n])/g, ' ')
+    .replace(/-{9,}/g, '--------');
   return `<!doctype html>
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <title>${licences} | ${brand}</title>
+    <title>${all.licences} | ${all.brand}</title>
     <style>
-      body { max-inline-size: 45rem; margin-inline: auto; padding: 1.5rem; font-family: system-ui, sans-serif; }
-      pre { white-space: pre-wrap; }
+${look.replace(/url\("[^"]+"\)/, `url("${font}")`)}
+      body { max-inline-size: 45rem; margin: 0 auto; padding: var(--space-edge); color: var(--ink); background: var(--ground); font: var(--type-text); overflow-wrap: anywhere; }
+      h1 { margin: 0; font: var(--type-screen-title); }
+      h2 { margin: var(--space-apart) 0 var(--space-tight); font: var(--type-strong); }
+      p, pre { margin: 0; }
+      a { display: inline-block; color: var(--link); }
+      pre { white-space: pre-wrap; font: var(--type-small); }
     </style>
   </head>
   <body>
-    <h1>${licences}</h1>
-    <p>${read('icons/CREDIT.ar.txt').replace('480 Design', '<bdi dir="ltr">480 Design</bdi>')}</p>
-    <pre lang="en" dir="ltr">${read('font/OFL.txt')}</pre>
+    <h1>${all.licences}</h1>
+    <h2>${all.licenceOfIcons}</h2>
+    <p>${credit}</p>
+    <h2>${all.licenceOfFont}</h2>
+    <pre lang="en" dir="ltr">${licence}</pre>
   </body>
 </html>
 `;
@@ -71,12 +86,16 @@ function licencePage(): string {
 
 const licences = (): Plugin => ({
   name: 'nawaina-licences',
-  generateBundle() {
-    this.emitFile({ type: 'asset', fileName: LICENCES, source: licencePage() });
+  generateBundle(_, bundle) {
+    // The file that the application has already loaded.
+    const font = Object.keys(bundle).find((name) => name.endsWith('.woff2'));
+    if (!font) throw new Error('The application has no font file any more, so its licence page has none');
+    this.emitFile({ type: 'asset', fileName: LICENCES, source: licencePage(`/${font}`) });
   },
   configureServer(server) {
     server.middlewares.use(`/${LICENCES}`, (_, response) => {
-      response.setHeader('Content-Type', 'text/html; charset=utf-8').end(licencePage());
+      const font = `/@fs/${fileOf('font/Alexandria.woff2').replaceAll('\\', '/')}`;
+      response.setHeader('Content-Type', 'text/html; charset=utf-8').end(licencePage(font));
     });
   },
 });

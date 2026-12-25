@@ -5,11 +5,11 @@ import { dirname, resolve } from 'node:path';
 import { projectFiles } from './mobile.mjs';
 import { root } from './run.mjs';
 
-/** Writes the files that follow from the source. Without a folder: into the project. */
-export async function writeLook(folder = '.') {
+/** Writes the files that follow from the source. */
+export async function writeLook() {
   const { files } = await import('../packages/brand/src/write.ts');
   for (const [path, content] of files()) {
-    const target = resolve(root, folder, path);
+    const target = resolve(root, path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, content);
   }

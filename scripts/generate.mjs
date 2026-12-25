@@ -39,7 +39,8 @@ const { startTestDatabase } = await import('../packages/test-environment/src/ind
 
 /** Where a generated file goes. */
 const target = (path) => resolve(root, folder ?? '.', path);
-await writeLook(folder);
+// The check compares the look by itself (scripts/look.mjs).
+if (!folder) await writeLook();
 await mkdir(target('apps/server/src/database'), { recursive: true });
 
 const database = await startTestDatabase();

@@ -105,7 +105,12 @@ class _ConnectionCheckScreenState extends State<ConnectionCheckScreen> {
                 child: Text(texts.title, style: LookType.screenTitle.copyWith(color: colours.ink)),
               ),
               const SizedBox(height: LookSpace.near),
-              Notice(kind: _kind, text: _status(texts)),
+              // Room for three lines, so that the button stays in place while the text changes.
+              Container(
+                constraints: BoxConstraints(minHeight: 3 * Notice.lineOf(context) + 2 * LookSpace.near),
+                alignment: AlignmentDirectional.topStart,
+                child: Notice(kind: _kind, text: _status(texts)),
+              ),
               const SizedBox(height: LookSpace.near),
               // `_send` sends once, however often it is pressed.
               MainButton(text: _isRetry ? texts.retry : texts.tryIt, busy: _sending, onPress: _send),

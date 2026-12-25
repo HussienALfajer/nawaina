@@ -28,9 +28,11 @@ export function ConnectionCheck({ app }: { app: WebApplication }) {
       <h1>
         <Text id="title" />
       </h1>
-      <Notice kind={KINDS[state.kind]}>
-        <Status state={state} />
-      </Notice>
+      <div className="notice-place">
+        <Notice kind={KINDS[state.kind]}>
+          <Status state={state} />
+        </Notice>
+      </div>
       {/* The hook sends once, however often it is pressed. */}
       <Button busy={state.kind === 'waiting' || state.kind === 'slow'} onPress={send}>
         <Text id={isRetry ? 'retry' : 'try'} />

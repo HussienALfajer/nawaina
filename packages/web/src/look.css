@@ -129,8 +129,6 @@ p {
 .notice {
   display: flex;
   gap: var(--space-close);
-  /* Room for three lines, so that what is below stays in place while the text changes. */
-  min-block-size: calc(3lh + 2 * var(--space-near));
   padding: var(--space-near);
   border-radius: var(--corner-field);
   background: var(--info-ground);
@@ -183,6 +181,11 @@ main {
   max-inline-size: 32rem;
   margin-inline: auto;
   padding: var(--space-edge);
+}
+
+/* Room for a notice of three lines, so that the button stays in place while the text changes. */
+.notice-place {
+  min-block-size: calc(3lh + 2 * var(--space-near));
 }
 
 main .app-name {

@@ -15,6 +15,11 @@ class Notice extends StatelessWidget {
   /// Of several sentences the first one is bold.
   final String text;
 
+  /// The height of one line, in whole pixels, as the text itself is laid out. So the edges of what is
+  /// below stay sharp.
+  static double lineOf(BuildContext context) =>
+      (MediaQuery.textScalerOf(context).scale(LookType.text.fontSize!) * LookType.text.height!).ceilToDouble();
+
   @override
   Widget build(BuildContext context) {
     final colours = coloursOf(context);
@@ -24,12 +29,9 @@ class Notice extends StatelessWidget {
       NoticeKind.error => (colours.badGround, colours.bad, LookIcons.warning),
     };
     final style = LookType.text.copyWith(color: colours.ink);
-    // Whole pixels, as the text itself is laid out, so that the edges of what is below stay sharp.
-    final line = (MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!).ceilToDouble();
+    final line = lineOf(context);
     final title = RegExp(r'^[^.]+\.(?= )').stringMatch(text) ?? '';
     return Container(
-      // Room for three lines, so that what is below stays in place while the text changes.
-      constraints: BoxConstraints(minHeight: 3 * line + 2 * LookSpace.near),
       padding: const EdgeInsets.all(LookSpace.near),
       decoration: BoxDecoration(color: ground, borderRadius: const BorderRadius.all(LookCorner.field)),
       child: Row(

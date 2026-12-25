@@ -150,9 +150,12 @@ const phone = {
     await shell('cmd', 'uimode', 'night', on ? 'yes' : 'no');
   },
   async restoreScreen() {
+    if (small) await phone.restoreSize();
+    // Last, so that a phone that refuses it has its size back all the same.
     if (nightChanged) await shell('cmd', 'uimode', 'night', before.night);
     nightChanged = false;
-    if (!small) return;
+  },
+  async restoreSize() {
     await shell('wm', 'size', 'reset');
     await shell('wm', 'density', 'reset');
     if (before.textSize === 'null') await shell('settings', 'delete', 'system', 'font_scale');

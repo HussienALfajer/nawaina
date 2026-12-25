@@ -1,5 +1,5 @@
 const clock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Damascus',
+  timeZone: 'Europe/London',
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',

@@ -1,0 +1,72 @@
+// Which parts of the check a change needs, and whether all of them ended well.
+//   node scripts/changes.mjs           prints `run=[…]` for GitHub, from what the pull request changes
+//   node scripts/changes.mjs verdict   fails unless every part that was needed succeeded
+// Used by .github/workflows/check.yml. A change on main always runs everything (D-025).
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+
+const root = resolve(import.meta.dirname, '..');
+
+export const PARTS = ['documents', 'web', 'commands', 'mobile', 'phone'];
+
+/** Only what is named here runs less. A file that no line knows runs everything. */
+const NARROW = [
+  // `documents` reads all of these, and no other part reads any of them.
+  { files: /^(docs|\.claude)\/|\.md$/, parts: ['documents'] },
+  // No mobile app contains any of this.
+  { files: /^(apps\/(admin|office|customer-web)|packages\/web)\//, parts: ['documents', 'web', 'commands'] },
+];
+
+/** @param {string[]} files what changed, with forward slashes */
+export function partsFor(files) {
+  // Nothing changed means that the question went wrong, not that nothing needs a check.
+  if (files.length === 0) return PARTS;
+  const wanted = new Set(
+    files.flatMap((file) => NARROW.find(({ files }) => files.test(file))?.parts ?? PARTS),
+  );
+  return PARTS.filter((part) => wanted.has(part));
+}
+
+/**
+ * What is wrong, in words. GitHub counts a skipped job as passed, and skips a job when one before
+ * it failed, so a part may be missing only when the change did not need it.
+ * @param {Record<string, { result: string, outputs?: { run?: string } }>} needs
+ */
+export function problems({ changes, ...parts }) {
+  if (changes?.result !== 'success') return [`changes: ${changes?.result ?? 'missing'}`];
+  const run = JSON.parse(changes.outputs?.run ?? '[]');
+  const missing = [...new Set([...run, 'documents'])].filter((part) => !(part in parts));
+  return [
+    ...missing.map((part) => `${part}: missing`),
+    ...Object.entries(parts)
+      .filter(
+        ([part, { result }]) =>
+          result !== 'success' && !(result === 'skipped' && part !== 'documents' && !run.includes(part)),
+      )
+      .map(([part, { result }]) => `${part}: ${result}`),
+  ];
+}
+
+/** A pull request is checked as the merge of both sides; its first parent is main. */
+function changedFiles() {
+  // Without renames, so that a file moved into docs/ also counts where it was taken from.
+  const args = ['diff', '--name-only', '--no-renames', '-z', 'HEAD^1', 'HEAD'];
+  const { status, stdout, stderr } = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+  if (status !== 0) throw new Error(`git diff failed: ${stderr}`);
+  return stdout.split('\0').filter(Boolean);
+}
+
+if (import.meta.main) {
+  if (process.argv[2] === 'verdict') {
+    const needs = JSON.parse(process.env.NEEDS);
+    for (const [part, { result }] of Object.entries(needs)) console.log(`${part}: ${result}`);
+    const wrong = problems(needs);
+    if (wrong.length > 0) {
+      console.error(`✗ Not every part ended in success: ${wrong.join(', ')}`);
+      process.exitCode = 1;
+    }
+  } else {
+    const parts = process.env.GITHUB_EVENT_NAME === 'pull_request' ? partsFor(changedFiles()) : PARTS;
+    console.log(`run=${JSON.stringify(parts)}`);
+  }
+}

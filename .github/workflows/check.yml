@@ -9,13 +9,29 @@ on:
 permissions:
   contents: read
 
+# A new commit on a pull request replaces the check of the one before. On main every merge keeps its
+# own, because that is where everything runs, whatever the pull request left out.
 concurrency:
-  group: check-${{ github.ref }}
+  group: check-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
-# Every part of `pnpm check` runs on every pull request, side by side. A new part goes in `needs`
-# below as well: scripts/check-workflow.test.mjs fails when it is forgotten.
+# The parts run side by side, and a pull request runs those that its change can break
+# (scripts/changes.mjs, D-025). A new part goes in `needs` below and in `PARTS` there as well:
+# scripts/check-workflow.test.mjs fails when it is forgotten.
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The merge that is checked and both of its sides.
+          fetch-depth: 2
+      - id: changes
+        run: node scripts/changes.mjs | tee -a "$GITHUB_OUTPUT"
+
   documents:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -28,6 +44,8 @@ jobs:
       - run: node scripts/check-all.mjs --only documents
 
   web:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.run), 'web')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,8 +58,34 @@ jobs:
           cache: pnpm
       - run: pnpm bootstrap --only web
       - run: pnpm check --only web
+      - name: Traces of the browser tests that failed
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-tests
+          path: apps/*/build/check-*/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # `pnpm bootstrap`, `pnpm start` and the check itself, on a computer where something is missing.
+  commands:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.run), 'commands')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm bootstrap --only web
+      - run: pnpm check --only commands
 
   mobile:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.run), 'mobile')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -51,67 +95,97 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/cache@v6
+      # Only main saves what is large: what a pull request saves helps no other one, and pushes out
+      # what helps all of them.
+      - uses: actions/cache/restore@v6
+        id: cache
         with:
-          path: |
+          path: &flutter |
             ~/fvm/versions
             ~/.pub-cache
-          key: flutter-${{ hashFiles('.fvmrc', 'pubspec.lock') }}
+          key: flutter-${{ hashFiles('.fvmrc') }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: flutter-${{ hashFiles('.fvmrc') }}-
       - run: pnpm bootstrap --only mobile
+      - uses: actions/cache/save@v6
+        if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: *flutter
+          key: ${{ steps.cache.outputs.cache-primary-key }}
       - run: pnpm check --only mobile
 
   # Both mobile apps on an emulator, from the button to the database and back.
   phone:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.run), 'phone')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [captain, customer, installed]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
+      # Before everything else, because it takes longest and the build below does not wait for it.
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          cat > "$RUNNER_TEMP/emulator.sh" <<'EOF'
+          set -ex
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-36;google_apis;x86_64'
+          yes | "$tools/sdkmanager" --licenses > /dev/null || true
+          "$tools/sdkmanager" --install emulator "$image" > /dev/null
+          echo no | "$tools/avdmanager" create avd --force --name test --package "$image" --device pixel_6
+          exec "$ANDROID_HOME/emulator/emulator" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
+          EOF
+          nohup bash "$RUNNER_TEMP/emulator.sh" > "$RUNNER_TEMP/emulator.log" 2>&1 &
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: cache
         with:
-          path: |
+          path: &phone |
             ~/fvm/versions
             ~/.pub-cache
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: phone-${{ hashFiles('.fvmrc', 'pubspec.lock', 'apps/*/android/**') }}
+          key: phone-${{ hashFiles('.fvmrc') }}-${{ hashFiles('pubspec.lock', 'apps/*/android/**') }}
+          restore-keys: phone-${{ hashFiles('.fvmrc') }}-
       - run: pnpm bootstrap --only mobile
-      - name: Let the emulator use the processor directly
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - run: pnpm check:phone --wait --only ${{ matrix.part }}
+      # The part that builds both apps in both ways has downloaded what every part needs.
+      - uses: actions/cache/save@v6
+        if: github.event_name == 'push' && matrix.part == 'installed' && steps.cache.outputs.cache-hit != 'true'
         with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          script: pnpm check:phone
+          path: *phone
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: What the emulator printed
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/emulator.log"
       - name: Pictures of the states that were reached
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: phone
+          name: phone-${{ matrix.part }}
           path: build/check-*/screenshots
+          retention-days: 7
           if-no-files-found: ignore
 
   # The one result that main waits for, so it keeps this name. GitHub counts a skipped job as
   # passed, and skips a job when one before it failed: this one always runs and looks for itself.
   check:
     if: always()
-    needs: [documents, web, mobile, phone]
+    needs: [changes, documents, web, commands, mobile, phone]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every part ended in success
+      - uses: actions/checkout@v7
+      - name: Every part that this change needs ended in success
         env:
-          PARTS: ${{ toJSON(needs) }}
-        run: |
-          echo "$PARTS" | jq --raw-output 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$PARTS" | jq --exit-status 'length > 0 and all(.[]; .result == "success")'
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/changes.mjs verdict

@@ -3,18 +3,30 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { PARTS } from './changes.mjs';
 import { node, root } from './run.mjs';
 
 const workflow = readFileSync(resolve(root, '.github/workflows/check.yml'), 'utf8').replaceAll('\r\n', '\n');
 const jobs = workflow.slice(workflow.indexOf('\njobs:\n'));
 const names = [...jobs.matchAll(/^ {2}([\w-]+):$/gm)].map(([, name]) => name);
+const job = (name) => new RegExp(`^ {2}${name}:\\n(?:(?: {3}.*)?\\n)*`, 'm').exec(`${jobs}\n`)?.[0] ?? '';
 
 test('the job named check needs every other job, and runs whatever happened to them', () => {
   assert.ok(names.includes('check'));
-  const check = jobs.slice(jobs.indexOf('\n  check:\n'));
-  const needs = /^ {4}needs: \[(.+)\]$/m.exec(check)?.[1].split(', ');
+  const needs = /^ {4}needs: \[(.+)\]$/m.exec(job('check'))?.[1].split(', ');
   assert.deepEqual(needs?.sort(), names.filter((name) => name !== 'check').sort());
-  assert.match(check, /^ {4}if: always\(\)$/m);
+  assert.match(job('check'), /^ {4}if: always\(\)$/m);
+  assert.match(job('check'), /^ +run: node scripts\/changes\.mjs verdict$/m);
+});
+
+test('every part is a job, which is left out only when the change does not need it', () => {
+  assert.deepEqual(names.filter((name) => !['changes', 'check'].includes(name)).sort(), [...PARTS].sort());
+  assert.doesNotMatch(job('documents'), /^ {4}(if|needs):/m);
+  for (const part of PARTS.filter((name) => name !== 'documents')) {
+    const condition = /^ {4}if: (.+)$/m.exec(job(part))?.[1];
+    assert.equal(condition, `contains(fromJSON(needs.changes.outputs.run), '${part}')`);
+  }
+  assert.doesNotMatch(workflow, /continue-on-error/);
 });
 
 test('every group of pnpm check runs on GitHub', async () => {
@@ -24,6 +36,12 @@ test('every group of pnpm check runs on GitHub', async () => {
   assert.deepEqual(run.sort(), groups?.sort());
 });
 
-test('the mobile apps run on an emulator on GitHub', () => {
-  assert.match(jobs, /^ +script: pnpm check:phone$/m);
+test('every part of pnpm check:phone runs on an emulator on GitHub', async () => {
+  const source = readFileSync(resolve(root, 'scripts/check-phone.mjs'), 'utf8');
+  assert.match(source, /const PARTS = \[\.\.\.apps\.map\(\(\{ name \}\) => name\), 'installed'\];/);
+  const { mobileApps } = await import('./mobile.mjs');
+  const parts = [...mobileApps().map((path) => path.split('/')[1]), 'installed'];
+  const run = /^ +part: \[(.+)\]$/m.exec(job('phone'))?.[1].split(', ');
+  assert.deepEqual(run?.sort(), parts.sort());
+  assert.match(job('phone'), /^ +- run: pnpm check:phone --wait --only \$\{\{ matrix\.part \}\}$/m);
 });

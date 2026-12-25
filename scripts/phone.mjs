@@ -10,6 +10,7 @@ import {
   devices,
   flutterIsInstalled,
   mobileApps,
+  platformOf,
   SDK_MISSING,
 } from './mobile.mjs';
 import { root } from './run.mjs';
@@ -76,7 +77,7 @@ if (!answer?.ok) {
 const id = `com.nawaina.${app}`;
 try {
   console.log('Building the app. The first time takes some minutes.');
-  const file = await buildApp(serial, `apps/${app}`, 'debug', address);
+  const file = await buildApp(await platformOf(serial), `apps/${app}`, 'debug', address);
   console.log('Installing it. If the phone asks, accept.');
   await adb(serial, ['install', '-r', file]);
   // The server listens on this computer only. The cable carries the same address to the phone.

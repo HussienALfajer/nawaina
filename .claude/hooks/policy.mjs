@@ -125,16 +125,18 @@ export function checkCommand(command, { branch = null } = {}) {
 /**
  * What to do with an edit: `{ decision: 'deny' | 'ask', reason }` or null.
  * @param {string} path relative to the repository root, with forward slashes
- * @param {{ inMain: boolean, committed: boolean }} state
+ * @param {{ inMain: boolean }} state
  */
-export function checkEdit(path, { inMain, committed }) {
+export function checkEdit(path, { inMain }) {
   if (/(^|\/)migrations\/.+/i.test(path) && inMain) {
     return {
       decision: 'deny',
       reason: 'this migration is already merged and may have run on real data. Write a new migration instead.',
     };
   }
-  if (/(^|\/)acceptance\/.+/i.test(path) && committed) {
+  // On its own branch a slice may correct its test while the criterion stays word for word the same;
+  // spec-reviewer compares it with its first version (D-038).
+  if (/(^|\/)acceptance\/.+/i.test(path) && inMain) {
     return {
       decision: 'ask',
       reason: `اختبار قبول معتمد، وتعديله يغيّر معنى «انتهى»: ${path}`,

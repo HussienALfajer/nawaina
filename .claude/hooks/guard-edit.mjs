@@ -1,5 +1,5 @@
 // PreToolUse (Edit|Write|NotebookEdit): refuses edits to merged migrations and asks the owner
-// before an approved acceptance test changes. The rules are in policy.mjs. Files that never
+// before an acceptance test that is already merged changes. The rules are in policy.mjs. Files that never
 // change are protected by deny rules in settings.json instead. Any failure here refuses the call.
 import { dirname, relative, resolve } from 'node:path';
 
@@ -17,7 +17,6 @@ run(async () => {
   if (path.startsWith('..')) return;
   const verdict = checkEdit(path, {
     inMain: existsIn('main', path, root) || existsIn('origin/main', path, root),
-    committed: existsIn('HEAD', path, root),
   });
   if (!verdict) return;
   if (verdict.decision === 'deny') block(verdict.reason);

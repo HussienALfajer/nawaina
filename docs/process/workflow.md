@@ -51,7 +51,7 @@ If one of these cannot be met, the slice is not done, and the report says which 
 - Choose tests that are hard to fool: first the real flow end to end, then properties that must always hold (balances, one winner per seat, repetition changes nothing), then unit tests for tricky calculations.
 - Name the rule in the test: `COACH-3 keeps a declared payment when the deadline passes`.
 - Tests use a real PostgreSQL and invented people.
-- Acceptance tests live in folders named `acceptance` and are committed before the code. Changing one afterwards needs the owner's approval, and the guard asks for it. If a test is wrong, say so instead of bending the code or the test.
+- Acceptance tests live in folders named `acceptance` and are committed before the code. If a test turns out to be wrong before it has merged, correct it in a commit of its own while its criterion in the slice stays word for word the same, and write in Notes what was wrong and how you saw it. `spec-reviewer` compares every one with its first version, and the report names each correction that lets more through. When the criterion or a rule would change, ask the owner. A test that is already on `main` changes only with the owner's approval, and the guard asks for it (D-038).
 - A flaky test is a bug: find the cause. Do not add waits or retries to hide it.
 
 ## When to stop and ask

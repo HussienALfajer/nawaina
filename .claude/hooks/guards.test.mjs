@@ -151,14 +151,13 @@ test('the first commit of a new repository is allowed', () => {
   assert.equal(checkCommand('git commit -m "first"', { branch: null }), null);
 });
 
-test('edits: merged migrations are refused, approved acceptance tests ask, the rest is free', () => {
-  const merged = { inMain: true, committed: true };
-  const onBranch = { inMain: false, committed: true };
-  const fresh = { inMain: false, committed: false };
+test('edits: merged migrations are refused, merged acceptance tests ask, the rest is free', () => {
+  const merged = { inMain: true };
+  const onBranch = { inMain: false };
   assert.equal(checkEdit('server/migrations/0001_init.sql', merged).decision, 'deny');
   assert.equal(checkEdit('server/migrations/0002_new.sql', onBranch), null);
-  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', onBranch).decision, 'ask');
-  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', fresh), null);
+  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', merged).decision, 'ask');
+  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', onBranch), null);
   assert.equal(checkEdit('docs/roadmap.md', merged), null);
 });
 
@@ -212,7 +211,7 @@ test('guard-edit refuses a merged migration given as an absolute path', () => {
   assert.match(result.stderr, /new migration/);
 });
 
-test('guard-edit asks in Arabic before a committed acceptance test changes', () => {
+test('guard-edit asks in Arabic before a merged acceptance test changes', () => {
   const result = start('guard-edit.mjs', {
     cwd: repo,
     tool_input: { file_path: join(repo, 'acceptance', 'a.test.ts') },

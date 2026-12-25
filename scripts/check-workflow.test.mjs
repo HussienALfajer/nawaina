@@ -43,5 +43,5 @@ test('every part of pnpm check:phone runs on an emulator on GitHub', async () =>
   const parts = [...mobileApps().map((path) => path.split('/')[1]), 'installed'];
   const run = /^ +part: \[(.+)\]$/m.exec(job('phone'))?.[1].split(', ');
   assert.deepEqual(run?.sort(), parts.sort());
-  assert.match(job('phone'), /^ +- run: pnpm check:phone --wait --only \$\{\{ matrix\.part \}\}$/m);
+  assert.match(job('phone'), /^ +- run: pnpm check:phone --only \$\{\{ matrix\.part \}\}$/m);
 });

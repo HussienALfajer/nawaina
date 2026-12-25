@@ -3,13 +3,11 @@
 // runs the same command, one part per job (.github/workflows/check.yml):
 //   --only captain, --only customer   the flow of that app
 //   --only installed                  both apps as they are installed
-//   --wait                            the emulator is still starting: build in the meantime
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import {
   adb,
@@ -38,12 +36,12 @@ const apps = mobileApps().map((path) => ({
 }));
 const PARTS = [...apps.map(({ name }) => name), 'installed'];
 
-const { device: wanted, only, wait } = options();
+const { device: wanted, only } = options();
 function options() {
-  const usage = `\`pnpm check:phone\` takes --device with the name that \`adb devices\` shows, --only with one of: ${PARTS.join(', ')}, and --wait for an emulator that is still starting.`;
+  const usage = `\`pnpm check:phone\` takes --device with the name that \`adb devices\` shows, and --only with one of: ${PARTS.join(', ')}.`;
   try {
     const { values } = parseArgs({
-      options: { device: { type: 'string' }, only: { type: 'string' }, wait: { type: 'boolean' } },
+      options: { device: { type: 'string' }, only: { type: 'string' } },
     });
     if (values.only === undefined || PARTS.includes(values.only)) return values;
   } catch {}
@@ -77,26 +75,10 @@ async function choose() {
   );
 }
 
-/** Until the emulator shows its home screen. */
-async function started() {
-  const minutes = 5;
-  for (const deadline = Date.now() + minutes * 60_000; Date.now() < deadline; await sleep(500)) {
-    const ready = (await devices()).filter(({ state }) => state === 'device');
-    for (const { serial, emulator } of ready) {
-      if (wanted ? serial !== wanted : !emulator) continue;
-      const booted = await adb(serial, ['shell', 'getprop', 'sys.boot_completed']).catch(() => '');
-      if (booted.trim() === '1') return;
-    }
-  }
-  stop(`No emulator was ready after ${minutes} minutes. What it printed says why.`);
-}
-
 process.env.BUILD_FOLDER = `build/check-${randomUUID().slice(0, 8)}`;
 const folder = resolve(root, process.env.BUILD_FOLDER);
 const pictures = join(folder, 'screenshots');
 const copy = join(folder, 'mobile');
-/** The emulator of a computer has the processor of that computer. */
-const PLATFORM = process.arch === 'arm64' ? 'android-arm64' : 'android-x64';
 let releasePort;
 
 const prepare = () =>
@@ -118,28 +100,9 @@ const buildBoth = (app, platform) =>
     app.label = /^application-label:'(.*)'$/m.exec(about)?.[1];
   });
 
-/**
- * What can be built before there is a phone. The flow builds its app again, but only what differs.
- * One app after the other: two builds at once share the Android SDK and what Flutter adds to Gradle,
- * and one of them broke.
- */
-async function ahead() {
-  let built = await prepare();
-  for (const app of apps) {
-    if (built && runs(app.name)) {
-      const first = () => buildApp(PLATFORM, join(copy, app.path), 'debug', '');
-      built = await part(`${app.name}: a first build`, first);
-    }
-    if (built && only === 'installed') built = await buildBoth(app, PLATFORM);
-  }
-  return built;
-}
-
 // Docker first: without it nothing below makes sense.
 const problem = await dockerProblem();
 if (problem) stop(problem);
-const early = wait ? ahead() : undefined;
-if (wait) await started();
 const { serial } = await choose();
 
 /**
@@ -244,7 +207,7 @@ try {
   const { startTestEnvironment } = await import('../packages/test-environment/src/index.ts');
   const { startPhoneLine } = await import('../packages/test-environment/src/phone-line.ts');
 
-  if (await (early ?? prepare())) {
+  if (await prepare()) {
     for (const app of apps.filter(({ name }) => runs(name))) {
       await part(`${app.name}: the flow on the phone`, async () => {
         // One for each app: a test database ends by itself after half an hour, and the first builds
@@ -265,7 +228,7 @@ try {
     if (runs('installed')) {
       const platform = await platformOf(serial);
       let built = true;
-      for (const app of apps) if (!app.release) built = (await buildBoth(app, platform)) && built;
+      for (const app of apps) built = (await buildBoth(app, platform)) && built;
       if (built) {
         await part('The installed apps', () =>
           node(['--test', ...globSync('acceptance/phone/*.test.mjs', { cwd: root })], {

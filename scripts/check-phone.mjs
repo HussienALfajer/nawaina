@@ -118,15 +118,20 @@ const buildBoth = (app, platform) =>
     app.label = /^application-label:'(.*)'$/m.exec(about)?.[1];
   });
 
-/** What can be built before there is a phone. The flow builds its app again, but only what differs. */
+/**
+ * What can be built before there is a phone. The flow builds its app again, but only what differs.
+ * One app after the other: two builds at once write to the same packages and break each other.
+ */
 async function ahead() {
-  if (!(await prepare())) return false;
-  const work = apps.flatMap((app) => [
-    runs(app.name) &&
-      part(`${app.name}: a first build`, () => buildApp(PLATFORM, join(copy, app.path), 'debug', '')),
-    only === 'installed' && buildBoth(app, PLATFORM),
-  ]);
-  return (await Promise.all(work.filter(Boolean))).every(Boolean);
+  let built = await prepare();
+  for (const app of apps) {
+    if (built && runs(app.name)) {
+      const first = () => buildApp(PLATFORM, join(copy, app.path), 'debug', '');
+      built = await part(`${app.name}: a first build`, first);
+    }
+    if (built && only === 'installed') built = await buildBoth(app, PLATFORM);
+  }
+  return built;
 }
 
 // Docker first: without it nothing below makes sense.

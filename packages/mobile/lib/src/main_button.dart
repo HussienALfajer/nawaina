@@ -86,7 +86,11 @@ class _MainButtonState extends State<MainButton> {
                 shape: BoxShape.circle,
                 color: busy ? colours.disc : colours.onBrand,
                 border: busy
-                    ? Border.all(color: colours.discEdge, width: 1.5, strokeAlign: BorderSide.strokeAlignOutside)
+                    ? Border.all(
+                        color: colours.discEdge,
+                        width: 1.5,
+                        strokeAlign: BorderSide.strokeAlignOutside,
+                      )
                     : null,
               ),
               child: busy ? const FillingNoon() : LookIcon(LookIcons.forward, colour: colours.onDark),

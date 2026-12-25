@@ -18,7 +18,8 @@ class Notice extends StatelessWidget {
   /// The height of one line, in whole pixels, as the text itself is laid out. So the edges of what is
   /// below stay sharp.
   static double lineOf(BuildContext context) =>
-      (MediaQuery.textScalerOf(context).scale(LookType.text.fontSize!) * LookType.text.height!).ceilToDouble();
+      (MediaQuery.textScalerOf(context).scale(LookType.text.fontSize!) * LookType.text.height!)
+          .ceilToDouble();
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +53,10 @@ class Notice extends StatelessWidget {
                   TextSpan(
                     style: style,
                     children: [
-                      TextSpan(text: title, style: style.copyWith(fontWeight: LookType.strong.fontWeight)),
+                      TextSpan(
+                        text: title,
+                        style: style.copyWith(fontWeight: LookType.strong.fontWeight),
+                      ),
                       TextSpan(text: text.substring(title.length)),
                     ],
                   ),

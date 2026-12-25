@@ -68,9 +68,7 @@ void main() {
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       final answer = Completer<http.Response>();
-      await tester.pumpWidget(
-        NawainaApp(app: MobileApp.captain, client: MockClient((_) => answer.future)),
-      );
+      await tester.pumpWidget(NawainaApp(app: MobileApp.captain, client: MockClient((_) => answer.future)));
       await tester.pump();
       expect(await unlisted(tester, colours), isEmpty, reason: 'at first');
       await tester.tap(find.text('جرّب الاتصال'));

@@ -50,10 +50,7 @@ class _FillingNoonState extends State<FillingNoon> with TickerProviderStateMixin
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
     return CustomPaint(
-      size: Size(
-        LookSize.noonInCircle,
-        LookSize.noonInCircle * LookNoon.size.height / LookNoon.size.width,
-      ),
+      size: Size(LookSize.noonInCircle, LookSize.noonInCircle * LookNoon.size.height / LookNoon.size.width),
       painter: _Filled(
         level: still ? const AlwaysStoppedAnimation(LookNoon.half) : _level,
         wave: still ? const AlwaysStoppedAnimation(0) : _wave,

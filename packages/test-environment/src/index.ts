@@ -1,10 +1,11 @@
 // A complete Nawaina for one test run: its own PostgreSQL, server and web application, on free
 // ports. It never touches what a developer has running.
 import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { randomInt, randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import pg from 'pg';
@@ -18,19 +19,53 @@ const LABEL = 'nawaina.test';
 /** A run that was killed cannot clean up, so its database ends by itself after this many seconds. */
 const LONGEST_RUN = 1800;
 
+/** Below the ports that Linux, Windows and macOS give to any program that asks for one. */
+const PORTS = { first: 20_000, count: 12_000 };
+/** One file for each port that a test has taken. All tests of this computer look here. */
+const TAKEN = join(tmpdir(), 'nawaina-test-ports');
+
+/** True for one asker only, however many ask at the same moment. */
+function take(port: number): boolean {
+  const file = join(TAKEN, String(port));
+  const age = Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+  // Nobody gives a port back, because a test may use it until its process ends.
+  if (age > 2 * LONGEST_RUN * 1000) rmSync(file, { force: true });
+  try {
+    writeFileSync(file, '', { flag: 'wx' });
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw error;
+  }
+}
+
+/**
+ * A port that no other test gets, also when its program starts much later. Two tests with one port
+ * is worse than an error: one of them talks to the server and the database of the other.
+ */
 export async function freePort(): Promise<number> {
-  const server = createServer();
-  await new Promise<void>((done, fail) => server.once('error', fail).listen(0, '127.0.0.1', done));
-  const address = server.address();
-  await new Promise((done) => server.close(done));
-  if (address === null || typeof address === 'string') throw new Error('no free port');
-  return address.port;
+  mkdirSync(TAKEN, { recursive: true });
+  for (let attempt = 0; attempt < 1_000; attempt += 1) {
+    const port = PORTS.first + randomInt(PORTS.count);
+    if (!take(port)) continue;
+    const server = createServer();
+    const free = await new Promise<boolean>((done) =>
+      server.once('error', () => done(false)).listen(port, '127.0.0.1', () => done(true)),
+    );
+    if (!free) continue;
+    await new Promise((done) => server.close(done));
+    return port;
+  }
+  throw new Error(`no free port; ${TAKEN} says which ones the tests of the last hour took`);
 }
 
 async function until(what: string, ready: () => Promise<boolean>, ended = () => false): Promise<void> {
   const deadline = Date.now() + 60_000;
-  while (!(await ready().catch(() => false))) {
+  while (true) {
+    const answered = await ready().catch(() => false);
+    // Asked first: when it has ended, whatever answered was another program.
     if (ended()) throw new Error(`${what} ended instead of starting`);
+    if (answered) return;
     if (Date.now() > deadline) throw new Error(`${what} was not ready after 60 seconds`);
     await sleep(100);
   }

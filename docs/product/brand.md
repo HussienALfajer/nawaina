@@ -1,15 +1,15 @@
 # Brand
 
-How Nawaina looks, as far as the owner has decided. That is the symbol (D-017), the slogan (D-019), the typeface (D-018), the colours (D-015) and the digits, which are 123 everywhere (D-016), and the direction of the screens (D-022).
+How Nawaina looks, as far as the owner has decided. That is the symbol (D-017), the slogan (D-019), the typeface (D-018), the colours (D-015) and the digits, which are 123 everywhere (D-016), the direction of the screens (D-022), and the pieces and icons they are built from (D-023).
 
-When the design system exists, its tokens hold the values and this file keeps the reasons.
+The values of the pieces are in the [design system spec](../specs/M0.3-design-system.md) until S-006 is built; then the source in `packages/brand` holds them and this file keeps the reasons.
 
 ## Symbol
 
 A passenger sitting back in a seat, who is also «نـ», the first letter of the name: the letter is the body and its dot is the head. Everything Nawaina sells is a place for a person, in a taxi, on a coach or on a journey, so one shape serves all of them.
 
 - **The proportions are the owner's choice.** The head sits slightly left of the back, not on top of it, and the upper leg narrows to a point. Do not straighten, round or shorten them.
-- **One colour at a time:** black on yellow, black on white, or yellow on black.
+- **One colour at a time:** black on yellow, black on white, or yellow on black. The one exception is loading (see Motion).
 - **It moves as a passenger moves:** pressed back when the car pulls away, then at rest. For Umrah it stays still or moves slowly.
 
 ## Name and slogan
@@ -21,15 +21,17 @@ A passenger sitting back in a seat, who is also «نـ», the first letter of th
 
 ## Typeface
 
-Alexandria, for everything people read (D-018): 700 for headings and buttons, 500 for short important lines, 400 for text. Text a customer or a captain reads on a phone is at least 16 px. Amounts in columns use tabular digits, so that thousands stand under thousands.
+Alexandria, for everything people read (D-018): 700 for headings, buttons and important lines, 500 for labels, 400 for text. Text a customer or a captain reads on a phone is at least 16 px. Amounts in columns use tabular digits, so that thousands stand under thousands.
 
 It is under the SIL Open Font License 1.1, read at its source on 2026-12-24: it may be bundled with apps and changed, and no font name is reserved. Every app and page that ships the font file ships the licence text with it. The font may not be sold by itself.
 
-It is about a fifth wider than IBM Plex Sans Arabic. Check office tables on a small laptop screen before the design system fixes their sizes.
+It is about a fifth wider than IBM Plex Sans Arabic. The owner approved 15 px text and rows of 44 for office tables (D-023); S-009 tries them on a small laptop screen.
 
 ## Motion
 
 One idea: the passenger stays and the world passes, from left to right, because the seat faces left. The back is pressed into the seat when the world speeds up and leans forward when it brakes; how far comes from the acceleration, not from a chosen effect. Nothing fades in.
+
+Inside the applications the symbol says two different things (D-023). While something **loads**, it fills with yellow from below and empties again, inside a black outline by day and a white one by night. While the customer **waits for a person**, such as a captain, it stands still and the road passes under it.
 
 Umrah uses the same film in black and white, slower, with a passenger who does not move.
 
@@ -57,7 +59,7 @@ The number is the contrast between the text and the colour behind it. 4.5 is the
 ## Rules
 
 - **Yellow is an area, never a line.** On white its contrast is 1.5, so yellow text, thin borders and routes on a light map disappear. On a dark map the route is yellow.
-- **A selected choice has a black frame and a tick.** One way to show selection everywhere, and it does not depend on colour (COACH-8).
+- **A selected choice has a frame and a tick,** black by day and white by night. It does not depend on colour (COACH-8). Two things show it their own way: a chosen seat has the passenger in it, and a chosen tab has a filled icon and a bold word.
 - **Yellow never means a warning.** It is Nawaina's own colour. A warning is dark orange with an icon and a sentence.
 - **Each service has its own dose.** Taxi may fill a screen with yellow. Umrah is white and black, with yellow on the main button only, because someone paying their savings for the journey needs calm and documents. Coaches and the counter follow D-022: grey and white surfaces, yellow on the main button, the chosen seat and the symbol on taken seats. Tours and the admin panel are not settled; decide them when their first screens are drawn.
 - **Yellow alone never says which car is coming.** The customer chooses between a yellow taxi and a private car (F004), so the type is always written.
@@ -75,10 +77,20 @@ The direction the owner approved on 2026-12-25 (D-022), as a clickable drawing o
 - **The ride** is a yellow ticket with the live map on it. It ends with the symbol, the slogan, the receipt and the rating on one yellow screen.
 - **The coach is seen from above** with every seat, the same at the customer's, the clerk's and the counter's, never mirrored. A taken seat is black with the symbol in yellow and a man or woman mark that is explained in words (COACH-8). A free seat is white with its number.
 - **The counter sells in one line** under the coach.
-- **Light and dark are the user's choice** in every app, the captain's too.
+- **Light and dark are the user's choice** in every app, the captain's too. The ticket stays white at night, like paper.
 - **A place's icon comes from its type,** not from the place: one table for the whole country, and a pin when the type is unknown. A drawn landmark stands for a main city, on coach and tour screens, never in search results.
 
-Before launch the look has to move further from the taxi app it began with (see Colours). The drawing's screen for the pickup point offers two fixed places; when it is drawn for its feature, the customer sets the point on the map and known places are only suggestions (RIDE-1).
+## Icons
+
+Solar by 480 Design is the base (D-023), because the owner likes it, it is calm and round like the buttons, and it has nearly everything. What makes it ours is the yellow that fills a chosen icon as it fills the noon, and our own drawings of what Solar lacks and Nawaina lives from: taxi, passenger's seat, tour, Umrah, captain, mosque, church and castle. The dot of the noon is in them wherever there is a person.
+
+- Emergency never turns yellow.
+- The Kaaba is never filled with a colour; only its belt is. Its door is raised and stands to the left.
+- The licence asks for the author's name in every application.
+
+## Distance from the taxi app
+
+Before launch the look has to move further from the taxi app it began with (see Colours). Of six steps shown on 2026-12-25 the owner took two, the ticket's stub and the road, and added the noon that fills. The button, the pull and the cards are still close to it, so the distance has to come from the screens themselves, the drawn landmarks and the coach. The drawing's screen for the pickup point offers two fixed places; when it is drawn for its feature, the customer sets the point on the map and known places are only suggestions (RIDE-1).
 
 ## On real things
 
@@ -92,4 +104,4 @@ Proposed (**P**) on 2026-12-24, not decided by the owner:
 
 ## Still to be tested
 
-On a cheap phone, in sunlight and at night, before the design system fixes the values. If a shade has to move to stay readable, bring it to the owner with the two versions side by side.
+On a cheap phone, in sunlight and at night, after S-006, when the first phone shows them. If a shade has to move to stay readable, bring it to the owner with the two versions side by side.

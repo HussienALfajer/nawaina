@@ -131,10 +131,10 @@ export const isGuarded = (path) => isMigration(path) || isAcceptanceTest(path);
 /**
  * What to do with an edit: `{ decision: 'deny' | 'ask', reason }` or null.
  * @param {string} path relative to the repository root, with forward slashes
- * @param {{ committed: boolean, inMain: boolean, comparable: boolean, movedFrom: string[], deleted: string[] }} history
+ * @param {{ committed: boolean, inMain: boolean, comparable: boolean, movedFrom: string[], changed: string[] }} history
  *   as `historyOf` in io.mjs gives it
  */
-export function checkEdit(path, { committed, inMain, comparable, movedFrom, deleted }) {
+export function checkEdit(path, { committed, inMain, comparable, movedFrom, changed }) {
   if (isMigration(path) && (inMain || movedFrom.some(isMigration))) {
     return {
       decision: 'deny',
@@ -142,10 +142,10 @@ export function checkEdit(path, { committed, inMain, comparable, movedFrom, dele
     };
   }
   // On its own branch a slice may correct its test while the criterion stays word for word the same;
-  // spec-reviewer compares it with its first version (D-040). A branch that removed a merged test may
-  // have rewritten it under another name, however different it looks, so there every test asks. So does
-  // every one in a copy that cannot be compared with main.
-  const mayBeMerged = committed && (!comparable || deleted.some(isAcceptanceTest));
+  // spec-reviewer compares it with its first version (D-040). A branch that changed or removed a
+  // merged test may have moved parts of it to another file, however different that looks, so there every
+  // test asks. So does every one in a copy that cannot be compared with main.
+  const mayBeMerged = committed && (!comparable || changed.some(isAcceptanceTest));
   if (isAcceptanceTest(path) && (inMain || mayBeMerged)) {
     return {
       decision: 'ask',

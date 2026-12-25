@@ -52,13 +52,14 @@ If one of these cannot be met, the slice is not done, and the report says which 
 - Name the rule in the test: `COACH-3 keeps a declared payment when the deadline passes`.
 - Tests use a real PostgreSQL and invented people.
 - Acceptance tests live in folders named `acceptance` and are committed before the code. Push that commit at once and write its hash in the Notes of the slice: later versions are compared with it, so never amend, squash or rebase it away.
-- A test that turns out to be wrong before it has merged may be corrected without asking (D-040), in a commit of its own, while its criterion in the slice, and for T0 the approved list of what the tests prove, stay word for word the same. Run `git fetch` first, because the guard knows only what was fetched. Write in Notes what was wrong and how you saw it; the report names every correction and says which let more through. `spec-reviewer` compares them all. After the review a correction needs it again, on that change, before the push; when auto-merge is already on, turn it off until then.
+- A test that turns out to be wrong before it has merged may be corrected without asking (D-040), in a commit of its own, while its criterion in the slice, what that criterion takes from the spec, and for T0 the approved list of what the tests prove, stay word for word the same. Run `git fetch` first, because the guard knows only what was fetched. Write in Notes what was wrong and how you saw it; the report names every correction and says which let more through. `spec-reviewer` compares them all. After the review a correction needs it again, on that change, before the push; when auto-merge is already on, turn it off until then.
 - When the criterion, the list or a rule would change, ask the owner. A test that is already on `main` changes only with their approval, and the guard asks for it.
 - A flaky test is a bug: find the cause. Do not add waits or retries to hide it.
 
 ## When to stop and ask
 
 - A rule in `docs/domain/` contradicts the request, or an open question (Q, L or U) decides the outcome.
+- An acceptance criterion, the approved list of what the tests prove, or an acceptance test that has merged would change.
 - The step sends something out, spends money, deletes data, or touches production or real people.
 - The slice cannot be finished and proved in this session. Close the part that works and say what is left.
 

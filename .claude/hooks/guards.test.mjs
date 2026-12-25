@@ -152,7 +152,7 @@ test('the first commit of a new repository is allowed', () => {
 });
 
 test('edits: merged migrations are refused, merged acceptance tests ask, the rest is free', () => {
-  const merged = { committed: true, inMain: true, comparable: true, movedFrom: [], deleted: [] };
+  const merged = { committed: true, inMain: true, comparable: true, movedFrom: [], changed: [] };
   const onBranch = { ...merged, inMain: false };
   assert.equal(checkEdit('server/migrations/0001_init.sql', merged).decision, 'deny');
   assert.equal(checkEdit('server/migrations/0002_new.sql', onBranch), null);
@@ -263,6 +263,34 @@ test('guard-edit knows a merged acceptance test by any name and however much it 
     assert.equal(edit('acceptance/moved.test.ts'), 'asked');
     commit({ 'acceptance/moved.test.ts': 'nothing of the first text is left here' });
     assert.equal(edit('acceptance/moved.test.ts'), 'asked');
+  }));
+
+test('guard-edit asks about the part that was split off a merged test', () =>
+  onBranch('s-006-split', ({ commit, edit }) => {
+    commit({ 'acceptance/a.test.ts': 'the first half', 'acceptance/part.test.ts': 'the second half' });
+    assert.equal(edit('acceptance/part.test.ts'), 'asked');
+  }));
+
+test('guard-edit looks at every common ancestor of the branch and main', () =>
+  onBranch('s-007-slice', ({ git, commit, edit }) => {
+    commit({ 'acceptance/slice.test.ts': 'the test of a slice' });
+    git('switch', '--quiet', 'main');
+    const first = git('rev-parse', 'HEAD').toString().trim();
+    try {
+      commit({ 'other.txt': 'main moves on' });
+      git('switch', '--quiet', '--create', 's-008-stacked', 's-007-slice');
+      git('merge', '--quiet', '--no-edit', 'main');
+      git('mv', 'acceptance/slice.test.ts', 'acceptance/renamed.test.ts');
+      git('commit', '--quiet', '-m', 'x');
+      git('switch', '--quiet', 'main');
+      git('merge', '--quiet', '--no-edit', 's-007-slice');
+      git('switch', '--quiet', 's-008-stacked');
+      assert.equal(git('merge-base', '--all', 'main', 'HEAD').toString().trim().split('\n').length, 2);
+      assert.equal(edit('acceptance/renamed.test.ts'), 'asked');
+    } finally {
+      git('switch', '--quiet', 's-007-slice');
+      git('branch', '--quiet', '--force', 'main', first);
+    }
   }));
 
 test('guard-edit knows a merged test that main has renamed since', () =>

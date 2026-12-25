@@ -26,7 +26,7 @@ Then go on. For T0 the owner approved with the spec what these tests prove. Comp
 
 How is up to you. A thin version through every layer first, then fill it in; commit whenever a part works. Real errors are handled where they happen and explained to the user in Arabic that says what to do next.
 
-If building shows that the spec is wrong, change the spec in the same branch and mention it. A criterion, a rule and the approved list of what the tests prove are the owner's: ask before changing one. If the slice cannot be finished and proved in this session, close the part that works.
+If building shows that the spec is wrong, change the spec in the same branch and mention it. A criterion, what it takes from the spec, a rule and the approved list of what the tests prove are the owner's: ask before changing one. If the slice cannot be finished and proved in this session, close the part that works.
 
 ## Prove
 

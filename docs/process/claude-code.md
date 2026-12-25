@@ -79,8 +79,7 @@ What the environment needs. The pieces were tried one by one, never together in 
 - `cdn.playwright.dev` among the allowed domains, in addition to the default list;
 - the setup script: `apt-get update && apt-get install -y adb && mkdir -p /root/.local/bin && ln -sf /opt/node24/bin/node /root/.local/bin/node`, because the default is Node 22;
 - the variable `ANDROID_HOME=/usr/lib/android-sdk`, and `NODE_ENV` not set to `development`: that makes the web pages larger than their limit allows;
-- `dockerd` started in the background at the beginning of each session;
-- the correction of `acceptance/start.test.mjs` in the [backlog](../backlog.md).
+- `dockerd` started in the background at the beginning of each session.
 
 `gh pr` does not work there; `gh api` does. Nobody has opened a pull request or turned on auto-merge from there yet. The guards, skills and agents of this repository load, the owner's personal instructions do not.
 

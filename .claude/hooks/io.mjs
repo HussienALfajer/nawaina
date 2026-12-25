@@ -52,6 +52,12 @@ export function currentBranch(cwd) {
   return git(['symbolic-ref', '--short', 'HEAD'], cwd);
 }
 
+/** Whether this branch moved the file here from another path, which `ref` has. */
+export function movedSince(ref, path, root) {
+  const moved = git(['diff', '-M', '-z', '--diff-filter=R', '--name-only', `${ref}...HEAD`], root);
+  return moved !== null && moved.split('\0').includes(path);
+}
+
 export function existsIn(ref, path, root) {
   return git(['cat-file', '-e', `${ref}:${path}`], root) !== null;
 }

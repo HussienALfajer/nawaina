@@ -222,6 +222,23 @@ test('guard-edit asks in Arabic before a merged acceptance test changes', () => 
   assert.match(answer.permissionDecisionReason, /اختبار قبول/);
 });
 
+test('guard-edit knows a merged test by any name, and leaves the one of this branch alone', () => {
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.t', ...args], { cwd: repo });
+  const edit = (name) =>
+    start('guard-edit.mjs', { cwd: repo, tool_input: { file_path: join(repo, 'acceptance', name) } });
+  git('switch', '--quiet', '--create', 's-001-x');
+  try {
+    writeFileSync(join(repo, 'acceptance', 'own.test.ts'), 'a test that this branch adds, with a text of its own');
+    git('mv', 'acceptance/a.test.ts', 'acceptance/renamed.test.ts');
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'second');
+    assert.deepEqual([edit('own.test.ts').status, edit('own.test.ts').stdout], [0, '']);
+    assert.match(edit('renamed.test.ts').stdout, /"ask"/);
+  } finally {
+    git('switch', '--quiet', 'main');
+  }
+});
+
 test('guard-edit is silent for a new file in a folder that does not exist yet', () => {
   const result = start('guard-edit.mjs', {
     cwd: repo,

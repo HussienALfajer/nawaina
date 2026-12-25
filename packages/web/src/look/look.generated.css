@@ -1,0 +1,136 @@
+/* Written by `pnpm generate --only look` from packages/brand. Do not edit. */
+@font-face {
+  font-family: Alexandria;
+  src: url("../../../brand/font/Alexandria.woff2") format("woff2");
+  font-weight: 400 700;
+  /* Text is read in another typeface until this one has arrived. */
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --brand: #FFCF19;
+  --on-brand: #1A1920;
+  --on-brand-soft: #4A4326;
+  --brand-pale: #FFF1C0;
+  --on-dark: #FFFFFF;
+  --ground: #F2F4F5;
+  --card: #FFFFFF;
+  --sheet: #FFFFFF;
+  --ink: #1A1920;
+  --soft: #5E5E66;
+  --line: #DFE1E5;
+  --edge: #7D7D87;
+  --bone: #E3E5E9;
+  --link: #1A63D8;
+  --good: #046B55;
+  --good-ground: #DDF3EC;
+  --warn: #8F3F00;
+  --warn-ground: #FFE6CD;
+  --bad: #B3261F;
+  --bad-ground: #FBE4E2;
+  --info-ground: #E3ECFB;
+  --offline: #1A1920;
+  --on-offline: #FFFFFF;
+  --danger: #C8322B;
+  --call: #05856A;
+  --pulled: #E9B800;
+  --noon-rest: #8E8D99;
+  --disc: #1A1920;
+  --disc-edge: transparent;
+  --paper: #FFFFFF;
+  --on-paper: #1A1920;
+  --veil: #14131A6B;
+  --seat-taken: #1A1920;
+  --seat-taken-bar: #4B4A57;
+  --seat-held: #C9CBD1;
+  --on-seat-held: #3F3E49;
+  --seat-held-bar: #A5A7B0;
+  --man: #9CC8FF;
+  --woman: #FF9CC8;
+  --place-travel: #1A63D8;
+  --place-landmark: #7A55C7;
+  --place-education: #D4551F;
+  --place-health: #C8322B;
+  --place-worship: #05856A;
+  --place-market: #A84A00;
+  --place-other: #5E5E66;
+  --typeface: Alexandria, system-ui, "Segoe UI", Tahoma, sans-serif;
+  --type-price: 700 3.5rem/1.2 var(--typeface);
+  --type-screen-title: 700 2rem/1.4 var(--typeface);
+  --type-card-title: 700 1.5rem/1.4 var(--typeface);
+  --type-strong: 700 1.125rem/1.4 var(--typeface);
+  --type-text: 400 1.0625rem/1.5 var(--typeface);
+  --type-label: 500 1rem/1.5 var(--typeface);
+  --type-small: 400 1rem/1.5 var(--typeface);
+  --type-office: 400 0.9375rem/1.5 var(--typeface);
+  --space-hair: 4px;
+  --space-tight: 8px;
+  --space-close: 12px;
+  --space-near: 16px;
+  --space-edge: 24px;
+  --space-apart: 32px;
+  --space-far: 48px;
+  --corner-card: 26px;
+  --corner-sheet: 28px;
+  --corner-choice: 20px;
+  --corner-field: 18px;
+  --corner-tile: 12px;
+  --corner-full: 999px;
+  --size-touch: 48px;
+  --size-button: 60px;
+  --size-circle: 42px;
+  --size-circle-inset: 9px;
+  --size-noon-in-circle: 27px;
+  --size-icon: 24px;
+  --size-focus: 3px;
+  --motion-press: 120ms;
+  --motion-noon-fill: 2600ms;
+  --motion-noon-wave: 1300ms;
+  --motion-road: 700ms;
+  --motion-pull-back: 280ms;
+  --motion-sheet: 320ms;
+  --motion-icon-fill: 450ms;
+  --noon-curve: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+  --noon-half: 215px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #16151B;
+    --card: #24232C;
+    --sheet: #302F3B;
+    --ink: #F4F4F6;
+    --soft: #B4B4BE;
+    --line: #3A3946;
+    --edge: #8E8D99;
+    --bone: #373643;
+    --link: #8DB6FF;
+    --good: #5FD6B5;
+    --good-ground: #12352C;
+    --warn: #FFB875;
+    --warn-ground: #4B2B10;
+    --bad: #FF9A93;
+    --bad-ground: #47201E;
+    --info-ground: #1B2C4A;
+    --offline: #F4F4F6;
+    --on-offline: #1A1920;
+    --disc: #0B0B0F;
+    --disc-edge: #8E8D99;
+    --veil: #000000AD;
+    --seat-taken: #0B0B0F;
+    --seat-taken-bar: #5A5966;
+    --seat-held: #5A5966;
+    --on-seat-held: #F0F0F4;
+    --seat-held-bar: #85848F;
+  }
+}
+
+@keyframes noon-fill {
+  0%, 100% { transform: translateY(326px); }
+  46%, 54% { transform: translateY(-16px); }
+}
+
+@keyframes noon-wave {
+  to { transform: translateX(120px); }
+}

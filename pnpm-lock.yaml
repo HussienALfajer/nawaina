@@ -357,6 +357,9 @@ importers:
       '@nawaina/api-client':
         specifier: workspace:*
         version: link:../api-client
+      '@nawaina/brand':
+        specifier: workspace:*
+        version: link:../brand
     devDependencies:
       '@playwright/test':
         specifier: 1.66.1

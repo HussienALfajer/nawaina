@@ -11,6 +11,9 @@ export type Phone = {
   disconnect(port: number): Promise<void>;
   /** 360 × 640 and the largest text size of Android. */
   makeSmall(): Promise<void>;
+  /** Switches the setting for dark on or off. */
+  setNight(on: boolean): Promise<void>;
+  /** The size, the text size and the setting for dark as they were. */
   restoreScreen(): Promise<void>;
   screenshot(name: string): Promise<void>;
 };
@@ -110,6 +113,7 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
       answerNext = answer;
     },
     'small-phone': () => phone.makeSmall(),
+    night: ({ on }: { on: boolean }) => phone.setNight(on),
     'own-screen': () => phone.restoreScreen(),
     screenshot: ({ name }: { name: string }) => phone.screenshot(name),
   };

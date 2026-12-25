@@ -3,7 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./logo/*": "./logo/*"
+    "./logo/*": "./logo/*",
+    "./font/*": "./font/*",
+    "./icons/*": "./icons/*",
+    "./look": "./src/look.ts"
   },
   "scripts": {
     "draw": "node src/draw.ts",

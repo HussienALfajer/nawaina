@@ -1,13 +1,25 @@
 // pnpm generate
 // Writes everything that follows from the migrations and the server's code: the types of the
-// database, the API contract and both clients. The class with the texts of the mobile apps as well.
-// Run it after changing one of these.
+// database, the API contract and both clients. The class with the texts of the mobile apps as well,
+// and the look of all applications from packages/brand. Run it after changing one of these.
+// `pnpm generate --only look` writes the look alone. It needs no Docker.
 // The check names a folder instead, and compares what is written there with what is committed.
 import { mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { startTestDatabase } from '../packages/test-environment/src/index.ts';
+import { writeLook } from './look.mjs';
 import { copyMobile, dart, flutter, flutterIsInstalled } from './mobile.mjs';
 import { buildServer, dockerProblem, node, programPath, root, serverBuild } from './run.mjs';
+
+const [folder, ...rest] = process.argv.slice(2);
+if (folder?.startsWith('-')) {
+  if (folder !== '--only' || rest.join() !== 'look') {
+    console.error('✗ `pnpm generate` takes nothing, or `--only look`.');
+    process.exit(1);
+  }
+  await writeLook();
+  console.log('✓ The look of all applications follows from packages/brand.');
+  process.exit();
+}
 
 /** One side alone, when a part of the check on GitHub has not installed the other. */
 const wanted = (side) => !process.env.NAWAINA_ONLY || process.env.NAWAINA_ONLY === side;
@@ -22,9 +34,13 @@ if (problem) {
   process.exit(1);
 }
 
-const [folder] = process.argv.slice(2);
+// Here and not above, because the look is generated where nothing is installed.
+const { startTestDatabase } = await import('../packages/test-environment/src/index.ts');
+
 /** Where a generated file goes. */
 const target = (path) => resolve(root, folder ?? '.', path);
+// The check compares the look by itself (scripts/look.mjs).
+if (!folder) await writeLook();
 await mkdir(target('apps/server/src/database'), { recursive: true });
 
 const database = await startTestDatabase();

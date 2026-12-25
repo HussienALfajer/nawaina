@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./look.css": "./src/look.css",
     "./vite": "./vite.ts",
     "./playwright": "./playwright.ts"
   },
@@ -11,7 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@nawaina/api-client": "workspace:*"
+    "@nawaina/api-client": "workspace:*",
+    "@nawaina/brand": "workspace:*"
   },
   "peerDependencies": {
     "react": "19.3.1"

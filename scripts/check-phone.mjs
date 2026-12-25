@@ -123,6 +123,8 @@ const shell = async (...args) => (await adb(serial, ['shell', ...args])).trim();
 const before = {
   zone: await shell('getprop', 'persist.sys.timezone'),
   textSize: await shell('settings', 'get', 'system', 'font_scale'),
+  // It answers "Night mode: no".
+  night: (await shell('cmd', 'uimode', 'night')).split(':').at(-1).trim(),
 };
 /** Without animations, whatever this phone does otherwise. */
 const ANIMATIONS = ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'];
@@ -133,6 +135,7 @@ const setAnimation = (name, value) =>
     : shell('settings', 'put', 'global', name, value);
 const setZone = (zone) => shell('cmd', 'alarm', 'set-timezone', zone);
 let small = false;
+let nightChanged = false;
 const phone = {
   connect: async (port) => void (await adb(serial, ['reverse', `tcp:${port}`, `tcp:${port}`])),
   disconnect: async (port) => void (await adb(serial, ['reverse', '--remove', `tcp:${port}`])),
@@ -142,8 +145,17 @@ const phone = {
     await shell('wm', 'density', '320');
     await shell('settings', 'put', 'system', 'font_scale', '2.0');
   },
+  async setNight(on) {
+    nightChanged = true;
+    await shell('cmd', 'uimode', 'night', on ? 'yes' : 'no');
+  },
   async restoreScreen() {
-    if (!small) return;
+    if (small) await phone.restoreSize();
+    // Last, so that a phone that refuses it has its size back all the same.
+    if (nightChanged) await shell('cmd', 'uimode', 'night', before.night);
+    nightChanged = false;
+  },
+  async restoreSize() {
     await shell('wm', 'size', 'reset');
     await shell('wm', 'density', 'reset');
     if (before.textSize === 'null') await shell('settings', 'delete', 'system', 'font_scale');

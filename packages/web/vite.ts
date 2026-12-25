@@ -1,17 +1,101 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { colours } from '@nawaina/brand/look';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 
+const texts = (): Record<string, string> =>
+  JSON.parse(readFileSync(resolve(import.meta.dirname, 'src/texts.ar.json'), 'utf8'));
+
 /** The page before its script runs takes its texts from the same place: `{opening}` in index.html. */
-const texts = (): Plugin => ({
+const textsInPage = (): Plugin => ({
   name: 'nawaina-texts',
   transformIndexHtml(html) {
-    const all = JSON.parse(readFileSync(resolve(import.meta.dirname, 'src/texts.ar.json'), 'utf8'));
+    const all = texts();
     return html.replace(/\{([\w-]+)\}/g, (_, id) => {
       if (typeof all[id] !== 'string')
         throw new Error(`index.html asks for the text "${id}", which does not exist`);
       return all[id];
+    });
+  },
+});
+
+/** The browser's own parts of the screen, the bar with the address among them, by day and by night. */
+const colourOfBrowser = (): Plugin => ({
+  name: 'nawaina-colour-of-browser',
+  transformIndexHtml: () => [
+    // Known before the styles have arrived, so that nothing flashes white at night.
+    { tag: 'meta', attrs: { name: 'color-scheme', content: 'light dark' } },
+    ...(['day', 'night'] as const).map((time) => ({
+      tag: 'meta',
+      attrs: {
+        name: 'theme-color',
+        media: `(prefers-color-scheme: ${time === 'day' ? 'light' : 'dark'})`,
+        content: colours.ground[time],
+      },
+    })),
+  ],
+});
+
+const LICENCES = 'licences.html';
+
+const fileOf = (name: string) => fileURLToPath(import.meta.resolve(`@nawaina/brand/${name}`));
+
+/** A page with the licence of the font and the credit of the icons. Both ask to go where the files go. */
+function licencePage(font: string): string {
+  const read = (name: string) =>
+    readFileSync(fileOf(name), 'utf8').trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  const look = readFileSync(resolve(import.meta.dirname, 'src/look/look.generated.css'), 'utf8');
+  const all = texts();
+  const credit = read('icons/CREDIT.ar.txt')
+    // A name that begins with a number is turned round inside an Arabic sentence.
+    .replace('480 Design', '<bdi dir="ltr">480 Design</bdi>')
+    .replace(/creativecommons\.org[^\s)]+/, '<a dir="ltr" href="https://$&">$&</a>');
+  // Its lines are broken for a screen of 80 letters. A phone breaks them where it needs to.
+  const licence = read('font/OFL.txt')
+    .replace(/(?<![-\n])\n(?![-\n])/g, ' ')
+    .replace(/-{9,}/g, '--------');
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>${all.licences} | ${all.brand}</title>
+    <style>
+${look.replace(/url\("[^"]+"\)/, `url("${font}")`)}
+      body { max-inline-size: 45rem; margin: 0 auto; padding: var(--space-edge); color: var(--ink); background: var(--ground); font: var(--type-text); overflow-wrap: anywhere; }
+      h1 { margin: 0; font: var(--type-screen-title); }
+      h2 { margin: var(--space-apart) 0 var(--space-tight); font: var(--type-strong); }
+      p, pre { margin: 0; }
+      a { display: inline-block; color: var(--link); }
+      pre { white-space: pre-wrap; font: var(--type-small); }
+    </style>
+  </head>
+  <body>
+    <h1>${all.licences}</h1>
+    <h2>${all.licenceOfIcons}</h2>
+    <p>${credit}</p>
+    <h2>${all.licenceOfFont}</h2>
+    <pre lang="en" dir="ltr">${licence}</pre>
+  </body>
+</html>
+`;
+}
+
+const licences = (): Plugin => ({
+  name: 'nawaina-licences',
+  generateBundle(_, bundle) {
+    // The file that the application has already loaded.
+    const font = Object.keys(bundle).find((name) => name.endsWith('.woff2'));
+    if (!font) throw new Error('The application has no font file any more, so its licence page has none');
+    this.emitFile({ type: 'asset', fileName: LICENCES, source: licencePage(`/${font}`) });
+  },
+  configureServer(server) {
+    server.middlewares.use(`/${LICENCES}`, (_, response) => {
+      const font = `/@fs/${fileOf('font/Alexandria.woff2').replaceAll('\\', '/')}`;
+      response.setHeader('Content-Type', 'text/html; charset=utf-8').end(licencePage(font));
     });
   },
 });
@@ -28,7 +112,7 @@ export function webApplication(portSetting: string): UserConfig {
   };
   const { BUILD_FOLDER } = process.env;
   return defineConfig({
-    plugins: [react(), texts()],
+    plugins: [react(), textsInPage(), colourOfBrowser(), licences()],
     server: address,
     preview: address,
     // Each run of the check has a folder of its own (scripts/run.mjs).

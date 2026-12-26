@@ -3,14 +3,15 @@
 // runs the same command, one part per job (.github/workflows/check.yml):
 //   --only captain, --only customer   the flow of that app
 //   --only installed                  both apps as they are installed
-import { spawn } from 'node:child_process';
+// With --iphone, on a Mac with Xcode, the flow of the apps runs on a virtual iPhone instead.
 import { randomUUID } from 'node:crypto';
-import { createWriteStream, globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { androidPhone } from './android-phone.mjs';
+import { chooseIphone, virtualIphone } from './iphone.mjs';
 import {
-  adb,
   androidSdk,
   buildApp,
   copyMobile,
@@ -36,14 +37,19 @@ const apps = mobileApps().map((path) => ({
 }));
 const PARTS = [...apps.map(({ name }) => name), 'installed'];
 
-const { device: wanted, only } = options();
+const { device: wanted, only, iphone } = options();
 function options() {
-  const usage = `\`pnpm check:phone\` takes --device with the name that \`adb devices\` shows, and --only with one of: ${PARTS.join(', ')}.`;
+  const usage = `\`pnpm check:phone\` takes --device with the name that \`adb devices\` shows, and --only with one of: ${PARTS.join(', ')}. With --iphone it uses a virtual iPhone, which has no part "installed".`;
   try {
     const { values } = parseArgs({
-      options: { device: { type: 'string' }, only: { type: 'string' } },
+      options: {
+        device: { type: 'string' },
+        only: { type: 'string' },
+        iphone: { type: 'boolean', default: false },
+      },
     });
-    if (values.only === undefined || PARTS.includes(values.only)) return values;
+    const parts = values.iphone ? PARTS.filter((name) => name !== 'installed') : PARTS;
+    if (values.only === undefined || parts.includes(values.only)) return values;
   } catch {}
   return stop(usage);
 }
@@ -51,7 +57,7 @@ const runs = (part) => only === undefined || only === part;
 
 if (!flutterIsInstalled())
   stop('Flutter is not installed in the version of this project. Run `pnpm bootstrap`.');
-if (!androidSdk()) stop(SDK_MISSING);
+if (!iphone && !androidSdk()) stop(SDK_MISSING);
 
 /** An emulator, unless a phone was named: this changes the text size and the time zone, and removes the apps. */
 async function choose() {
@@ -103,7 +109,7 @@ const buildBoth = (app, platform) =>
 // Docker first: without it nothing below makes sense.
 const problem = await dockerProblem();
 if (problem) stop(problem);
-const { serial } = await choose();
+const { serial } = iphone ? await chooseIphone(wanted).catch(({ message }) => stop(message)) : await choose();
 
 /**
  * One check for each phone: a second one would replace the apps of the first and change its screen.
@@ -113,65 +119,15 @@ await new Promise((done) => {
   const name = `nawaina-check-phone-${serial}`;
   createServer()
     .once('error', () =>
-      stop(
-        `Another \`pnpm check:phone\` is using ${serial}. Wait until it ends, or start a second emulator.`,
-      ),
+      stop(`Another \`pnpm check:phone\` is using ${serial}. Wait until it ends, or start a second one.`),
     )
     .listen(process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : `\0${name}`, done);
 });
-const shell = async (...args) => (await adb(serial, ['shell', ...args])).trim();
-const before = {
-  zone: await shell('getprop', 'persist.sys.timezone'),
-  textSize: await shell('settings', 'get', 'system', 'font_scale'),
-  // It answers "Night mode: no".
-  night: (await shell('cmd', 'uimode', 'night')).split(':').at(-1).trim(),
-};
-/** Without animations, whatever this phone does otherwise. */
-const ANIMATIONS = ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'];
-for (const name of ANIMATIONS) before[name] = await shell('settings', 'get', 'global', name);
-const setAnimation = (name, value) =>
-  value === 'null'
-    ? shell('settings', 'delete', 'global', name)
-    : shell('settings', 'put', 'global', name, value);
-const setZone = (zone) => shell('cmd', 'alarm', 'set-timezone', zone);
-let small = false;
-let nightChanged = false;
-const phone = {
-  connect: async (port) => void (await adb(serial, ['reverse', `tcp:${port}`, `tcp:${port}`])),
-  disconnect: async (port) => void (await adb(serial, ['reverse', '--remove', `tcp:${port}`])),
-  async makeSmall() {
-    small = true;
-    await shell('wm', 'size', '720x1280');
-    await shell('wm', 'density', '320');
-    await shell('settings', 'put', 'system', 'font_scale', '2.0');
-  },
-  async setNight(on) {
-    nightChanged = true;
-    await shell('cmd', 'uimode', 'night', on ? 'yes' : 'no');
-  },
-  async restoreScreen() {
-    if (small) await phone.restoreSize();
-    // Last, so that a phone that refuses it has its size back all the same.
-    if (nightChanged) await shell('cmd', 'uimode', 'night', before.night);
-    nightChanged = false;
-  },
-  async restoreSize() {
-    await shell('wm', 'size', 'reset');
-    await shell('wm', 'density', 'reset');
-    if (before.textSize === 'null') await shell('settings', 'delete', 'system', 'font_scale');
-    else await shell('settings', 'put', 'system', 'font_scale', before.textSize);
-    small = false;
-  },
-  async screenshot(name) {
-    const child = spawn(
-      join(androidSdk(), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb'),
-      ['-s', serial, 'exec-out', 'screencap', '-p'],
-      { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true },
-    );
-    const file = child.stdout.pipe(createWriteStream(join(pictures, `${name}.png`)));
-    await new Promise((done, fail) => file.once('finish', done).once('error', fail));
-  },
-};
+const {
+  phone,
+  prepare: preparePhone,
+  restore,
+} = iphone ? await virtualIphone(serial, pictures) : await androidPhone(serial, pictures);
 
 let environment;
 let line;
@@ -189,9 +145,7 @@ function tidy() {
   tidied ??= (async () => {
     const problems = [];
     const attempt = (work) => work().catch((error) => problems.push(error.message));
-    await attempt(() => phone.restoreScreen());
-    await attempt(() => setZone(before.zone));
-    for (const name of ANIMATIONS) await attempt(() => setAnimation(name, before[name]));
+    for (const work of restore) await attempt(work);
     await attempt(closeEnvironment);
     if (problems.length > 0) console.error(`✗ Not everything could be put back:\n${problems.join('\n')}`);
   })();
@@ -209,13 +163,7 @@ function aapt() {
 }
 
 try {
-  // A test must not meet a sleeping screen.
-  await shell('input', 'keyevent', 'KEYCODE_WAKEUP');
-  await shell('wm', 'dismiss-keyguard');
-  for (const name of ANIMATIONS) await setAnimation(name, '0');
-  // Before the apps start, because a program keeps the zone it started with.
-  await setZone('Asia/Tokyo');
-
+  await preparePhone();
   const { startTestEnvironment } = await import('../packages/test-environment/src/index.ts');
   const { startPhoneLine } = await import('../packages/test-environment/src/phone-line.ts');
 
@@ -224,7 +172,7 @@ try {
       await part(`${app.name}: the flow on the phone`, async () => {
         // One for each app: a test database ends by itself after half an hour, and the first builds
         // on a computer can take that long together.
-        environment = await startTestEnvironment();
+        environment = await startTestEnvironment({ development: true });
         line = await startPhoneLine(environment, phone);
         return flutter(
           [
@@ -237,7 +185,7 @@ try {
       });
       await closeEnvironment();
     }
-    if (runs('installed')) {
+    if (!iphone && runs('installed')) {
       const platform = await platformOf(serial);
       let built = true;
       for (const app of apps) built = (await buildBoth(app, platform)) && built;
@@ -261,7 +209,7 @@ if (failedParts.length > 0) {
 } else {
   console.log(
     only
-      ? `✓ The part "${only}" passed on ${serial}. The other parts did not run: ${PARTS.filter((part) => part !== only).join(', ')}.`
+      ? `✓ The part "${only}" passed on ${serial}. The other parts did not run.`
       : `✓ Both mobile apps work on ${serial}.`,
   );
   if (process.env.KEEP_PICTURES) console.log(`  Pictures: ${process.env.BUILD_FOLDER}/screenshots`);

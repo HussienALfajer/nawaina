@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { constants, copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { androidSdk, flutter, flutterFolder, flutterIsInstalled, flutterVersion } from './mobile.mjs';
-import { dockerMissing, dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
+import { dockerMissing, dockerProblem, node, onlyOne, ownPostgres, programPath, root } from './run.mjs';
 
 /** Ends with one sentence that says what is missing and what to do. */
 function stop(problem) {
@@ -119,6 +119,10 @@ const problem = await dockerProblem();
 if (problem) {
   console.log(`\nThe packages are installed. The database is not yet: ${problem}`);
   console.log('Then run `pnpm bootstrap` again, or `pnpm start`, which downloads it as well.');
+} else if (ownPostgres) {
+  console.log(
+    '\n✓ Everything is installed for the tests, which use the PostgreSQL that NAWAINA_POSTGRES names.',
+  );
 } else {
   const env = { ...process.env, POSTGRES_PORT: '1', POSTGRES_OWNER_PASSWORD: 'unused' };
   if (!(await show('docker', ['compose', 'pull', '--policy', 'missing'], { env }))) {

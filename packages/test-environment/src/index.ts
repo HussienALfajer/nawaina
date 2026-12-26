@@ -2,7 +2,7 @@
 // ports. It never touches what a developer has running.
 import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -214,17 +214,77 @@ async function network(port: number): Promise<{ options: string[]; settings: str
   };
 }
 
-/** An empty PostgreSQL that is thrown away afterwards. */
-export async function startTestDatabase(): Promise<TestDatabase> {
-  const image = /^\s*image: (postgis\/\S+)$/m.exec(readFileSync(resolve(root, 'compose.yaml'), 'utf8'))?.[1];
-  if (!image) throw new Error('compose.yaml names no PostGIS image');
-  // The port is chosen here, because Docker would choose another one after a restart.
-  const port = await freePort();
-  const container = `nawaina-test-${randomUUID()}`;
-  const ownerUrl = `postgres://nawaina_owner:test@127.0.0.1:${port}/nawaina`;
+/**
+ * A computer that cannot run containers, such as GitHub's Mac with the virtual iPhone, names here the
+ * folder with the programs of a PostgreSQL that has PostGIS.
+ */
+const OWN_POSTGRES = process.env.NAWAINA_POSTGRES;
 
-  const query: TestDatabase['query'] = async (sql, values) => {
-    const client = new pg.Client({ connectionString: ownerUrl, connectionTimeoutMillis: 2_000 });
+/** The same, from the programs of this computer. It can only be used and thrown away. */
+async function startOwnDatabase(programs: string): Promise<TestDatabase> {
+  const port = await freePort();
+  const folder = mkdtempSync(join(tmpdir(), 'nawaina-test-database-'));
+  const data = join(folder, 'data');
+  const password = join(folder, 'password');
+  writeFileSync(password, 'test', { mode: 0o600 });
+  const ownerUrl = `postgres://nawaina_owner:test@127.0.0.1:${port}/nawaina`;
+  await promisify(execFile)(join(programs, 'initdb'), [
+    ...['--pgdata', data, '--username', 'nawaina_owner', '--pwfile', password],
+    ...['--auth', 'scram-sha-256', '--encoding', 'UTF8', '--locale', 'C', '--no-sync'],
+  ]);
+  const settings = [
+    'fsync=off',
+    'listen_addresses=127.0.0.1',
+    `unix_socket_directories=${folder}`,
+    'timezone=UTC',
+  ];
+  const child = spawn(
+    join(programs, 'postgres'),
+    ['-D', data, '-p', String(port), ...settings.flatMap((setting) => ['-c', setting])],
+    // macOS lets PostgreSQL start threads of its own when the language of the computer is not set.
+    { stdio: 'ignore', env: { ...process.env, LC_ALL: 'C' } },
+  );
+  const killNow = () => child.kill('SIGQUIT');
+  process.once('exit', killNow);
+  const query = askAt(ownerUrl);
+  const create = askAt(ownerUrl.replace(/nawaina$/, 'postgres'));
+  const close = async () => {
+    const closed = new Promise((done) => child.once('close', done));
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill('SIGQUIT');
+      await closed;
+    }
+    process.removeListener('exit', killNow);
+    rmSync(folder, { recursive: true, force: true });
+  };
+  try {
+    const answers = async () => (await create('select 1')).length === 1;
+    await until('PostgreSQL', answers, () => child.exitCode !== null);
+    await create('create database nawaina');
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  const impossible = async () => {
+    throw new Error('A test that disturbs its database needs Docker.');
+  };
+  return {
+    ownerUrl,
+    serverUrl: ownerUrl.replace('nawaina_owner', 'nawaina_server'),
+    query,
+    stop: impossible,
+    start: impossible,
+    freeze: impossible,
+    thaw: impossible,
+    close,
+  };
+}
+
+/** Asks with a connection of its own each time, because a test may stop the database in between. */
+const askAt =
+  (connectionString: string): TestDatabase['query'] =>
+  async (sql, values) => {
+    const client = new pg.Client({ connectionString, connectionTimeoutMillis: 2_000 });
     client.on('error', () => {});
     await client.connect();
     try {
@@ -233,6 +293,18 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       await client.end();
     }
   };
+
+/** An empty PostgreSQL that is thrown away afterwards. */
+export async function startTestDatabase(): Promise<TestDatabase> {
+  if (OWN_POSTGRES) return startOwnDatabase(OWN_POSTGRES);
+  const image = /^\s*image: (postgis\/\S+)$/m.exec(readFileSync(resolve(root, 'compose.yaml'), 'utf8'))?.[1];
+  if (!image) throw new Error('compose.yaml names no PostGIS image');
+  // The port is chosen here, because Docker would choose another one after a restart.
+  const port = await freePort();
+  const container = `nawaina-test-${randomUUID()}`;
+  const ownerUrl = `postgres://nawaina_owner:test@127.0.0.1:${port}/nawaina`;
+
+  const query = askAt(ownerUrl);
   const answers = () => until('PostgreSQL', async () => (await query('select 1')).length === 1);
   const removeNow = () => {
     spawnSync('docker', ['rm', '--force', '--volumes', container], { windowsHide: true });

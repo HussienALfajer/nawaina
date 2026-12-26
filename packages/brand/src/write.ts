@@ -271,6 +271,23 @@ const android = (time: 'day' | 'night') => `<?xml version="1.0" encoding="utf-8"
 </resources>
 `;
 
+/** The same for an iPhone. Its launch screen names this colour. */
+const iphone = () => {
+  const colour = (time: 'day' | 'night') => {
+    const [red, green, blue] = [1, 3, 5].map((at) => `0x${colours.ground[time].slice(at, at + 2)}`);
+    return { 'color-space': 'srgb', components: { red, green, blue, alpha: '1.000' } };
+  };
+  const dark = [{ appearance: 'luminosity', value: 'dark' }];
+  const content = {
+    colors: [
+      { idiom: 'universal', color: colour('day') },
+      { idiom: 'universal', appearances: dark, color: colour('night') },
+    ],
+    info: { author: 'xcode', version: 1 },
+  };
+  return `${JSON.stringify(content, null, 2)}\n`;
+};
+
 /** Every generated file: its place in the project, and what is in it. */
 export function files(): Map<string, Buffer> {
   const icon = readFileSync(`${ICONS}CREDIT.ar.txt`);
@@ -286,6 +303,7 @@ export function files(): Map<string, Buffer> {
       return [
         [`${res}/values/colors.xml`, Buffer.from(android('day'))],
         [`${res}/values-night/colors.xml`, Buffer.from(android('night'))],
+        [`apps/${app}/ios/Runner/Assets.xcassets/Ground.colorset/Contents.json`, Buffer.from(iphone())],
       ];
     }),
   ]);

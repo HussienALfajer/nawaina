@@ -35,7 +35,7 @@ test('a web application needs everything except the mobile apps', () => {
 test('one file that can reach a phone, or that nobody thought of, runs everything', () => {
   for (const file of [
     'apps/server/src/main.ts',
-    'packages/mobile/lib/src/connection_check.dart',
+    'packages/mobile/lib/src/number.dart',
     'packages/test-environment/src/index.ts',
     'scripts/changes.mjs',
     '.github/workflows/check.yml',
@@ -61,7 +61,13 @@ const needs = (run, results) => ({
   changes: { result: 'success', outputs: { run: JSON.stringify(run) } },
   ...Object.fromEntries(PARTS.map((part) => [part, { result: results[part] ?? 'success' }])),
 });
-const skipped = { web: 'skipped', commands: 'skipped', mobile: 'skipped', phone: 'skipped' };
+const skipped = {
+  web: 'skipped',
+  commands: 'skipped',
+  mobile: 'skipped',
+  phone: 'skipped',
+  iphone: 'skipped',
+};
 
 test('a part may be skipped only when the change did not need it', () => {
   assert.deepEqual(problems(needs(PARTS, {})), []);

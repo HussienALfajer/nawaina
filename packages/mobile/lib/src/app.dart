@@ -88,7 +88,23 @@ class NawainaLook extends StatelessWidget {
     theme: themeOf(Brightness.light),
     darkTheme: themeOf(Brightness.dark),
     themeAnimationStyle: AnimationStyle.noAnimation,
-    builder: (context, screen) => AnnotatedRegion(value: systemBarsOf(context), child: screen!),
+    builder: (context, screen) => AnnotatedRegion(
+      value: systemBarsOf(context),
+      // The most that Android offers. An iPhone goes to three times, where a word alone fills a line.
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 2,
+        child: Builder(
+          builder: (context) {
+            // «Reduce motion» of an iPhone is a setting of its own there. Here both mean the same.
+            final phone = MediaQuery.of(context);
+            return MediaQuery(
+              data: phone.copyWith(disableAnimations: phone.disableAnimations || phone.reduceMotion),
+              child: screen!,
+            );
+          },
+        ),
+      ),
+    ),
     home: home,
   );
 }

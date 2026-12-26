@@ -22,7 +22,7 @@ For each application the change touches:
 4. For one web application and one mobile app at least: lose the connection, see the state for it, bring it back and recover without starting the application again.
 5. Look at every screenshot before you use it. A screenshot of a loading screen or of another application proves nothing.
 
-Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the connection check, that is all but the admin panel.
+Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the round trip without more, that is a sign-in in both mobile apps and in the admin panel, and the logo with «قريبًا» in the other two.
 
 Send the screenshots with the file tool. They stay in the scratchpad or in `build/`, which Git ignores; never elsewhere in the project.
 
@@ -35,7 +35,8 @@ The owner may have the project running, and their data must be the same afterwar
 | What | How |
 | --- | --- |
 | Server and web applications | `pnpm start` in the background; ready when it prints «Nawaina is running». Admin panel, office system and customer web version are on the three ports above, `127.0.0.1` only |
-| Database | `docker compose exec -T database psql -U nawaina_owner nawaina -c "select number, app, received_at, idempotency_key from connection_checks order by number desc limit 20"`. Gaps in the numbers are normal: a retry uses one up |
+| Database | `docker compose exec -T database psql -U nawaina_owner nawaina -c "select coalesce(c.number, k.number) as number, s.created_at, s.ended_why from phone_sessions s left join customers c on c.id = s.customer_id left join captains k on k.id = s.captain_id order by s.created_at desc limit 20"`: who came in on a phone, and why it ended |
+| Entering a mobile app | Any invented Syrian number, such as 0944 000 123. The code appears in the output of `pnpm start`: «Code for +963… in the customer app: …». A captain exists after `pnpm captain:add 0933000456 --name "سامر الأحمد"`. A number gets five messages a day, so take another one after that |
 | Entering the admin panel | `pnpm staff:invented` prints e-mail, password and the code of this moment. A code works once, so wait for the next one before entering again |
 | Logs | The output of `pnpm start`; on the phone `adb logcat -d -s flutter` |
 | Browser | The one of the tests: Playwright, 360 × 640. A script outside the project gets it with `createRequire('<project>/apps/admin/package.json')('@playwright/test')`. The browser pane of the app works too |
@@ -49,7 +50,7 @@ The owner may have the project running, and their data must be the same afterwar
 - In a cloud session no emulator can run; which changes are verified there all the same is in `docs/process/claude-code.md`, "Cloud or this computer".
 - No emulator, or it does not start: go on with the web applications and answer «not checked» for the mobile apps, with the reason.
 - See: `adb exec-out screencap -p > file.png` in Git Bash. PowerShell 5 damages the file.
-- Read and press: `adb exec-out uiautomator dump /dev/tty` gives every text (in `content-desc`) with its place in `bounds`; `adb shell input tap <x> <y>` presses its middle. Before pressing, the dump must show `package="com.nawaina.<app>"`. The first one after opening can be empty: ask again. Press the button, not «لم تجرّب الاتصال بعد.», which holds the same words. Invisible marks (U+2066 to U+2069) surround numbers.
+- Read and press: `adb exec-out uiautomator dump /dev/tty` gives every text (in `content-desc`) with its place in `bounds`; `adb shell input tap <x> <y>` presses its middle. Before pressing, the dump must show `package="com.nawaina.<app>"`. The first one after opening can be empty: ask again. Press the text that is whole the same, not one that holds the same words. Invisible marks (U+2066 to U+2069) surround numbers.
 - In Git Bash put `MSYS_NO_PATHCONV=1` before `adb` commands with a path on the phone, or it turns `/dev/tty` into a Windows path.
 
 ## Cutting the connection, and the other states

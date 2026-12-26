@@ -109,13 +109,15 @@ test.describe('with a finger', () => {
     const { x, y, width, height } = await track(pullOf(page));
     const before = await page.evaluate(() => scrollY);
     const client = await page.context().newCDPSession(page);
-    await client.send('Input.synthesizeScrollGesture', {
-      x: Math.round(x + width - 34),
-      y: Math.round(y + height / 2),
-      xDistance: -20,
-      yDistance: -220,
-      gestureSourceType: 'touch',
-    });
+    const [startX, startY] = [x + width - 34, y + height / 2];
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', step: number) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: startX - 2 * step, y: startY - 22 * step }],
+      });
+    await touch('touchStart', 0);
+    for (let step = 1; step <= 10; step += 1) await touch('touchMove', step);
+    await touch('touchEnd', 0);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await expect(orders(page)).toHaveText('الطلبات: 0');
   });
@@ -183,6 +185,16 @@ test('AC-16 without a destination or without internet the pull says why and does
   await expect(orders(page)).toHaveText('الطلبات: 1');
 });
 
+/** What the browser itself hands to a screen reader. Playwright's own roles know nothing of a dialog. */
+async function headings(page: Page): Promise<string[]> {
+  const client = await page.context().newCDPSession(page);
+  const { nodes } = await client.send('Accessibility.getFullAXTree');
+  await client.detach();
+  return nodes
+    .filter(({ role, ignored }) => role?.value === 'heading' && !ignored)
+    .map(({ name }) => name?.value);
+}
+
 test('AC-17 the sheet closes four ways and gives the focus back; while open the Tab key stays inside', async ({
   page,
   pieces,
@@ -207,7 +219,9 @@ test('AC-17 the sheet closes four ways and gives the focus back; while open the 
       ).toBe(true);
     }
     // A screen reader gets nothing behind it.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(0);
+    const read = await headings(page);
+    expect(read, how).toContain('هل تلغي الرحلة؟');
+    expect(read, how).not.toContain('صفحة القطع');
     // Until it has risen, so that the backdrop is where it is pressed.
     await sheet.evaluate((element) =>
       Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),

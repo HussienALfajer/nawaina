@@ -174,10 +174,16 @@ test('AC-5 nothing below a list or a card moves when its content arrives', async
     const loading = state(page, piece, 'تحميل');
     const name = loading.locator('figcaption');
     await expect(loading.getByText('كراج البولمان').or(loading.getByText('تكسي أصفر'))).toHaveCount(0);
-    const before = await name.boundingBox();
+    /** On the page and not on the screen, because pressing the button can scroll. */
+    const place = () =>
+      name.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { x, y: Math.round(y + scrollY), width, height };
+      });
+    const before = await place();
     await loading.getByRole('button', { name: 'أظهر المحتوى' }).click();
     await expect(loading.getByText('كراج البولمان').or(loading.getByText('تكسي أصفر'))).toBeVisible();
-    expect(await name.boundingBox(), piece).toEqual(before);
+    expect(await place(), piece).toEqual(before);
   }
 });
 
@@ -207,11 +213,15 @@ test('AC-6 each of the 16 place types has its icon in its colour, and an unknown
 }) => {
   await pieces();
   const tile = (type: string) =>
-    page.locator(`[data-place="${type}"]`).evaluate((element) => ({
-      colour: getComputedStyle(element).backgroundColor,
-      line: getComputedStyle(element.querySelector('path') as Element).stroke,
-      drawing: [...element.querySelectorAll('path')].map((path) => path.getAttribute('d')).join(),
-    }));
+    // A place can be in a list of the page too.
+    page
+      .locator(`[data-place="${type}"]`)
+      .first()
+      .evaluate((element) => ({
+        colour: getComputedStyle(element).backgroundColor,
+        line: getComputedStyle(element.querySelector('path') as Element).stroke,
+        drawing: [...element.querySelectorAll('path')].map((path) => path.getAttribute('d')).join(),
+      }));
   const drawings = new Set<string>();
   for (const [type, colour] of PLACES) {
     const found = await tile(type);
@@ -222,7 +232,8 @@ test('AC-6 each of the 16 place types has its icon in its colour, and an unknown
   expect(await tile('from_the_future')).toEqual(await tile('unknown'));
 });
 
-/** What sticks out of the screen or is cut off. A frame that scrolls by itself may hold more. */
+/** What sticks out of the screen or is cut off. A frame that scrolls by itself may hold more, and so may
+    the line that somebody writes in. */
 const cutOff = (page: Page) =>
   page.evaluate(() => {
     const scrolls = (element: Element) => /auto|scroll/.test(getComputedStyle(element).overflowX);
@@ -236,6 +247,7 @@ const cutOff = (page: Page) =>
         const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
         const hides = style.overflowX !== 'visible' || style.overflowY !== 'visible';
         const cut =
+          element.tagName !== 'INPUT' &&
           (text || hides) &&
           style.display !== 'inline' &&
           !scrolls(element) &&

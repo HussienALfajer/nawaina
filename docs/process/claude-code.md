@@ -65,7 +65,7 @@ Opus 5.6 needs a recent Claude Code. If `opus` still means an older version in t
 
 ## Cloud or this computer
 
-The cloud is the default (D-041). A [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web) works without the owner's computer, on a machine with 4 processors and 15 GB of memory. The lists follow what two trials measured on 2026-12-25 and 2026-12-26. When a limit falls or a new one appears, change them in the same pull request.
+The cloud is the default (D-041). A [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web) works without the owner's computer, on a machine with 4 processors and 15 GB of memory. The lists follow trials on 2026-12-25 and 2026-12-26: the whole `pnpm check` passed there in 187 seconds, and the admin panel was started and photographed. When a limit falls or a new one appears, change them in the same pull request.
 
 | In the cloud | Only on the owner's computer, and why |
 | --- | --- |
@@ -80,9 +80,11 @@ The cloud is the default (D-041). A [cloud session](https://code.claude.com/docs
 
 GitHub tests both mobile apps on an emulator for every pull request that can reach a phone. That finds what is broken; it does not replace the look at a new screen.
 
+A change to the server or to the logic of a mobile app that changes no screen stays in the cloud, although it reaches both apps: verify the web applications there, report the mobile apps as "not checked" and name the phone job of GitHub as the evidence for them.
+
 ### In a cloud session
 
-- Before code is built or tested, run `bash scripts/cloud.sh` once. It starts Docker, which never survives from one session to the next, and downloads only what is missing. Documents and research do not need it.
+- Before code is built or tested, run `bash scripts/cloud.sh`, and again whenever Docker is not running, for example after a pause. It starts Docker and downloads only what is missing. Documents and research do not need it.
 - A command that takes longer than two minutes, such as the whole `pnpm check`, runs in the background.
 - `gh pr` does not work there, because GitHub's GraphQL is refused. `gh api` and `gh run` do. How a pull request is opened and merged from there is in the [Git section](workflow.md#git) of the workflow.
 - The guards, rules, skills and agents of this repository load. The owner's personal instructions and Claude's memory do not, so what a task needs from them goes into its first message.
@@ -105,7 +107,9 @@ The owner creates it once, at [claude.ai/code](https://claude.ai/code) in the me
 git clone --depth 1 https://github.com/HussienALfajer/nawaina.git /tmp/nawaina && bash /tmp/nawaina/scripts/cloud.sh setup || true
 ```
 
-The files it leaves are kept for about two days and for every session of the environment, so a session starts with Flutter, the browser, the packages and the database already there. The versions come from the repository. Nobody has to paste anything again after an update: `scripts/cloud.sh` fetches the difference.
+When the setup ends within about five minutes, the files it leaves are kept for about two days and for every session of the environment, so a session starts with Flutter, the browser, the packages and the database already there. The versions come from the repository. Nobody has to paste anything again after an update: `scripts/cloud.sh` fetches the difference.
+
+Not tried yet: the environment with these exact values, files kept from one session to the next, and a private page published from there. The first session in the environment finds out; then this paragraph goes.
 
 ## Writing prompts for this project
 

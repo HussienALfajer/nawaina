@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prepares a cloud session of Claude Code, which runs as root on a fresh Ubuntu 24.04. Not for a
 # person's computer: that is `pnpm bootstrap`.
-#   bash scripts/cloud.sh          once per session, before code is built or tested
+#   bash scripts/cloud.sh          before code is built or tested, and again whenever Docker is gone,
+#                                  for example after a pause. Running it again takes seconds
 #   bash scripts/cloud.sh setup    in the setup script of the environment, whose files are kept for
 #                                  the next sessions. Never fails: a session has to start anyway
 # The settings of the environment are in docs/process/claude-code.md.
@@ -55,7 +56,12 @@ done
 
 if [ "${1:-}" = setup ]; then
   # Ended properly, so that the images are complete when the files are kept.
-  pkill -x dockerd && while pgrep -x dockerd >/dev/null; do sleep 1; done
+  pkill -x dockerd
+  for _ in $(seq 30); do
+    pgrep -x dockerd >/dev/null || break
+    sleep 1
+  done
+  echo "The setup took $SECONDS seconds. Above about 300 its files are not kept."
   exit 0
 fi
 [ "$missing" = 0 ] && echo '✓ This cloud session is ready.'

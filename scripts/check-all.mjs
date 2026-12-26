@@ -253,7 +253,7 @@ function tidy() {
 }
 
 process.env.BUILD_FOLDER = `build/check-${randomUUID()}`;
-// A cloud session sets it to `development`, and Vite then builds pages twice as large as those that
+// Where it is `development`, as in a cloud session on 2026-12-26, Vite builds pages twice as large as those that
 // people get. The check measures the real ones on every computer.
 delete process.env.NODE_ENV;
 

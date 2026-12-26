@@ -1,6 +1,6 @@
 # S-007: Every piece of the screens, ready-made
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M0.3
 - **Features:** none
 - **Rules:** D-016, D-022, D-023, D-024, COACH-1, COACH-4, COACH-7, COACH-8, INV-11, MON-6

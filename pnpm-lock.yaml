@@ -366,6 +366,9 @@ importers:
         specifier: workspace:*
         version: link:../brand
     devDependencies:
+      '@nawaina/test-environment':
+        specifier: workspace:*
+        version: link:../test-environment
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1

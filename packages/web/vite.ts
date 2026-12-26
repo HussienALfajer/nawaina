@@ -47,10 +47,14 @@ const LICENCES = 'licences.html';
 
 const fileOf = (name: string) => fileURLToPath(import.meta.resolve(`@nawaina/brand/${name}`));
 
-/** A page with the licence of the font and the credit of the icons. Both ask to go where the files go. */
-function licencePage(font: string): string {
-  const read = (name: string) =>
-    readFileSync(fileOf(name), 'utf8').trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+/**
+ * A page with the licence of the font and the credit of the icons, and the licences of the map where an
+ * application has one (`ofMap`). All of them ask to go where the files go.
+ */
+function licencePage(font: string, ofMap: string[]): string {
+  const readFrom = (file: string) =>
+    readFileSync(file, 'utf8').trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  const read = (name: string) => readFrom(fileOf(name));
   const look = readFileSync(resolve(import.meta.dirname, 'src/look/look.generated.css'), 'utf8');
   const all = texts();
   const credit = read('icons/CREDIT.ar.txt')
@@ -85,23 +89,24 @@ ${look.replace(/url\("[^"]+"\)/, `url("${font}")`)}
     <p>${credit}</p>
     <h2>${all.licenceOfFont}</h2>
     <pre lang="en" dir="ltr">${licence}</pre>
+${ofMap.length ? `    <h2>${all.licenceOfMap}</h2>\n    <pre lang="en" dir="ltr">${ofMap.map(readFrom).join('\n\n--------\n\n')}</pre>` : ''}
   </body>
 </html>
 `;
 }
 
-const licences = (): Plugin => ({
+const licences = (ofMap: string[]): Plugin => ({
   name: 'nawaina-licences',
   generateBundle(_, bundle) {
     // The file that the application has already loaded.
     const font = Object.keys(bundle).find((name) => name.endsWith('.woff2'));
     if (!font) throw new Error('The application has no font file any more, so its licence page has none');
-    this.emitFile({ type: 'asset', fileName: LICENCES, source: licencePage(`/${font}`) });
+    this.emitFile({ type: 'asset', fileName: LICENCES, source: licencePage(`/${font}`, ofMap) });
   },
   configureServer(server) {
     server.middlewares.use(`/${LICENCES}`, (_, response) => {
       const font = `/@fs/${fileOf('font/Alexandria.woff2').replaceAll('\\', '/')}`;
-      response.setHeader('Content-Type', 'text/html; charset=utf-8').end(licencePage(font));
+      response.setHeader('Content-Type', 'text/html; charset=utf-8').end(licencePage(font, ofMap));
     });
   },
 });
@@ -141,7 +146,7 @@ const piecesPage = (): Plugin => ({
 });
 
 /** The configuration of a web application. `portSetting` is its name in .env. */
-export function webApplication(portSetting: string): UserConfig {
+export function webApplication(portSetting: string, licencesOfMap: string[] = []): UserConfig {
   // The page and the API share one address, so no other website may call the API from a browser.
   const address = {
     // Only this computer. There is no sign-in yet (docs/specs/M0.2-skeleton.md).
@@ -152,7 +157,7 @@ export function webApplication(portSetting: string): UserConfig {
   };
   const { BUILD_FOLDER } = process.env;
   return defineConfig({
-    plugins: [react(), textsInPage(), colourOfBrowser(), licences(), piecesPage()],
+    plugins: [react(), textsInPage(), colourOfBrowser(), licences(licencesOfMap), piecesPage()],
     server: address,
     preview: address,
     // Each run of the check has a folder of its own (scripts/run.mjs).

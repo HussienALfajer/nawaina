@@ -36,8 +36,9 @@ function reader() {
   };
   const font = () => {
     probe.style.font = 'var(--type-office)';
-    const { fontFamily, fontSize } = getComputedStyle(probe);
-    return { family: fontFamily, size: Number.parseFloat(fontSize) };
+    probe.style.fontWeight = '500';
+    const { font, fontSize } = getComputedStyle(probe);
+    return { font, size: Number.parseFloat(fontSize) };
   };
   return { colour, font, done: () => probe.remove() };
 }
@@ -107,10 +108,9 @@ const DOT = 6;
  */
 function nameImage(name: string, type: string, look: ReturnType<typeof reader>) {
   const scale = Math.max(2, Math.ceil(devicePixelRatio));
-  const { family, size } = look.font();
+  const { font, size } = look.font();
   const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   if (!context) return undefined;
-  const font = `500 ${size}px ${family}`;
   context.font = font;
   const width = Math.ceil(context.measureText(name).width) + 8;
   const height = Math.ceil(2 * DOT + size * 1.6);
@@ -227,7 +227,7 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
   const drawNames = async () => {
     const wanted = named;
     // Otherwise the first names are written in another font, for good.
-    await document.fonts.load(`500 ${look.font().size}px ${look.font().family}`, 'نوينا').catch(() => {});
+    await document.fonts.load(look.font().font, 'نوينا').catch(() => {});
     whenReady(() => {
       if (wanted !== named) return;
       const night = look.colour('ink');

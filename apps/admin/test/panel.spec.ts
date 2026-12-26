@@ -213,6 +213,10 @@ test('nothing comes from another address, and the licences have one', async ({ p
   expect(elsewhere).toEqual([]);
   await page.goto(`${nawaina.webUrl}/licences.html`);
   await expect(page.locator('body')).toContainText('SIL OPEN FONT LICENSE Version 1.1');
+  // The map of S-010 asks for the same.
+  for (const owner of ['MapLibre contributors', 'Protomaps LLC', 'Arjun Barrett']) {
+    await expect(page.locator('body')).toContainText(owner);
+  }
 });
 
 test('a page whose script does not arrive says so', async ({ page, nawaina }) => {

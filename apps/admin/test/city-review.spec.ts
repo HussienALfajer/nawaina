@@ -175,7 +175,9 @@ test('a corner outside the enlarged map comes into view and moves by one step', 
 });
 
 test('what is typed while the settings are saved stays', async ({ page, nawaina, inside }) => {
-  await openAccount(nawaina);
+  // Each worker has one database, and another test may have saved the same number before.
+  await nawaina.query(`set session_replication_role = replica;
+    delete from setting_changes where effective_at <> '-infinity'`);
   await inside('owner', '/settings');
   const { until, release } = held();
   await page.route('**/v1/admin/settings', async (route) => {

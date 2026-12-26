@@ -77,9 +77,18 @@ export const approveArea = (
 ) => send(nawaina, 'POST', 'admin/areas', { cookie, body: { kind, points: line, start, basedOn } });
 
 /** As a new copy has it: no tariff, no border, no place. The owner of the database may do that. */
-export const emptyCity = (nawaina: TestEnvironment) =>
-  nawaina.query(`set session_replication_role = replica;
-    truncate tariffs, tariff_periods, tariff_rates, city_areas, landmarks cascade`);
+export async function emptyCity(nawaina: TestEnvironment): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await nawaina.query(`set session_replication_role = replica;
+        truncate tariffs, tariff_periods, tariff_rates, city_areas, landmarks cascade`);
+      return;
+    } catch (error) {
+      // The last page of the test before may still be reading, and PostgreSQL then ends one of the two.
+      if ((error as { code?: string }).code !== '40P01' || attempt === 5) throw error;
+    }
+  }
+}
 
 /** The list that `pnpm map:update` made from the small extract. */
 export const placesOfAzaz = async (nawaina: TestEnvironment): Promise<Place[]> =>

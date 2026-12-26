@@ -103,7 +103,9 @@ function AccountForm({ link, token, onOpened, onFailed }: Form) {
     if (missing || !online || !begin()) return;
     setFailure(undefined);
     const body = { token, password, code };
-    const headers = { 'Idempotency-Key': intention.keyFor(body) };
+    // Without the code, which has changed by the time somebody tries again. With another key the account
+    // that was opened meanwhile would only say that the link is gone, and nobody would see the paper codes.
+    const headers = { 'Idempotency-Key': intention.keyFor({ token, password }) };
     const answer = await ask((signal) => openStaffAccount({ body, headers, signal }));
     if (!hasFailed(answer)) return onOpened(answer);
     if (answer.problem?.code === 'link_gone') return onFailed(answer);

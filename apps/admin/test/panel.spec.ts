@@ -1,7 +1,13 @@
 // What the acceptance criteria do not name: answers that are lost or strange, an impatient person,
 // very large letters, and what every web application of ours has to keep.
-import { atTheStartOfACode, changingCode, openAccount } from '@nawaina/test-environment/staff';
-import { button, expect, fillIn, PHONE, test, title } from '../acceptance/panel.ts';
+import {
+  addStaff,
+  atTheStartOfACode,
+  changingCode,
+  openAccount,
+  PASSWORD,
+} from '@nawaina/test-environment/staff';
+import { button, code, expect, fillIn, PHONE, password, test, title } from '../acceptance/panel.ts';
 
 const SESSIONS = '**/v1/staff/sessions';
 const NOT_REACHABLE = 'تعذّر الوصول إلى نوينا. تحقق من الإنترنت ثم أعد المحاولة.';
@@ -27,6 +33,30 @@ test('INV-11 the answer to a sign-in is lost: the next press opens the panel wit
   await expect(title(page, 'السجل')).toBeVisible();
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBe(keys[1]);
+});
+
+test('INV-11 the answer to opening an account is lost: the next code of the phone still shows the paper codes', async ({
+  page,
+  nawaina,
+}) => {
+  const { link } = await addStaff(nawaina, 'owner');
+  let sent = 0;
+  await page.route('**/v1/staff/links/use', async (route) => {
+    sent += 1;
+    if (sent > 1) return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await page.goto(link);
+  const secret = (await page.getByTestId('secret').innerText()).replace(/\s/g, '');
+  await password(page).fill(PASSWORD);
+  await atTheStartOfACode();
+  await code(page).fill(changingCode(secret));
+  await button(page, 'افتح الحساب').click();
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
+  await code(page).fill(changingCode(secret, 1));
+  await button(page, 'افتح الحساب').click();
+  await expect(page.getByTestId('paper-codes').getByRole('listitem')).toHaveCount(10);
 });
 
 test('presses while the answer is on its way send one request', async ({ page, nawaina }) => {

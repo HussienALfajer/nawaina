@@ -1,6 +1,6 @@
 # S-010: The owner sets up the city: places, borders and prices
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.1
 - **Features:** F077; part of F002, F003 and F080
 - **Rules:** INV-2, INV-5, INV-8, INV-9, MON-2, MON-3, MON-5, RIDE-1, RIDE-2, RIDE-5, D-042, D-043, D-048, ADR-0004
@@ -54,3 +54,20 @@ The panel shows our own map of Azaz. The owner says which place names are right,
 - The first list is short and partly wrong (ADR-0004). Say in the report how many places wait for the owner.
 - S-013 needs the same package on the phone. Look up now which format the Flutter library reads without internet, and choose that one. When the governorate is above 40 MB, the app carries the district of Azaz and fetches the rest over Wi-Fi.
 - Amounts and metres are integers to the end. Round once.
+
+### Plan
+
+**Data and constraints** (migration 0007). `landmarks`: ID of the extract unique, state `to_review`, `shown` or `hidden`; the import only adds rows. `tariffs`, `tariff_periods`, `tariff_rates` and `city_areas`: the server may only read and insert, and a trigger stops everybody else. A tariff is checked as a whole when its transaction ends: 24 hours exactly once, one price per vehicle type and period, nothing negative, the minimum a multiple of 10 SYP. Its parts cannot be added later. A border is one line that does not cross itself and stays inside the service area at every moment from its start on. Which version counts is asked by moment, never stored a second time.
+
+**Two choices that are hard to reverse.**
+
+| Choice | Taken | Not taken | Why |
+| --- | --- | --- | --- |
+| Metres inside and outside | PostGIS cuts the line of the route at the border and shares out the metres of the routing server; outside = all − inside | Two routes, or the sum of the pieces rounded one by one | The parts always add up to the whole, also when the route comes back |
+| Format of the map | PMTiles, vector, without names | MBTiles, or pictures | One file that the browser reads in parts and MapLibre on the phone reads offline. Names come from our table |
+
+**Order.** Map tools; tests, seen failing; places and routes, committed; prices, borders and settings, committed; then the proof.
+
+**What can go wrong, and what holds it.** A price that rises at once: compared in the database's own time, inside the lock that approvals wait for. Two approvals together: the same lock, and each carries the version its page was based on. A price from a wrong clock: moments come from the database, hours from `Asia/Damascus`. Half a kilometre charged twice: integers, one rounding, 1,000 random routes against exact fractions. A lost answer of the owner: each is one request that may be repeated. An estimate in place of a route: `no_route`, without a number.
+
+**Undo.** Nothing reads the new tables but this slice, so taking the commit back is enough; the tables may stay. A wrong tariff is replaced by approving the one before it again.

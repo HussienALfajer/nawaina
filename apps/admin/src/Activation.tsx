@@ -5,20 +5,11 @@ import {
   openStaffLink,
   type StaffPerson,
 } from '@nawaina/api-client';
-import {
-  Button,
-  Icon,
-  Loading,
-  Nothing,
-  Notice,
-  shake,
-  textOf as sharedTextOf,
-  useOnline,
-} from '@nawaina/web';
+import { Button, Icon, Loading, Nothing, Notice, textOf as sharedTextOf, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { encode } from 'uqr';
 import { Entrance } from './Entrance.tsx';
-import { CodeField, isWholeCode, onEnter, PasswordField } from './fields.tsx';
+import { askAgain, CodeField, isWholeCode, onEnter, PasswordField } from './fields.tsx';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { Text, textOf } from './texts.ts';
 import { useBusy, useIntention } from './use-intention.ts';
@@ -98,7 +89,7 @@ function AccountForm({ link, token, onOpened, onFailed }: Form) {
 
   const isWrong = failure?.problem?.code === 'code_wrong';
   useEffect(() => {
-    if (isWrong && failure) shake(form.current);
+    if (isWrong && failure) askAgain(form.current);
   }, [failure, isWrong]);
 
   const missing: ReactNode =
@@ -154,10 +145,12 @@ function AccountForm({ link, token, onOpened, onFailed }: Form) {
         <p>
           <Text id="byHand" />{' '}
           <span className="code" data-testid="secret">
-            {link.secret.replace(/(.{4})(?=.)/g, '$1 ')}
+            {link.secret.match(/.{1,4}/g)?.map((four) => (
+              <span key={four}>{four} </span>
+            ))}
           </span>
         </p>
-        <a href={link.phoneAddress}>
+        <a className="on-this-phone" href={link.phoneAddress}>
           <Text id="onThisPhone" />
         </a>
       </section>

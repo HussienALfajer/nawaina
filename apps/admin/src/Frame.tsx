@@ -24,13 +24,14 @@ const IN_BAR = 3;
 type Props = {
   person: StaffPerson;
   onLeave: () => void;
+  isLeaving: boolean;
   /** Why leaving did not work. */
   problem?: ReactNode;
   /** The session is over, without the person's own doing. */
   onEnded: () => void;
 };
 
-export function Frame({ person, onLeave, problem, onEnded }: Props) {
+export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const { pathname } = useAddress();
   const [isMenuOpen, setMenuOpen] = useState(false);
   const pages = pagesOf(person);
@@ -43,6 +44,11 @@ export function Frame({ person, onLeave, problem, onEnded }: Props) {
   }, [page, pathname]);
   // Whoever hears the page or uses the keyboard begins at its title.
   useEffect(() => title.current?.focus(), [page?.path]);
+
+  // The reason stands on the page, which the sheet of a phone covers.
+  useEffect(() => {
+    if (problem) setMenuOpen(false);
+  }, [problem]);
 
   const open = ({ path }: Page) => {
     setMenuOpen(false);
@@ -61,11 +67,19 @@ export function Frame({ person, onLeave, problem, onEnded }: Props) {
       </span>
     </button>
   );
+  const who = (
+    <span className="person">
+      <Avatar name={person.name} />
+      <span>
+        <b>{person.name}</b> <small>{textOf(person.role)}</small>
+      </span>
+    </span>
+  );
   const leave = (
-    <button type="button" className="leave" onClick={onLeave}>
+    <button type="button" className="leave" aria-busy={isLeaving} onClick={onLeave}>
       <Icon name="leave" />
       <span>
-        <Text id="leave" />
+        <Text id={isLeaving ? 'leaving' : 'leave'} />
       </span>
     </button>
   );
@@ -88,12 +102,7 @@ export function Frame({ person, onLeave, problem, onEnded }: Props) {
             {page ? <Text id={page.name} /> : sharedTextOf('admin')}
           </h1>
           <DayAndNight />
-          <span className="person">
-            <Avatar name={person.name} />
-            <span>
-              <b>{person.name}</b> <small>{textOf(person.role)}</small>
-            </span>
-          </span>
+          {who}
         </header>
         <main key={page?.path}>
           {problem && <Notice kind="error">{problem}</Notice>}
@@ -128,6 +137,7 @@ export function Frame({ person, onLeave, problem, onEnded }: Props) {
         </nav>
       </div>
       <Sheet isOpen={isMenuOpen} title={<Text id="allPages" />} onClose={() => setMenuOpen(false)}>
+        {who}
         <div className="all-pages">
           {pages.map(buttonOf)}
           {leave}

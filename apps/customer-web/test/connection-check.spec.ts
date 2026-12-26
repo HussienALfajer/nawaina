@@ -95,3 +95,37 @@ test('a page whose script does not arrive says so', async ({ page, nawaina }) =>
   await page.goto(nawaina.webUrl);
   await expect(page.getByText('إن بقيت هكذا فأعد تحميلها')).toBeVisible();
 });
+
+test('INV-11 a retry after a lost answer shows the number that was already saved', async ({
+  page,
+  nawaina,
+}) => {
+  await page.route(
+    ADDRESS,
+    async (route) => {
+      await route.fetch(); // The server saves the request…
+      await route.abort('connectionreset'); // …and its answer never arrives.
+    },
+    { times: 1 },
+  );
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
+  const saved = await nawaina.connectionChecks();
+  await page.getByRole('button').click();
+  await expect(page.getByRole('status')).toContainText(`وصل طلبك وحُفظ برقم ${saved.at(-1)?.number} `);
+  expect(await nawaina.connectionChecks()).toEqual(saved);
+});
+
+test.describe('on a computer set to New Zealand', () => {
+  test.use({ timezoneId: 'Pacific/Auckland' });
+
+  test('the time shown is still Syrian', async ({ page }) => {
+    const receivedAt = '2026-12-24T22:05:00.000Z';
+    const body = { id: crypto.randomUUID(), number: 12, app: 'customer-web', receivedAt };
+    await page.route(ADDRESS, (route) =>
+      route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(body) }),
+    );
+    await page.getByRole('button').click();
+    await expect(page.getByRole('status')).toContainText('عند الساعة 01:05 بتوقيت سوريا');
+  });
+});

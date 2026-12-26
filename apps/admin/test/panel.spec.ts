@@ -64,12 +64,23 @@ test('the page of a network that wants a sign-in is not taken for our answer', a
   await expect(title(page, 'ادخل إلى حسابك')).toBeVisible();
 });
 
-test('whoever could not leave is told so, and is still inside', async ({ page, inside }) => {
+test('leaving says that it is under way, and on a phone why it failed', async ({ page, inside }) => {
+  await page.setViewportSize(PHONE);
   await inside();
-  await page.route('**/v1/staff/sessions/current', (route) => route.abort());
-  await page.setViewportSize({ width: 1366, height: 768 });
+  let answer = () => {};
+  const seen = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route('**/v1/staff/sessions/current', async (route) => {
+    await seen;
+    await route.abort();
+  });
+  await button(page, 'المزيد').click();
   await button(page, 'تسجيل الخروج').click();
-  await expect(page.getByText(NOT_REACHABLE)).toBeVisible();
+  await expect(button(page, 'جارٍ الخروج…')).toBeVisible();
+  answer();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText(NOT_REACHABLE)).toBeInViewport();
   await expect(title(page, 'السجل')).toBeVisible();
 });
 
@@ -88,7 +99,7 @@ test('a log longer than one page goes on below, and a filter begins at its top',
   const rows = page.getByRole('table').locator('tbody tr');
   await expect(rows.first()).toBeVisible();
   const first = await rows.count();
-  await button(page, 'أعرض الأقدم').click();
+  await button(page, 'اعرض الأقدم').click();
   await expect.poll(() => rows.count()).toBeGreaterThan(first);
   // The page moves, not a table inside it.
   const moves = await page.locator('.table-card').evaluate((card) => card.scrollHeight - card.clientHeight);

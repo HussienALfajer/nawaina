@@ -1,5 +1,13 @@
 // What several pages of the panel need.
-import { Button, Icon, Nothing, textOf as sharedTextOf, syrianTime, useOnline } from '@nawaina/web';
+import {
+  Button,
+  Icon,
+  type IconName,
+  Nothing,
+  textOf as sharedTextOf,
+  syrianTime,
+  useOnline,
+} from '@nawaina/web';
 import type { ReactNode } from 'react';
 import { type Failure, failureText, isOurMistake } from './request.tsx';
 import { Text } from './texts.ts';
@@ -40,6 +48,7 @@ type Table = {
   label: string;
   columns: string[];
   rows: { id: string; cells: ReactNode[] }[];
+  icon: IconName;
   nothing: ReactNode;
   isLoading: boolean;
 };
@@ -48,10 +57,10 @@ type Table = {
  * On a phone each row becomes a small card. That takes its meaning as a table away from a screen
  * reader, so the roles are written out.
  */
-export const TableOf = ({ label, columns, rows, nothing, isLoading }: Table) =>
+export const TableOf = ({ label, columns, rows, icon, nothing, isLoading }: Table) =>
   rows.length === 0 ? (
     <div className="card" aria-busy={isLoading}>
-      <Nothing picture={<Icon name="success" />} title={nothing} text="" />
+      <Nothing picture={<Icon name={icon} />} title={nothing} text="" />
     </div>
   ) : (
     <div className="card table-card" aria-busy={isLoading}>

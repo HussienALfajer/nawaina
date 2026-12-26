@@ -137,6 +137,7 @@ h1[tabindex="-1"]:focus {
 
 .entrance-words p {
   max-inline-size: 24em;
+  text-wrap: balance;
   color: var(--on-dark-soft);
 }
 
@@ -241,6 +242,11 @@ h1[tabindex="-1"]:focus {
   box-shadow: inset 0 0 0 3px var(--ink);
 }
 
+/* What is wrong stands above. This is only how the code looks. */
+.field[data-wrong="true"] .code-boxes + p {
+  color: var(--soft);
+}
+
 [data-wrong="true"] .code-boxes span {
   box-shadow: inset 0 0 0 2.5px var(--bad);
 }
@@ -263,6 +269,14 @@ h1[tabindex="-1"]:focus {
 
 .phone-link .code {
   font: var(--type-strong);
+}
+
+/* Two lines of four, so that nobody types them in another order. */
+.phone-link .code {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 0 var(--space-close);
+  direction: ltr;
 }
 
 .phone-link a {
@@ -490,16 +504,16 @@ h1[tabindex="-1"]:focus {
   align-items: center;
 }
 
-header .person :is(b, small) {
+:is(header, .sheet) .person :is(b, small) {
   display: block;
   font: var(--type-office);
 }
 
-header .person b {
+:is(header, .sheet) .person b {
   font-weight: 700;
 }
 
-header .person small {
+:is(header, .sheet) .person small {
   color: var(--soft);
 }
 
@@ -592,9 +606,9 @@ header .person small {
   display: flex;
   gap: var(--space-tight);
   min-inline-size: 0;
-  margin: 0;
-  /* The frame of the first and the last one, and of the one with the focus. */
+  /* Room for the mark of the one with the focus. */
   padding: var(--space-hair);
+  margin-inline: calc(-1 * var(--space-hair));
   border: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -633,6 +647,7 @@ header .person small {
 }
 
 .filters :disabled {
+  opacity: 1;
   cursor: default;
 }
 
@@ -671,6 +686,14 @@ header .person small {
   white-space: nowrap;
 }
 
+.table-card th:first-child {
+  inline-size: 165px;
+}
+
+.table-card th:nth-child(2) {
+  inline-size: 235px;
+}
+
 .table-card td {
   block-size: 54px;
   padding: var(--space-tight) var(--space-close);
@@ -698,8 +721,8 @@ header .person small {
 
 .coming > div {
   display: grid;
-  grid-template-columns: 1fr 1.5fr 3fr;
-  gap: var(--space-edge);
+  grid-template-columns: 153px 223px 1fr;
+  gap: var(--space-close);
   align-items: center;
   block-size: 54px;
 }
@@ -743,6 +766,19 @@ header .person small {
 
   .frame main {
     padding: var(--space-tight) 14px var(--space-edge);
+  }
+
+  /* Whoever reads this on the phone cannot photograph it with the phone. */
+  .on-this-phone {
+    order: -1;
+  }
+
+  .phone-link :is(h2, h2 + p) {
+    order: -2;
+  }
+
+  .coming > div {
+    grid-template-columns: 1fr 1fr 2fr;
   }
 
   .phone-bar {

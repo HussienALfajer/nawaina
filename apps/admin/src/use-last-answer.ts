@@ -43,5 +43,6 @@ export function useLastAnswer<Data>(send: Send<Data>, onEnded: () => void): Last
     };
   }, [load, online]);
 
-  return { ...state, again: load };
+  // Without internet nothing is on its way, also when it went in the middle of a request.
+  return { ...state, isLoading: state.isLoading && online, again: load };
 }

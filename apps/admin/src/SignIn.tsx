@@ -1,8 +1,8 @@
 import { createStaffSession, type StaffPerson } from '@nawaina/api-client';
-import { Button, Notice, shake, syrianTime, useOnline } from '@nawaina/web';
+import { Button, Notice, syrianTime, useOnline } from '@nawaina/web';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Entrance } from './Entrance.tsx';
-import { CodeField, digitsOf, isWholeCode, LatinField, onEnter, PasswordField } from './fields.tsx';
+import { askAgain, CodeField, digitsOf, isWholeCode, LatinField, onEnter, PasswordField } from './fields.tsx';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { Text } from './texts.ts';
 import { useBusy, useIntention } from './use-intention.ts';
@@ -42,7 +42,7 @@ export function SignIn({ hasEnded, onIn }: Props) {
 
   const isWrong = failure?.problem?.code === 'code_wrong';
   useEffect(() => {
-    if (isWrong && failure) shake(form.current);
+    if (isWrong && failure) askAgain(form.current);
   }, [failure, isWrong]);
 
   /** What was wrong is not red any more once somebody repairs it. */
@@ -107,6 +107,7 @@ export function SignIn({ hasEnded, onIn }: Props) {
           <LatinField
             label={<Text id="paperCode" />}
             inputMode="numeric"
+            data-code
             autoComplete="off"
             value={code.replace(/(.{5})(?=.)/, '$1 ')}
             onChange={(typed) => typing(setCode)(digitsOf(typed, PAPER_CODE_LENGTH))}

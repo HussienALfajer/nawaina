@@ -111,6 +111,7 @@ function LogLines({ first, query, isLoading, onEnded }: LogLines) {
             <What key="what" line={line} />,
           ],
         }))}
+        icon="log"
         nothing={<Text id="nothingHere" />}
         isLoading={isLoading}
       />

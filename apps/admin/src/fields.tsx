@@ -1,3 +1,4 @@
+import { shake } from '@nawaina/web';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { Text } from './texts.ts';
 
@@ -30,6 +31,7 @@ export function LatinField({
   type?: 'email' | 'password' | 'text';
   autoComplete: string;
   inputMode?: 'numeric';
+  'data-code'?: boolean;
 }) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
@@ -89,6 +91,7 @@ export function CodeField({ value, onChange, isWrong }: Omit<Input, 'label' | 'b
       <div className="code-boxes" dir="ltr">
         <input
           id={id}
+          data-code
           inputMode="numeric"
           autoComplete="one-time-code"
           value={value}
@@ -107,6 +110,12 @@ export function CodeField({ value, onChange, isWrong }: Omit<Input, 'label' | 'b
       </p>
     </div>
   );
+}
+
+/** After a refusal the code is empty, and a new one is what has to be typed next. */
+export function askAgain(form: HTMLFormElement | null): void {
+  shake(form);
+  form?.querySelector<HTMLInputElement>('[data-code]')?.focus();
 }
 
 /** Enter in a field does what the button does. The button itself says what is missing. */

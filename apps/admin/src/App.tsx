@@ -82,7 +82,15 @@ export function App() {
     case 'outside':
       return <SignIn hasEnded={state.hasEnded} onIn={enter} />;
     case 'inside':
-      return <Frame person={state.person} onLeave={leave} problem={problem} onEnded={ended} />;
+      return (
+        <Frame
+          person={state.person}
+          onLeave={leave}
+          isLeaving={leaving.isBusy}
+          problem={problem}
+          onEnded={ended}
+        />
+      );
     case 'failed':
       return (
         <div className="alone">

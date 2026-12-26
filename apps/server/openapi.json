@@ -227,7 +227,7 @@
     },
     "/v1/staff/links/use": {
       "post": {
-        "operationId": "useStaffLink",
+        "operationId": "openStaffAccount",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -281,7 +281,39 @@
     "/v1/admin/log": {
       "get": {
         "operationId": "readLog",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "access",
+                "settings"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "who",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,18}$"
+            },
+            "description": "`next` of the page before"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Newest first",
@@ -573,27 +605,6 @@
           "person",
           "paperCodes"
         ]
-      },
-      "LogQuery": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "access",
-              "settings"
-            ]
-          },
-          "who": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "before": {
-            "type": "string",
-            "pattern": "^\\d{1,18}$"
-          }
-        }
       },
       "LogPage": {
         "type": "object",

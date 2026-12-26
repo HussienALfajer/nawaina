@@ -11,6 +11,8 @@
   --typeface: Alexandria, system-ui, "Segoe UI", Tahoma, sans-serif;
   --type-price: 700 3.5rem/1.2 var(--typeface);
   --type-screen-title: 700 2rem/1.4 var(--typeface);
+  --type-page-title: 700 1.6875rem/1.4 var(--typeface);
+  --type-panel-title: 700 2.75rem/1.3 var(--typeface);
   --type-card-title: 700 1.5rem/1.4 var(--typeface);
   --type-strong: 700 1.125rem/1.4 var(--typeface);
   --type-text: 400 1.0625rem/1.5 var(--typeface);
@@ -59,6 +61,10 @@
   --size-seat-height: 52px;
   --size-seat-least: 44px;
   --size-office-row: 44px;
+  --size-rail: 224px;
+  --size-rail-row: 38px;
+  --size-avatar: 40px;
+  --size-avatar-in-row: 34px;
   --motion-press: 120ms;
   --motion-noon-fill: 2600ms;
   --motion-noon-wave: 1300ms;
@@ -67,6 +73,15 @@
   --motion-pull-hint: 260ms;
   --motion-sheet: 320ms;
   --motion-icon-fill: 450ms;
+  --motion-wrong: 380ms;
+  --motion-contents: 440ms;
+  --motion-contents-apart: 32ms;
+  --motion-title: 420ms;
+  --motion-day-and-night: 620ms;
+  --motion-form-leaves: 300ms;
+  --motion-panel-grows: 640ms;
+  --motion-panel-entered: 760ms;
+  --motion-loading-light: 1400ms;
   --noon-curve: cubic-bezier(0.45, 0.05, 0.55, 0.95);
   --noon-half: 215px;
   --road-step: 24px;
@@ -81,6 +96,9 @@
   --on-brand-soft: #4A4326;
   --brand-pale: #FFF1C0;
   --on-dark: #FFFFFF;
+  --on-dark-soft: #E4E5EA;
+  --street: #4A4957;
+  --main-street: #5E5C6C;
   --ground: #F2F4F5;
   --card: #FFFFFF;
   --sheet: #FFFFFF;

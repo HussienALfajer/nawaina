@@ -8,6 +8,8 @@
     "test:acceptance": "playwright test"
   },
   "dependencies": {
+    "@nawaina/api-client": "workspace:*",
+    "@nawaina/brand": "workspace:*",
     "@nawaina/web": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",

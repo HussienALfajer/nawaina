@@ -11,7 +11,7 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Database } from '../database/database.ts';
@@ -154,7 +154,7 @@ export class StaffController {
   }
 
   @Post('links/use')
-  @ApiOperation({ operationId: 'useStaffLink' })
+  @ApiOperation({ operationId: 'openStaffAccount' })
   @ApiResponse({ status: 201, description: 'Inside, by a cookie', standardSchema: OpenedStaffAccount })
   @Failure()
   async use(
@@ -169,16 +169,15 @@ export class StaffController {
 }
 
 const Named = z.object({ id: z.uuid(), name: z.string() });
-const LogQuery = z
-  .object({
-    kind: z.enum(['access', 'settings']).optional(),
-    who: z.uuid().optional(),
-    before: z
-      .string()
-      .regex(/^\d{1,18}$/)
-      .optional(),
-  })
-  .meta({ id: 'LogQuery' });
+const LogKind = z.enum(['access', 'settings']);
+const LogQuery = z.object({
+  kind: LogKind.optional(),
+  who: z.uuid().optional(),
+  before: z
+    .string()
+    .regex(/^\d{1,18}$/)
+    .optional(),
+});
 type LogQuery = z.infer<typeof LogQuery>;
 const LogPage = z
   .object({
@@ -215,6 +214,10 @@ export class LogController {
   @Get()
   @StaffOnly('readLog')
   @ApiOperation({ operationId: 'readLog' })
+  // NestJS writes only bodies and answers into the contract by itself.
+  @ApiQuery({ name: 'kind', required: false, enum: LogKind.options })
+  @ApiQuery({ name: 'who', required: false, schema: { type: 'string', format: 'uuid' } })
+  @ApiQuery({ name: 'before', required: false, type: String, description: '`next` of the page before' })
   @ApiResponse({ status: 200, description: 'Newest first', standardSchema: LogPage })
   @Failure()
   async read(@Query({ schema: LogQuery }) query: LogQuery): Promise<LogPage> {

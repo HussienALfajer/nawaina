@@ -1,0 +1,178 @@
+import { type LogPage as Lines, readLog } from '@nawaina/api-client';
+import { amount, Button, Notice, syrianDay, syrianTime, useOnline } from '@nawaina/web';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { goTo, useAddress } from './address.ts';
+import type { PageProps } from './pages.ts';
+import { Avatar, LoadingTable, NotOpened, OfflineBar, TableOf } from './parts.tsx';
+import { ask, hasFailed } from './request.tsx';
+import { isText, Text, textOf } from './texts.ts';
+import { useLastAnswer } from './use-last-answer.ts';
+
+type Line = Lines['lines'][number];
+
+/** Only the kinds that are written today. Each slice that writes another one adds it here. */
+const KINDS = ['access', 'settings'] as const;
+type Kind = (typeof KINDS)[number];
+const isKind = (kind: string | null): kind is Kind => KINDS.includes(kind as Kind);
+
+export function LogPage({ onEnded }: PageProps) {
+  const address = useAddress();
+  const online = useOnline();
+  const kind = address.searchParams.get('kind');
+  const who = address.searchParams.get('who') || undefined;
+  const query = useMemo(() => ({ ...(isKind(kind) && { kind }), ...(who && { who }) }), [kind, who]);
+  const send = useCallback((signal: AbortSignal) => readLog({ query, signal }), [query]);
+  const { data, at, isLoading, failure, again } = useLastAnswer<Lines>(send, onEnded);
+
+  /** A filter is not a page of its own, so the back button does not stop at each of them. */
+  const filterBy = (name: 'kind' | 'who', value: string | undefined) => {
+    const next = new URL(address);
+    if (value) next.searchParams.set(name, value);
+    else next.searchParams.delete(name);
+    goTo(next.pathname + next.search, { instead: true });
+  };
+
+  return (
+    <>
+      <OfflineBar at={at} />
+      <Notice kind="information">
+        <Text id="logFixed" />
+      </Notice>
+      <div className="filters">
+        <fieldset className="chips" aria-label={textOf('kind')} disabled={!online}>
+          {[undefined, ...KINDS].map((one) => (
+            <button
+              key={one ?? 'all'}
+              type="button"
+              aria-pressed={(isKind(kind) ? kind : undefined) === one}
+              onClick={() => filterBy('kind', one)}
+            >
+              <Text id={one ?? 'all'} />
+            </button>
+          ))}
+        </fieldset>
+        <select
+          aria-label={textOf('who')}
+          value={who ?? ''}
+          disabled={!online}
+          onChange={(event) => filterBy('who', event.target.value)}
+        >
+          <option value="">{textOf('everybody')}</option>
+          {data?.people.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {failure ? (
+        <NotOpened failure={failure} onRetry={again} />
+      ) : data ? (
+        // Begins anew with every answer, and with it the older lines.
+        <LogLines key={at?.getTime()} first={data} query={query} isLoading={isLoading} onEnded={onEnded} />
+      ) : (
+        online && <LoadingTable />
+      )}
+    </>
+  );
+}
+
+type LogLines = PageProps & { first: Lines; query: { kind?: Kind; who?: string }; isLoading: boolean };
+
+function LogLines({ first, query, isLoading, onEnded }: LogLines) {
+  const [older, setOlder] = useState<Lines[]>([]);
+  const [isBusy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<Parameters<typeof NotOpened>[0]['failure']>();
+  const online = useOnline();
+  const lines = [first, ...older].flatMap((page) => page.lines);
+  const next = (older.at(-1) ?? first).next;
+
+  const readOn = async () => {
+    if (!next) return;
+    setBusy(true);
+    setFailure(undefined);
+    const answer = await ask((signal) => readLog({ query: { ...query, before: next }, signal }));
+    setBusy(false);
+    if (!hasFailed(answer)) setOlder((pages) => [...pages, answer]);
+    else if (answer.problem?.code === 'signed_out') onEnded();
+    else setFailure(answer);
+  };
+
+  return (
+    <>
+      <TableOf
+        label={textOf('log')}
+        columns={['when', 'who', 'what'].map((id) => textOf(id as 'when' | 'who' | 'what'))}
+        rows={lines.map((line) => ({
+          id: line.id,
+          cells: [
+            <When key="when" at={line.at} />,
+            <Who key="who" line={line} />,
+            <What key="what" line={line} />,
+          ],
+        }))}
+        nothing={<Text id="nothingHere" />}
+        isLoading={isLoading}
+      />
+      {failure && <NotOpened failure={failure} onRetry={readOn} />}
+      {next && !failure && (
+        <Button kind="secondary" busy={isBusy} offline={!online} onPress={readOn}>
+          <Text id="older" />
+        </Button>
+      )}
+    </>
+  );
+}
+
+function When({ at }: { at: string }) {
+  const moment = new Date(at);
+  const [day, time] = [syrianDay(moment), syrianTime(moment)];
+  return (
+    <time dateTime={at} dir="ltr">
+      {day === syrianDay(new Date()) ? time : `${day} ${time}`}
+    </time>
+  );
+}
+
+const Who = ({ line: { who } }: { line: Line }) =>
+  who ? (
+    <span className="person">
+      <Avatar name={who.name} />
+      <b>{who.name}</b>
+    </span>
+  ) : (
+    <Text id="onServer" />
+  );
+
+const named = (id: string | undefined): ReactNode => (id && isText(id) ? <Text id={id} /> : id);
+const shownValue = (setting: string | undefined, value: number | undefined) =>
+  setting === 'manualEntryLimit' ? amount(value ?? 0) : value;
+
+function What({ line }: { line: Line }) {
+  const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
+  return (
+    <>
+      {isText(action) ? (
+        <Text
+          id={action}
+          values={{
+            permission: named(permission),
+            name: subject?.name,
+            setting: named(setting),
+            old: shownValue(setting, old),
+            new: shownValue(setting, now),
+            reason,
+          }}
+        />
+      ) : (
+        action
+      )}
+      {who && channel === 'command' && (
+        <small>
+          {' '}
+          <Text id="byCommand" />
+        </small>
+      )}
+    </>
+  );
+}

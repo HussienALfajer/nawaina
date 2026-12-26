@@ -189,6 +189,12 @@ importers:
 
   apps/admin:
     dependencies:
+      '@nawaina/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
+      '@nawaina/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@nawaina/web':
         specifier: workspace:*
         version: link:../../packages/web

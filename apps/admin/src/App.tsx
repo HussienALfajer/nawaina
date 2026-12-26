@@ -1,0 +1,96 @@
+import { endStaffSession, getStaffSession, type StaffPerson } from '@nawaina/api-client';
+import { Button, Icon, Loading, Nothing, textOf as sharedTextOf } from '@nawaina/web';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { Activation } from './Activation.tsx';
+import { goTo } from './address.ts';
+import { leaveEntrance } from './Entrance.tsx';
+import { Frame } from './Frame.tsx';
+import { linkToken } from './link-token.ts';
+import { ask, type Failure, failureText, hasFailed } from './request.tsx';
+import { SignIn } from './SignIn.tsx';
+import { Text } from './texts.ts';
+import { useIntention } from './use-intention.ts';
+
+type State =
+  | { at: 'opening' }
+  | { at: 'link'; token: string }
+  | { at: 'outside'; hasEnded: boolean }
+  | { at: 'inside'; person: StaffPerson }
+  | { at: 'failed'; failure: Failure };
+
+/** Who is there decides what is seen. The address stays, so that whoever signs in returns to its page. */
+export function App() {
+  const [state, setState] = useState<State>(() => {
+    const token = linkToken.read();
+    return token ? { at: 'link', token } : { at: 'opening' };
+  });
+  const [problem, setProblem] = useState<ReactNode>();
+  const intention = useIntention();
+
+  const look = useCallback(async () => {
+    setState({ at: 'opening' });
+    const answer = await ask((signal) => getStaffSession({ signal }));
+    if (!hasFailed(answer)) setState({ at: 'inside', person: answer });
+    else if (answer.problem?.code === 'signed_out') {
+      setState({ at: 'outside', hasEnded: answer.problem.reason !== undefined });
+    } else setState({ at: 'failed', failure: answer });
+  }, []);
+  // Once, when the page opens without a link.
+  useEffect(() => {
+    if (!linkToken.read()) look();
+  }, [look]);
+
+  const ended = useCallback(() => setState({ at: 'outside', hasEnded: true }), []);
+  const enter = async (person: StaffPerson) => {
+    linkToken.forget();
+    await leaveEntrance();
+    setProblem(undefined);
+    setState({ at: 'inside', person });
+  };
+  const leave = async () => {
+    setProblem(undefined);
+    const headers = { 'Idempotency-Key': intention.keyFor('leave') };
+    const answer = await ask((signal) => endStaffSession({ headers, signal }));
+    // Whoever still is inside must not believe that they left.
+    if (hasFailed(answer)) return setProblem(failureText(answer));
+    intention.answered();
+    goTo('/', { instead: true });
+    setState({ at: 'outside', hasEnded: false });
+  };
+
+  switch (state.at) {
+    case 'opening':
+      return (
+        <div className="alone">
+          <Loading>{sharedTextOf('loading')}</Loading>
+        </div>
+      );
+    case 'link':
+      return (
+        <Activation
+          token={state.token}
+          onIn={enter}
+          onLeave={() => {
+            linkToken.forget();
+            look();
+          }}
+        />
+      );
+    case 'outside':
+      return <SignIn hasEnded={state.hasEnded} onIn={enter} />;
+    case 'inside':
+      return <Frame person={state.person} onLeave={leave} problem={problem} onEnded={ended} />;
+    case 'failed':
+      return (
+        <div className="alone">
+          <Nothing
+            picture={<Icon name="warning" />}
+            title={<Text id="notOpened" />}
+            text={failureText(state.failure)}
+          >
+            <Button onPress={look}>{sharedTextOf('retry')}</Button>
+          </Nothing>
+        </div>
+      );
+  }
+}

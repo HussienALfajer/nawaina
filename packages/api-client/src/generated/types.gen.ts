@@ -92,12 +92,6 @@ export type OpenedStaffAccount = {
     paperCodes: Array<string>;
 };
 
-export type LogQuery = {
-    kind?: 'access' | 'settings';
-    who?: string;
-    before?: string;
-};
-
 export type LogPage = {
     lines: Array<{
         id: string;
@@ -288,7 +282,7 @@ export type OpenStaffLinkResponses = {
 
 export type OpenStaffLinkResponse = OpenStaffLinkResponses[keyof OpenStaffLinkResponses];
 
-export type UseStaffLinkData = {
+export type OpenStaffAccountData = {
     body: UsedStaffLink;
     headers: {
         /**
@@ -301,28 +295,35 @@ export type UseStaffLinkData = {
     url: '/v1/staff/links/use';
 };
 
-export type UseStaffLinkErrors = {
+export type OpenStaffAccountErrors = {
     /**
      * Refused or failed
      */
     default: Problem;
 };
 
-export type UseStaffLinkError = UseStaffLinkErrors[keyof UseStaffLinkErrors];
+export type OpenStaffAccountError = OpenStaffAccountErrors[keyof OpenStaffAccountErrors];
 
-export type UseStaffLinkResponses = {
+export type OpenStaffAccountResponses = {
     /**
      * Inside, by a cookie
      */
     201: OpenedStaffAccount;
 };
 
-export type UseStaffLinkResponse = UseStaffLinkResponses[keyof UseStaffLinkResponses];
+export type OpenStaffAccountResponse = OpenStaffAccountResponses[keyof OpenStaffAccountResponses];
 
 export type ReadLogData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        kind?: 'access' | 'settings';
+        who?: string;
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+    };
     url: '/v1/admin/log';
 };
 

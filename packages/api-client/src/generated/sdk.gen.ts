@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateConnectionCheckData, CreateConnectionCheckErrors, CreateConnectionCheckResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, ReadLogData, ReadLogErrors, ReadLogResponses, UseStaffLinkData, UseStaffLinkErrors, UseStaffLinkResponses } from './types.gen.js';
+import type { CreateConnectionCheckData, CreateConnectionCheckErrors, CreateConnectionCheckResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, ReadLogData, ReadLogErrors, ReadLogResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -49,7 +49,7 @@ export const openStaffLink = <ThrowOnError extends boolean = false>(options: Opt
     }
 });
 
-export const useStaffLink = <ThrowOnError extends boolean = false>(options: Options<UseStaffLinkData, ThrowOnError>): RequestResult<UseStaffLinkResponses, UseStaffLinkErrors, ThrowOnError> => (options.client ?? client).post<UseStaffLinkResponses, UseStaffLinkErrors, ThrowOnError>({
+export const openStaffAccount = <ThrowOnError extends boolean = false>(options: Options<OpenStaffAccountData, ThrowOnError>): RequestResult<OpenStaffAccountResponses, OpenStaffAccountErrors, ThrowOnError> => (options.client ?? client).post<OpenStaffAccountResponses, OpenStaffAccountErrors, ThrowOnError>({
     url: '/v1/staff/links/use',
     ...options,
     headers: {

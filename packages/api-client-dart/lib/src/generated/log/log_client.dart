@@ -8,6 +8,7 @@ import '../connection_checks/models/problem.dart' as models show Problem;
 import '../http_request_options.dart';
 import 'log_client_results.dart';
 import 'models/log_page.dart' as models show LogPage;
+import 'models/read_log_kind.dart' as models show ReadLogKind;
 
 export 'log_client_results.dart';
 
@@ -20,13 +21,52 @@ class LogClient {
 
   final void Function(http.BaseRequest, Map<String, Object?>)? prepareRequest;
 
+  static String _httpQuery(Map<String, Object?> fields) {
+    final entries = <String>[];
+    void add(String key, Object? value) {
+      if (value is Iterable) {
+        for (final item in value) {
+          add(key, item);
+        }
+      } else if (value is Map) {
+        for (final entry in value.entries) {
+          add('$key[${entry.key}]', entry.value);
+        }
+      } else {
+        entries.add(
+          Uri.encodeQueryComponent(key) +
+              '=' +
+              Uri.encodeQueryComponent(value?.toString() ?? ''),
+        );
+      }
+    }
+
+    fields.forEach(add);
+    return entries.join('&');
+  }
+
   Future<ReadLogResult> readLog({
     Map<String, Object?> extra = const {},
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
+    models.ReadLogKind? kind,
+    String? who,
+
+    /// `next` of the page before
+    String? before,
   }) async {
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
     var _url = Uri.parse(_base + ("/v1/admin/log"));
+    final _query = _httpQuery(<String, Object?>{
+      if (kind != null) "kind": kind.toJson(),
+      if (who != null) "who": who,
+      if (before != null) "before": before,
+    });
+    if (_query.isNotEmpty) {
+      _url = _url.replace(
+        query: [_url.query, _query].where((s) => s.isNotEmpty).join('&'),
+      );
+    }
     final request = http.AbortableRequest(
       "GET",
       _url,

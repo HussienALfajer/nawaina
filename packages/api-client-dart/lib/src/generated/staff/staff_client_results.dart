@@ -67,16 +67,16 @@ final class OpenStaffLinkDefault implements OpenStaffLinkResult {
   final models.Problem value;
 }
 
-sealed class UseStaffLinkResult {}
+sealed class OpenStaffAccountResult {}
 
-final class UseStaffLink201 implements UseStaffLinkResult {
-  const UseStaffLink201(this.value);
+final class OpenStaffAccount201 implements OpenStaffAccountResult {
+  const OpenStaffAccount201(this.value);
 
   final models.OpenedStaffAccount value;
 }
 
-final class UseStaffLinkDefault implements UseStaffLinkResult {
-  const UseStaffLinkDefault(this.statusCode, this.value);
+final class OpenStaffAccountDefault implements OpenStaffAccountResult {
+  const OpenStaffAccountDefault(this.statusCode, this.value);
 
   final int statusCode;
 

@@ -216,7 +216,7 @@ class StaffClient {
     };
   }
 
-  Future<UseStaffLinkResult> useStaffLink({
+  Future<OpenStaffAccountResult> openStaffAccount({
     Map<String, Object?> extra = const {},
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
@@ -252,7 +252,7 @@ class StaffClient {
       throw http.ClientException('HTTP $_status', _url);
     }
     return switch (response.statusCode) {
-      201 => UseStaffLink201(
+      201 => OpenStaffAccount201(
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);
           return models.OpenedStaffAccount.fromJson(
@@ -260,7 +260,7 @@ class StaffClient {
           );
         }),
       ),
-      final int status => UseStaffLinkDefault(
+      final int status => OpenStaffAccountDefault(
         status,
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);

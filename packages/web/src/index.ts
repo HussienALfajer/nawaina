@@ -1,19 +1,20 @@
 // What the web applications share: the pieces of every screen, the texts, and how a request behaves.
 // Their look is in look.css, which each application imports. `pnpm start` prints the address of a
 // page that shows every piece in every state.
-export { amount, digits } from './amount.ts';
+export { amount, CURRENCY, digits } from './amount.ts';
 export { Button, WaitingButton } from './Button.tsx';
 export { type Choice, Choices, LoadingChoices } from './Choices.tsx';
 export { ConnectionCheck } from './ConnectionCheck.tsx';
 export { GIVE_UP_AFTER_MS } from './connection.ts';
 export { Field } from './Field.tsx';
 export { Icon, type IconName, PassengerMark } from './Icon.tsx';
-export { List, LoadingList, Nothing, PlaceTile, Row } from './List.tsx';
+export { List, LoadingList, Nothing, PlaceTile, placeColour, Row } from './List.tsx';
 export { chooseLook, chosenLook, type LookChoice } from './look-choice.ts';
-export { calm, move, shake } from './motion.ts';
+export { calm, move, shake, timeOf } from './motion.ts';
 export { Loading, Noon, Waiting } from './Noon.tsx';
 export { Notice, type NoticeKind } from './Notice.tsx';
 export { Pull } from './Pull.tsx';
+export { Rolling } from './Rolling.tsx';
 export { LoadingSeatPlan, NoSeat, Seat, SeatPlan, type SeatPlanRows } from './Seat.tsx';
 export { Sheet, SheetPaper } from './Sheet.tsx';
 export { type Passenger, type SeatLook, type SeatState, seatLook } from './seat-look.ts';

@@ -2,9 +2,10 @@ import { createStaffSession, type StaffPerson } from '@nawaina/api-client';
 import { Button, Notice, syrianTime, useOnline } from '@nawaina/web';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Entrance } from './Entrance.tsx';
-import { askAgain, CodeField, digitsOf, isWholeCode, LatinField, onEnter, PasswordField } from './fields.tsx';
+import { askAgain, CodeField, isWholeCode, LatinField, onEnter, PasswordField } from './fields.tsx';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { Text } from './texts.ts';
+import { digitsOf } from './typed.ts';
 import { useBusy, useIntention } from './use-intention.ts';
 
 const PAPER_CODE_LENGTH = 10;

@@ -8,7 +8,7 @@ import {
   syrianTime,
   useOnline,
 } from '@nawaina/web';
-import type { ReactNode } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { type Failure, failureText, isOurMistake } from './request.tsx';
 import { Text } from './texts.ts';
 
@@ -90,6 +90,46 @@ export const TableOf = ({ label, columns, rows, icon, nothing, isLoading }: Tabl
       {/* biome-ignore-end lint/a11y/noRedundantRoles: lost where the rows are cards */}
     </div>
   );
+
+/** The place of cards that are on their way. */
+export const LoadingCards = () => (
+  <>
+    <p className="only-heard" role="status">
+      {sharedTextOf('loading')}
+    </p>
+    <span className="bone coming-card" aria-hidden="true" />
+    <span className="bone coming-card high" aria-hidden="true" />
+  </>
+);
+
+/** How long a short word about what was just saved stays, in milliseconds. */
+const SAID_FOR = 5_000;
+
+/** Says over the page that something was saved, and leaves by itself. Never for a failure. */
+export function useToast() {
+  const [said, setSaid] = useState<{ words: ReactNode; number: number }>();
+  useEffect(() => {
+    if (!said) return;
+    const timer = setTimeout(() => setSaid(undefined), SAID_FOR);
+    return () => clearTimeout(timer);
+  }, [said]);
+  const say = useCallback(
+    (words: ReactNode) => setSaid((last) => ({ words, number: (last?.number ?? 0) + 1 })),
+    [],
+  );
+  const toast = (
+    // Always there, because a screen reader announces only what changes inside it.
+    <div className="toast-place" role="status">
+      {said && (
+        <p className="toast" key={said.number}>
+          <Icon name="success" />
+          <span>{said.words}</span>
+        </p>
+      )}
+    </div>
+  );
+  return { say, toast };
+}
 
 /** The place of a table that is on its way. */
 export const LoadingTable = () => (

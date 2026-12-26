@@ -1,13 +1,9 @@
 import { shake } from '@nawaina/web';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { Text } from './texts.ts';
+import { digitsOf } from './typed.ts';
 
 const CODE_LENGTH = 6;
-/** What an Arabic keyboard types: ٠ to ٩ and ۰ to ۹. */
-const latin = (typed: string) =>
-  typed.replace(/[٠-٩۰-۹]/g, (digit) => String((digit.codePointAt(0) ?? 0) % 16));
-export const digitsOf = (typed: string, most: number): string =>
-  latin(typed).replace(/\D/g, '').slice(0, most);
 
 type Input = {
   label: ReactNode;

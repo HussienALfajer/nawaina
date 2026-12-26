@@ -1,10 +1,11 @@
 import { endStaffSession, getStaffSession, type StaffPerson } from '@nawaina/api-client';
 import { Button, Icon, Loading, Nothing, textOf as sharedTextOf } from '@nawaina/web';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Activation } from './Activation.tsx';
 import { goTo } from './address.ts';
 import { leaveEntrance } from './Entrance.tsx';
 import { Frame } from './Frame.tsx';
+import { forgetKept } from './kept.ts';
 import { linkToken } from './link-token.ts';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { SignIn } from './SignIn.tsx';
@@ -27,12 +28,16 @@ export function App() {
   const [problem, setProblem] = useState<ReactNode>();
   const intention = useIntention();
   const leaving = useBusy();
+  /** Who was inside last. */
+  const last = useRef<string>(undefined);
 
   const look = useCallback(async () => {
     setState({ at: 'opening' });
     const answer = await ask((signal) => getStaffSession({ signal }));
-    if (!hasFailed(answer)) setState({ at: 'inside', person: answer });
-    else if (answer.problem?.code === 'signed_out') {
+    if (!hasFailed(answer)) {
+      last.current = answer.id;
+      setState({ at: 'inside', person: answer });
+    } else if (answer.problem?.code === 'signed_out') {
       setState({ at: 'outside', hasEnded: answer.problem.reason !== undefined });
     } else setState({ at: 'failed', failure: answer });
   }, []);
@@ -43,6 +48,9 @@ export function App() {
 
   const ended = useCallback(() => setState({ at: 'outside', hasEnded: true }), []);
   const enter = async (person: StaffPerson) => {
+    // What somebody else began to type on this computer is not for the next person.
+    if (last.current !== person.id) forgetKept();
+    last.current = person.id;
     linkToken.forget();
     await leaveEntrance();
     setProblem(undefined);
@@ -57,6 +65,7 @@ export function App() {
     // Whoever still is inside must not believe that they left.
     if (hasFailed(answer)) return setProblem(failureText(answer));
     intention.answered();
+    forgetKept();
     goTo('/', { instead: true });
     setState({ at: 'outside', hasEnded: false });
   };

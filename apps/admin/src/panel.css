@@ -770,6 +770,605 @@ h1[tabindex="-1"]:focus {
   }
 }
 
+/* The pages of the city: prices, borders, places and settings */
+
+.roomy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-content: start;
+  padding: 18px 20px;
+}
+
+.card > h2,
+.sections h2 {
+  font: var(--type-strong);
+}
+
+.two-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.wrapping {
+  flex-wrap: wrap;
+}
+
+.chips button:disabled {
+  color: var(--soft);
+  background: var(--bone);
+  box-shadow: none;
+  cursor: default;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) var(--space-close);
+  align-items: center;
+}
+
+.actions > .button {
+  flex: 0 1 420px;
+}
+
+.actions > .button[data-kind="quiet"] {
+  flex: none;
+  inline-size: auto;
+}
+
+.small-button {
+  justify-self: start;
+  min-block-size: var(--size-touch);
+  padding: var(--space-hair) var(--space-near);
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--card);
+  background: var(--ink);
+  font: var(--type-label);
+  text-align: start;
+  cursor: pointer;
+}
+
+.small-button.plain {
+  color: var(--ink);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+
+.small-button:disabled {
+  color: var(--soft);
+  background: var(--bone);
+  box-shadow: none;
+  cursor: default;
+}
+
+.quiet-link {
+  justify-self: start;
+  min-block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  color: var(--link);
+  background: none;
+  font: var(--type-label);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.pair,
+.rides li {
+  display: flex;
+  gap: var(--space-close);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pair b {
+  text-align: end;
+}
+
+.rides,
+.history,
+.place-rows {
+  display: grid;
+  gap: var(--space-close);
+  list-style: none;
+}
+
+.rides b {
+  flex: none;
+  white-space: nowrap;
+}
+
+.rides s {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.rides .quiet {
+  font: var(--type-small);
+}
+
+.history {
+  font: var(--type-office);
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: var(--space-hair) var(--space-close);
+}
+
+.history li + li {
+  padding-block-start: var(--space-close);
+  border-block-start: 1px solid var(--line);
+}
+
+.history time {
+  color: var(--soft);
+  text-align: right;
+}
+
+/* A number with its field at the end of the line */
+
+.number-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 0 10px;
+  align-items: center;
+}
+
+.number-line[data-phone="true"] {
+  grid-template-columns: minmax(0, 1fr) 190px;
+}
+
+.number-line + .number-line {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line);
+}
+
+.number-line small {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.number-line .below {
+  display: block;
+}
+
+.wrong {
+  grid-column: 1 / -1;
+  color: var(--bad);
+  font: var(--type-small);
+}
+
+.wrong:not(:empty) {
+  margin-block-start: 6px;
+}
+
+:is(.number-line, .text-line, .fields-in-line) :is(input, select, textarea) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--size-touch);
+  padding: var(--space-hair) 14px;
+  border: 0;
+  border-radius: var(--corner-tile);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-strong);
+}
+
+:is(.text-line, .fields-in-line) :is(input, select, textarea) {
+  font: var(--type-text);
+}
+
+.text-line textarea {
+  display: block;
+  padding-block: var(--space-tight);
+  resize: vertical;
+}
+
+:is(.number-line, .text-line) ::placeholder {
+  color: var(--soft);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.number-line input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--bad);
+}
+
+.text-line {
+  display: grid;
+  gap: 6px;
+}
+
+:is(.text-line, .fields-in-line) label {
+  font: var(--type-label);
+}
+
+.text-line small {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.fields {
+  display: grid;
+  gap: 14px;
+}
+
+.fields-in-line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--space-close);
+}
+
+.fields-in-line > * {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+/* A day from midnight to midnight, left to right as a clock is written */
+
+.day-strip > div {
+  display: flex;
+  gap: 2px;
+  block-size: 42px;
+  border-radius: var(--corner-tile);
+  overflow: hidden;
+}
+
+.day-strip > div > span {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-inline-size: 0;
+  overflow: hidden;
+  background: var(--card);
+  font: var(--type-office);
+  white-space: nowrap;
+}
+
+.day-strip [data-kind="night"] {
+  color: var(--on-dark);
+  background: var(--street);
+}
+
+.day-strip [data-kind="special"] {
+  background: var(--warn-ground);
+}
+
+.day-strip [data-on="true"] {
+  color: var(--on-brand);
+  background: var(--brand);
+  font-weight: 700;
+}
+
+.day-strip p {
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: var(--space-hair);
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+/* The map */
+
+.city-map {
+  position: relative;
+  block-size: min(56dvh, 520px);
+  min-block-size: 320px;
+  border-radius: var(--corner-card);
+  overflow: hidden;
+  background: var(--map-ground);
+  /* The corners keep what moves inside them. */
+  isolation: isolate;
+}
+
+/* Stronger than the style of the map library, which is loaded later and would take its height away. */
+.city-map > .city-map-picture {
+  position: absolute;
+  inset: 0;
+}
+
+.city-map-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.at-point {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.at-point > * {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.map-corner {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.map-corner:active {
+  cursor: grabbing;
+}
+
+.map-corner::before {
+  inline-size: 22px;
+  block-size: 22px;
+  border: 3px solid var(--on-brand);
+  border-radius: var(--corner-full);
+  background: var(--brand);
+  content: "";
+  transition: scale var(--motion-press);
+}
+
+.map-corner:active::before {
+  scale: 1.35;
+}
+
+.map-pin {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-circle);
+  block-size: var(--size-circle);
+  border-radius: var(--corner-full);
+  color: var(--on-brand);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--on-brand);
+}
+
+.map-mistake {
+  display: grid;
+  z-index: 1;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--corner-full);
+  color: var(--on-dark);
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--on-dark);
+}
+
+.map-buttons {
+  position: absolute;
+  inset: var(--space-close) auto auto var(--space-close);
+  display: grid;
+  gap: var(--space-tight);
+}
+
+.map-buttons button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  cursor: pointer;
+}
+
+.map-credit {
+  position: absolute;
+  inset: auto auto 0 0;
+  padding: var(--space-hair) var(--space-close);
+  border-start-end-radius: var(--corner-tile);
+  color: var(--ink);
+  background: var(--card);
+  font: var(--type-office);
+  text-decoration: none;
+}
+
+.city-map-missing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  background: var(--card);
+}
+
+.city-map .maplibregl-cooperative-gesture-screen {
+  font: var(--type-strong);
+}
+
+/* Places */
+
+.reviewed {
+  display: grid;
+  gap: 10px;
+}
+
+.reviewed > div {
+  block-size: 10px;
+  border-radius: var(--corner-full);
+  overflow: hidden;
+  background: var(--bone);
+}
+
+.reviewed i {
+  display: block;
+  block-size: 100%;
+  background: var(--ink);
+  transform-origin: right;
+  transition: transform var(--motion-contents) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.place-row {
+  display: grid;
+  gap: var(--space-tight);
+  /* Of a long list only what is near the screen is drawn. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 118px;
+}
+
+.place-row + .place-row {
+  padding-block-start: var(--space-close);
+  border-block-start: 1px solid var(--line);
+}
+
+.place-row[aria-busy="true"] .chips {
+  opacity: 0.6;
+}
+
+.place-name {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.place-name .quiet-link {
+  flex: none;
+}
+
+.place-row[data-hidden="true"] b {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
+.place-rows .chips [aria-pressed="true"] {
+  color: var(--card);
+  background: var(--ink);
+  box-shadow: none;
+}
+
+@media (width > 1080px) {
+  /* The map stays beside the long list. */
+  .place-map {
+    position: sticky;
+    inset-block-start: 0;
+  }
+}
+
+/* Settings */
+
+.sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 20px 18px;
+  align-items: start;
+}
+
+.sections > section {
+  display: grid;
+  gap: 10px;
+}
+
+.save-bar {
+  position: sticky;
+  z-index: 2;
+  inset-block-end: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) 10px;
+  align-items: center;
+  padding: var(--space-close) 18px;
+  border-radius: var(--corner-card);
+  color: var(--on-dark);
+  background: var(--on-brand);
+  box-shadow: 0 0 0 1.5px var(--edge);
+}
+
+.save-bar .notice {
+  flex: 1 1 100%;
+}
+
+.save-bar b {
+  flex: 1;
+}
+
+.save-bar button {
+  min-block-size: var(--size-touch);
+  padding: var(--space-hair) var(--space-near);
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--on-dark);
+  background: none;
+  font: var(--type-label);
+  cursor: pointer;
+}
+
+.save-bar .save {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.save-bar button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.save-bar :focus-visible {
+  outline-color: var(--on-dark);
+}
+
+/* A short word about what was saved */
+
+.toast-place {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 26px;
+  display: grid;
+  justify-items: center;
+  padding-inline: var(--space-near);
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  max-inline-size: 100%;
+  padding: var(--space-close) 22px;
+  border-radius: var(--corner-card);
+  color: var(--on-dark);
+  background: var(--on-brand);
+  box-shadow: 0 0 0 1.5px var(--edge);
+  font: var(--type-office);
+  animation: comes-up var(--motion-contents) cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.toast .icon {
+  color: var(--brand);
+}
+
+.coming-card {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 56px;
+  border-radius: var(--corner-card);
+  background: linear-gradient(100deg, var(--bone) 40%, var(--line) 50%, var(--bone) 60%) 0 0 / 300% 100%;
+  animation: light-passes var(--motion-loading-light) linear infinite;
+}
+
+.coming-card.high {
+  block-size: 320px;
+}
+
 @media (width <= 1080px) {
   header .person > span:last-child {
     display: none;
@@ -841,6 +1440,27 @@ h1[tabindex="-1"]:focus {
 
   .frame main > .button {
     inline-size: 100%;
+  }
+
+  .roomy {
+    padding: var(--space-near) 14px;
+  }
+
+  .number-line[data-phone="true"] {
+    grid-template-columns: minmax(0, 1fr) 150px;
+  }
+
+  .history li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .city-map {
+    min-block-size: 300px;
+  }
+
+  .toast-place {
+    /* Above the bar. */
+    inset-block-end: calc(80px + env(safe-area-inset-bottom));
   }
 
   /* Each row is a small card: when and who in one line, what below. */

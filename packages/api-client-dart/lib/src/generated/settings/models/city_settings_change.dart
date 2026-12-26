@@ -29,7 +29,11 @@ class CitySettingsChange {
             ? json["announcement"] as String?
             : null,
         ordersPaused: json.containsKey("ordersPaused")
-            ? CitySettingsChangeOrdersPaused.fromJson(json["ordersPaused"])
+            ? json["ordersPaused"] == null
+                  ? null
+                  : CitySettingsChangeOrdersPaused.fromJson(
+                      json["ordersPaused"],
+                    )
             : null,
         additionalProperties: {
           for (final entry in json.entries)

@@ -495,7 +495,7 @@ export type CitySettingsChange = {
      * Until the next midnight in Syria
      */
     announcement?: string | null;
-    ordersPaused?: 'repair' | 'roads_unsafe' | 'storm';
+    ordersPaused?: 'repair' | 'roads_unsafe' | 'storm' | null;
 };
 
 export type CreateConnectionCheckData = {

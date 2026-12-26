@@ -10,7 +10,7 @@ export type LastAnswer<Data> = {
   /** What is shown is not what was asked for last. */
   isLoading: boolean;
   failure?: Failure;
-  again: () => void;
+  again: () => Promise<void>;
 };
 
 /**

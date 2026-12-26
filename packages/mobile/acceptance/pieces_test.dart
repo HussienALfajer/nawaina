@@ -384,6 +384,10 @@ void main() {
   testWidgets('AC-9 everything that can be pressed is at least 48 by 48, a seat 44', (tester) async {
     final semantics = tester.ensureSemantics();
     await open(tester);
+    // As tall as the page, because what the edge of the screen cuts is measured only in part.
+    tester.view.physicalSize = const Size(360, 30000);
+    await tester.pump();
+    await tester.pump();
     final small = <String>[];
     var pressed = 0;
     void visit(SemanticsNode node) {
@@ -536,6 +540,8 @@ void main() {
       expect(tester.getSize(_in(waiting, find.byKey(const ValueKey('waiting')))).height, height);
       final road = _in(waiting, find.byKey(const ValueKey('road')));
       await show(tester, road);
+      // It may have stood still off the screen (AC-10), and starts with this frame.
+      await tester.pump();
       final noonAbove = tester.getRect(road).translate(0, -20);
       final row = tester.getRect(road);
       Future<List<bool>> dashes() async {
@@ -580,7 +586,16 @@ void main() {
     final semantics = tester.ensureSemantics();
     await open(tester);
     final opener = _in(_state('الورقة', 'عادي'), find.text('افتح الورقة'));
-    const question = 'هل تلغي الرحلة؟';
+    // The page also shows the same sheet without internet, which is always there.
+    final always = _state('الورقة', 'بلا إنترنت');
+    final question = find.byElementPredicate((element) {
+      final widget = element.widget;
+      if (widget is! Text || widget.data != 'هل تلغي الرحلة؟') return false;
+      return find
+          .ancestor(of: find.byElementPredicate((it) => it == element), matching: always)
+          .evaluate()
+          .isEmpty;
+    });
     final ways = <String, Future<void> Function()>{
       'its button': () => tester.tap(find.bySemanticsLabel('أغلق').last),
       'the backdrop': () => tester.tapAt(const Offset(180, 20)),
@@ -595,9 +610,9 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text(question), findsOneWidget, reason: how);
+      expect(question, findsOneWidget, reason: how);
       expect(find.semantics.byLabel('افتح الورقة'), findsNothing, reason: how);
-      final inside = find.ancestor(of: find.text(question), matching: find.byType(FocusScope)).first;
+      final inside = find.ancestor(of: question, matching: find.byType(FocusScope)).first;
       for (var step = 0; step < 5; step += 1) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
@@ -611,7 +626,7 @@ void main() {
       await close();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text(question), findsNothing, reason: how);
+      expect(question, findsNothing, reason: how);
       expect(focus.hasPrimaryFocus, isTrue, reason: how);
     }
     semantics.dispose();

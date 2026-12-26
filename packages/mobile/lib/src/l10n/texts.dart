@@ -285,6 +285,18 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'حجز غير مدفوع'**
   String get notPaid;
+
+  /// No description provided for @currency.
+  ///
+  /// In ar, this message translates to:
+  /// **'ل.س'**
+  String get currency;
+
+  /// No description provided for @comma.
+  ///
+  /// In ar, this message translates to:
+  /// **'، '**
+  String get comma;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

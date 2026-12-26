@@ -36,5 +36,7 @@
   "passenger": "الراكب",
   "seatOfTicket": "المقعد",
   "cancelled": "ملغاة",
-  "notPaid": "حجز غير مدفوع"
+  "notPaid": "حجز غير مدفوع",
+  "currency": "ل.س",
+  "comma": "، "
 }

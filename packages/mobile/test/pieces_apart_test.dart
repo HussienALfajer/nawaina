@@ -24,6 +24,6 @@ void main() {
     expect(app, isNot(contains('page.dart')));
     expect(app, isNot(contains('examples.dart')));
     // The same way of looking finds it where it is.
-    expect(reachedFrom('lib/pieces.dart'), containsAll(['page.dart', 'examples.dart']));
+    expect(reachedFrom('test/pieces/main.dart'), containsAll(['page.dart', 'examples.dart']));
   });
 }

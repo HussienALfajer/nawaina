@@ -115,4 +115,10 @@ class TextsAr extends Texts {
 
   @override
   String get notPaid => 'حجز غير مدفوع';
+
+  @override
+  String get currency => 'ل.س';
+
+  @override
+  String get comma => '، ';
 }

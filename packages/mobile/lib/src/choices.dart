@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'amount.dart';
 import 'bone.dart';
 import 'generated/look.dart';
+import 'l10n/texts.dart';
 import 'look_icon.dart';
 import 'pressable.dart';
 import 'theme.dart';
@@ -44,7 +45,7 @@ class Choices<T> extends StatelessWidget {
             choice.title,
             choice.unavailable ?? choice.text,
             if (choice.price case final price? when choice.unavailable == null) amount(price),
-          ].nonNulls.join('، '),
+          ].nonNulls.join(Texts.of(context).comma),
           isChecked: choice.value == chosen,
           onPress: choice.unavailable == null ? () => onChoose(choice.value) : null,
           corners: const BorderRadius.all(LookCorner.choice),

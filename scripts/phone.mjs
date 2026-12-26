@@ -84,7 +84,10 @@ const [folder, id, more] =
     ? [
         'customer',
         'com.nawaina.customer.pieces',
-        [`--target=${resolve(root, 'packages/mobile/lib/pieces.dart')}`, '--android-project-arg=pieces=true'],
+        [
+          `--target=${resolve(root, 'packages/mobile/test/pieces/main.dart')}`,
+          '--android-project-arg=pieces=true',
+        ],
       ]
     : [app, `com.nawaina.${app}`, []];
 try {

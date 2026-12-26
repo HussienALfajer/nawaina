@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'bone.dart';
 import 'choices.dart';
 import 'generated/look.dart';
+import 'l10n/texts.dart';
 import 'look_icon.dart';
 import 'pressable.dart';
 import 'theme.dart';
@@ -61,7 +62,7 @@ class ListRow extends StatelessWidget {
     final colours = coloursOf(context);
     final soft = LookType.small.copyWith(color: colours.soft);
     return Pressable(
-      label: [title, text, end].nonNulls.join('، '),
+      label: [title, text, end].nonNulls.join(Texts.of(context).comma),
       onPress: onPress,
       child: _Line(
         tile: PlaceTile(place),

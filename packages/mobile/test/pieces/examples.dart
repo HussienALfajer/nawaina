@@ -1,10 +1,10 @@
 /// The invented people, places and coaches of the page of pieces.
 library;
 
-import '../generated/look.dart';
-import '../seat.dart';
-import '../seat_look.dart';
-import '../ticket.dart';
+import 'package:nawaina_mobile/src/generated/look.dart';
+import 'package:nawaina_mobile/src/seat.dart';
+import 'package:nawaina_mobile/src/seat_look.dart';
+import 'package:nawaina_mobile/src/ticket.dart';
 
 const _d = DoorPlace();
 const _a = FreePlace();

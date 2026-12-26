@@ -2,25 +2,26 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../app.dart';
-import '../amount.dart';
-import '../button.dart';
-import '../choices.dart';
-import '../field.dart';
-import '../generated/look.dart';
-import '../look_choice.dart';
-import '../look_icon.dart';
-import '../noon.dart';
-import '../notice.dart';
-import '../pressable.dart';
-import '../pull.dart';
-import '../rows.dart';
-import '../seat.dart';
-import '../seat_look.dart';
-import '../sheet.dart';
-import '../tab_bar.dart';
-import '../theme.dart';
-import '../ticket.dart';
+import 'package:nawaina_mobile/src/app.dart';
+import 'package:nawaina_mobile/src/amount.dart';
+import 'package:nawaina_mobile/src/button.dart';
+import 'package:nawaina_mobile/src/choices.dart';
+import 'package:nawaina_mobile/src/field.dart';
+import 'package:nawaina_mobile/src/generated/look.dart';
+import 'package:nawaina_mobile/src/look_choice.dart';
+import 'package:nawaina_mobile/src/look_icon.dart';
+import 'package:nawaina_mobile/src/noon.dart';
+import 'package:nawaina_mobile/src/notice.dart';
+import 'package:nawaina_mobile/src/pressable.dart';
+import 'package:nawaina_mobile/src/pull.dart';
+import 'package:nawaina_mobile/src/rows.dart';
+import 'package:nawaina_mobile/src/seat.dart';
+import 'package:nawaina_mobile/src/seat_look.dart';
+import 'package:nawaina_mobile/src/sheet.dart';
+import 'package:nawaina_mobile/src/tab_bar.dart';
+import 'package:nawaina_mobile/src/theme.dart';
+import 'package:nawaina_mobile/src/ticket.dart';
+
 import 'examples.dart';
 
 void _nothing() {}

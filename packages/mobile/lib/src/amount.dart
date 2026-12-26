@@ -1,3 +1,5 @@
+import 'l10n/texts_ar.dart';
+
 /// An amount of minor units as digits: `44.50`, `1,850` (MON-6). The separators are proposed, not
 /// decided. The web writes the same (packages/web/src/amount.ts).
 String digits(int minor) {
@@ -7,7 +9,7 @@ String digits(int minor) {
   return '${minor < 0 ? '-' : ''}$whole$fraction';
 }
 
-const currency = 'ل.س';
+final currency = TextsAr().currency;
 
 /// With its currency, which stays on the same line.
 String amount(int minor) => '${digits(minor)}\u00a0$currency';

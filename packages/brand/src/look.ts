@@ -49,6 +49,8 @@ export const colours = {
   veil: { day: '#14131A6B', night: '#000000AD' },
   seatTaken: { day: '#1A1920', night: '#0B0B0F' },
   seatTakenBar: { day: '#4B4A57', night: '#5A5966' },
+  /** The second frame of the chosen seat, which a dark screen needs. */
+  seatChosenEdge: { day: NONE, night: '#FFFFFF' },
   seatHeld: { day: '#C9CBD1', night: '#5A5966' },
   onSeatHeld: { day: '#3F3E49', night: '#F0F0F4' },
   seatHeldBar: { day: '#A5A7B0', night: '#85848F' },
@@ -76,6 +78,9 @@ export const pairs: Partial<Record<ColourName, { text?: ColourName[]; marks?: Co
   brand: { text: ['onBrand', 'onBrandSoft'], marks: ['onBrand'] },
   brandPale: { text: ['onBrand'], marks: ['onBrand'] },
   pulled: { text: ['onBrand'], marks: ['onBrand'] },
+  // The tick of a chosen card, the arrow of a pull that cannot be moved.
+  ink: { marks: ['card'] },
+  soft: { marks: ['card'] },
   // The circle of a button, the stub of a ticket, the button on yellow.
   onBrand: { text: ['onDark', 'brand'], marks: ['onDark', 'brand'] },
   disc: { marks: ['noonRest', 'brand'] },
@@ -118,7 +123,20 @@ export const type = {
 /** In logical pixels, from the smallest to the largest. `edge` is the one of a screen. */
 export const space = { hair: 4, tight: 8, close: 12, near: 16, edge: 24, apart: 32, far: 48 } as const;
 
-export const corner = { card: 26, sheet: 28, choice: 20, field: 18, tile: 12, full: 999 } as const;
+export const corner = {
+  card: 26,
+  sheet: 28,
+  choice: 20,
+  field: 18,
+  tile: 12,
+  /** A seat from above: round at the head, less so at the back, where it has a bar. */
+  seatHead: 15,
+  seatBack: 9,
+  seatBar: 4,
+  /** The shape of a word that is not there yet. */
+  bone: 7,
+  full: 999,
+} as const;
 
 /** Sizes that a piece has on the web and in the apps. */
 export const size = {
@@ -131,6 +149,29 @@ export const size = {
   noonInCircle: 27,
   icon: 24,
   focus: 3,
+  pull: 68,
+  pullCircle: 56,
+  /** From the circle of the pull to its edge. */
+  pullInset: 6,
+  field: 58,
+  choice: 80,
+  row: 68,
+  tick: 25,
+  /** The square behind the icon of a place, and the icon on it. */
+  tile: 46,
+  iconInTile: 28,
+  iconInTab: 28,
+  /** The icon of what is missing. */
+  iconOfNothing: 40,
+  noonLarge: 104,
+  noonWaiting: 74,
+  /** The outline of the large noon, drawn inside its shape. */
+  noonOutline: 5,
+  /** A row that does not fit makes every seat of the plan narrower, never under `seatLeast`. */
+  seat: 72,
+  seatHeight: 52,
+  seatLeast: 44,
+  officeRow: 44,
 } as const;
 
 /** In milliseconds. */
@@ -140,9 +181,40 @@ export const motion = {
   noonWave: 1300,
   road: 700,
   pullBack: 280,
+  /** A press shows the way for this long before the circle returns. */
+  pullHint: 260,
   sheet: 320,
   iconFill: 450,
 } as const;
+
+/** From one dash of the road to the next. */
+export const roadStep = 24;
+
+/** How far the circle of the pull has to go before letting go orders, as a share of its way. */
+export const PULL_ORDERS_AT = 0.72;
+
+/**
+ * What a place wears, by the type that the server sends: one table for the whole country (D-022).
+ * A type that is not here, from a newer server, wears `unknown`.
+ */
+export const places = {
+  bus_station: { icon: 'coach', colour: 'placeTravel' },
+  airport: { icon: 'airport', colour: 'placeTravel' },
+  landmark: { icon: 'landmark', colour: 'placeLandmark' },
+  public_office: { icon: 'public-office', colour: 'placeLandmark' },
+  university: { icon: 'university', colour: 'placeEducation' },
+  school: { icon: 'school', colour: 'placeEducation' },
+  hospital: { icon: 'hospital', colour: 'placeHealth' },
+  pharmacy: { icon: 'pharmacy', colour: 'placeHealth' },
+  mosque: { icon: 'mosque', colour: 'placeWorship' },
+  church: { icon: 'church', colour: 'placeWorship' },
+  park: { icon: 'park', colour: 'placeWorship' },
+  market: { icon: 'market', colour: 'placeMarket' },
+  restaurant: { icon: 'restaurant', colour: 'placeMarket' },
+  hotel: { icon: 'hotel', colour: 'placeMarket' },
+  street: { icon: 'street', colour: 'placeOther' },
+  unknown: { icon: 'place', colour: 'placeOther' },
+} as const satisfies Record<string, { icon: string; colour: ColourName }>;
 
 /**
  * How the noon fills (D-023), in the units of its drawing, which is 422 wide and 311.98 high. The

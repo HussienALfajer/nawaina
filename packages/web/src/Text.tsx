@@ -1,8 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
 import texts from './texts.ar.json';
 
+export type TextId = keyof typeof texts;
+
 type Props = {
-  id: keyof typeof texts;
+  id: TextId;
   values?: Record<string, ReactNode>;
   /** Of several sentences the first one is bold. The text stays in one piece for a screen reader. */
   titled?: boolean;
@@ -19,6 +21,10 @@ export function Text({ id, values = {}, titled = false }: Props) {
     </>
   );
 }
+
+/** The same text where only letters are allowed, such as the name for a screen reader. */
+export const textOf = (id: TextId, values: Record<string, string | number> = {}): string =>
+  texts[id].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
 
 function withValues(text: string, values: Record<string, ReactNode>) {
   // Every second part is the name of a value. The browser keeps a number or a code in its own

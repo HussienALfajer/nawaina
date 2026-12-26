@@ -5,9 +5,9 @@
     "moduleResolution": "bundler",
     "lib": ["es2024", "dom", "dom.iterable"],
     "jsx": "react-jsx",
-    "types": ["node"],
+    "types": ["node", "vite/client"],
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "*.ts"]
+  "include": ["src", "pieces", "acceptance", "test", "*.ts"]
 }

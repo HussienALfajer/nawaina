@@ -1,0 +1,273 @@
+/* Ordering and waiting: the pull, the sheet, the tab bar. */
+
+/* Pull to order. The words are there twice: in a button for the keyboard and a screen reader, and in
+   front of it in the part that the finger moves. */
+
+.pull {
+  position: relative;
+  display: grid;
+  min-block-size: var(--size-pull);
+}
+
+.pull > * {
+  grid-area: 1 / 1;
+  border-radius: var(--corner-full);
+  font: var(--type-strong);
+}
+
+.pull > button {
+  padding: 0;
+  border: 0;
+  opacity: 0;
+}
+
+.pull > button:focus-visible + .pull-face {
+  outline: var(--size-focus) solid var(--link);
+  outline-offset: var(--size-focus);
+}
+
+.on-brand .pull > button:focus-visible + .pull-face {
+  outline-color: var(--on-brand);
+}
+
+.pull-face {
+  --pulled-by: 0px;
+  --words: 1;
+
+  position: relative;
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+  padding-block: var(--space-tight);
+  /* The circle on the right, the destination on the left, whatever the page's direction. */
+  padding-left: var(--space-near);
+  padding-right: calc(var(--size-pull) + var(--space-tight));
+  direction: rtl;
+  overflow: hidden;
+  color: var(--on-brand);
+  background: var(--brand);
+  /* Up and down belongs to the page. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.pull-words {
+  position: relative;
+  flex: 1;
+  min-inline-size: 0;
+  opacity: var(--words);
+  text-align: center;
+}
+
+.pull-face > .icon {
+  position: relative;
+  order: 1;
+  inline-size: var(--size-icon-in-tile);
+  block-size: var(--size-icon-in-tile);
+}
+
+/* The way that the circle has gone */
+.pull-way {
+  position: absolute;
+  inset: 0;
+  background: var(--pulled);
+  clip-path: inset(0 0 0 calc(100% - var(--size-pull) - var(--pulled-by)) round var(--corner-full));
+}
+
+.pull-circle {
+  position: absolute;
+  top: calc(50% - var(--size-pull-circle) / 2);
+  right: var(--size-pull-inset);
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-pull-circle);
+  block-size: var(--size-pull-circle);
+  border-radius: var(--corner-full);
+  color: var(--on-dark);
+  background: var(--on-brand);
+  transform: translateX(calc(-1 * var(--pulled-by)));
+}
+
+.by-itself :is(.pull-circle, .pull-way) {
+  transition: var(--motion-pull-back) cubic-bezier(0.3, 0.9, 0.4, 1);
+  transition-property: transform, clip-path;
+}
+
+.by-itself .pull-words {
+  transition: opacity var(--motion-pull-back);
+}
+
+/* The circle stands at the other end now, so the words get its first place. */
+.pull[data-sending="true"] .pull-face {
+  padding-left: calc(var(--size-pull) + var(--space-tight));
+  padding-right: var(--space-edge);
+  cursor: default;
+}
+
+.pull[data-sending="true"] .pull-words {
+  opacity: 1;
+}
+
+.pull[data-sending="true"] .pull-face > .icon {
+  display: none;
+}
+
+.pull[data-sending="true"] .pull-circle {
+  transform: translateX(calc(-1 * var(--pulled-by)));
+}
+
+.pull[data-stands="true"] .pull-face {
+  color: var(--soft);
+  background: var(--bone);
+  cursor: default;
+}
+
+.pull[data-stands="true"] .pull-way {
+  display: none;
+}
+
+.pull[data-stands="true"] .pull-circle {
+  color: var(--card);
+  background: var(--soft);
+}
+
+/* Sheet */
+
+.sheet {
+  inline-size: 100%;
+  max-inline-size: 430px;
+  max-block-size: 100%;
+  margin-block: auto 0;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
+  color: var(--ink);
+  background: var(--sheet);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet[open] {
+  animation: sheet-rises var(--motion-sheet) cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.sheet::backdrop {
+  /* A browser from before 2024 does not know this colour here and leaves the page bright. */
+  background: var(--veil);
+}
+
+:root:has(.sheet[open]) {
+  overflow: hidden;
+}
+
+@keyframes sheet-rises {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.sheet-paper {
+  display: grid;
+  gap: var(--space-close);
+  padding: var(--space-near) var(--space-edge) calc(var(--space-edge) + env(safe-area-inset-bottom));
+  color: var(--ink);
+  background: var(--sheet);
+}
+
+.sheet-paper::before {
+  inline-size: 44px;
+  block-size: 5px;
+  margin-inline: auto;
+  border-radius: var(--corner-full);
+  background: var(--edge);
+  content: "";
+}
+
+.sheet-title {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sheet-title h2 {
+  min-inline-size: 0;
+  font: var(--type-card-title);
+}
+
+.sheet-title .clear {
+  margin-block-start: calc((1.4 * 1.5rem - var(--size-touch)) / 2);
+  margin-inline-end: calc(-1 * var(--space-close));
+}
+
+/* Tab bar */
+
+.tab-bar {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding-block: var(--space-hair) env(safe-area-inset-bottom);
+  border-block-start: 1px solid var(--line);
+  background: var(--card);
+}
+
+.tab-bar button {
+  display: grid;
+  gap: var(--space-hair);
+  align-content: center;
+  justify-items: center;
+  min-block-size: var(--size-button);
+  padding: var(--space-hair) 0;
+  border: 0;
+  color: var(--ink);
+  background: none;
+  font: var(--type-small);
+  text-align: center;
+  cursor: pointer;
+}
+
+.tab-bar button > span {
+  max-inline-size: 100%;
+}
+
+.tab-bar [aria-current] {
+  font-weight: 700;
+}
+
+.tab-bar .icon {
+  inline-size: var(--size-icon-in-tab);
+  block-size: var(--size-icon-in-tab);
+}
+
+.chosen-area {
+  fill: var(--brand);
+  stroke: none;
+}
+
+.on-chosen {
+  color: var(--on-brand);
+}
+
+.chosen-layer {
+  clip-path: inset(0);
+  transition: clip-path var(--motion-icon-fill);
+}
+
+[data-chosen="false"] .chosen-layer {
+  /* From below. */
+  clip-path: inset(100% 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+
+  .chosen-layer,
+  .by-itself :is(.pull-circle, .pull-way, .pull-words) {
+    transition: none;
+  }
+}

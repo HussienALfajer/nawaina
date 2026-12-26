@@ -38,6 +38,8 @@ The shapes are the owner's (D-017), and a test holds them as approved. A new sha
 
 ## The look of the applications
 
+The finished pieces are in `packages/web/src` and `packages/mobile/lib/src`, with the same names where that is possible. See every one in every state: `/pieces` beside the admin panel while `pnpm start` runs, and `pnpm phone pieces` on a phone. A new screen uses them and adds none of its own.
+
 `src/look.ts` holds every value, and which text may stand on which area. To change one:
 
 1. Change it in `src/look.ts`. Yellow and black are in `src/logo.ts`, because the logo has them too.

@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
 import 'app.dart';
+import 'button.dart';
 import 'connection.dart';
 import 'generated/look.dart';
 import 'l10n/texts.dart';
-import 'main_button.dart';
 import 'notice.dart';
 import 'syrian_time.dart';
 import 'theme.dart';
@@ -113,7 +113,7 @@ class _ConnectionCheckScreenState extends State<ConnectionCheckScreen> {
               ),
               const SizedBox(height: LookSpace.near),
               // `_send` sends once, however often it is pressed.
-              MainButton(text: _isRetry ? texts.retry : texts.tryIt, busy: _sending, onPress: _send),
+              Button(text: _isRetry ? texts.retry : texts.tryIt, busy: _sending, onPress: _send),
             ],
           ),
         ),

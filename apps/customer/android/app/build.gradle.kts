@@ -21,6 +21,8 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // `pnpm phone pieces`: the page of pieces stands beside the app and does not replace it.
+        if (providers.gradleProperty("pieces").isPresent) applicationIdSuffix = ".pieces"
     }
 
     buildTypes {

@@ -1,6 +1,7 @@
-// pnpm phone customer, pnpm phone captain
+// pnpm phone customer, pnpm phone captain, pnpm phone pieces
 // Installs an app on the connected phone or emulator and opens it. It reaches the server that
-// `pnpm start` runs on this computer.
+// `pnpm start` runs on this computer. `pieces` is the page with every piece of the screens; it stands
+// beside the apps on the phone and needs no server.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -20,7 +21,8 @@ function stop(problem) {
   process.exit(1);
 }
 
-const apps = mobileApps().map((path) => path.split('/')[1]);
+const PIECES = 'pieces';
+const apps = [...mobileApps().map((path) => path.split('/')[1]), PIECES];
 const [app, flag, wanted] = process.argv.slice(2);
 if (!apps.includes(app) || (flag !== undefined && !(flag === '--device' && wanted))) {
   stop(
@@ -65,25 +67,38 @@ for (const file of ['.env', '.env.example']) {
 }
 const port = process.env.SERVER_PORT;
 const address = `http://127.0.0.1:${port}`;
-const answer = await fetch(`${address}/health`, { signal: AbortSignal.timeout(5_000) }).catch(
-  () => undefined,
-);
-if (!answer?.ok) {
-  stop(
-    `The server does not answer on ${address}. Run \`pnpm start\` in another terminal, wait for "Nawaina is running" and try again.`,
+if (app !== PIECES) {
+  const answer = await fetch(`${address}/health`, { signal: AbortSignal.timeout(5_000) }).catch(
+    () => undefined,
   );
+  if (!answer?.ok) {
+    stop(
+      `The server does not answer on ${address}. Run \`pnpm start\` in another terminal, wait for "Nawaina is running" and try again.`,
+    );
+  }
 }
 
-const id = `com.nawaina.${app}`;
+// The page of pieces is built out of the customer app, under a name of its own.
+const [folder, id, more] =
+  app === PIECES
+    ? [
+        'customer',
+        'com.nawaina.customer.pieces',
+        [
+          `--target=${resolve(root, 'packages/mobile/test/pieces/main.dart')}`,
+          '--android-project-arg=pieces=true',
+        ],
+      ]
+    : [app, `com.nawaina.${app}`, []];
 try {
   console.log('Building the app. The first time takes some minutes.');
-  const file = await buildApp(await platformOf(serial), `apps/${app}`, 'debug', address);
+  const file = await buildApp(await platformOf(serial), `apps/${folder}`, 'debug', address, ...more);
   console.log('Installing it. If the phone asks, accept.');
   await adb(serial, ['install', '-r', file]);
   // The server listens on this computer only. The cable carries the same address to the phone.
   await adb(serial, ['reverse', `tcp:${port}`, `tcp:${port}`]);
   await adb(serial, ['shell', 'am', 'force-stop', id]);
-  await adb(serial, ['shell', 'am', 'start', '-W', '-n', `${id}/.MainActivity`]);
+  await adb(serial, ['shell', 'am', 'start', '-W', '-n', `${id}/com.nawaina.${folder}.MainActivity`]);
 } catch (error) {
   console.error(error.message);
   stop(
@@ -94,7 +109,11 @@ try {
 }
 console.log(`
 ✓ The app is open on ${ready.find((device) => device.serial === serial).name}.
-  It reaches the server through the cable. After pulling the cable out, run ${command(serial)} again.
+  ${
+    app === PIECES
+      ? 'It needs no server and stays on the phone until you remove it.'
+      : `It reaches the server through the cable. After pulling the cable out, run ${command(serial)} again.`
+  }
 `);
 // Gradle and adb stay in the background and would keep this command waiting.
 process.exit();

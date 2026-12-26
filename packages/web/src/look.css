@@ -1,6 +1,9 @@
 /* The pieces of every screen (docs/specs/M0.3-design-system.md). Each colour, size of text and corner
    comes from packages/brand; the check refuses one written here. */
 @import "./look/look.generated.css";
+@import "./look/choosing.css";
+@import "./look/ordering.css";
+@import "./look/coach.css";
 
 * {
   box-sizing: border-box;
@@ -16,16 +19,36 @@ body {
   background: var(--ground);
   font: var(--type-text);
   font-variant-numeric: lining-nums;
+  /* A long name breaks where it must. It is never cut off. */
+  overflow-wrap: anywhere;
 }
 
-h1,
-p {
+:is(h1, h2, h3, p, ul, dl, dd, figure) {
   margin: 0;
+  padding: 0;
+}
+
+:is(b, strong) {
+  font-weight: 700;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* An area of yellow */
+.on-brand {
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 :focus-visible {
   outline: var(--size-focus) solid var(--link);
   outline-offset: var(--size-focus);
+}
+
+.on-brand :focus-visible {
+  outline-color: var(--on-brand);
 }
 
 .icon {
@@ -37,6 +60,21 @@ p {
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.icon .solid,
+.symbol {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.symbol {
+  flex: none;
+}
+
+/* What is not on the screen does not move. */
+[data-away] {
+  --moves: paused;
 }
 
 /* Button */
@@ -56,9 +94,7 @@ p {
   background: var(--brand);
   font: var(--type-strong);
   text-align: start;
-  overflow-wrap: anywhere;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .circle {
@@ -78,13 +114,94 @@ p {
   transform: translateX(calc(-1 * var(--space-hair)));
 }
 
-.button[aria-disabled="true"] {
+.button[data-kind="onBrand"] {
+  color: var(--on-dark);
+  background: var(--on-brand);
+}
+
+.button[data-kind="onBrand"] .circle {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.button[data-kind="secondary"] {
   color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.button[data-kind="secondary"] .circle {
+  color: var(--card);
+  background: var(--ink);
+}
+
+.button[data-kind="danger"] {
+  color: var(--on-dark);
+  background: var(--danger);
+}
+
+.button[data-kind="call"] {
+  color: var(--on-dark);
+  background: var(--call);
+}
+
+.button[data-kind="quiet"] {
+  justify-content: center;
+  min-block-size: var(--size-touch);
+  padding-inline: var(--space-edge);
+  color: var(--ink);
+  background: none;
+  text-align: center;
+  text-decoration: underline 2px;
+  text-underline-offset: 7px;
+}
+
+/* It says what is missing, or that it waits for the internet. */
+.button[aria-disabled="true"] {
+  justify-content: center;
+  padding-inline: var(--space-edge);
+  color: var(--soft);
   background: var(--bone);
+  box-shadow: none;
+  text-align: center;
+  text-decoration: none;
   cursor: default;
 }
 
-.button[aria-disabled="true"] .circle {
+.button[data-busy="true"] {
+  justify-content: space-between;
+  padding-inline-end: var(--size-circle-inset);
+  color: var(--ink);
+  text-align: start;
+}
+
+.button.waiting {
+  display: grid;
+  min-block-size: var(--size-pull);
+  padding: 0;
+  color: var(--ink);
+  text-align: start;
+}
+
+.waiting > * {
+  grid-area: 1 / 1;
+}
+
+.waiting .pull-face {
+  visibility: hidden;
+}
+
+.waiting-words {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-tight) var(--space-edge);
+}
+
+:is(.button[aria-disabled="true"], .field-frame, .pull) .circle,
+.pull[data-sending="true"] .pull-circle {
+  color: var(--on-dark);
   background: var(--disc);
   box-shadow: 0 0 0 1.5px var(--disc-edge);
   transform: none;
@@ -102,11 +219,95 @@ p {
 
 .noon .wave {
   fill: var(--brand);
-  animation: noon-wave var(--motion-noon-wave) linear infinite;
+  animation: noon-wave var(--motion-noon-wave) linear infinite var(--moves, running);
 }
 
 .noon .level {
-  animation: noon-fill var(--motion-noon-fill) var(--noon-curve) infinite;
+  animation: noon-fill var(--motion-noon-fill) var(--noon-curve) infinite var(--moves, running);
+}
+
+.noon.large {
+  inline-size: var(--size-noon-large);
+}
+
+.noon.large rect {
+  fill: transparent;
+}
+
+.noon.large .outline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: var(--size-noon-outline);
+  vector-effect: non-scaling-stroke;
+}
+
+.on-brand .noon.large .outline {
+  stroke: var(--on-brand);
+}
+
+.on-brand .noon.large .wave {
+  fill: var(--on-brand);
+}
+
+/* The noon that waits, and the road that passes under it */
+
+.on-the-road {
+  display: inline-grid;
+  flex: none;
+  gap: var(--space-hair);
+  justify-items: center;
+}
+
+.on-the-road .symbol {
+  inline-size: var(--size-noon-in-circle);
+}
+
+.road {
+  inline-size: var(--size-circle);
+  block-size: 3px;
+  clip-path: inset(0);
+}
+
+.dashes {
+  display: block;
+  block-size: 100%;
+  /* One dash longer to the left, so that the road never ends while it moves. */
+  margin-inline-end: calc(-1 * var(--road-step));
+  inline-size: calc(100% + var(--road-step));
+  background:
+    repeating-linear-gradient(90deg, currentcolor 0 60%, transparent 0 100%) 0 0 / var(--road-step) 100%;
+  animation: road var(--motion-road) linear infinite var(--moves, running);
+}
+
+.on-the-road.large {
+  gap: var(--space-close);
+}
+
+.on-the-road.large .symbol {
+  inline-size: var(--size-noon-waiting);
+}
+
+.on-the-road.large .road {
+  inline-size: calc(3 * var(--size-circle));
+  block-size: 5px;
+}
+
+@keyframes road {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(var(--road-step));
+  }
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-near);
+  justify-items: center;
+  padding: var(--space-edge) var(--space-near);
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -115,7 +316,8 @@ p {
   }
 
   .noon .wave,
-  .noon .level {
+  .noon .level,
+  .dashes {
     animation: none;
   }
 
@@ -131,6 +333,7 @@ p {
   gap: var(--space-close);
   padding: var(--space-near);
   border-radius: var(--corner-field);
+  color: var(--ink);
   background: var(--info-ground);
 }
 
@@ -148,6 +351,14 @@ p {
   color: var(--good);
 }
 
+.notice[data-kind="warning"] {
+  background: var(--warn-ground);
+}
+
+.notice[data-kind="warning"] .icon {
+  color: var(--warn);
+}
+
 .notice[data-kind="error"] {
   background: var(--bad-ground);
 }
@@ -156,9 +367,32 @@ p {
   color: var(--bad);
 }
 
-.notice p {
+.notice[data-kind="offline"] {
+  color: var(--on-offline);
+  background: var(--offline);
+}
+
+.notice[data-kind="offline"] .icon {
+  color: inherit;
+}
+
+.notice div {
   min-inline-size: 0;
-  overflow-wrap: anywhere;
+}
+
+.notice-action {
+  min-inline-size: var(--size-touch);
+  min-block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+  cursor: pointer;
 }
 
 /* One piece from left to right, so that it can be copied without a mistake. */

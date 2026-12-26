@@ -164,5 +164,6 @@ console.log(`
 ✓ Nawaina is running on this computer.
 ${WEB_APPLICATIONS.map(({ name, port }) => `  ${`${name}:`.padEnd(14)} ${address(port)}`).join('\n')}
   Server:        ${address('SERVER_PORT')}
+  Pieces:        ${address('ADMIN_PORT')}/pieces (every piece of the screens; only here, never in a build)
   Ctrl+C stops everything. The data stays.
 `);

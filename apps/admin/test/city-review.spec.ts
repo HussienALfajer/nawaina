@@ -11,7 +11,7 @@ import {
 import { openAccount } from '@nawaina/test-environment/staff';
 import type { Page } from '@playwright/test';
 import { map, mapIsReady, test } from '../acceptance/city.ts';
-import { button, expect, PC } from '../acceptance/panel.ts';
+import { button, expect, PC, PHONE } from '../acceptance/panel.ts';
 
 const REVIEW = 'راجع ثم اعتمد';
 const minute = (page: Page) => page.getByRole('textbox', { name: 'الدقيقة' });
@@ -224,4 +224,28 @@ test('a new place beside a chosen one: the map stays, and answers given meanwhil
   await expect(page.getByText('راجعت 1 من 92.')).toBeVisible();
   release();
   await expect(page.getByText('راجعت 2 من 93.')).toBeVisible();
+});
+
+test('on a small phone no corner of the border begins below the buttons of the map', async ({
+  page,
+  nawaina,
+  inside,
+}) => {
+  await page.setViewportSize(PHONE);
+  const owner = await openAccount(nawaina);
+  await approveArea(nawaina, owner, 'serviceArea', SERVICE_AREA);
+  await approveArea(nawaina, owner, 'cityBorder', BORDER);
+  await inside('owner', '/borders');
+  await mapIsReady(page);
+  const boxOf = async (name: string | RegExp) => {
+    const box = await map(page).getByRole('button', { name }).boundingBox();
+    if (!box) throw new Error(`no ${name}`);
+    return box;
+  };
+  const buttons = await boxOf('بعّد الخريطة');
+  for (const number of [1, 2, 3, 4]) {
+    const corner = await boxOf(new RegExp(`^النقطة ${number} من`));
+    // The place to press is wider than what is drawn, so its middle and the drawn half count.
+    expect(corner.x + corner.width / 2 - 12).toBeGreaterThanOrEqual(buttons.x + buttons.width);
+  }
 });

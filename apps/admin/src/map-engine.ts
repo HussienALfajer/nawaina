@@ -22,8 +22,12 @@ export type NamedPoint = Point & { id: string; name: string; type: string };
 
 /** The governorate and a little around it. Our map ends there. */
 const ALL: [number, number, number, number] = [35.9, 34.9, 39.1, 37.4];
-/** Room around what the view is on, so that no corner of it lies under a button. */
+/** Room around what the view is on. */
 const AROUND = 56;
+/** The buttons to enlarge stand at the left, and no corner of an area may begin below them. */
+const BESIDE_BUTTONS = 80;
+const roomFor = (points: Point[]) =>
+  points.length > 1 ? { top: AROUND, right: AROUND, bottom: AROUND, left: BESIDE_BUTTONS } : AROUND;
 
 /** What a colour of the look is at this moment, by day or by night, in a form that WebGL reads. */
 function reader() {
@@ -172,7 +176,7 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
       layers: layers(look.colour),
     },
     bounds: boundsOf(view),
-    fitBoundsOptions: { padding: AROUND, maxZoom: 15.5 },
+    fitBoundsOptions: { padding: roomFor(view), maxZoom: 15.5 },
     maxBounds: ALL,
     maxZoom: 18.5,
     // The credit stands on the map as our own text.
@@ -259,7 +263,7 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
     },
     zoom: (by: 1 | -1) => map.zoomTo(map.getZoom() + by, { duration: timeOf('glide') / 2 }),
     goTo: (points: Point[]) =>
-      map.fitBounds(boundsOf(points), { padding: AROUND, maxZoom: 16.5, duration: timeOf('glide') }),
+      map.fitBounds(boundsOf(points), { padding: roomFor(points), maxZoom: 16.5, duration: timeOf('glide') }),
     setNames(places: NamedPoint[]) {
       named = places;
       drawNames();

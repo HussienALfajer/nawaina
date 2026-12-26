@@ -25,6 +25,19 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AuditLog {
+  action: string;
+  channel: string;
+  happened_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  kind: string;
+  new: Json | null;
+  old: Json | null;
+  reason: string | null;
+  staff_id: string | null;
+  subject: string | null;
+}
+
 export interface ConnectionChecks {
   app: string;
   id: Generated<string>;
@@ -133,7 +146,57 @@ export interface SettingChanges {
   value: Json;
 }
 
+export interface Staff {
+  created_at: Generated<Timestamp>;
+  email: string;
+  id: Generated<string>;
+  invented: Generated<boolean>;
+  name: string;
+  password_hash: string | null;
+  role: string;
+  totp_last_step: Generated<Int8>;
+  totp_secret: Buffer | null;
+}
+
+export interface StaffLinks {
+  expires_at: Generated<Timestamp>;
+  id: Generated<string>;
+  staff_id: string;
+  token_hash: Buffer;
+  totp_secret: Buffer | null;
+  used_at: Timestamp | null;
+  used_key: string | null;
+}
+
+export interface StaffPaperCodes {
+  code_hash: Buffer;
+  staff_id: string;
+  used_at: Timestamp | null;
+}
+
+export interface StaffSessions {
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  ended_why: string | null;
+  id: Generated<string>;
+  idempotency_key: string;
+  last_used_at: Generated<Timestamp>;
+  paper_code_hash: Buffer | null;
+  staff_id: string;
+  step: Int8 | null;
+  token_hash: Buffer;
+}
+
+export interface StaffTries {
+  email_hash: Buffer;
+  last_at: Generated<Timestamp>;
+  last_key: string;
+  refused: Generated<boolean>;
+  tries: number;
+}
+
 export interface DB {
+  audit_log: AuditLog;
   connection_checks: ConnectionChecks;
   departure_seats: DepartureSeats;
   departures: Departures;
@@ -146,4 +209,9 @@ export interface DB {
   seat_claims: SeatClaims;
   seat_requests: SeatRequests;
   setting_changes: SettingChanges;
+  staff: Staff;
+  staff_links: StaffLinks;
+  staff_paper_codes: StaffPaperCodes;
+  staff_sessions: StaffSessions;
+  staff_tries: StaffTries;
 }

@@ -18,6 +18,11 @@ export const colours = {
   brandPale: always('#FFF1C0'),
   /** Text and arrows on `onBrand`, `danger`, `call` and the tiles of places. */
   onDark: always(COLOURS.white),
+  /** The menu of the admin panel and what is said quietly on `onBrand`. */
+  onDarkSoft: always('#E4E5EA'),
+  /** The streets behind the sign-in of the staff, on `onBrand`. They carry no meaning. */
+  street: always('#4A4957'),
+  mainStreet: always('#5E5C6C'),
   ground: { day: '#F2F4F5', night: '#16151B' },
   card: { day: '#FFFFFF', night: '#24232C' },
   sheet: { day: '#FFFFFF', night: '#302F3B' },
@@ -82,7 +87,7 @@ export const pairs: Partial<Record<ColourName, { text?: ColourName[]; marks?: Co
   ink: { marks: ['card'] },
   soft: { marks: ['card'] },
   // The circle of a button, the stub of a ticket, the button on yellow.
-  onBrand: { text: ['onDark', 'brand'], marks: ['onDark', 'brand'] },
+  onBrand: { text: ['onDark', 'onDarkSoft', 'brand'], marks: ['onDark', 'brand'] },
   disc: { marks: ['noonRest', 'brand'] },
   infoGround: { text: ['ink'], marks: ['link'] },
   goodGround: { text: ['ink'], marks: ['good'] },
@@ -110,6 +115,10 @@ type Type = { size: number; weight: 400 | 500 | 700; line: number };
 export const type = {
   price: { size: 56, weight: 700, line: 1.2 },
   screenTitle: { size: 32, weight: 700, line: 1.4 },
+  /** The title of a page of the admin panel. */
+  pageTitle: { size: 27, weight: 700, line: 1.4 },
+  /** The name of the panel beside its sign-in. */
+  panelTitle: { size: 44, weight: 700, line: 1.3 },
   cardTitle: { size: 24, weight: 700, line: 1.4 },
   /** An important line and the text of a button. */
   strong: { size: 18, weight: 700, line: 1.4 },
@@ -172,6 +181,11 @@ export const size = {
   seatHeight: 52,
   seatLeast: 44,
   officeRow: 44,
+  /** The admin panel: its menu, a line in it, the first letter of a person. */
+  rail: 224,
+  railRow: 38,
+  avatar: 40,
+  avatarInRow: 34,
 } as const;
 
 /** In milliseconds. */
@@ -185,6 +199,21 @@ export const motion = {
   pullHint: 260,
   sheet: 320,
   iconFill: 450,
+  /** A wrong code shakes once. */
+  wrong: 380,
+  /** The contents of a new page, one after another. */
+  contents: 440,
+  contentsApart: 32,
+  /** The title of a page of the admin panel, when the page changes. */
+  title: 420,
+  /** Day and night, as a circle from the button. */
+  dayAndNight: 620,
+  /** Entering the panel: the form leaves, the black area grows, and then the panel is there. */
+  formLeaves: 300,
+  panelGrows: 640,
+  panelEntered: 760,
+  /** Light that passes over what is loading. */
+  loadingLight: 1400,
 } as const;
 
 /** From one dash of the road to the next. */

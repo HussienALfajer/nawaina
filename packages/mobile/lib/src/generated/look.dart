@@ -9,6 +9,9 @@ class LookColours {
     required this.onBrandSoft,
     required this.brandPale,
     required this.onDark,
+    required this.onDarkSoft,
+    required this.street,
+    required this.mainStreet,
     required this.ground,
     required this.card,
     required this.sheet,
@@ -59,6 +62,9 @@ class LookColours {
     onBrandSoft: Color(0xFF4A4326),
     brandPale: Color(0xFFFFF1C0),
     onDark: Color(0xFFFFFFFF),
+    onDarkSoft: Color(0xFFE4E5EA),
+    street: Color(0xFF4A4957),
+    mainStreet: Color(0xFF5E5C6C),
     ground: Color(0xFFF2F4F5),
     card: Color(0xFFFFFFFF),
     sheet: Color(0xFFFFFFFF),
@@ -109,6 +115,9 @@ class LookColours {
     onBrandSoft: Color(0xFF4A4326),
     brandPale: Color(0xFFFFF1C0),
     onDark: Color(0xFFFFFFFF),
+    onDarkSoft: Color(0xFFE4E5EA),
+    street: Color(0xFF4A4957),
+    mainStreet: Color(0xFF5E5C6C),
     ground: Color(0xFF16151B),
     card: Color(0xFF24232C),
     sheet: Color(0xFF302F3B),
@@ -158,6 +167,9 @@ class LookColours {
   final Color onBrandSoft;
   final Color brandPale;
   final Color onDark;
+  final Color onDarkSoft;
+  final Color street;
+  final Color mainStreet;
   final Color ground;
   final Color card;
   final Color sheet;
@@ -243,6 +255,7 @@ class LookColours {
     (card, ink, isText: false),
     (card, soft, isText: false),
     (onDark, onBrand, isText: true),
+    (onDarkSoft, onBrand, isText: true),
     (brand, onBrand, isText: true),
     (onDark, onBrand, isText: false),
     (brand, onBrand, isText: false),
@@ -283,6 +296,8 @@ class LookColours {
 abstract final class LookType {
   static const price = TextStyle(fontFamily: _family, package: _package, fontSize: 56, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
   static const screenTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 32, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
+  static const pageTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 27, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
+  static const panelTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 44, fontWeight: FontWeight.w700, height: 1.3, leadingDistribution: TextLeadingDistribution.even);
   static const cardTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 24, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
   static const strong = TextStyle(fontFamily: _family, package: _package, fontSize: 18, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
   static const text = TextStyle(fontFamily: _family, package: _package, fontSize: 17, fontWeight: FontWeight.w400, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
@@ -343,6 +358,10 @@ abstract final class LookSize {
   static const double seatHeight = 52;
   static const double seatLeast = 44;
   static const double officeRow = 44;
+  static const double rail = 224;
+  static const double railRow = 38;
+  static const double avatar = 40;
+  static const double avatarInRow = 34;
 }
 
 abstract final class LookMotion {
@@ -354,6 +373,15 @@ abstract final class LookMotion {
   static const pullHint = Duration(milliseconds: 260);
   static const sheet = Duration(milliseconds: 320);
   static const iconFill = Duration(milliseconds: 450);
+  static const wrong = Duration(milliseconds: 380);
+  static const contents = Duration(milliseconds: 440);
+  static const contentsApart = Duration(milliseconds: 32);
+  static const title = Duration(milliseconds: 420);
+  static const dayAndNight = Duration(milliseconds: 620);
+  static const formLeaves = Duration(milliseconds: 300);
+  static const panelGrows = Duration(milliseconds: 640);
+  static const panelEntered = Duration(milliseconds: 760);
+  static const loadingLight = Duration(milliseconds: 1400);
 }
 
 /// How the noon fills, in the units of its drawing.
@@ -693,6 +721,28 @@ abstract final class LookIcons {
     ..cubicTo(4.01, 5.8857, 4.1085, 4.2347, 5.1716, 3.1716)
     ..close());
 
+  static final day = LookShape(line: Path()
+    ..moveTo(12, 16.5)
+    ..arcToPoint(const Offset(12, 7.5), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: true, clockwise: false)
+    ..arcToPoint(const Offset(12, 16.5), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: false, clockwise: false)
+    ..close()
+    ..moveTo(12, 2.5)
+    ..lineTo(12, 4.5)
+    ..moveTo(12, 19.5)
+    ..lineTo(12, 21.5)
+    ..moveTo(2.5, 12)
+    ..lineTo(4.5, 12)
+    ..moveTo(19.5, 12)
+    ..lineTo(21.5, 12)
+    ..moveTo(5.3, 5.3)
+    ..lineTo(6.7, 6.7)
+    ..moveTo(17.3, 17.3)
+    ..lineTo(18.7, 18.7)
+    ..moveTo(5.3, 18.7)
+    ..lineTo(6.7, 17.3)
+    ..moveTo(17.3, 6.7)
+    ..lineTo(18.7, 5.3));
+
   static final emergency = LookShape(line: Path()
     ..moveTo(20, 22)
     ..lineTo(20, 16)
@@ -878,6 +928,32 @@ abstract final class LookIcons {
     ..lineTo(14, 16)
     ..close());
 
+  static final leave = LookShape(line: Path()
+    ..moveTo(14, 4)
+    ..lineTo(18, 4)
+    ..arcToPoint(const Offset(20, 6), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(20, 18)
+    ..arcToPoint(const Offset(18, 20), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(14, 20)
+    ..moveTo(8, 8)
+    ..lineTo(4, 12)
+    ..lineTo(8, 16)
+    ..moveTo(4, 12)
+    ..lineTo(15, 12));
+
+  static final log = LookShape(line: Path()
+    ..moveTo(6, 3.5)
+    ..lineTo(18, 3.5)
+    ..lineTo(18, 20.5)
+    ..lineTo(6, 20.5)
+    ..close()
+    ..moveTo(9, 8)
+    ..lineTo(15, 8)
+    ..moveTo(9, 12)
+    ..lineTo(15, 12)
+    ..moveTo(9, 16)
+    ..lineTo(12, 16));
+
   static final man = LookShape(solid: Path()
     ..moveTo(8.656, 4.52)
     ..arcToPoint(const Offset(15.344, 4.52), radius: const Radius.elliptical(3.344, 3.344), rotation: 0, largeArc: true, clockwise: true)
@@ -976,6 +1052,14 @@ abstract final class LookIcons {
     ..cubicTo(8.8884, 21.6244, 10.4003, 22, 12, 22)
     ..close());
 
+  static final more = LookShape(line: Path()
+    ..moveTo(4, 7)
+    ..lineTo(20, 7)
+    ..moveTo(4, 12)
+    ..lineTo(20, 12)
+    ..moveTo(4, 17)
+    ..lineTo(20, 17));
+
   static final mosque = LookShape(line: Path()
     ..moveTo(3, 20.5)
     ..lineTo(3, 8)
@@ -999,6 +1083,12 @@ abstract final class LookIcons {
     ..lineTo(14.25, 16.5)
     ..moveTo(17, 17.5)
     ..lineTo(17, 16.5));
+
+  static final night = LookShape(line: Path()
+    ..moveTo(20, 14.5)
+    ..arcToPoint(const Offset(9.5, 4), radius: const Radius.elliptical(8.5, 8.5), rotation: 0, largeArc: false, clockwise: true)
+    ..arcToPoint(const Offset(20, 14.5), radius: const Radius.elliptical(8.5, 8.5), rotation: 0, largeArc: true, clockwise: false)
+    ..close());
 
   static final offline = LookShape(line: Path()
     ..moveTo(8.667, 15.8931)

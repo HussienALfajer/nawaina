@@ -13,6 +13,8 @@ export function requestId(request: Request, response: Response, next: NextFuncti
   const id = randomUUID();
   const { method, path } = request;
   response.setHeader(HEADER, id);
+  // No answer of ours is the same for the next person, or for the same one a minute later.
+  response.setHeader('Cache-Control', 'no-store');
   response.once('close', () => {
     const answer = response.writableFinished ? response.statusCode : 'the caller left before the answer';
     logger.log({ requestId: id, method, path, answer, ms: Math.round(performance.now() - started) });

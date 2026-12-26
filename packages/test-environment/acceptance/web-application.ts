@@ -1,5 +1,5 @@
 // S-002: what the office system and the customer web version have in common. Each of them calls
-// `connectionCheckIn` from its own acceptance folder. The admin panel has its own file since S-001.
+// `connectionCheckIn` from its own acceptance folder. The admin panel lost it with S-008.
 import { test as base, expect, type Page } from '@playwright/test';
 import { startTestEnvironment, type TestEnvironment, type WebApplication } from '../src/index.ts';
 

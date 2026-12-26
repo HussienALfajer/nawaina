@@ -8,6 +8,9 @@ export const Problem = z
     status: z.int(),
     code: z.string().describe('A stable word. Treat an unknown one like internal_error.'),
     requestId: z.string(),
+    reason: z.string().optional().describe('Which sentence of the code fits, where it has several.'),
+    triesLeft: z.int().optional().describe('With code_wrong: how often the person may still try.'),
+    waitsUntil: z.iso.datetime().optional().describe('With too_many_tries: nothing is looked at before.'),
   })
   .meta({ id: 'Problem' });
 export type Problem = z.infer<typeof Problem>;
@@ -21,17 +24,26 @@ export type RefusalCode =
   | 'not_reversible'
   | 'seats_taken'
   | 'claim_expired'
-  | 'transition_refused';
+  | 'transition_refused'
+  | 'code_wrong'
+  | 'too_many_tries'
+  | 'link_gone'
+  | 'signed_out'
+  | 'not_allowed';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
+
+export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil'>;
 
 /** A refusal the applications can act on. Anything else that is thrown becomes `internal_error`. */
 export class ProblemError extends Error {
   readonly status: number;
   readonly code: ProblemCode;
+  readonly details: ProblemDetails;
 
-  constructor(status: number, code: ProblemCode, title: string) {
+  constructor(status: number, code: ProblemCode, title: string, details: ProblemDetails = {}) {
     super(title);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }

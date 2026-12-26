@@ -13,6 +13,10 @@
     "check": "node scripts/check-all.mjs",
     "check:phone": "node scripts/check-phone.mjs",
     "ledger:check": "node scripts/ledger-check.mjs",
+    "staff:add": "node scripts/staff-add.mjs",
+    "staff:reset": "node scripts/staff-reset.mjs",
+    "staff:invented": "node scripts/staff-invented.mjs",
+    "setting": "node scripts/setting.mjs",
     "generate": "node scripts/generate.mjs",
     "format": "node scripts/format.mjs",
     "build": "pnpm --recursive run build"

@@ -8,6 +8,24 @@ export type Settings = {
   manualEntryLimit: number;
   /** How long a seat stays held while the customer completes the booking. **P** in coach.md: proposed, not decided. */
   seatHoldMinutes: number;
+  /** After this many wrong tries an e-mail has to wait (D-049). */
+  staffTries: number;
+  /** How long it waits. */
+  staffWaitMinutes: number;
+  /** After this long without use a session of the panel ends. */
+  staffIdleHours: number;
+};
+
+/**
+ * What each may be, both ends included. The constraints of the database say the same and decide; this is
+ * for the message. The ranges are proposed, not decided.
+ */
+export const RANGES: Record<keyof Settings, readonly [number, number]> = {
+  manualEntryLimit: [0, 999_999_999_999_999],
+  seatHoldMinutes: [1, 9_999],
+  staffTries: [3, 10],
+  staffWaitMinutes: [5, 1_440],
+  staffIdleHours: [1, 72],
 };
 
 export type SettingChange<Name extends keyof Settings> = {

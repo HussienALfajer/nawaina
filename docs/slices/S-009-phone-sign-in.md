@@ -38,3 +38,42 @@ A person opens the customer app, writes a number of any country, enters the code
 - Before the first line: read the terms and the size of the library for numbers, and try the virtual iPhone at GitHub with today's apps, because the iPhone projects do not exist yet.
 - Removing the acceptance tests of the connection check is approved with the spec.
 - `motion` in `packages/brand/src/look.ts` gets the times that are missing there.
+- The terms of libphonenumber are Apache 2.0, and its text is in `packages/mobile/licences`. The apps do not carry the library: `scripts/numbers.mjs` writes only the lengths, ranges and spacing of mobile numbers into one Dart file. The server checks again with its own small rules.
+- The trial of the virtual iPhone took about 12 minutes at GitHub. There is no Docker on that computer, so PostgreSQL runs on it directly, and nothing of the sign-in needs PostGIS.
+- The acceptance tests were committed before the code, as `0fbb18d`, and seen failing because the sign-in did not exist.
+- **Acceptance tests corrected after that commit**, each in a commit of its own:
+  - `codes.test.ts`: the rights of the server's role are read for single columns too. Stricter.
+  - `tolerance_test.dart`: the generated client groups the requests as `phoneSignIn` and takes the token as a header. The same meaning.
+  - `phone-sign-in.test.mjs`: the merged migrations are history, too. It named a folder that does not exist.
+  - `sign_in_test.dart`: the colour of the paper is that of the drawing, and contrast is measured beside the text instead of on a letter. The second one lets slightly more through.
+  - `soon.ts`: its title named what the other test wants gone.
+  - `sign_in.dart`: the size of the text is read at the button. It had read it on the car, which does not grow.
+  - `shared-place.test.mjs`: «قريبًا» also stands inside other sentences, so only a text that begins with it counts. My first version loosened the four other texts as well; the review saw it, and they are as strict as before.
+  - `installed-apps.test.mjs`: Android gives the name of an empty field as its hint, seen in what `uiautomator` reads on the emulator. This lets slightly more through: any expected text may be a hint.
+  - Tightened after the review: the first second of the Syrian day (`messages.test.ts`), 2300 ms for the way in, texts further down the page and the complete number of an unknown range (`sign_in_test.dart`), the exact greeting (`installed-apps.test.mjs`).
+- **Three merged tests changed with the owner's approval of 2026-12-27:** `pieces_test.dart` reads the ground below the sky, `mobile-shared-place.test.mjs` no longer wants the slow limit that went with the connection check, `panel.spec.ts` accepts the line ends of the clipboard of Windows.
+- The owner decided on 2026-12-27: the sheet «ماذا نحفظ ولماذا» names the last name too and promises no deletion until M1.4; «اتصل بنا» stays in the texts of the captain app although no number is entered yet.
+- Asking for a code again more than a minute after a lost answer is a new request with a new key, and may cost a second message. ADR-0005 wants one key for every retry; but the server would then repeat its old answer, and the person would wait for a message that nobody sends.
+- Whoever lost the answer to «عرّفنا بنفسك» and corrects a word before trying again comes in with the first words. The profile of S-013 can change them.
+- The ranges of the new settings and the three shared limits are proposed (**P**): 20 codes for one address in an hour, 50 messages to a country and 500 to Syria in a day.
+- Written here and not in the drawing: the sentences for a code that is dead or too old, «احذف رقمًا واحدًا», «بلا تاريخ», «من هنا تطلب سيارتك قريبًا.», «هنا تصلك الطلبات قريبًا.» and «للتذاكر والحجوزات».
+- **For the next slice.** A request of a customer or captain asks `PhoneSessions.use` who sends it. In the app `gate.dart` decides between the sign-in and `home.dart`, and every request goes through `api.dart`, which ends the session when the server says `signed_out`. `Intention` holds the key of one request until it is answered. The rest of the sky and the city is in `city.dart`.
+- A proxy in front of the server must add the address of the caller, because one of the limits counts by it.
+- Not tried: a real phone, the memory of keys on a real iPhone, a real message (Q-07), a virtual iPhone 360 wide, a screen reader.
+
+### Evidence
+
+"Server" is `apps/server/acceptance/phone`, against a real database. "App" is `packages/mobile/acceptance/sign_in_test.dart`, on 360 × 640. "Phone" is `packages/mobile/acceptance/sign_in.dart`, on an emulator and on a virtual iPhone against a real server. "Installed" is `acceptance/phone/installed-apps.test.mjs`, with the apps as they are delivered.
+
+| Criterion | Where it is proved |
+| --- | --- |
+| AC-1, AC-2 | 53 examples in `packages/mobile/acceptance/phone-numbers.json`, read by `numbers_test.dart` and server `numbers.test.ts`; app |
+| AC-3, AC-4 | Server `codes.test.ts`, also with 50 tries at the same moment; app; phone |
+| AC-5 | Server `messages.test.ts`; app |
+| AC-6 | Server `entering.test.ts`; app; phone |
+| AC-7 | Server `entering.test.ts`; app; phone; installed |
+| AC-8 | Phone; installed, closed and opened without internet, and with what Android backs up. The restart of the phone itself: by hand, see below |
+| AC-9 | Server `entering.test.ts` |
+| AC-10 | `acceptance/phone-sign-in.test.mjs`; the jobs `phone` and `iphone` of the pull request |
+| AC-11 | `acceptance/phone-sign-in.test.mjs`; `soon.spec.ts` of both web applications |
+| AC-12 | App, with every state at the largest text; compared with the drawing by eye |

@@ -28,13 +28,13 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-18 | What happens to commission when a booking is refunded? | The rule in CO-26 | Phase 2, invoices |
 | Q-19 | Deleting an account (F018): what blocks it, what is erased, what stays without a name, and how long is each kind of data kept? | Blocked during a ride, an active booking or an open complaint. A captain's remaining balance is paid out first. Personal data is erased, money records stay without the name (MON-12). Periods after L-09 | Phase 1, account deletion |
 | Q-20 | Do offers to a captain stop by themselves when the licence or insurance expires? Only a warning is approved (F073) | Yes, after warnings 30, 7 and 1 days before | Phase 1, captains join |
-| Q-21 | Who sees whose phone number, and when does contact end? | Nobody; calls go through the app and close shortly after the ride. For phone orders the captain calls through the phone agent | Phase 1, call and chat |
+| Q-21 | How does a captain reach a customer who ordered by phone and has no app? | Through the phone agent. The rest is **closed** by D-052 on 2026-12-26: nobody sees the other's number, and the contact in the app closes after the ride | Phase 1, phone orders |
 | Q-22 | May someone who drives another person's car join as a captain? D-002 speaks of owners | Owners only at launch. Later, with the owner's written agreement | Phase 1, captains join |
-| Q-23 | Who confirms that a top-up agent handed over the cash, and does one person suffice? An employee could take the money and mark it as received | Two people for every settlement: the one who takes the cash and one who counts it. The agent gets a receipt | Phase 1, top-up |
+| Q-23 | Who confirms that a top-up agent handed over the cash, and does one person suffice? An employee could take the money and mark it as received | Two people for every settlement: the one who takes the cash and one who counts it. The agent gets a receipt. Drawn like this in the admin panel (D-054); to be confirmed with the M1.3 spec | Phase 1, top-up |
 | Q-24 | Are the map components of [ADR-0004](architecture/adr/0004-maps.md) accepted? | **Closed** by D-048 on 2026-12-26. Driving 20 real routes (U-09) still comes before the first real ride | — |
 | Q-25 | Signing in: how long does a code live, how many wrong tries, how many messages per number and day, and what happens on a new or a lost phone? | Starting values to test: 5 minutes, 5 tries, 5 messages. A new phone ends the old session, and support ends a session after checking who asks | Phase 1, first ride |
 | Q-26 | How do Nawaina's own staff sign in, and who may give a permission? | **Closed** by D-049 on 2026-12-26 | — |
-| Q-27 | How many wrong start codes may a captain enter (RIDE-21)? | 5, then support decides | Phase 1, first ride |
+| Q-27 | How many wrong start codes may a captain enter (RIDE-21)? | **Closed** by D-053 on 2026-12-26: five, then the customer sees a new code | — |
 
 ## For a lawyer
 

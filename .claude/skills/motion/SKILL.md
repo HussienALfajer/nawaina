@@ -41,13 +41,15 @@ Coming in uses `cubic-bezier(.2, .8, .2, 1)`, leaving `cubic-bezier(.55, 0, .35,
 
 The big moments:
 
-- **Entering:** the city grows over the page, the road speeds up, the passenger stays, and the world leaves to the right.
+- **Entering** takes 2300 ms and greets by name: the city grows over the page, the road speeds up, the passenger stays, and the world leaves to the right.
 - **Captain found:** the ticket lands. **Start:** its black stub tears off. **Arrival:** the road brakes, «نوينا…» then «ووصلنا», and the receipt is printed from a slot.
+- **The tab bar:** a black disc carries the chosen icon in yellow, dips below the bar and rises again at the new tab, 640 ms. A tab has no circle that spreads from the finger.
 - **The captain's order:** a ring empties with the seconds and turns red at the end, with the number inside it.
 
 ## Never
 
 - A fade without movement, or a fade of the whole screen to white or black.
+- A captain's turn, distance or price that turns, slides or fades: while driving they change at once.
 - A movement the person has to wait for. The page answers a press while it is still arriving, and the main button does not move away from the finger.
 - Movement beside a stopped or cancelled trip, an error or a debt, other than the one that shows it.
 - Something that moves for ever, except waiting (road, search circles) and loading (noon). On a captain's screen while driving, only the car and the map move.

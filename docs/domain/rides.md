@@ -50,7 +50,7 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | ID | Status | Rule |
 | --- | --- | --- |
 | RIDE-20 | A | Before pickup the customer sees the captain's name, photo, vehicle type, plate and rating (F006) |
-| RIDE-21 | A | The ride starts only with the customer's four-digit code (F008). For a phone order the agent reads the code to the caller |
+| RIDE-21 | A | The ride starts only with the customer's four-digit code (F008). For a phone order the agent reads the code to the caller. After five wrong codes it dies and the customer sees a new one (D-053) |
 | RIDE-22 | A | The waiting timer starts when the captain is actually at the pickup point, by location, not by pressing a button from afar. Free minutes come first, then the published rate (F042) |
 | RIDE-23 | A | Tracking resumes by itself after a network drop (F007) |
 | RIDE-24 | A | A ride can be followed from a link without the app (F009) |
@@ -70,4 +70,4 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-33 | A | A complaint belongs to one ride and has a follow-up number. Support sees the route, the chat and the amount on one page (F016, F079) |
 | RIDE-34 | A | A captain may refuse a dangerous area without penalty (F046) |
 | RIDE-35 | A | Customer and captain call and write to each other inside the app (F011) |
-| RIDE-36 | P | Neither sees the other's number, and contact closes some time after the ride. A customer who ordered by phone has no app: how the captain reaches them is part of Q-21 |
+| RIDE-36 | A | Neither sees the other's number, and contact closes some time after the ride (D-052). A customer who ordered by phone has no app: how the captain reaches them is part of Q-21 |

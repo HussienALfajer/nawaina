@@ -11,26 +11,39 @@ export type LogLine =
   /** By whoever works on the server itself, who has no account there. */
   | { action: 'link_made'; forStaffId: string }
   | ({ action: 'refused'; permission: Permission } & By)
-  | ({ action: 'setting_changed'; setting: string; old: unknown; new: unknown; reason: string } & By);
+  /** On the page nobody asks for a reason. */
+  | ({ action: 'setting_changed'; setting: string; old: unknown; new: unknown; reason?: string } & By)
+  | ({ action: 'landmark_added'; subject: string; new: LoggedLandmark } & By)
+  | ({
+      action: 'landmark_confirmed' | 'landmark_renamed' | 'landmark_changed' | 'landmark_hidden';
+      subject: string;
+      old: LoggedLandmark;
+      new: LoggedLandmark;
+    } & By)
+  | ({ action: 'tariff_approved'; subject: string; new: { number: number; startsAt: string } } & By)
+  | ({ action: 'area_approved'; subject: string; new: { kind: string; startsAt: string } } & By);
+
+type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: string };
+
+const kindOf = (action: LogLine['action']) =>
+  /^(landmark|tariff|area)_/.test(action) ? 'city' : action === 'setting_changed' ? 'settings' : 'access';
 
 /** Adds one line. In the transaction of what it is about, so that neither exists without the other. */
 export async function writeLog(db: Kysely<DB>, line: LogLine): Promise<void> {
   await db
     .insertInto('audit_log')
     .values({
-      kind: line.action === 'setting_changed' ? 'settings' : 'access',
+      kind: kindOf(line.action),
       action: line.action,
       ...('staffId' in line
         ? { staff_id: line.staffId, channel: line.channel }
         : { staff_id: null, channel: 'command' }),
       ...(line.action === 'link_made' && { subject: line.forStaffId }),
       ...(line.action === 'refused' && { subject: line.permission }),
-      ...(line.action === 'setting_changed' && {
-        subject: line.setting,
-        old: JSON.stringify(line.old),
-        new: JSON.stringify(line.new),
-        reason: line.reason,
-      }),
+      ...(line.action === 'setting_changed' && { subject: line.setting, reason: line.reason }),
+      ...('subject' in line && { subject: line.subject }),
+      ...('old' in line && { old: JSON.stringify(line.old) }),
+      ...('new' in line && { new: JSON.stringify(line.new) }),
     })
     .execute();
 }

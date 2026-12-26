@@ -7,6 +7,8 @@ const [file] = process.argv.slice(2);
 if (!file) throw new Error('Name the file to write the contract to');
 process.env.DATABASE_URL ??= 'postgres://nobody@127.0.0.1/nothing';
 process.env.SECRETS_KEY ??= 'only for the contract, which holds no secrets';
+process.env.MAP_FOLDER ??= 'nowhere';
+process.env.ROUTING_URL ??= 'http://127.0.0.1:9';
 const app = await createApp();
 const description = new DocumentBuilder().setTitle('Nawaina').setVersion('1').build();
 const document = SwaggerModule.createDocument(app, description);

@@ -54,7 +54,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changePlaces'>;
 };
 
 export type StaffLink = {
@@ -120,6 +120,19 @@ export type LogPage = {
         setting?: string;
         old?: number;
         new?: number;
+        /**
+         * The name of a place, or a setting that is no number.
+         */
+        oldText?: string;
+        newText?: string;
+        /**
+         * With area_approved: cityBorder or serviceArea.
+         */
+        area?: string;
+        /**
+         * From when the new prices or borders count.
+         */
+        startsAt?: string;
         reason?: string;
     }>;
     /**
@@ -133,6 +146,356 @@ export type LogPage = {
         id: string;
         name: string;
     }>;
+};
+
+export type Landmarks = {
+    landmarks: Array<Landmark>;
+};
+
+export type Landmark = {
+    id: string;
+    name: string;
+    nicknames: Array<string>;
+    /**
+     * Show an unknown one with the pin: more are added later.
+     */
+    type: string;
+    longitude: number;
+    latitude: number;
+};
+
+export type ReviewedLandmarks = {
+    /**
+     * In the order of the review.
+     */
+    landmarks: Array<ReviewedLandmark>;
+};
+
+export type ReviewedLandmark = {
+    id: string;
+    name: string;
+    nicknames: Array<string>;
+    /**
+     * Show an unknown one with the pin: more are added later.
+     */
+    type: string;
+    longitude: number;
+    latitude: number;
+    state: 'to_review' | 'shown' | 'hidden';
+};
+
+export type NewLandmark = {
+    name: string;
+    /**
+     * Other names that people search for.
+     */
+    nicknames: Array<string>;
+    type: 'bus_station' | 'airport' | 'landmark' | 'public_office' | 'university' | 'school' | 'hospital' | 'pharmacy' | 'mosque' | 'church' | 'park' | 'market' | 'restaurant' | 'hotel' | 'street' | 'unknown';
+    longitude: number;
+    latitude: number;
+};
+
+export type LandmarkAnswer = {
+    name: string;
+    /**
+     * Other names that people search for.
+     */
+    nicknames: Array<string>;
+    type: 'bus_station' | 'airport' | 'landmark' | 'public_office' | 'university' | 'school' | 'hospital' | 'pharmacy' | 'mosque' | 'church' | 'park' | 'market' | 'restaurant' | 'hotel' | 'street' | 'unknown';
+    state: 'shown' | 'hidden';
+};
+
+export type Tariffs = {
+    inForce: Tariff | null;
+    /**
+     * Approved, and not started yet. The next one first.
+     */
+    waiting: Array<Tariff>;
+    /**
+     * For `basedOn` of the next approval.
+     */
+    latest: string | null;
+    /**
+     * The last twenty, newest first.
+     */
+    history: Array<Tariff>;
+};
+
+export type Tariff = {
+    id: string;
+    number: number;
+    startsAt: string;
+    savedAt: string;
+    madeBy: {
+        id: string;
+        name: string;
+    };
+    periods: Array<TariffPeriod>;
+};
+
+export type TariffPeriod = {
+    name: string;
+    /**
+     * For one day only. It wins over the periods of every day.
+     */
+    date: string | null;
+    /**
+     * Since midnight in Syria
+     */
+    fromMinute: number;
+    /**
+     * Before `fromMinute` when it goes over midnight
+     */
+    toMinute: number;
+    rates: {
+        taxi: TariffRates;
+        private: TariffRates;
+    };
+};
+
+export type TariffRates = {
+    /**
+     * Minor units: 5000 is 50 SYP
+     */
+    opening: number;
+    /**
+     * Minor units: 5000 is 50 SYP
+     */
+    kmInside: number;
+    /**
+     * Minor units: 5000 is 50 SYP
+     */
+    kmOutside: number;
+    /**
+     * Minor units: 5000 is 50 SYP
+     */
+    minute: number;
+    /**
+     * Minor units: 5000 is 50 SYP
+     */
+    minimum: number;
+};
+
+export type TariffDraft = {
+    periods: Array<TariffPeriod>;
+};
+
+export type TariffPreview = {
+    rides: Array<{
+        /**
+         * Its place in what was sent
+         */
+        period: number;
+        vehicleType: 'taxi' | 'private';
+        ride: 'inside' | 'village' | 'short';
+        /**
+         * Minor units: 5000 is 50 SYP
+         */
+        old: number | null;
+        /**
+         * Minor units: 5000 is 50 SYP
+         */
+        new: number;
+    }>;
+    largeChanges: Array<{
+        /**
+         * Its place in what was sent
+         */
+        period: number;
+        vehicleType: 'taxi' | 'private';
+        amount: 'opening' | 'kmInside' | 'kmOutside' | 'minute' | 'minimum';
+        /**
+         * Minor units: 5000 is 50 SYP
+         */
+        old: number;
+        /**
+         * Minor units: 5000 is 50 SYP
+         */
+        new: number;
+    }>;
+    cheaperOutside: Array<{
+        /**
+         * Its place in what was sent
+         */
+        period: number;
+        vehicleType: 'taxi' | 'private';
+    }>;
+    /**
+     * Then it cannot start now (INV-8).
+     */
+    rises: boolean;
+};
+
+export type NewTariff = {
+    periods: Array<TariffPeriod>;
+    /**
+     * sunday is the next one at 06:00 in Syria
+     */
+    start: 'now' | 'midnight' | 'sunday';
+    /**
+     * `latest` of what the person saw.
+     */
+    basedOn: string | null;
+};
+
+export type ApprovedTariff = {
+    tariff: Tariff;
+    /**
+     * Somebody approved another one since the person looked.
+     */
+    changedMeanwhile: boolean;
+};
+
+export type CityAreas = {
+    cityBorder: {
+        inForce: CityArea | null;
+        /**
+         * Approved, and not started yet. The next one first.
+         */
+        waiting: Array<CityArea>;
+        /**
+         * For `basedOn` of the next approval.
+         */
+        latest: string | null;
+    };
+    serviceArea: {
+        inForce: CityArea | null;
+        /**
+         * Approved, and not started yet. The next one first.
+         */
+        waiting: Array<CityArea>;
+        /**
+         * For `basedOn` of the next approval.
+         */
+        latest: string | null;
+    };
+    /**
+     * The last twenty of both, newest first.
+     */
+    history: Array<CityArea>;
+};
+
+export type CityArea = {
+    id: string;
+    kind: 'cityBorder' | 'serviceArea';
+    startsAt: string;
+    savedAt: string;
+    madeBy: {
+        id: string;
+        name: string;
+    };
+    /**
+     * The corners, one after the other, each once.
+     */
+    points: Array<CityPlace>;
+};
+
+export type CityPlace = {
+    longitude: number;
+    latitude: number;
+};
+
+export type CityAreaDraft = {
+    kind: 'cityBorder' | 'serviceArea';
+    /**
+     * The corners, one after the other, each once.
+     */
+    points: Array<CityPlace>;
+};
+
+export type CityAreaPreview = {
+    problem: {
+        /**
+         * The line crosses itself, or the city leaves the service area
+         */
+        kind: 'crosses' | 'leaves';
+        at: CityPlace;
+    } | null;
+    /**
+     * A known ride, when prices and its way are known.
+     */
+    example: {
+        from: string;
+        to: string;
+        /**
+         * Minor units
+         */
+        old: number | null;
+        new: number;
+    } | null;
+    /**
+     * Some place becomes dearer, so it cannot start now (INV-8).
+     */
+    rises: boolean;
+};
+
+export type NewCityArea = {
+    kind: 'cityBorder' | 'serviceArea';
+    /**
+     * The corners, one after the other, each once.
+     */
+    points: Array<CityPlace>;
+    /**
+     * sunday is the next one at 06:00 in Syria
+     */
+    start: 'now' | 'midnight' | 'sunday';
+    basedOn: string | null;
+};
+
+export type ApprovedCityArea = {
+    area: CityArea;
+    changedMeanwhile: boolean;
+};
+
+export type CitySettings = {
+    numbers: {
+        captainsPerRound: SettingValue;
+        offerSeconds: SettingValue;
+        searchSeconds: SettingValue;
+        pickupMaxMetres: SettingValue;
+        noShowMinutes: SettingValue;
+        startCodeTries: SettingValue;
+        signInCodeMinutes: SettingValue;
+        signInCodeTries: SettingValue;
+        messagesPerNumberPerDay: SettingValue;
+    };
+    supportPhone: string | null;
+    announcement: {
+        text: string;
+        until: string;
+    } | null;
+    ordersPaused: {
+        reason: 'repair' | 'roads_unsafe' | 'storm';
+    } | null;
+};
+
+export type SettingValue = {
+    value: number;
+    least: number;
+    most: number;
+};
+
+/**
+ * Only what changes. All of it is saved, or nothing.
+ */
+export type CitySettingsChange = {
+    numbers?: {
+        captainsPerRound?: number;
+        offerSeconds?: number;
+        searchSeconds?: number;
+        pickupMaxMetres?: number;
+        noShowMinutes?: number;
+        startCodeTries?: number;
+        signInCodeMinutes?: number;
+        signInCodeTries?: number;
+        messagesPerNumberPerDay?: number;
+    };
+    supportPhone?: string | null;
+    /**
+     * Until the next midnight in Syria
+     */
+    announcement?: string | null;
+    ordersPaused?: 'repair' | 'roads_unsafe' | 'storm';
 };
 
 export type CreateConnectionCheckData = {
@@ -317,7 +680,7 @@ export type ReadLogData = {
     body?: never;
     path?: never;
     query?: {
-        kind?: 'access' | 'settings';
+        kind?: 'access' | 'settings' | 'city';
         who?: string;
         /**
          * `next` of the page before
@@ -344,3 +707,335 @@ export type ReadLogResponses = {
 };
 
 export type ReadLogResponse = ReadLogResponses[keyof ReadLogResponses];
+
+export type ReadLandmarksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/landmarks';
+};
+
+export type ReadLandmarksErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadLandmarksError = ReadLandmarksErrors[keyof ReadLandmarksErrors];
+
+export type ReadLandmarksResponses = {
+    /**
+     * Every place that somebody approved
+     */
+    200: Landmarks;
+};
+
+export type ReadLandmarksResponse = ReadLandmarksResponses[keyof ReadLandmarksResponses];
+
+export type ReviewLandmarksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/landmarks';
+};
+
+export type ReviewLandmarksErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReviewLandmarksError = ReviewLandmarksErrors[keyof ReviewLandmarksErrors];
+
+export type ReviewLandmarksResponses = {
+    /**
+     * All of them
+     */
+    200: ReviewedLandmarks;
+};
+
+export type ReviewLandmarksResponse = ReviewLandmarksResponses[keyof ReviewLandmarksResponses];
+
+export type AddLandmarkData = {
+    body: NewLandmark;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/landmarks';
+};
+
+export type AddLandmarkErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AddLandmarkError = AddLandmarkErrors[keyof AddLandmarkErrors];
+
+export type AddLandmarkResponses = {
+    /**
+     * It is shown at once
+     */
+    201: ReviewedLandmark;
+};
+
+export type AddLandmarkResponse = AddLandmarkResponses[keyof AddLandmarkResponses];
+
+export type AnswerLandmarkData = {
+    body: LandmarkAnswer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/landmarks/{id}';
+};
+
+export type AnswerLandmarkErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerLandmarkError = AnswerLandmarkErrors[keyof AnswerLandmarkErrors];
+
+export type AnswerLandmarkResponses = {
+    /**
+     * As it is now
+     */
+    200: ReviewedLandmark;
+};
+
+export type AnswerLandmarkResponse = AnswerLandmarkResponses[keyof AnswerLandmarkResponses];
+
+export type ReadTariffsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/tariffs';
+};
+
+export type ReadTariffsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadTariffsError = ReadTariffsErrors[keyof ReadTariffsErrors];
+
+export type ReadTariffsResponses = {
+    /**
+     * The prices of now, of later and of before
+     */
+    200: Tariffs;
+};
+
+export type ReadTariffsResponse = ReadTariffsResponses[keyof ReadTariffsResponses];
+
+export type ApproveTariffData = {
+    body: NewTariff;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/tariffs';
+};
+
+export type ApproveTariffErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ApproveTariffError = ApproveTariffErrors[keyof ApproveTariffErrors];
+
+export type ApproveTariffResponses = {
+    /**
+     * It counts from its start on
+     */
+    201: ApprovedTariff;
+};
+
+export type ApproveTariffResponse = ApproveTariffResponses[keyof ApproveTariffResponses];
+
+export type PreviewTariffData = {
+    body: TariffDraft;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/tariffs/preview';
+};
+
+export type PreviewTariffErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type PreviewTariffError = PreviewTariffErrors[keyof PreviewTariffErrors];
+
+export type PreviewTariffResponses = {
+    /**
+     * What it would mean
+     */
+    200: TariffPreview;
+};
+
+export type PreviewTariffResponse = PreviewTariffResponses[keyof PreviewTariffResponses];
+
+export type ReadCityAreasData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/areas';
+};
+
+export type ReadCityAreasErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCityAreasError = ReadCityAreasErrors[keyof ReadCityAreasErrors];
+
+export type ReadCityAreasResponses = {
+    /**
+     * Both borders of now, of later and of before
+     */
+    200: CityAreas;
+};
+
+export type ReadCityAreasResponse = ReadCityAreasResponses[keyof ReadCityAreasResponses];
+
+export type ApproveCityAreaData = {
+    body: NewCityArea;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/areas';
+};
+
+export type ApproveCityAreaErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ApproveCityAreaError = ApproveCityAreaErrors[keyof ApproveCityAreaErrors];
+
+export type ApproveCityAreaResponses = {
+    /**
+     * It counts from its start on
+     */
+    201: ApprovedCityArea;
+};
+
+export type ApproveCityAreaResponse = ApproveCityAreaResponses[keyof ApproveCityAreaResponses];
+
+export type PreviewCityAreaData = {
+    body: CityAreaDraft;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/areas/preview';
+};
+
+export type PreviewCityAreaErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type PreviewCityAreaError = PreviewCityAreaErrors[keyof PreviewCityAreaErrors];
+
+export type PreviewCityAreaResponses = {
+    /**
+     * What it would mean
+     */
+    200: CityAreaPreview;
+};
+
+export type PreviewCityAreaResponse = PreviewCityAreaResponses[keyof PreviewCityAreaResponses];
+
+export type ReadCitySettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/settings';
+};
+
+export type ReadCitySettingsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCitySettingsError = ReadCitySettingsErrors[keyof ReadCitySettingsErrors];
+
+export type ReadCitySettingsResponses = {
+    /**
+     * The values of now
+     */
+    200: CitySettings;
+};
+
+export type ReadCitySettingsResponse = ReadCitySettingsResponses[keyof ReadCitySettingsResponses];
+
+export type ChangeCitySettingsData = {
+    body: CitySettingsChange;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/settings';
+};
+
+export type ChangeCitySettingsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeCitySettingsError = ChangeCitySettingsErrors[keyof ChangeCitySettingsErrors];
+
+export type ChangeCitySettingsResponses = {
+    /**
+     * They count for new orders
+     */
+    200: CitySettings;
+};
+
+export type ChangeCitySettingsResponse = ChangeCitySettingsResponses[keyof ChangeCitySettingsResponses];

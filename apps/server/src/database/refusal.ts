@@ -18,6 +18,8 @@ const STATUS: Record<RefusalCode, number> = {
   link_gone: 410,
   signed_out: 401,
   not_allowed: 403,
+  outside_service_area: 409,
+  no_route: 409,
 };
 
 /**

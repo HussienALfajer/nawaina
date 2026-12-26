@@ -2,7 +2,8 @@
 
 enum ReadLogKindValue {
   access("access"),
-  settings("settings");
+  settings("settings"),
+  city("city");
 
   const ReadLogKindValue(this.value);
   final String value;
@@ -12,6 +13,7 @@ sealed class ReadLogKind {
   const ReadLogKind();
   static const access = ReadLogKindKnown(ReadLogKindValue.access);
   static const settings = ReadLogKindKnown(ReadLogKindValue.settings);
+  static const city = ReadLogKindKnown(ReadLogKindValue.city);
   factory ReadLogKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "ReadLogKind");

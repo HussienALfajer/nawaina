@@ -8,6 +8,9 @@ export type Role = z.infer<typeof Role>;
 const ALLOWED = {
   readLog: ['owner'],
   changeSettings: ['owner'],
+  changePrices: ['owner'],
+  changeAreas: ['owner'],
+  changePlaces: ['owner'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export const Permission = z.enum(Object.keys(ALLOWED) as [keyof typeof ALLOWED, ...(keyof typeof ALLOWED)[]]);

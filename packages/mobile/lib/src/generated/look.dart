@@ -721,6 +721,29 @@ abstract final class LookIcons {
     ..cubicTo(4.01, 5.8857, 4.1085, 4.2347, 5.1716, 3.1716)
     ..close());
 
+  static final copy = LookShape(line: Path()
+    ..moveTo(12, 22)
+    ..lineTo(15, 22)
+    ..cubicTo(17.8284, 22, 19.2426, 22, 20.1213, 21.1213)
+    ..cubicTo(21, 20.2426, 21, 18.8284, 21, 16)
+    ..lineTo(21, 11)
+    ..cubicTo(21, 8.1716, 21, 6.7574, 20.1213, 5.8787)
+    ..cubicTo(19.2426, 5, 17.8284, 5, 15, 5)
+    ..lineTo(12, 5)
+    ..cubicTo(9.1716, 5, 7.7574, 5, 6.8787, 5.8787)
+    ..cubicTo(6, 6.7574, 6, 8.1716, 6, 11)
+    ..lineTo(6, 16)
+    ..cubicTo(6, 18.8284, 6, 20.2426, 6.8787, 21.1213)
+    ..cubicTo(7.7574, 22, 9.1716, 22, 12, 22)
+    ..close()
+    ..moveTo(6, 19)
+    ..cubicTo(4.3431, 19, 3, 17.6569, 3, 16)
+    ..lineTo(3, 10)
+    ..cubicTo(3, 6.2288, 3, 4.3431, 4.1716, 3.1716)
+    ..cubicTo(5.3431, 2, 7.2288, 2, 11, 2)
+    ..lineTo(15, 2)
+    ..cubicTo(16.6569, 2, 18, 3.3432, 18, 5));
+
   static final day = LookShape(line: Path()
     ..moveTo(12, 16.5)
     ..arcToPoint(const Offset(12, 7.5), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: true, clockwise: false)
@@ -742,6 +765,19 @@ abstract final class LookIcons {
     ..lineTo(6.7, 17.3)
     ..moveTo(17.3, 6.7)
     ..lineTo(18.7, 5.3));
+
+  static final download = LookShape(line: Path()
+    ..moveTo(3, 15)
+    ..cubicTo(3, 17.8284, 3, 19.2426, 3.8787, 20.1213)
+    ..cubicTo(4.7574, 21, 6.1716, 21, 9, 21)
+    ..lineTo(15, 21)
+    ..cubicTo(17.8284, 21, 19.2426, 21, 20.1213, 20.1213)
+    ..cubicTo(21, 19.2426, 21, 17.8284, 21, 15)
+    ..moveTo(12, 3)
+    ..lineTo(12, 16)
+    ..moveTo(8, 11.625)
+    ..lineTo(12, 16)
+    ..lineTo(16, 11.625));
 
   static final emergency = LookShape(line: Path()
     ..moveTo(20, 22)

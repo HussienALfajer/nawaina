@@ -189,7 +189,8 @@ function QrCode({ text }: { text: string }) {
 }
 
 function PaperCodes({ codes, onKept }: { codes: string[]; onKept: () => void }) {
-  const [isCopied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean>();
+  const [isDownloaded, setDownloaded] = useState(false);
   const shown = codes.map((code) => code.replace(/(.{5})(?=.)/, '$1 '));
   const isKept = useRef(false);
   useEffect(() => {
@@ -200,6 +201,27 @@ function PaperCodes({ codes, onKept }: { codes: string[]; onKept: () => void }) 
     addEventListener('beforeunload', stay);
     return () => removeEventListener('beforeunload', stay);
   }, []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(shown.join('\n'));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  // Made here: the codes are not asked for again. Without the e-mail, so that a file that is found
+  // does not say whose codes they are.
+  const download = () => {
+    const words = [textOf('codesFile'), '', ...shown, ''].join('\r\n');
+    const address = URL.createObjectURL(new Blob(['\ufeff', words], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = address;
+    link.download = 'nawaina-paper-codes.txt';
+    link.click();
+    // Not at once: some browsers begin to read it only later.
+    setTimeout(() => URL.revokeObjectURL(address), 60_000);
+    setDownloaded(true);
+  };
   return (
     <section className="paper">
       <h1>
@@ -215,6 +237,20 @@ function PaperCodes({ codes, onKept }: { codes: string[]; onKept: () => void }) 
           </li>
         ))}
       </ol>
+      <div className="paper-tools">
+        <button type="button" onClick={copy}>
+          <Icon name={copied ? 'check' : 'copy'} />
+          <span aria-live="polite">
+            <Text id={copied ? 'codesCopied' : copied === false ? 'codesNotCopied' : 'copyCodes'} />
+          </span>
+        </button>
+        <button type="button" onClick={download}>
+          <Icon name={isDownloaded ? 'check' : 'download'} />
+          <span aria-live="polite">
+            <Text id={isDownloaded ? 'codesDownloaded' : 'downloadCodes'} />
+          </span>
+        </button>
+      </div>
       <p className="quiet">
         <Text id="paperCodesWhere" />
       </p>
@@ -225,17 +261,6 @@ function PaperCodes({ codes, onKept }: { codes: string[]; onKept: () => void }) 
         }}
       >
         <Text id="codesKept" />
-      </Button>
-      <Button
-        kind="quiet"
-        onPress={() =>
-          navigator.clipboard
-            ?.writeText(shown.join('\n'))
-            .then(() => setCopied(true))
-            .catch(() => {})
-        }
-      >
-        <Text id={isCopied ? 'codesCopied' : 'copyCodes'} />
       </Button>
     </section>
   );

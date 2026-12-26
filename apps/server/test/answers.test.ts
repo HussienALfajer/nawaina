@@ -14,8 +14,14 @@ const send = (body: string, key = randomUUID()) =>
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
     body,
   });
-/** Refused with 401 as long as the server works: nobody has asked for a code to this number. */
-const ENTER = JSON.stringify({ number: '+963944000100', app: 'customer', code: '123456' });
+/** Refused with 401 as long as the server works: nobody has asked for a code to these numbers. */
+const enterAs = (person: number) =>
+  JSON.stringify({
+    number: `+9639440001${String(person).padStart(2, '0')}`,
+    app: 'customer',
+    code: '123456',
+  });
+const ENTER = enterAs(0);
 
 test('a body that is no JSON and an unknown address are problems with a code', async () => {
   const broken = await send('{"app":');
@@ -60,9 +66,10 @@ test('a database that hangs or is gone is a 503 before the applications give up,
 test('a database that goes away in the middle of requests does not end the server', async () => {
   const answers: (number | string)[] = [];
   let going = true;
-  const customer = async () => {
+  // Each with a number of their own, because the requests of one number wait for each other.
+  const customer = async (_: unknown, person: number) => {
     while (going) {
-      const answer = await send(ENTER).then(
+      const answer = await send(enterAs(person)).then(
         ({ status }) => status,
         (error) => String(error.cause?.code ?? error),
       );
@@ -72,7 +79,7 @@ test('a database that goes away in the middle of requests does not end the serve
   };
   const customers = Array.from({ length: 20 }, customer);
   try {
-    await expect.poll(() => answers.length).toBeGreaterThan(100);
+    await expect.poll(() => answers.length, { timeout: 20_000 }).toBeGreaterThan(100);
     await nawaina.stopDatabase();
     await expect.poll(() => answers.at(-1)).not.toBe(401);
   } finally {

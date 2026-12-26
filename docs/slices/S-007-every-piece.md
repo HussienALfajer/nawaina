@@ -69,4 +69,11 @@ Whoever builds a screen, for a taxi or a coach, a customer or a clerk, puts fini
 - MON-6 is decided only for the digits. The separator and «ل.س» are proposed (**P**). The one shared formatter it asks for is built here if no earlier slice needed it, one for the web and one for the mobile apps, with the same test cases.
 - Keeping a ticket on the phone is not part of the piece; it comes with F026.
 - The approved drawing of the coach screen has seats of 66 × 36 on short phones; here the least is 44. The screen is drawn again in M2.1, where the owner decides between scrolling and smaller seats.
-- Invented company names must not belong to a real company. The one on the approved page was not checked; look for another one or check it.
+- Invented company names must not belong to a real company. A web search on 2026-12-26 found no company called «رُبى للنقل».
+- Acceptance tests committed first: `dcc2521`. Corrected afterwards, no criterion changed; none of the corrections lets more through except where it says so:
+  - Web, `f7dbe10`: AC-5 compared places on the screen although pressing the button scrolls; now on the page. AC-6 found the same tile in a list as well; takes the first. AC-8 called a long value in a text field cut off; fields are left out, because they scroll (this one lets more through). AC-14 used a gesture that never arrives without a screen, on any element; now single touches. AC-17 asked Playwright's roles, which know nothing of a modal dialog; now asks the browser what a screen reader gets.
+  - Phone: AC-9 measured a button that the edge of the screen cut; now on a screen as tall as the page, which measures more. AC-15 looked in the frame in which the road starts. AC-17 also found the sheet that the page always shows without internet.
+- AC-11: the owner saw castle, mosque, church and two drawings of Umrah on 2026-12-26 and approved the first three and Umrah (A).
+- A warning has an icon of its own (`attention`), because a test demands that notices are told apart without colour, and the spec has both warning and error.
+- `kotlin.incremental=false` in both mobile apps: on Windows the packages lie on C: and the project on D:, and Kotlin then cannot close its caches. `shared_preferences` is the first package with Kotlin code in it that hit this.
+- The page of pieces is the customer app with another entry point and `.pieces` at the end of its name, so it stands beside the app on the phone.

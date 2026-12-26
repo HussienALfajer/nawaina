@@ -314,7 +314,7 @@ function ChoiceCards() {
       </State>
       <State name="بلا إنترنت">
         <Notice kind="offline">
-          <strong>بلا إنترنت.</strong> يظهر السعر حين يعود الاتصال. اختيارك محفوظ.
+          يظهر السعر حين يعود الاتصال. اختيارك محفوظ.
         </Notice>
       </State>
       <State name="فارغ">
@@ -348,7 +348,7 @@ function Rows() {
       <State name="بلا إنترنت">
         <div className="stack">
           <Notice kind="offline">
-            <strong>بلا إنترنت.</strong> هذه أماكن محفوظة على هاتفك.
+            هذه أماكن محفوظة على هاتفك.
           </Notice>
           <List>
             <Row place="bus_station" title={NAMES.place} text="محفوظ" onPress={nothing} />
@@ -394,7 +394,7 @@ function Notices() {
       </State>
       <State name="بلا إنترنت">
         <Notice kind="offline">
-          <strong>بلا إنترنت.</strong> ما تراه من الساعة 10:42.
+          ما تراه من الساعة 10:42.
         </Notice>
       </State>
     </Piece>
@@ -439,7 +439,7 @@ function Sheets() {
       </SheetState>
       <SheetState name="بلا إنترنت" title="هل تلغي الرحلة؟">
         <Notice kind="offline">
-          <strong>بلا إنترنت.</strong> لا يصل الإلغاء إلى الكابتن الآن. اتصل به.
+          لا يصل الإلغاء إلى الكابتن الآن. اتصل به.
         </Notice>
         <Button kind="call" onPress={nothing}>
           اتصل بالكابتن
@@ -609,9 +609,7 @@ function Plans() {
           look={lookOf}
           onChoose={nothing}
           staleNotice={
-            <>
-              <strong>بلا إنترنت.</strong> المقاعد كما كانت الساعة 10:42. الحجز يحتاج إلى الاتصال.
-            </>
+            'المقاعد كما كانت الساعة 10:42. الحجز يحتاج إلى الاتصال.'
           }
         />
       </State>

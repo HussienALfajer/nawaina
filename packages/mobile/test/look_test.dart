@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nawaina_mobile/src/app.dart';
 import 'package:nawaina_mobile/src/generated/look.dart';
+import 'package:nawaina_mobile/src/l10n/texts.dart';
 import 'package:nawaina_mobile/src/look_icon.dart';
 import 'package:nawaina_mobile/src/noon.dart';
 import 'package:nawaina_mobile/src/notice.dart';
@@ -78,11 +79,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
       expect(await unlisted(tester, colours), isEmpty, reason: 'after an error');
 
-      final icons = <Path>{};
+      final icons = <LookShape>{};
       for (final kind in NoticeKind.values) {
         await tester.pumpWidget(
           MaterialApp(
             theme: themeOf(setting),
+            locale: const Locale('ar'),
+            localizationsDelegates: Texts.localizationsDelegates,
+            supportedLocales: Texts.supportedLocales,
             home: Material(
               child: Notice(kind: kind, text: 'One. Two.'),
             ),

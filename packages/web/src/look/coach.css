@@ -6,7 +6,8 @@
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--space-hair);
+  /* The narrowest seat of 44 just holds the passenger and the mark beside it. */
+  gap: 2px;
   align-items: center;
   justify-content: center;
   inline-size: 100%;

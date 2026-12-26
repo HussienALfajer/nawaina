@@ -159,6 +159,132 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'أعد المحاولة'**
   String get retry;
+
+  /// No description provided for @offline.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا إنترنت'**
+  String get offline;
+
+  /// No description provided for @waitsForInternet.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينتظر الإنترنت'**
+  String get waitsForInternet;
+
+  /// No description provided for @clear.
+  ///
+  /// In ar, this message translates to:
+  /// **'امسح'**
+  String get clear;
+
+  /// No description provided for @close.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغلق'**
+  String get close;
+
+  /// No description provided for @loading.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ التحميل…'**
+  String get loading;
+
+  /// No description provided for @seat.
+  ///
+  /// In ar, this message translates to:
+  /// **'المقعد {number}، {look}'**
+  String seat(String number, String look);
+
+  /// No description provided for @seatFree.
+  ///
+  /// In ar, this message translates to:
+  /// **'فارغ'**
+  String get seatFree;
+
+  /// No description provided for @seatChosen.
+  ///
+  /// In ar, this message translates to:
+  /// **'اخترته'**
+  String get seatChosen;
+
+  /// No description provided for @seatMan.
+  ///
+  /// In ar, this message translates to:
+  /// **'محجوز لرجل'**
+  String get seatMan;
+
+  /// No description provided for @seatWoman.
+  ///
+  /// In ar, this message translates to:
+  /// **'محجوز لامرأة'**
+  String get seatWoman;
+
+  /// No description provided for @seatHeld.
+  ///
+  /// In ar, this message translates to:
+  /// **'محجوز مؤقتًا'**
+  String get seatHeld;
+
+  /// No description provided for @seatUnsold.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يُباع هنا'**
+  String get seatUnsold;
+
+  /// No description provided for @seatLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبقك أحد إلى المقعد {number}. لم يُحجز لك شيء. اختر غيره.'**
+  String seatLost(String number);
+
+  /// No description provided for @coachDriver.
+  ///
+  /// In ar, this message translates to:
+  /// **'السائق'**
+  String get coachDriver;
+
+  /// No description provided for @coachDoor.
+  ///
+  /// In ar, this message translates to:
+  /// **'الباب'**
+  String get coachDoor;
+
+  /// No description provided for @from.
+  ///
+  /// In ar, this message translates to:
+  /// **'من'**
+  String get from;
+
+  /// No description provided for @to.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى'**
+  String get to;
+
+  /// No description provided for @passenger.
+  ///
+  /// In ar, this message translates to:
+  /// **'الراكب'**
+  String get passenger;
+
+  /// No description provided for @seatOfTicket.
+  ///
+  /// In ar, this message translates to:
+  /// **'المقعد'**
+  String get seatOfTicket;
+
+  /// No description provided for @cancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملغاة'**
+  String get cancelled;
+
+  /// No description provided for @notPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'حجز غير مدفوع'**
+  String get notPaid;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

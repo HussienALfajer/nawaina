@@ -108,8 +108,8 @@ export async function platformOf(serial) {
 }
 
 /** Builds an app for one processor only, which takes a third of the time. */
-export async function buildApp(platform, cwd, mode, address) {
-  const target = ['--target-platform', platform, `--dart-define=API_URL=${address}`];
+export async function buildApp(platform, cwd, mode, address, ...more) {
+  const target = ['--target-platform', platform, `--dart-define=API_URL=${address}`, ...more];
   await flutter(['build', 'apk', `--${mode}`, ...target], { cwd });
   return resolve(root, cwd, `build/app/outputs/flutter-apk/app-${mode}.apk`);
 }

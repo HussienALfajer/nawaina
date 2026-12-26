@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon.tsx';
+import { Text } from './Text.tsx';
 
 export type NoticeKind = 'information' | 'success' | 'warning' | 'error' | 'offline';
 const ICONS = {
@@ -13,6 +14,7 @@ const ICONS = {
 
 type Props = {
   kind: NoticeKind;
+  /** Without internet the title is there already. */
   children: ReactNode;
   /** What the person can do about it, underlined below the text. */
   action?: { text: ReactNode; onPress: () => void };
@@ -24,7 +26,16 @@ export function Notice({ kind, children, action }: Props) {
     <div className="notice" data-kind={kind}>
       <Icon name={ICONS[kind]} />
       <div>
-        <p role="status">{children}</p>
+        <p role="status">
+          {kind === 'offline' && (
+            <>
+              <strong>
+                <Text id="offline" />.
+              </strong>{' '}
+            </>
+          )}
+          {children}
+        </p>
         {action && (
           <button type="button" className="notice-action" onClick={action.onPress}>
             {action.text}

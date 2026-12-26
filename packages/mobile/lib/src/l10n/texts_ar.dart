@@ -48,4 +48,71 @@ class TextsAr extends Texts {
 
   @override
   String get retry => 'أعد المحاولة';
+
+  @override
+  String get offline => 'بلا إنترنت';
+
+  @override
+  String get waitsForInternet => 'ينتظر الإنترنت';
+
+  @override
+  String get clear => 'امسح';
+
+  @override
+  String get close => 'أغلق';
+
+  @override
+  String get loading => 'جارٍ التحميل…';
+
+  @override
+  String seat(String number, String look) {
+    return 'المقعد $number، $look';
+  }
+
+  @override
+  String get seatFree => 'فارغ';
+
+  @override
+  String get seatChosen => 'اخترته';
+
+  @override
+  String get seatMan => 'محجوز لرجل';
+
+  @override
+  String get seatWoman => 'محجوز لامرأة';
+
+  @override
+  String get seatHeld => 'محجوز مؤقتًا';
+
+  @override
+  String get seatUnsold => 'لا يُباع هنا';
+
+  @override
+  String seatLost(String number) {
+    return 'سبقك أحد إلى المقعد $number. لم يُحجز لك شيء. اختر غيره.';
+  }
+
+  @override
+  String get coachDriver => 'السائق';
+
+  @override
+  String get coachDoor => 'الباب';
+
+  @override
+  String get from => 'من';
+
+  @override
+  String get to => 'إلى';
+
+  @override
+  String get passenger => 'الراكب';
+
+  @override
+  String get seatOfTicket => 'المقعد';
+
+  @override
+  String get cancelled => 'ملغاة';
+
+  @override
+  String get notPaid => 'حجز غير مدفوع';
 }

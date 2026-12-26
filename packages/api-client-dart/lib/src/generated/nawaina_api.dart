@@ -2,9 +2,7 @@
 
 import 'package:http/http.dart' as transport;
 
-import 'exports.dart'
-    as clients
-    show ConnectionChecksClient, LogClient, StaffClient;
+import 'exports.dart' as clients show LogClient, PhoneSignInClient, StaffClient;
 
 export 'exports.dart';
 
@@ -24,13 +22,12 @@ final class NawainaApi {
   final void Function(transport.BaseRequest, Map<String, Object?>)?
   prepareRequest;
 
-  late final clients.ConnectionChecksClient connectionChecks =
-      clients.ConnectionChecksClient(
-        _client,
-        baseUrl: baseUrl,
-        prepareRequest: prepareRequest,
-      );
   late final clients.LogClient log = clients.LogClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.PhoneSignInClient phoneSignIn = clients.PhoneSignInClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

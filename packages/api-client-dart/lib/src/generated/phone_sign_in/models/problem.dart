@@ -16,7 +16,7 @@ class Problem {
     /// With code_wrong: how often the person may still try.
     this.triesLeft,
 
-    /// With too_many_tries: nothing is looked at before.
+    /// With too_many_tries of the staff: nothing is looked at before.
     this.waitsUntil,
     this.additionalProperties = const {},
   });
@@ -55,7 +55,7 @@ class Problem {
   /// With code_wrong: how often the person may still try.
   final int? triesLeft;
 
-  /// With too_many_tries: nothing is looked at before.
+  /// With too_many_tries of the staff: nothing is looked at before.
   final DateTime? waitsUntil;
 
   static const _knownKeys = <String>{

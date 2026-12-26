@@ -14,6 +14,17 @@ export type Settings = {
   staffWaitMinutes: number;
   /** After this long without use a session of the panel ends. */
   staffIdleHours: number;
+  /** How long a code for a phone works (D-050). */
+  signInCodeMinutes: number;
+  /** After this many wrong tries it is dead. */
+  signInCodeTries: number;
+  /** In a Syrian day, both apps together. */
+  messagesPerNumberPerDay: number;
+  /** Shared by everybody behind one address. **P** in the spec of M1.1, like the next two. */
+  codesPerAddressPerHour: number;
+  /** For every country but Syria, by its country code. */
+  messagesPerCountryPerDay: number;
+  messagesToSyriaPerDay: number;
 };
 
 /**
@@ -26,6 +37,12 @@ export const RANGES: Record<keyof Settings, readonly [number, number]> = {
   staffTries: [3, 10],
   staffWaitMinutes: [5, 1_440],
   staffIdleHours: [1, 72],
+  signInCodeMinutes: [1, 30],
+  signInCodeTries: [3, 10],
+  messagesPerNumberPerDay: [1, 20],
+  codesPerAddressPerHour: [1, 1_000],
+  messagesPerCountryPerDay: [0, 100_000],
+  messagesToSyriaPerDay: [0, 100_000],
 };
 
 export type SettingChange<Name extends keyof Settings> = {

@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/v1/connection-checks": {
+    "/v1/sign-in/codes": {
       "post": {
-        "operationId": "createConnectionCheck",
+        "operationId": "createSignInCode",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -21,28 +21,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewConnectionCheck"
+                "$ref": "#/components/schemas/NewSignInCode"
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "Saved earlier under this key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConnectionCheck"
-                }
-              }
-            }
-          },
           "201": {
-            "description": "Saved",
+            "description": "A code is on its way",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConnectionCheck"
+                  "$ref": "#/components/schemas/SignInCode"
                 }
               }
             }
@@ -60,7 +50,207 @@
         },
         "summary": "",
         "tags": [
-          "ConnectionChecks"
+          "PhoneSignIn"
+        ]
+      }
+    },
+    "/v1/sign-in/sessions": {
+      "post": {
+        "operationId": "createPhoneSession",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPhoneSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The code was right",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneSession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PhoneSignIn"
+        ]
+      }
+    },
+    "/v1/sign-in/sessions/current": {
+      "delete": {
+        "operationId": "endPhoneSession",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer and the token of this phone",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Outside, also when nobody was inside"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PhoneSignIn"
+        ]
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "getMe",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer and the token of this phone",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Who is signed in on this phone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PhoneSignIn"
+        ]
+      },
+      "post": {
+        "operationId": "createCustomer",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Bearer and the token of this phone",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCustomer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "An account, and signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneSession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PhoneSignIn"
         ]
       }
     },
@@ -353,58 +543,42 @@
   "servers": [],
   "components": {
     "schemas": {
-      "NewConnectionCheck": {
+      "NewSignInCode": {
         "type": "object",
         "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "In its clean form, such as +963944000123."
+          },
           "app": {
             "type": "string",
             "enum": [
               "customer",
-              "captain",
-              "customer-web",
-              "office",
-              "admin"
+              "captain"
             ]
           }
         },
         "required": [
+          "number",
           "app"
         ]
       },
-      "ConnectionCheck": {
+      "SignInCode": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
           "number": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "type": "string"
           },
-          "app": {
-            "type": "string",
-            "enum": [
-              "customer",
-              "captain",
-              "customer-web",
-              "office",
-              "admin"
-            ]
-          },
-          "receivedAt": {
+          "expiresAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
-          "id",
           "number",
-          "app",
-          "receivedAt"
+          "expiresAt"
         ]
       },
       "Problem": {
@@ -439,7 +613,7 @@
             "maximum": 9007199254740991
           },
           "waitsUntil": {
-            "description": "With too_many_tries: nothing is looked at before.",
+            "description": "With too_many_tries of the staff: nothing is looked at before.",
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -451,6 +625,112 @@
           "status",
           "code",
           "requestId"
+        ]
+      },
+      "NewPhoneSession": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "In its clean form, such as +963944000123."
+          },
+          "app": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "number",
+          "app",
+          "code"
+        ]
+      },
+      "PhoneSession": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "For `Authorization`, after the word Bearer."
+          },
+          "person": {
+            "nullable": true,
+            "description": "Null for somebody new. The token then opens only `POST /v1/me`, for half an hour.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Me"
+              }
+            ]
+          }
+        },
+        "required": [
+          "token",
+          "person"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "number"
+        ]
+      },
+      "NewCustomer": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "man",
+              "woman"
+            ]
+          },
+          "birthDate": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "consentVersion": {
+            "type": "string",
+            "description": "Of the text that the person has agreed to."
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "gender",
+          "consentVersion"
         ]
       },
       "NewStaffSession": {

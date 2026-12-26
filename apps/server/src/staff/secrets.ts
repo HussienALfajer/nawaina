@@ -6,7 +6,18 @@ import { inDevelopment, requiredSetting } from '../environment.ts';
 const EXAMPLE = 'only-for-this-computer';
 const LEAST_LENGTH = 32;
 
-const PURPOSES = ['totp', 'session', 'paper', 'paperHash', 'email'] as const;
+const PURPOSES = [
+  'totp',
+  'session',
+  'paper',
+  'paperHash',
+  'email',
+  // For the two apps (phone/).
+  'phoneSession',
+  'code',
+  'signUp',
+  'address',
+] as const;
 type Purpose = (typeof PURPOSES)[number];
 
 /**

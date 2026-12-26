@@ -532,6 +532,12 @@ abstract class Texts {
   /// **'يراه الكابتن'**
   String get keepNameFor;
 
+  /// No description provided for @keepLastNameFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'للتذاكر والحجوزات'**
+  String get keepLastNameFor;
+
   /// No description provided for @keepGender.
   ///
   /// In ar, this message translates to:
@@ -571,7 +577,7 @@ abstract class Texts {
   /// No description provided for @weDoNotSell.
   ///
   /// In ar, this message translates to:
-  /// **'لا نبيع بياناتك. وتستطيع حذف حسابك من التطبيق.'**
+  /// **'لا نبيع بياناتك.'**
   String get weDoNotSell;
 
   /// No description provided for @begin.

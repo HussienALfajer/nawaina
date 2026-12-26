@@ -109,11 +109,12 @@ class _CountriesState extends State<_Countries> {
                   : ShaderMask(
                       // The list goes on below: its last line fades.
                       blendMode: BlendMode.dstIn,
-                      shaderCallback: (place) => const LinearGradient(
+                      shaderCallback: (place) => LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.black, Colors.transparent],
-                        stops: [.86, 1],
+                        // Only how opaque they are counts here.
+                        colors: [colours.ink, Colors.transparent],
+                        stops: const [.86, 1],
                       ).createShader(place),
                       child: ListView.builder(
                         padding: const EdgeInsets.only(bottom: 2 * LookSpace.edge),

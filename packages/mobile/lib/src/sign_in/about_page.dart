@@ -282,6 +282,7 @@ class AboutPage extends StatelessWidget {
           for (final (what, why) in [
             (texts.keepNumber, texts.keepNumberFor),
             (texts.keepName, texts.keepNameFor),
+            (texts.lastName, texts.keepLastNameFor),
             (texts.keepGender, texts.keepGenderFor),
             (texts.keepBirthDate, texts.keepBirthDateFor),
             (texts.keepRides, texts.keepRidesFor),
@@ -292,9 +293,11 @@ class AboutPage extends StatelessWidget {
                 spacing: LookSpace.close,
                 children: [
                   Expanded(
+                    flex: 2,
                     child: Text(what, style: LookType.text.copyWith(color: colours.soft)),
                   ),
                   Expanded(
+                    flex: 3,
                     child: Text(
                       why,
                       textAlign: TextAlign.end,

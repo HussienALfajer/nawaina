@@ -308,6 +308,9 @@ class TextsAr extends Texts {
   String get keepNameFor => 'يراه الكابتن';
 
   @override
+  String get keepLastNameFor => 'للتذاكر والحجوزات';
+
+  @override
   String get keepGender => 'رجل أو امرأة';
 
   @override
@@ -326,7 +329,7 @@ class TextsAr extends Texts {
   String get keepRidesFor => 'وصولاتك والشكاوى';
 
   @override
-  String get weDoNotSell => 'لا نبيع بياناتك. وتستطيع حذف حسابك من التطبيق.';
+  String get weDoNotSell => 'لا نبيع بياناتك.';
 
   @override
   String get begin => 'ابدأ';

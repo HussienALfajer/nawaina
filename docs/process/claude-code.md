@@ -97,8 +97,7 @@ The owner creates it once, at [claude.ai/code](https://claude.ai/code) in the me
 | Field | Value |
 | --- | --- |
 | Name | `nawaina` |
-| Network access | Limited, with "Allow package managers" on |
-| Allowed domains | `cdn.playwright.dev`, for the browser of the tests |
+| Network access | Full: the owner chose on 2026-12-26 to keep it so |
 | Environment variables | none |
 | Setup script | the two lines below |
 
@@ -111,7 +110,7 @@ When the setup ends within about five minutes, the files it leaves are kept for 
 
 Tried on 2026-12-26 in the first session of this environment, with nothing repaired by hand: the setup script finished in about 85 seconds, `bash scripts/cloud.sh` found everything in place, the whole `pnpm check` passed in 179 seconds, and a private page was published. The pull request that brought this paragraph was opened there and set to merge by itself.
 
-Not tried yet: the limited network of the table, because that session ran with full network access, and files kept from one session to the next, because that session ran the setup itself. A later session finds out; then this paragraph goes.
+Not tried yet: files kept from one session to the next, because that session ran the setup itself. A later session finds out; then this paragraph goes.
 
 ## Writing prompts for this project
 

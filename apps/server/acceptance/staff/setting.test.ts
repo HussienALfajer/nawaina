@@ -99,6 +99,8 @@ test.each([
   ['staffIdleHours', '100000'],
   ['noSuchSetting', '1'],
 ])('AC-7 %s = %s is refused, and the message says what is allowed', async (name, value) => {
+  // With the right data of somebody who does not wait, so that only the value can be the reason.
+  await newOwner();
   const before = await nawaina.query('select count(*)::int from setting_changes');
   const { code, output } = await change([name, value], answers(owner));
   expect(code).toBe(1);

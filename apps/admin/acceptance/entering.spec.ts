@@ -163,7 +163,7 @@ test('AC-4 12 hours without use: the next press shows the sign-in, and afterward
     `update staff_sessions set last_used_at = now() - interval '12 hours 1 second' where staff_id = $1`,
     [owner.id],
   );
-  await button(page, 'الكل').click();
+  await button(page, 'الإعدادات').click();
   await expect(title(page, SIGN_IN)).toBeVisible();
   await expect(page.locator('main')).toContainText('انتهى دخولك. ادخل من جديد.');
   await expect(page.getByRole('table')).toHaveCount(0);
@@ -173,4 +173,6 @@ test('AC-4 12 hours without use: the next press shows the sign-in, and afterward
   await button(page, 'ادخل').click();
   await expect(title(page, 'السجل')).toBeVisible();
   expect(new URL(page.url()).pathname).toBe(new URL(open).pathname);
+  // With its filter, not from the beginning.
+  await expect(button(page, 'الكل')).toHaveAttribute('aria-pressed', 'false');
 });

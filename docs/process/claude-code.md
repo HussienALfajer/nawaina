@@ -109,7 +109,9 @@ git clone --depth 1 https://github.com/HussienALfajer/nawaina.git /tmp/nawaina &
 
 When the setup ends within about five minutes, the files it leaves are kept for about two days and for every session of the environment, so a session starts with Flutter, the browser, the packages and the database already there. The versions come from the repository. Nobody has to paste anything again after an update: `scripts/cloud.sh` fetches the difference.
 
-Not tried yet: the environment with these exact values, files kept from one session to the next, a private page published from there, and a pull request opened and merged from there. The first session in the environment finds out; then this paragraph goes.
+Tried on 2026-12-26 in the first session of this environment, with nothing repaired by hand: the setup script finished in about 85 seconds, `bash scripts/cloud.sh` found everything in place, the whole `pnpm check` passed in 179 seconds, and a private page was published. The pull request that brought this paragraph was opened there and set to merge by itself.
+
+Not tried yet: the limited network of the table, because that session ran with full network access, and files kept from one session to the next, because that session ran the setup itself. A later session finds out; then this paragraph goes.
 
 ## Writing prompts for this project
 

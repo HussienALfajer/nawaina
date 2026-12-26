@@ -191,10 +191,14 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
   });
   map.touchZoomRotate.disableRotation();
   let hasDrawn = false;
+  let isLoaded = false;
   let isClosed = false;
   let named: NamedPoint[] = [];
   const pictures = new Set<string>();
 
+  map.once('load', () => {
+    isLoaded = true;
+  });
   map.on('movestart', () => on.onBusy(true));
   map.on('dataloading', () => on.onBusy(true));
   map.on('move', on.onMove);
@@ -213,7 +217,8 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
     const once = () => {
       if (!isClosed) act();
     };
-    if (map.isStyleLoaded() || hasDrawn) once();
+    // `load` comes once. After it the map takes everything, also while it is still drawing.
+    if (isLoaded) once();
     else map.once('load', once);
   };
   const setData = (source: string, data: Parameters<GeoJSONSource['setData']>[0]) =>
@@ -246,6 +251,11 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
     pointAt(x: number, y: number): Point {
       const { lng, lat } = map.unproject([x, y]);
       return { longitude: lng, latitude: lat };
+    },
+    /** Brings a point into the view, when it is outside. */
+    show({ longitude, latitude }: Point) {
+      if (map.getBounds().contains([longitude, latitude])) return;
+      map.panTo([longitude, latitude], { duration: timeOf('glide') });
     },
     zoom: (by: 1 | -1) => map.zoomTo(map.getZoom() + by, { duration: timeOf('glide') / 2 }),
     goTo: (points: Point[]) =>

@@ -14,7 +14,7 @@ export type Numbers = {
   staffWaitMinutes: number;
   /** After this long without use a session of the panel ends. */
   staffIdleHours: number;
-  /** How many captains see one order at the same time (RIDE-6). */
+  /** How many captains see one order at the same time (RIDE-10). */
   captainsPerRound: number;
   /** How long they have to answer before the search grows. */
   offerSeconds: number;

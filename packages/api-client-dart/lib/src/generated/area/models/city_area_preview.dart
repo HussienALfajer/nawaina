@@ -2,6 +2,7 @@
 
 import 'city_area_preview_example.dart';
 import 'city_area_preview_problem.dart';
+import 'city_area_preview_starts.dart';
 
 class CityAreaPreview {
   const CityAreaPreview({
@@ -12,6 +13,9 @@ class CityAreaPreview {
 
     /// Some place becomes dearer, so it cannot start now (INV-8).
     required this.rises,
+
+    /// When each start would be, if somebody approved now
+    required this.starts,
     this.additionalProperties = const {},
   });
 
@@ -34,6 +38,9 @@ class CityAreaPreview {
               json["example"] as Map<String, Object?>,
             ),
       rises: json["rises"] as bool,
+      starts: CityAreaPreviewStarts.fromJson(
+        json["starts"] as Map<String, Object?>,
+      ),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -49,7 +56,10 @@ class CityAreaPreview {
   /// Some place becomes dearer, so it cannot start now (INV-8).
   final bool rises;
 
-  static const _knownKeys = <String>{"problem", "example", "rises"};
+  /// When each start would be, if somebody approved now
+  final CityAreaPreviewStarts starts;
+
+  static const _knownKeys = <String>{"problem", "example", "rises", "starts"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -59,5 +69,6 @@ class CityAreaPreview {
     "problem": this.problem?.toJson(),
     "example": this.example?.toJson(),
     "rises": this.rises,
+    "starts": this.starts.toJson(),
   };
 }

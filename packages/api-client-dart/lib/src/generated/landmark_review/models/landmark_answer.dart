@@ -5,21 +5,25 @@ import 'landmark_answer_type.dart';
 
 class LandmarkAnswer {
   const LandmarkAnswer({
-    required this.name,
+    this.name,
 
     /// Other names that people search for.
-    required this.nicknames,
-    required this.type,
+    this.nicknames,
+    this.type,
     required this.state,
     this.additionalProperties = const {},
   });
 
   factory LandmarkAnswer.fromJson(Map<String, Object?> json) => LandmarkAnswer(
-    name: json["name"] as String,
-    nicknames: (json["nicknames"] as List<Object?>)
-        .map((item) => item as String)
-        .toList(),
-    type: LandmarkAnswerType.fromJson(json["type"]),
+    name: json.containsKey("name") ? json["name"] as String : null,
+    nicknames: json.containsKey("nicknames")
+        ? (json["nicknames"] as List<Object?>)
+              .map((item) => item as String)
+              .toList()
+        : null,
+    type: json.containsKey("type")
+        ? LandmarkAnswerType.fromJson(json["type"])
+        : null,
     state: LandmarkAnswerState.fromJson(json["state"]),
     additionalProperties: {
       for (final entry in json.entries)
@@ -27,12 +31,12 @@ class LandmarkAnswer {
     },
   );
 
-  final String name;
+  final String? name;
 
   /// Other names that people search for.
-  final List<String> nicknames;
+  final List<String>? nicknames;
 
-  final LandmarkAnswerType type;
+  final LandmarkAnswerType? type;
 
   final LandmarkAnswerState state;
 
@@ -43,9 +47,10 @@ class LandmarkAnswer {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "name": this.name,
-    "nicknames": this.nicknames.map((item) => item).toList(),
-    "type": this.type.toJson(),
+    if (this.name != null) "name": this.name,
+    if (this.nicknames != null)
+      "nicknames": this.nicknames?.map((item) => item).toList(),
+    if (this.type != null) "type": this.type?.toJson(),
     "state": this.state.toJson(),
   };
 }

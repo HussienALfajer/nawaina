@@ -42,14 +42,15 @@ export async function clockOf(db: Kysely<DB>, start: Start) {
 export const risesNow = () =>
   new ProblemError(400, 'validation_failed', 'A price that rises cannot start now', { reason: 'rises_now' });
 
-/** Of several with one start only the last one ever counts. The next one first. */
-export const thatWait = <Version extends { startsAt: string }>(
-  newestFirst: Version[],
-  now: Date,
-): Version[] =>
-  newestFirst
-    .filter(
-      ({ startsAt }, index) =>
-        new Date(startsAt) > now && newestFirst.findIndex((other) => other.startsAt === startsAt) === index,
-    )
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+/** For the page, which shows the moment behind each word. */
+export const Starts = z
+  .object({ midnight: z.iso.datetime(), sunday: z.iso.datetime() })
+  .describe('When each start would be, if somebody approved now');
+export async function startsOf(db: Kysely<DB>): Promise<z.infer<typeof Starts>> {
+  const [midnight, sunday] = [await clockOf(db, 'midnight'), await clockOf(db, 'sunday')];
+  return { midnight: midnight.startsAt.toISOString(), sunday: sunday.startsAt.toISOString() };
+}
+
+/** The next one first. */
+export const byStart = (one: { startsAt: string }, other: { startsAt: string }): number =>
+  one.startsAt.localeCompare(other.startsAt);

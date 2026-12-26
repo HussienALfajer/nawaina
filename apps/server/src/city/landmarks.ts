@@ -60,7 +60,7 @@ const ReviewedLandmarks = z
   .meta({ id: 'ReviewedLandmarks' });
 type ReviewedLandmarks = z.infer<typeof ReviewedLandmarks>;
 const LandmarkAnswer = z
-  .object({ ...Words, state: z.enum(['shown', 'hidden']) })
+  .object({ ...z.object(Words).partial().shape, state: z.enum(['shown', 'hidden']) })
   .meta({ id: 'LandmarkAnswer' });
 type LandmarkAnswer = z.infer<typeof LandmarkAnswer>;
 const NewLandmark = z.object({ ...Words, ...CityPlace.shape }).meta({ id: 'NewLandmark' });
@@ -147,7 +147,10 @@ export class LandmarkReviewController {
     });
   }
 
-  /** One answer about one place. It says everything about it, so the last one counts. */
+  /**
+   * One answer about one place. What it leaves out stays: whoever only says «صحيح» must not bring back
+   * a name that somebody else has changed meanwhile.
+   */
   @Put(':id')
   @StaffOnly('changePlaces')
   @ApiOperation({ operationId: 'answerLandmark' })
@@ -167,17 +170,18 @@ export class LandmarkReviewController {
       if (!before) throw new ProblemError(404, 'not_found', 'There is no such place');
       const { name, nicknames, type, state } = before;
       const old = { name, nicknames, type, state };
-      if (JSON.stringify(old) === JSON.stringify({ ...old, ...answer })) return before;
-      await trx.updateTable('landmarks').set(answer).where('id', '=', id).execute();
+      const wanted = { ...old, ...answer };
+      if (JSON.stringify(old) === JSON.stringify(wanted)) return before;
+      await trx.updateTable('landmarks').set(wanted).where('id', '=', id).execute();
       const by = { staffId: person.id, channel: 'panel' } as const;
       await writeLog(trx, {
-        action: actionOf(old, answer),
+        action: actionOf(old, wanted),
         subject: id,
         old,
-        new: { ...old, ...answer },
+        new: wanted,
         ...by,
       });
-      return { ...before, ...answer };
+      return { ...before, ...wanted };
     });
   }
 }

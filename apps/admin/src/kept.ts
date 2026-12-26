@@ -10,9 +10,12 @@ export function useKept<Value>(name: string, initial: Value) {
   const [value, setValue] = useState<Value>(() => (kept.has(name) ? (kept.get(name) as Value) : initial));
   return [
     value,
-    (next: Value) => {
-      kept.set(name, next);
-      setValue(next);
+    /** A function gets what is there at that moment, also after a long request. */
+    (next: Value | ((now: Value) => Value)) => {
+      const now = kept.has(name) ? (kept.get(name) as Value) : initial;
+      const wanted = next instanceof Function ? next(now) : next;
+      kept.set(name, wanted);
+      setValue(wanted);
     },
   ] as const;
 }

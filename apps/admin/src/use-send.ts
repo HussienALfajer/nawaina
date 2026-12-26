@@ -15,17 +15,26 @@ export function useSend(onEnded: () => void) {
     failure,
     /** Something else is typed or chosen, so what was said about the last try is old. */
     forgetFailure: () => setFailure(undefined),
-    /** The answer, or nothing when it failed or another one is on its way. `about` is what is asked for. */
-    async send<Data>(about: unknown, make: Send<Data>): Promise<Data | undefined> {
+    /**
+     * The answer, or nothing when it failed or another one is on its way. `about` is what is asked for.
+     * Until `after` has ended, for example until the page has been read again, nothing else is sent.
+     */
+    async send<Data>(
+      about: unknown,
+      make: Send<Data>,
+      after?: (answer: Data) => Promise<void>,
+    ): Promise<Data | undefined> {
       if (!begin()) return undefined;
       setFailure(undefined);
       const headers = { 'Idempotency-Key': intention.keyFor(about) };
       const answer = await ask<Data>((signal) => make({ headers, signal }));
-      end();
       if (!hasFailed(answer)) {
         intention.answered();
+        await after?.(answer);
+        end();
         return answer;
       }
+      end();
       if (answer.problem?.code === 'signed_out') onEnded();
       else setFailure(answer);
       return undefined;

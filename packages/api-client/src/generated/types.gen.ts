@@ -196,12 +196,12 @@ export type NewLandmark = {
 };
 
 export type LandmarkAnswer = {
-    name: string;
+    name?: string;
     /**
      * Other names that people search for.
      */
-    nicknames: Array<string>;
-    type: 'bus_station' | 'airport' | 'landmark' | 'public_office' | 'university' | 'school' | 'hospital' | 'pharmacy' | 'mosque' | 'church' | 'park' | 'market' | 'restaurant' | 'hotel' | 'street' | 'unknown';
+    nicknames?: Array<string>;
+    type?: 'bus_station' | 'airport' | 'landmark' | 'public_office' | 'university' | 'school' | 'hospital' | 'pharmacy' | 'mosque' | 'church' | 'park' | 'market' | 'restaurant' | 'hotel' | 'street' | 'unknown';
     state: 'shown' | 'hidden';
 };
 
@@ -324,6 +324,13 @@ export type TariffPreview = {
      * Then it cannot start now (INV-8).
      */
     rises: boolean;
+    /**
+     * When each start would be, if somebody approved now
+     */
+    starts: {
+        midnight: string;
+        sunday: string;
+    };
 };
 
 export type NewTariff = {
@@ -427,6 +434,13 @@ export type CityAreaPreview = {
      * Some place becomes dearer, so it cannot start now (INV-8).
      */
     rises: boolean;
+    /**
+     * When each start would be, if somebody approved now
+     */
+    starts: {
+        midnight: string;
+        sunday: string;
+    };
 };
 
 export type NewCityArea = {

@@ -96,30 +96,47 @@ const RIDES = {
 } as const satisfies Record<string, Way>;
 export type ExampleRide = keyof typeof RIDES;
 
-/** AC-15: what the owner sees before approving. Old is what the same hour costs in the tariff before. */
+/** Every price that counts today at some minute of this new period. */
+function replacedBy(period: Period, before: Period[]): Period[] {
+  const parts = partsOf(period);
+  const minutes = [...parts.map(([from]) => from), ...before.flatMap(partsOf).map(([from]) => from)];
+  const found = minutes
+    .filter((minute) => parts.some(([from, to]) => minute >= from && minute < to))
+    .map((minute) => periodAt(before, period.date, minute));
+  return [...new Set(found)].filter((one) => one !== undefined);
+}
+
+/** AC-15: what the owner sees before approving. */
 export function compare(before: Period[] | undefined, after: Period[], warningPercent: number) {
   const each = after.flatMap((period, index) =>
     VEHICLE_TYPES.map((vehicleType) => ({
       about: { period: index, vehicleType },
       now: period.rates[vehicleType],
-      old: before && periodAt(before, period.date, period.fromMinute)?.rates[vehicleType],
+      olds: replacedBy(period, before ?? []).map(({ rates }) => rates[vehicleType]),
     })),
   );
+  // A new period may lie over several of before. The one that changes most is the one to look at.
+  const farthest = (now: number, olds: number[]): number | undefined =>
+    olds.toSorted((a, b) => Math.abs(now - b) - Math.abs(now - a))[0];
   return {
-    rides: each.flatMap(({ about, now, old }) =>
-      (Object.keys(RIDES) as ExampleRide[]).map((ride) => ({
-        ...about,
-        ride,
-        old: old ? fare(old, RIDES[ride]) : null,
-        new: fare(now, RIDES[ride]),
-      })),
+    rides: each.flatMap(({ about, now, olds }) =>
+      (Object.keys(RIDES) as ExampleRide[]).map((ride) => {
+        const price = fare(now, RIDES[ride]);
+        const old = farthest(
+          price,
+          olds.map((one) => fare(one, RIDES[ride])),
+        );
+        return { ...about, ride, old: old ?? null, new: price };
+      }),
     ),
-    largeChanges: each.flatMap(({ about, now, old }) =>
-      AMOUNTS.flatMap((amount) =>
-        old && Math.abs(now[amount] - old[amount]) * 100 > old[amount] * warningPercent
-          ? [{ ...about, amount, old: old[amount], new: now[amount] }]
-          : [],
-      ),
+    largeChanges: each.flatMap(({ about, now, olds }) =>
+      AMOUNTS.flatMap((amount) => {
+        const large = olds
+          .map((one) => one[amount])
+          .filter((old) => Math.abs(now[amount] - old) * 100 > old * warningPercent);
+        const old = farthest(now[amount], large);
+        return old === undefined ? [] : [{ ...about, amount, old, new: now[amount] }];
+      }),
     ),
     cheaperOutside: each.flatMap(({ about, now }) => (now.kmOutside < now.kmInside ? [about] : [])),
   };

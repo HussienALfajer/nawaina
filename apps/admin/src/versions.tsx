@@ -1,5 +1,5 @@
 // What approving prices and approving borders have in common.
-import { Notice, syrianDay, syrianTime } from '@nawaina/web';
+import { Notice, textOf as sharedTextOf, syrianDay, syrianTime } from '@nawaina/web';
 import type { ReactNode } from 'react';
 import type { Failure } from './request.tsx';
 import { failureText } from './request.tsx';
@@ -11,10 +11,18 @@ const STARTS = ['now', 'midnight', 'sunday'] as const;
 /** `27/12/2026 00:00`, in Syria. */
 export const momentOf = (at: string): string => `${syrianDay(new Date(at))} ${syrianTime(new Date(at))}`;
 
-type Choice = { start: Start; onChoose: (start: Start) => void; rises: boolean };
+/** When each start is, by the clock of the server. */
+export type Starts = { midnight: string; sunday: string };
+type Choice = {
+  start: Start;
+  onChoose: (start: Start) => void;
+  rises: boolean;
+  starts: Starts | undefined;
+  waiting: { startsAt: string }[];
+};
 
 /** INV-8: what makes a ride dearer is announced first, so "now" cannot be chosen. */
-export const StartChoice = ({ start, onChoose, rises }: Choice) => (
+export const StartChoice = ({ start, onChoose, rises, starts, waiting }: Choice) => (
   <>
     <fieldset className="chips wrapping" aria-label={textOf('startsWhen')}>
       {STARTS.map((one) => (
@@ -34,8 +42,36 @@ export const StartChoice = ({ start, onChoose, rises }: Choice) => (
         <Text id="risesLater" />
       </p>
     )}
+    {starts && start !== 'now' && (
+      <p>
+        <Text id="startsAtMoment" values={{ when: momentOf(starts[start]) }} />
+      </p>
+    )}
+    <WhatWaits start={start} starts={starts} waiting={waiting} />
   </>
 );
+
+/** What was approved before and has not started: it ends this one, or this one takes its place. */
+function WhatWaits({ start, starts, waiting }: Pick<Choice, 'start' | 'starts' | 'waiting'>) {
+  if (!starts) return null;
+  const begins = start === 'now' ? 0 : Date.parse(starts[start]);
+  const later = waiting.find(({ startsAt }) => Date.parse(startsAt) > begins);
+  const same = waiting.find(({ startsAt }) => Date.parse(startsAt) === begins);
+  return (
+    <>
+      {same && (
+        <p>
+          <Text id="takesItsPlace" />
+        </p>
+      )}
+      {later && (
+        <Notice kind="warning">
+          <Text id="waitingComesAfter" values={{ when: momentOf(later.startsAt) }} />
+        </Notice>
+      )}
+    </>
+  );
+}
 
 /** Why approving did not work. Everything that was typed is still there. */
 export const NotApproved = ({ failure }: { failure: Failure }) => (
@@ -46,6 +82,16 @@ export const NotApproved = ({ failure }: { failure: Failure }) => (
 
 type Version = { id: string; startsAt: string; savedAt: string; madeBy: { name: string } };
 type History<One extends Version> = { versions: One[]; what: (version: One, at: number) => ReactNode };
+
+/** Without it nothing can be approved, so it can be asked for again. */
+export const NotWorkedOut = ({ failure, onRetry }: { failure: Failure; onRetry: () => void }) => (
+  <>
+    <NotApproved failure={failure} />
+    <button type="button" className="small-button plain" onClick={onRetry}>
+      {sharedTextOf('retry')}
+    </button>
+  </>
+);
 
 /** Who approved what and when. Nobody can change it, so nothing here can be pressed. */
 export const History = <One extends Version>({ versions, what }: History<One>) => (

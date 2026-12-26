@@ -8,11 +8,11 @@ import {
   type Tariffs,
 } from '@nawaina/api-client';
 import { Button, CURRENCY, digits, Notice, Rolling, syrianDay, useOnline } from '@nawaina/web';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { useKept } from './kept.ts';
 import { NewPeriod } from './NewPeriod.tsx';
 import type { PageProps } from './pages.ts';
-import { LoadingCards, NotOpened, OfflineBar, useToast } from './parts.tsx';
+import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
 import {
   AMOUNTS,
   type Amount,
@@ -30,11 +30,11 @@ import {
   withoutPeriod,
   withPeriod,
 } from './prices-draft.ts';
-import { ask, type Failure, hasFailed } from './request.tsx';
 import { Text, textOf } from './texts.ts';
 import { useLastAnswer } from './use-last-answer.ts';
+import { usePreview } from './use-preview.ts';
 import { useSend } from './use-send.ts';
-import { History, momentOf, NotApproved, type Start, StartChoice } from './versions.tsx';
+import { History, momentOf, NotApproved, NotWorkedOut, type Start, StartChoice } from './versions.tsx';
 
 export function PricesPage({ onEnded }: PageProps) {
   const send = useCallback((signal: AbortSignal) => readTariffs({ signal }), []);
@@ -43,10 +43,13 @@ export function PricesPage({ onEnded }: PageProps) {
   return (
     <>
       <OfflineBar at={at} />
-      {failure ? (
+      {data ? (
+        <>
+          <NotRefreshed failure={failure} onRetry={again} />
+          <Prices tariffs={data} onApproved={again} onEnded={onEnded} />
+        </>
+      ) : failure ? (
         <NotOpened failure={failure} onRetry={again} />
-      ) : data ? (
-        <Prices tariffs={data} onApproved={again} onEnded={onEnded} />
       ) : (
         online && <LoadingCards />
       )}
@@ -98,7 +101,12 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
   const whole = periodsOf(periods);
   // The rides of what is on the screen are worth seeing before the other prices are typed.
   const shown = useMemo(() => periodsOf(periods, typed), [periods, typed]);
-  const { preview, isFresh, failure: notWorkedOut } = usePreview(shown, onEnded);
+  const {
+    preview,
+    isFresh,
+    failure: notWorkedOut,
+    again: workOutAgain,
+  } = usePreview(shown && { periods: shown }, (body) => (signal) => previewTariff({ body, signal }), onEnded);
   const mine = { period: periods.indexOf(period), vehicleType: vehicle };
   const isMine = (one: { period: number; vehicleType: Vehicle }) =>
     one.period === mine.period && one.vehicleType === vehicle;
@@ -107,6 +115,9 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
     chosenStart && !(rises && chosenStart === 'now') ? chosenStart : rises ? 'midnight' : 'now';
   const isUnpayable = !isPayable(typed);
   const wrongElsewhere = periods.find(({ rates }) => VEHICLES.some((one) => !isPayable(rates[one])));
+  const gaps = periods.flatMap((one) =>
+    VEHICLES.filter((which) => !isWhole(one.rates[which])).map((which) => `${textOf(which)} ${one.name}`),
+  );
   const missing =
     newest && !isChanged ? (
       <Text id="nothingChanged" />
@@ -117,7 +128,6 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
     );
 
   const undo = () => {
-    setDraft(undefined);
     setAsking(false);
     setStart(undefined);
     forgetFailure();
@@ -125,12 +135,18 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
   const approve = async () => {
     if (!whole) return;
     const body = { periods: whole, start, basedOn: draft ? draft.basedOn : latest };
-    const answer = await send(body, (options) => approveTariff({ body, ...options }));
-    if (!answer) return;
-    say(<Text id={start === 'now' ? 'approvedNow' : 'approvedLater'} />);
-    await onApproved();
-    undo();
-    setOther(answer.changedMeanwhile ? answer.tariff.id : undefined);
+    await send(
+      body,
+      (options) => approveTariff({ body, ...options }),
+      async ({ tariff, changedMeanwhile }) => {
+        say(<Text id={start === 'now' ? 'approvedNow' : 'approvedLater'} />);
+        await onApproved();
+        undo();
+        // What was typed while this was on its way is the next change.
+        setDraft((now) => (now === draft ? undefined : now && { ...now, basedOn: tariff.id }));
+        setOther(changedMeanwhile ? tariff.id : undefined);
+      },
+    );
   };
   // Whoever approved just before ours. The history has it, once it has been read again.
   const before = other && history[history.findIndex(({ id }) => id === other) + 1];
@@ -222,6 +238,11 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
               <Text id="minimumOfNotes" />
             </Notice>
           )}
+          {!whole && isWhole(typed) && gaps.length > 0 && (
+            <p>
+              <Text id="gaps" values={{ where: listOf(gaps) }} />
+            </p>
+          )}
           {!whole && isWhole(typed) && !isUnpayable && !wrongElsewhere && (
             <button
               type="button"
@@ -286,7 +307,7 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
               );
             })}
           </ul>
-          {notWorkedOut && <NotApproved failure={notWorkedOut} />}
+          {notWorkedOut && <NotWorkedOut failure={notWorkedOut} onRetry={workOutAgain} />}
           {isChanged && shown && <Warnings changes={preview?.largeChanges.filter(isMine) ?? []} />}
           {isChanged && shown && preview?.cheaperOutside.some(isMine) && (
             <Notice kind="warning">
@@ -295,16 +316,29 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
           )}
           {isAsking && !missing ? (
             <>
+              <Elsewhere preview={preview} periods={periods} isMine={isMine} />
+              {whole && (
+                <div>
+                  <b>
+                    <Text id="allThatChanges" />
+                  </b>
+                  <ul className="changes" aria-label={textOf('allThatChanges')}>
+                    {changesOf(newest?.periods ?? [], whole).map((change) => (
+                      <li key={change}>{change}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <p>
                 <Text id="onlyNewOrders" />
               </p>
-              <Elsewhere preview={preview} periods={periods} isMine={isMine} />
-              <StartChoice start={start} onChoose={setStart} rises={rises} />
-              {next && start === 'now' && (
-                <Notice kind="warning">
-                  <Text id="waitingComesAfter" values={{ when: momentOf(next.startsAt) }} />
-                </Notice>
-              )}
+              <StartChoice
+                start={start}
+                onChoose={setStart}
+                rises={rises}
+                starts={preview?.starts}
+                waiting={waiting}
+              />
               {failure && <NotApproved failure={failure} />}
               <Button
                 busy={isBusy}
@@ -321,7 +355,13 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
             </Button>
           )}
           {isChanged && !isBusy && (
-            <Button kind="quiet" onPress={undo}>
+            <Button
+              kind="quiet"
+              onPress={() => {
+                setDraft(undefined);
+                undo();
+              }}
+            >
               <Text id="undo" />
             </Button>
           )}
@@ -336,35 +376,7 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
   );
 }
 
-/** Asks the server what these prices would mean, a moment after the last key was pressed. */
-function usePreview(periods: TariffPeriod[] | undefined, onEnded: () => void) {
-  const [state, setState] = useState<{ about: string; preview?: TariffPreview; failure?: Failure }>();
-  const online = useOnline();
-  const about = JSON.stringify(periods);
-  useEffect(() => {
-    if (!about || !online) return;
-    let isOld = false;
-    const timer = setTimeout(async () => {
-      const body = { periods: JSON.parse(about) as TariffPeriod[] };
-      const answer = await ask((signal) => previewTariff({ body, signal }));
-      if (isOld) return;
-      if (!hasFailed(answer)) setState({ about, preview: answer });
-      else if (answer.problem?.code === 'signed_out') onEnded();
-      else setState((last) => ({ ...last, about, failure: answer }));
-    }, 250);
-    return () => {
-      isOld = true;
-      clearTimeout(timer);
-    };
-  }, [about, online, onEnded]);
-  return {
-    preview: state?.preview,
-    failure: state?.failure,
-    isFresh: state?.about === about && !state?.failure,
-  };
-}
-
-const wordsOf = ({ name, date, fromMinute, toMinute }: DraftPeriod) => ({
+const wordsOf = ({ name, date, fromMinute, toMinute }: Omit<DraftPeriod, 'rates'>) => ({
   name,
   date: date && syrianDay(new Date(`${date}T12:00:00Z`)),
   from: clockOf(fromMinute),
@@ -481,23 +493,47 @@ function Elsewhere({ preview, periods, isMine }: ElsewhereProps) {
 }
 
 /** What one version changed, in words. */
-function Changes({ now, old }: { now: Tariff; old: Tariff | undefined }): ReactNode {
+const Changes = ({ now, old }: { now: Tariff; old: Tariff | undefined }): ReactNode => {
   if (!old) return now.number === 1 ? <Text id="firstTariff" /> : null;
-  const key = ({ name, date, fromMinute, toMinute }: TariffPeriod) =>
-    [name, date, fromMinute, toMinute].join();
-  if (now.periods.map(key).join('|') !== old.periods.map(key).join('|')) return <Text id="otherPeriods" />;
-  const changes = now.periods.flatMap((period, index) =>
-    VEHICLES.flatMap((vehicle) => {
-      const [before, after] = [old.periods[index]?.rates[vehicle], period.rates[vehicle]];
-      const lines = AMOUNTS.filter((amount) => before && before[amount] !== after[amount]).map((amount) =>
-        textOf('amountChanged', {
-          amount: textOf(amount),
-          old: digits(before?.[amount] ?? 0),
-          new: digits(after[amount]),
-        }),
-      );
-      return lines.length ? [`${textOf(vehicle)} ${period.name}: ${listOf(lines)}.`] : [];
-    }),
-  );
+  const changes = changesOf(old.periods, now.periods);
   return changes.length ? changes.join(' ') : <Text id="samePrices" />;
+};
+
+/** One sentence for each period that came or went, and one for each vehicle whose prices changed. */
+function changesOf(before: TariffPeriod[], after: TariffPeriod[]): string[] {
+  const nameOf = (one: TariffPeriod) => {
+    const { date, ...words } = wordsOf(one);
+    return date ? textOf('periodOnDate', { date, ...words }) : textOf('periodDaily', words);
+  };
+  // A period keeps its name when it only gets other hours. Two parts of the day may share one name.
+  const olds = [...before];
+  const pairs = after.map((now) => {
+    const same = (one: TariffPeriod) => one.name === now.name && one.date === now.date;
+    const at = Math.max(
+      olds.findIndex((one) => same(one) && one.fromMinute === now.fromMinute),
+      olds.some((one) => same(one) && one.fromMinute === now.fromMinute) ? -1 : olds.findIndex(same),
+    );
+    return { now, old: at < 0 ? undefined : olds.splice(at, 1)[0] };
+  });
+  return [
+    ...olds.map((gone) => textOf('periodGone', { period: nameOf(gone) })),
+    ...pairs.flatMap(({ now, old }) => [
+      ...(old && old.fromMinute === now.fromMinute && old.toMinute === now.toMinute
+        ? []
+        : [textOf(old ? 'periodHours' : 'periodNew', { period: nameOf(now) })]),
+      ...VEHICLES.flatMap((vehicle) => {
+        const [was, is] = [old?.rates[vehicle], now.rates[vehicle]];
+        const lines = AMOUNTS.filter((amount) => was?.[amount] !== is[amount]).map((amount) =>
+          was
+            ? textOf('amountChanged', {
+                amount: textOf(amount),
+                old: digits(was[amount]),
+                new: digits(is[amount]),
+              })
+            : `${textOf(amount)} ${digits(is[amount])}`,
+        );
+        return lines.length ? [`${textOf(vehicle)} ${now.name}: ${listOf(lines)}.`] : [];
+      }),
+    ]),
+  ];
 }

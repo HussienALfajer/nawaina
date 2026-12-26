@@ -892,6 +892,22 @@ h1[tabindex="-1"]:focus {
   font: var(--type-small);
 }
 
+.changes {
+  display: grid;
+  gap: var(--space-hair);
+  padding-inline-start: var(--space-near);
+  font: var(--type-office);
+}
+
+.not-refreshed {
+  display: grid;
+  gap: var(--space-tight);
+}
+
+.pair b {
+  white-space: nowrap;
+}
+
 .history {
   font: var(--type-office);
 }
@@ -1121,6 +1137,12 @@ h1[tabindex="-1"]:focus {
   background: var(--brand);
   content: "";
   transition: scale var(--motion-press);
+}
+
+/* The one that «احذف نقطة» takes away. */
+.map-corner[data-pressed="true"]::before {
+  border-color: var(--brand);
+  background: var(--on-brand);
 }
 
 .map-corner:active::before {
@@ -1481,6 +1503,12 @@ h1[tabindex="-1"]:focus {
 
   .city-map {
     min-block-size: 300px;
+  }
+
+  /* So that the first name to answer is seen without scrolling. */
+  .place-map .city-map {
+    block-size: 220px;
+    min-block-size: 0;
   }
 
   .toast-place {

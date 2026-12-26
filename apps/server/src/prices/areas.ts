@@ -13,8 +13,8 @@ import type { Point } from '../routes/routes.ts';
 import { writeLog } from '../staff/audit-log.ts';
 import { Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
-import { CITY, priceBetween } from './price.ts';
-import { clockOf, lockCity, MadeBy, risesNow, Start, thatWait } from './versions.ts';
+import { CITY, priceBetween, priceWithBorder } from './price.ts';
+import { byStart, clockOf, lockCity, MadeBy, risesNow, Start, Starts, startsOf } from './versions.ts';
 
 const AreaKind = z.enum(['cityBorder', 'serviceArea']);
 type AreaKind = z.infer<typeof AreaKind>;
@@ -72,6 +72,7 @@ const AreaPreview = z
       .nullable()
       .describe('A known ride, when prices and its way are known.'),
     rises: z.boolean().describe('Some place becomes dearer, so it cannot start now (INV-8).'),
+    starts: Starts,
   })
   .meta({ id: 'CityAreaPreview' });
 type AreaPreview = z.infer<typeof AreaPreview>;
@@ -85,8 +86,15 @@ const EXAMPLE = {
   to: { name: 'مستشفى الحكمة', longitude: 37.061725, latitude: 36.584992 },
 };
 
+/**
+ * Saved with as many decimals as it is read with, about a centimetre. Otherwise a corner that nobody
+ * touched comes back a little beside itself, and a larger border would not cover the one before.
+ */
+const DECIMALS = 7;
 const geometryOf = (points: Point[]): RawBuilder<unknown> => {
-  const ring = [...points, points[0] as Point].map(({ longitude, latitude }) => `${longitude} ${latitude}`);
+  const ring = [...points, points[0] as Point].map(
+    ({ longitude, latitude }) => `${longitude.toFixed(DECIMALS)} ${latitude.toFixed(DECIMALS)}`,
+  );
   return sql`st_geomfromtext(${`POLYGON((${ring.join(',')}))`}, 4326)`;
 };
 type Written = { coordinates: [number, number][][] };
@@ -94,17 +102,27 @@ const pointsOf = ({ coordinates: [ring = []] }: Written): Point[] =>
   // The last corner is the first one again.
   ring.slice(0, -1).map(([longitude, latitude]) => ({ longitude, latitude }));
 
-async function areasOf(db: Kysely<DB>, which: { id?: string; kind?: AreaKind } = {}): Promise<Area[]> {
+async function areasOf(
+  db: Kysely<DB>,
+  which: { id?: string; kind?: AreaKind; waitsAt?: Date } = {},
+): Promise<Area[]> {
   const rows = await db
     .selectFrom('city_areas as a')
     .innerJoin('staff as by', 'by.id', 'a.made_by')
     .select(['a.id', 'a.kind', 'a.starts_at', 'a.saved_at', 'by.id as by_id', 'by.name as by_name'])
-    .select(sql<Written>`st_asgeojson(a.area, 7)::json`.as('line'))
+    .select(sql<Written>`st_asgeojson(a.area, ${DECIMALS}::int)::json`.as('line'))
     .where('a.city', '=', CITY)
     .$if(which.id !== undefined, (query) => query.where('a.id', '=', which.id as string))
     .$if(which.kind !== undefined, (query) => query.where('a.kind', '=', which.kind as string))
+    // Those that have not started. Of several with one start only the last one ever counts.
+    .$if(which.waitsAt !== undefined, (query) =>
+      query
+        .distinctOn('a.starts_at')
+        .where('a.starts_at', '>', which.waitsAt as Date)
+        .orderBy('a.starts_at'),
+    )
     .orderBy('a.number', 'desc')
-    .limit(20)
+    .$if(which.waitsAt === undefined, (query) => query.limit(20))
     .execute();
   return rows.map((row) => ({
     id: row.id,
@@ -190,7 +208,7 @@ export class AreaController {
           const id = rows[0]?.id;
           return {
             inForce: (id && (await areasOf(db, { id }))[0]) || null,
-            waiting: thatWait(all, now),
+            waiting: (await areasOf(db, { kind, waitsAt: now })).sort(byStart),
             latest: all[0]?.id ?? null,
           };
         };
@@ -212,11 +230,13 @@ export class AreaController {
   async preview(@Body({ schema: AreaDraft }) { kind, points }: AreaDraft): Promise<AreaPreview> {
     const { now } = await clockOf(this.#database, 'now');
     const problem = await problemOf(this.#database, kind, points, now);
-    if (problem) return { problem, example: null, rises: false };
+    const starts = await startsOf(this.#database);
+    if (problem) return { problem, example: null, rises: false, starts };
     return {
       problem,
       example: kind === 'cityBorder' ? await this.#example(points) : null,
       rises: await rises(this.#database, kind, points, now),
+      starts,
     };
   }
 
@@ -271,15 +291,15 @@ export class AreaController {
   async #example(points: Point[]): Promise<AreaPreview['example']> {
     const { from, to } = EXAMPLE;
     const city = { db: this.#database, routingUrl: requiredSetting('ROUTING_URL') };
-    const priceWith = (border?: RawBuilder<unknown>) =>
-      priceBetween(city, { from, to, vehicleType: 'taxi', ...(border && { border }) }).then(
-        ({ price }) => price,
-        (error) => {
-          if (error instanceof ProblemError) return null;
-          throw error;
-        },
-      );
-    const [old, now] = await Promise.all([priceWith(), priceWith(geometryOf(points))]);
+    const asked = { from, to, vehicleType: 'taxi' } as const;
+    const orNothing = (error: unknown) => {
+      if (error instanceof ProblemError) return null;
+      throw error;
+    };
+    const [old, now] = await Promise.all([
+      priceBetween(city, asked).then(({ price }) => price, orNothing),
+      priceWithBorder(city, asked, geometryOf(points)).catch(orNothing),
+    ]);
     return now === null ? null : { from: from.name, to: to.name, old, new: now };
   }
 }

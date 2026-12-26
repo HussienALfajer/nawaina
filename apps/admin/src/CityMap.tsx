@@ -24,6 +24,9 @@ type Props = {
   /** A line around an area, whose corners are pulled by hand or with the arrow keys. */
   zone?: Point[] | undefined;
   onZone?: ((points: Point[]) => void) | undefined;
+  /** The corner that was pressed last, and who hears of the next one. */
+  corner?: number | undefined;
+  onCorner?: ((corner: number) => void) | undefined;
   /** The other border, only to look at. */
   around?: Point[] | undefined;
   /** Where the line is wrong. */
@@ -40,7 +43,18 @@ const ARROWS: Record<string, [number, number]> = {
 };
 
 /** Our own map of the city, by day and by night (ADR-0004). */
-export function CityMap({ view, names, chosen, onPress, zone, onZone, around, mistake }: Props) {
+export function CityMap({
+  view,
+  names,
+  chosen,
+  onPress,
+  zone,
+  onZone,
+  corner: pressed,
+  onCorner,
+  around,
+  mistake,
+}: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<CityMapEngine>();
@@ -106,18 +120,19 @@ export function CityMap({ view, names, chosen, onPress, zone, onZone, around, mi
     worn.current = isDark;
   }, [map, isDark]);
 
-  /** Moves one corner to a place on the screen, never out of what is visible. */
+  /** Moves one corner to a place on the screen. */
   const pull = (corner: number, x: number, y: number) => {
-    const box = container.current;
-    if (!map || !zone || !box) return;
-    const inside = (value: number, most: number) => Math.min(Math.max(value, 6), most - 6);
-    const to = map.pointAt(inside(x, box.clientWidth), inside(y, box.clientHeight));
+    if (!map || !zone) return;
+    const to = map.pointAt(x, y);
     onZone?.(zone.map((point, at) => (at === corner ? to : point)));
   };
   const pullByHand = (corner: number) => (event: PointerEvent<HTMLButtonElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const box = container.current?.getBoundingClientRect();
-    if (box) pull(corner, event.clientX - box.x, event.clientY - box.y);
+    // A hand may leave the map, and the corner stays at its edge.
+    const inside = (value: number, most: number) => Math.min(Math.max(value, 6), most - 6);
+    if (box)
+      pull(corner, inside(event.clientX - box.x, box.width), inside(event.clientY - box.y, box.height));
   };
   const pullByKey = (corner: number) => (event: KeyboardEvent) => {
     const [right = 0, down = 0] = ARROWS[event.key] ?? [];
@@ -155,6 +170,12 @@ export function CityMap({ view, names, chosen, onPress, zone, onZone, around, mi
                   <button
                     type="button"
                     className="map-corner"
+                    data-pressed={corner === pressed}
+                    onFocus={() => {
+                      onCorner?.(corner);
+                      // Whoever comes with the keyboard may have enlarged another part of the map.
+                      map.show(point);
+                    }}
                     aria-label={textOf('corner', { number: corner + 1, count: zone.length })}
                     onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
                     onPointerMove={pullByHand(corner)}

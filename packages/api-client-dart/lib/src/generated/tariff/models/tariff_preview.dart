@@ -3,6 +3,7 @@
 import 'tariff_preview_cheaper_outside_item.dart';
 import 'tariff_preview_large_changes_item.dart';
 import 'tariff_preview_rides_item.dart';
+import 'tariff_preview_starts.dart';
 
 class TariffPreview {
   const TariffPreview({
@@ -12,6 +13,9 @@ class TariffPreview {
 
     /// Then it cannot start now (INV-8).
     required this.rises,
+
+    /// When each start would be, if somebody approved now
+    required this.starts,
     this.additionalProperties = const {},
   });
 
@@ -37,6 +41,9 @@ class TariffPreview {
         )
         .toList(),
     rises: json["rises"] as bool,
+    starts: TariffPreviewStarts.fromJson(
+      json["starts"] as Map<String, Object?>,
+    ),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -52,11 +59,15 @@ class TariffPreview {
   /// Then it cannot start now (INV-8).
   final bool rises;
 
+  /// When each start would be, if somebody approved now
+  final TariffPreviewStarts starts;
+
   static const _knownKeys = <String>{
     "rides",
     "largeChanges",
     "cheaperOutside",
     "rises",
+    "starts",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -68,5 +79,6 @@ class TariffPreview {
     "largeChanges": this.largeChanges.map((item) => item.toJson()).toList(),
     "cheaperOutside": this.cheaperOutside.map((item) => item.toJson()).toList(),
     "rises": this.rises,
+    "starts": this.starts.toJson(),
   };
 }

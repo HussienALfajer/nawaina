@@ -4,6 +4,7 @@ import {
   Icon,
   type IconName,
   Nothing,
+  Notice,
   textOf as sharedTextOf,
   syrianTime,
   useOnline,
@@ -42,6 +43,19 @@ export const NotOpened = ({ failure, onRetry }: { failure: Failure; onRetry: () 
     </Nothing>
   </div>
 );
+
+/** Above a page that is there, when the newest of it did not arrive. */
+export const NotRefreshed = ({ failure, onRetry }: { failure: Failure | undefined; onRetry: () => void }) =>
+  failure && (
+    <div className="not-refreshed">
+      <Notice kind="warning">
+        <Text id="notRefreshed" />
+      </Notice>
+      <button type="button" className="small-button plain" onClick={onRetry}>
+        {sharedTextOf('retry')}
+      </button>
+    </div>
+  );
 
 type Table = {
   /** What it holds, for a screen reader. */

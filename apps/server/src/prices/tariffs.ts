@@ -13,7 +13,7 @@ import { Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
 import { CITY, VEHICLE_TYPES, type VehicleType } from './price.ts';
 import { compare, type Period, problemOf, rises } from './tariff.ts';
-import { clockOf, lockCity, MadeBy, risesNow, Start, thatWait } from './versions.ts';
+import { byStart, clockOf, lockCity, MadeBy, risesNow, Start, Starts, startsOf } from './versions.ts';
 
 const Minor = z.int().describe('Minor units: 5000 is 50 SYP');
 const TariffRates = z
@@ -89,6 +89,7 @@ const TariffPreview = z
     ),
     cheaperOutside: z.array(z.object(Which)),
     rises: z.boolean().describe('Then it cannot start now (INV-8).'),
+    starts: Starts,
   })
   .meta({ id: 'TariffPreview' });
 type TariffPreview = z.infer<typeof TariffPreview>;
@@ -105,7 +106,7 @@ async function tariffsOf(db: Kysely<DB>, ids?: string[]): Promise<Tariff[]> {
     .where('t.city', '=', CITY)
     .$if(ids !== undefined, (query) => query.where('t.id', 'in', ids as string[]))
     .orderBy('t.number', 'desc')
-    .limit(20)
+    .$if(ids === undefined, (query) => query.limit(20))
     .execute();
   if (versions.length === 0) return [];
   const rates = await db
@@ -151,6 +152,27 @@ async function tariffsOf(db: Kysely<DB>, ids?: string[]): Promise<Tariff[]> {
   });
 }
 
+/** Those that have not started. Of several with one start only the last one ever counts. */
+async function tariffsThatWait(db: Kysely<DB>, now: Date): Promise<Tariff[]> {
+  const rows = await db
+    .selectFrom('tariffs')
+    .distinctOn('starts_at')
+    .select('id')
+    .where('city', '=', CITY)
+    .where('starts_at', '>', now)
+    .orderBy('starts_at')
+    .orderBy('number', 'desc')
+    .execute();
+  return rows.length === 0
+    ? []
+    : (
+        await tariffsOf(
+          db,
+          rows.map(({ id }) => id),
+        )
+      ).sort(byStart);
+}
+
 async function tariffAt(db: Kysely<DB>, moment: Date): Promise<Tariff | undefined> {
   const { rows } = await sql<{ id: string | null }>`select tariff_at(${CITY}, ${moment}) as id`.execute(db);
   const id = rows[0]?.id;
@@ -193,7 +215,7 @@ export class TariffController {
         const [inForce, history] = [await tariffAt(db, now), await tariffsOf(db)];
         return {
           inForce: inForce ?? null,
-          waiting: thatWait(history, now),
+          waiting: await tariffsThatWait(db, now),
           latest: history[0]?.id ?? null,
           history,
         };
@@ -210,13 +232,15 @@ export class TariffController {
   async preview(@Body({ schema: TariffDraft }) { periods }: TariffDraft): Promise<TariffPreview> {
     mustBeWhole(periods);
     const { now, today } = await clockOf(this.#database, 'now');
-    const [before, percent] = await Promise.all([
+    const [before, percent, starts] = await Promise.all([
       tariffAt(this.#database, now),
       settingAt(this.#database, 'priceWarningPercent'),
+      startsOf(this.#database),
     ]);
     return {
       ...compare(before?.periods, periods, percent),
       rises: before !== undefined && rises(before.periods, periods, today),
+      starts,
     };
   }
 

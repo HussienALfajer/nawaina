@@ -8,7 +8,7 @@ import { Button, Notice, Sheet, shake, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useKept } from './kept.ts';
 import type { PageProps } from './pages.ts';
-import { LoadingCards, NotOpened, OfflineBar, useToast } from './parts.tsx';
+import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
 import { failureText } from './request.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
 import { decimalOf, digitsOf, latin } from './typed.ts';
@@ -69,10 +69,13 @@ export function SettingsPage({ onEnded }: PageProps) {
   return (
     <>
       <OfflineBar at={at} />
-      {failure ? (
+      {data ? (
+        <>
+          <NotRefreshed failure={failure} onRetry={again} />
+          <AllSettings first={data} onEnded={onEnded} />
+        </>
+      ) : failure ? (
         <NotOpened failure={failure} onRetry={again} />
-      ) : data ? (
-        <AllSettings first={data} onEnded={onEnded} />
       ) : (
         online && <LoadingCards />
       )}
@@ -126,7 +129,13 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
     const saved = await send(body, (options) => changeCitySettings({ body, ...options }));
     if (!saved) return;
     setSettings(saved);
-    setTyped({});
+    // What was typed while this was on its way is not saved yet.
+    setTyped((now) => {
+      const names = Object.keys(now) as (keyof Typed)[];
+      return Object.fromEntries(
+        names.filter((name) => now[name] !== typed[name]).map((name) => [name, now[name]]),
+      );
+    });
     say(<Text id="settingsSaved" />);
   };
 
@@ -158,7 +167,7 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
             ))}
           </Section>
         ))}
-        <Section title="numbersToCall">
+        <Section title="supportNumber">
           <SettingLine
             label="supportPhone"
             below={<Text id="supportPhoneWhat" />}
@@ -278,7 +287,7 @@ function Announcement({ settings: { announcement }, onSaved, onEnded, say }: Own
     const saved = await send(body, (options) => changeCitySettings({ body, ...options }));
     if (!saved) return;
     onSaved(saved);
-    setText('');
+    if (next !== null) setText((now) => (now === text ? '' : now));
     say(<Text id={next === null ? 'messageGone' : 'messageSaved'} />);
   };
   return (
@@ -300,7 +309,10 @@ function Announcement({ settings: { announcement }, onSaved, onEnded, say }: Own
           onChange={(event) => setText(event.target.value.replace(/\n/g, ' ').slice(0, LONGEST_MESSAGE))}
         />
         <small>
-          <Text id="lettersLeft" values={{ count: LONGEST_MESSAGE - text.length }} />
+          <Text
+            id={LONGEST_MESSAGE - text.length > 10 ? 'lettersLeft' : 'fewLettersLeft'}
+            values={{ count: LONGEST_MESSAGE - text.length }}
+          />
         </small>
       </div>
       {failure && <Notice kind="error">{failureText(failure)}</Notice>}

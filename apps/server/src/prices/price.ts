@@ -27,8 +27,6 @@ type Asked = {
   vehicleType: VehicleType;
   /** Now, by the clock of the database, when it is left out. */
   at?: Date;
-  /** Another border than the one that counts, to show what it would change. */
-  border?: RawBuilder<unknown>;
 };
 
 const pointIn = ({ longitude, latitude }: Point) =>
@@ -38,7 +36,26 @@ const pointIn = ({ longitude, latitude }: Point) =>
  * RIDE-5. Refuses with `outside_service_area` or `no_route`, never with an estimate: without a service
  * area nobody is inside it, and without a border, a tariff or a way there is no price.
  */
-export async function priceBetween(city: City, { from, to, vehicleType, at, border }: Asked): Promise<Price> {
+export async function priceBetween(city: City, asked: Asked): Promise<Price> {
+  const { cityBorderId, ...price } = await workOut(city, asked);
+  if (!cityBorderId) throw noPrice();
+  return { ...price, cityBorderId };
+}
+
+/** The same with a border that nobody has approved yet, to show what it would change. */
+export const priceWithBorder = async (
+  city: City,
+  asked: Asked,
+  border: RawBuilder<unknown>,
+): Promise<number> => (await workOut(city, asked, border)).price;
+
+const noPrice = () => new ProblemError(409, 'no_route', 'Nobody has approved prices and a border yet');
+
+async function workOut(
+  city: City,
+  { from, to, vehicleType, at }: Asked,
+  border?: RawBuilder<unknown>,
+): Promise<Omit<Price, 'cityBorderId'> & { cityBorderId: string | null }> {
   const { rows } = await sql<{
     is_inside: boolean | null;
     service_area_id: string | null;
@@ -77,9 +94,7 @@ export async function priceBetween(city: City, { from, to, vehicleType, at, bord
     throw new ProblemError(409, 'outside_service_area', 'One of the places is outside the service area');
   }
   const { tariff_id: tariffId, period_id: periodId, city_border_id: cityBorderId } = found;
-  if (!tariffId || !periodId || !cityBorderId) {
-    throw new ProblemError(409, 'no_route', 'Nobody has approved prices and a border yet');
-  }
+  if (!tariffId || !periodId || !(cityBorderId || border)) throw noPrice();
 
   const route = await routeBetween(city, from, to);
   const metresInside = await metresIn(
@@ -115,7 +130,9 @@ async function metresIn({ db }: City, { line, metres }: Route, border: RawBuilde
   };
   const { rows } = await sql<{ metres: number }>`
     select round(${metres}::int * least(1, coalesce(
-      st_length(st_intersection(way, border)::geography) / nullif(st_length(way::geography), 0),
+      -- Piece by piece: cut as a whole, a road that is driven there and back would count once.
+      (select sum(st_length(st_intersection(piece.geom, border)::geography)) from st_dumpsegments(way) piece)
+        / nullif(st_length(way::geography), 0),
       -- A way of no length is where it is.
       st_intersects(way, border)::int
     )))::int as metres

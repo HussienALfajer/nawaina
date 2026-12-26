@@ -21,6 +21,9 @@ const textsInPage = (): Plugin => ({
   },
 });
 
+/** Whoever chose light or dark on this device has it before anything is drawn. */
+const lookChoice = () => readFileSync(resolve(import.meta.dirname, 'src/look-choice.js'), 'utf8');
+
 /** The browser's own parts of the screen, the bar with the address among them, by day and by night. */
 const colourOfBrowser = (): Plugin => ({
   name: 'nawaina-colour-of-browser',
@@ -31,10 +34,12 @@ const colourOfBrowser = (): Plugin => ({
       tag: 'meta',
       attrs: {
         name: 'theme-color',
+        'data-look': time === 'day' ? 'light' : 'dark',
         media: `(prefers-color-scheme: ${time === 'day' ? 'light' : 'dark'})`,
         content: colours.ground[time],
       },
     })),
+    { tag: 'script', children: lookChoice() },
   ],
 });
 
@@ -62,6 +67,7 @@ function licencePage(font: string): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    <script>${lookChoice()}</script>
     <title>${all.licences} | ${all.brand}</title>
     <style>
 ${look.replace(/url\("[^"]+"\)/, `url("${font}")`)}
@@ -100,6 +106,40 @@ const licences = (): Plugin => ({
   },
 });
 
+/**
+ * The page with every piece in every state (S-007), on the address of each application while it is
+ * developed. No build has it: only the development server knows this plugin's address.
+ */
+const PIECES = resolve(import.meta.dirname, 'pieces/main.tsx').replaceAll('\\', '/');
+const piecesPage = (): Plugin => ({
+  name: 'nawaina-pieces',
+  apply: 'serve',
+  config: () => ({ optimizeDeps: { entries: ['index.html', PIECES] } }),
+  configureServer(server) {
+    server.middlewares.use('/pieces', async (request, response, next) => {
+      try {
+        const page = `<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>صفحة القطع | {brand}</title>
+  </head>
+  <body>
+    <div id="root"><p class="opening">{opening}</p></div>
+    <script type="module" src="/@fs/${PIECES}"></script>
+  </body>
+</html>
+`;
+        const html = await server.transformIndexHtml(request.originalUrl ?? '/pieces', page);
+        response.setHeader('Content-Type', 'text/html; charset=utf-8').end(html);
+      } catch (error) {
+        next(error);
+      }
+    });
+  },
+});
+
 /** The configuration of a web application. `portSetting` is its name in .env. */
 export function webApplication(portSetting: string): UserConfig {
   // The page and the API share one address, so no other website may call the API from a browser.
@@ -112,7 +152,7 @@ export function webApplication(portSetting: string): UserConfig {
   };
   const { BUILD_FOLDER } = process.env;
   return defineConfig({
-    plugins: [react(), textsInPage(), colourOfBrowser(), licences()],
+    plugins: [react(), textsInPage(), colourOfBrowser(), licences(), piecesPage()],
     server: address,
     preview: address,
     // Each run of the check has a folder of its own (scripts/run.mjs).

@@ -123,19 +123,40 @@ function shapeOf(svg: string, file: string): Shape {
 
 export const ICONS = fileURLToPath(new URL('../icons/', import.meta.url));
 
-/** Every icon in `icons/`, by the name of its file. All are lines of 1.5 on a square of 24. */
-export function icons(): Record<string, Shape> {
+/** What an icon is drawn from. Most have only lines. */
+export type Icon = {
+  /** Lines of 1.5, in the colour of the text. */
+  line?: Shape;
+  /** Filled with that colour too: the passenger's head, or the whole of a mark. */
+  solid?: Shape;
+  /** Filled with yellow, under the lines, when the icon is the chosen one. */
+  chosen?: Shape;
+};
+
+/** Every icon in `icons/`, by the name of its file, on a square of 24. */
+export function icons(): Record<string, Icon> {
   const files = readdirSync(ICONS).filter((file) => file.endsWith('.svg'));
   return Object.fromEntries(
     files.sort().map((file) => {
       const svg = readFileSync(`${ICONS}${file}`, 'utf8');
+      const layer = (name: string) => new RegExp(`<path class="${name}"[^>]*>`).exec(svg)?.[0];
+      const [solid, chosen] = [layer('solid'), layer('chosen')];
+      const lines = svg.replace(solid ?? '', '').replace(chosen ?? '', '');
+      const drawn = /<(path|circle)\b/.test(lines);
       if (
         !svg.includes('viewBox="0 0 24 24"') ||
         /stroke-width="(?!1\.5")/.test(svg) ||
-        !/fill="none"/.test(svg)
+        (drawn && !/fill="none"/.test(lines)) ||
+        !(drawn || solid)
       )
         throw new Error(`icons/${file} is not a line of 1.5 on a square of 24`);
-      return [file.replace('.svg', ''), shapeOf(svg, `icons/${file}`)];
+      const shape = (part: string) => shapeOf(part, `icons/${file}`);
+      const icon: Icon = {
+        ...(drawn && { line: shape(lines) }),
+        ...(solid && { solid: shape(solid) }),
+        ...(chosen && { chosen: shape(chosen) }),
+      };
+      return [file.replace('.svg', ''), icon];
     }),
   );
 }

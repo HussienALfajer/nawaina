@@ -1,21 +1,47 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon.tsx';
-import { Noon } from './Noon.tsx';
+import { Noon, OnTheRoad } from './Noon.tsx';
+import { Text } from './Text.tsx';
 
 type Props = {
   children: ReactNode;
   onPress: () => void;
+  /** `main` is yellow and stands once on a screen; `onBrand` is the one for a yellow area. */
+  kind?: 'main' | 'onBrand' | 'secondary' | 'danger' | 'call' | 'quiet';
   /** The application is working on it: the noon fills in place of the arrow. Whoever is asked sends once. */
   busy?: boolean;
+  /** What has to be chosen first. The button says it in place of its own words. */
+  missing?: ReactNode;
+  /** The screen knows that the device has no network. */
+  offline?: boolean;
 };
 
-/** The main button, one per screen. */
-export function Button({ children, onPress, busy = false }: Props) {
+export function Button({ children, onPress, kind = 'main', busy = false, missing, offline = false }: Props) {
+  const reason = busy ? undefined : offline ? <Text id="waitsForInternet" /> : missing;
   return (
     // Not `disabled`: that would take the keyboard's place on the page away.
-    <button type="button" className="button" aria-disabled={busy} onClick={busy ? undefined : onPress}>
-      <span>{children}</span>
-      <span className="circle">{busy ? <Noon /> : <Icon name="forward" />}</span>
+    <button
+      type="button"
+      className="button"
+      data-kind={kind}
+      data-busy={busy}
+      aria-disabled={busy || Boolean(reason)}
+      onClick={busy || reason ? undefined : onPress}
+    >
+      <span>{reason ?? children}</span>
+      {!reason && (busy || kind !== 'quiet') && (
+        <span className="circle">
+          {busy ? <Noon /> : <Icon name={kind === 'call' ? 'call' : 'forward'} />}
+        </span>
+      )}
     </button>
   );
 }
+
+/** Takes the place of the pull while a captain is looked for, and is as high. */
+export const WaitingButton = ({ children }: { children: ReactNode }) => (
+  <button type="button" className="button waiting" aria-disabled="true">
+    <OnTheRoad />
+    <span>{children}</span>
+  </button>
+);

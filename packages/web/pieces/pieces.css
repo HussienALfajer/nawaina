@@ -1,0 +1,118 @@
+/* Only how the page of pieces arranges them. */
+main.pieces {
+  max-inline-size: 75rem;
+  gap: var(--space-far);
+}
+
+.pieces h1 {
+  margin: 0;
+}
+
+.pieces h2 {
+  margin-block-end: var(--space-near);
+  font: var(--type-card-title);
+}
+
+.pieces > header {
+  display: grid;
+  gap: var(--space-near);
+}
+
+.look-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.look-choice legend {
+  padding: 0;
+  font: var(--type-label);
+}
+
+.look-choice label {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+  min-block-size: var(--size-touch);
+  padding-inline: var(--space-near);
+  border-radius: var(--corner-tile);
+  background: var(--card);
+}
+
+.states {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
+  gap: var(--space-apart) var(--space-edge);
+  align-items: start;
+}
+
+.states.wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.states figure {
+  min-inline-size: 0;
+}
+
+.states figcaption {
+  margin-block-start: var(--space-tight);
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-close);
+}
+
+.states .on-brand {
+  padding: var(--space-near);
+  border-radius: var(--corner-choice);
+}
+
+.behind-sheet {
+  display: grid;
+  align-items: end;
+  min-block-size: 18rem;
+  border-radius: var(--corner-card);
+  background: var(--bone);
+  overflow: hidden;
+}
+
+.behind-sheet .sheet-paper {
+  border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
+}
+
+.one-seat {
+  display: grid;
+  inline-size: var(--size-seat);
+}
+
+.place-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: var(--space-near) var(--space-tight);
+  list-style: none;
+}
+
+.place-types li {
+  display: grid;
+  gap: var(--space-hair);
+  justify-items: center;
+  text-align: center;
+  font: var(--type-small);
+}
+
+.place-types li > .icon {
+  inline-size: var(--size-icon-in-tab);
+  block-size: var(--size-icon-in-tab);
+}
+
+.example-code {
+  display: block;
+  inline-size: 132px;
+  margin-inline: auto;
+}

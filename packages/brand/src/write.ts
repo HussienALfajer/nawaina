@@ -2,8 +2,21 @@
 // compares them with what is committed.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { colours, corner, motion, noon, pairs, size, space, type, typeface } from './look.ts';
-import { icons, type Line, type Shape, symbol, wave } from './shapes.ts';
+import {
+  colours,
+  corner,
+  motion,
+  noon,
+  PULL_ORDERS_AT,
+  pairs,
+  places,
+  roadStep,
+  size,
+  space,
+  type,
+  typeface,
+} from './look.ts';
+import { type Icon, icons, type Line, type Shape, symbol, wave } from './shapes.ts';
 
 const FONT = fileURLToPath(new URL('../font/', import.meta.url));
 const ICONS = fileURLToPath(new URL('../icons/', import.meta.url));
@@ -12,6 +25,7 @@ const APPS = ['captain', 'customer'];
 
 const each = <Value>(values: Record<string, Value>, line: (name: string, value: Value) => string) =>
   Object.entries(values).map(([name, value]) => line(name, value));
+const camel = (name: string) => name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase());
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 function css(): string {
@@ -20,9 +34,9 @@ function css(): string {
       if (!only(value.day, value.night)) return '';
       return `--${kebab(name)}: ${value[time] === 'none' ? 'transparent' : value[time]};`;
     }).filter(Boolean);
+  const day = colour('day', () => true);
+  const night = colour('night', (day, night) => day !== night);
   const variables = [
-    'color-scheme: light dark;',
-    ...colour('day', () => true),
     `--typeface: ${typeface.name}, system-ui, "Segoe UI", Tahoma, sans-serif;`,
     ...each(
       type,
@@ -30,11 +44,12 @@ function css(): string {
         `--type-${kebab(name)}: ${weight} ${size / 16}rem/${line} var(--typeface);`,
     ),
     ...each(space, (name, value) => `--space-${name}: ${value}px;`),
-    ...each(corner, (name, value) => `--corner-${name}: ${value}px;`),
+    ...each(corner, (name, value) => `--corner-${kebab(name)}: ${value}px;`),
     ...each(size, (name, value) => `--size-${kebab(name)}: ${value}px;`),
     ...each(motion, (name, value) => `--motion-${kebab(name)}: ${value}ms;`),
     `--noon-curve: cubic-bezier(${noon.curve.join(', ')});`,
     `--noon-half: ${noon.half}px;`,
+    `--road-step: ${roadStep}px;`,
   ];
   const [from, to] = noon.stay.map((share) => `${share * 100}%`);
   const lines = (list: string[], indent: string) => list.map((line) => `${indent}${line}\n`).join('');
@@ -50,13 +65,19 @@ function css(): string {
 :root {
 ${lines(variables, '  ')}}
 
+/* The second name keeps a part of a screen as it is by day, such as a ticket. */
+:root,
+.always-day {
+${lines(['color-scheme: light;', ...day], '  ')}}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-${lines(
-  colour('night', (day, night) => day !== night),
-  '    ',
-)}  }
+  /* Whoever chose light has it at night too. */
+  :root:not([data-look="light"]) {
+${lines(['color-scheme: dark;', ...night], '    ')}  }
 }
+
+:root[data-look="dark"] {
+${lines(['color-scheme: dark;', ...night], '  ')}}
 
 @keyframes noon-fill {
   0%, 100% { transform: translateY(${noon.empty}px); }
@@ -68,6 +89,9 @@ ${lines(
 }
 `;
 }
+
+const layers = (icon: Icon, write: (shape: Shape) => string) =>
+  each(icon as Record<string, Shape>, (layer, shape) => `${layer}: ${write(shape)}`).join(', ');
 
 function typeScript(): string {
   const { width, height, path } = symbol();
@@ -83,9 +107,16 @@ export const symbol = {
 /** The yellow that rises in it. */
 export const wave = '${wave().path}';
 
-/** Lines of 1.5 on a square of 24. */
+/** On a square of 24: \`line\` 1.5 wide, \`solid\` in the same colour, \`chosen\` in yellow under both. */
 export const icons = {
-${each(icons(), (name, icon) => `  '${name}': '${icon.path}',\n`).join('')}} as const;
+${each(icons(), (name, icon) => `  '${name}': { ${layers(icon, ({ path }) => `'${path}'`)} },\n`).join('')}} as const;
+
+/** How much of its way the circle of the pull has to go to order. */
+export const pullOrdersAt = ${PULL_ORDERS_AT};
+
+/** What a place of each type wears. A type that is not here wears \`unknown\`. */
+export const places = {
+${each(places, (name, { icon, colour }) => `  ${name}: { icon: '${icon}', colour: '--${kebab(colour)}' },\n`).join('')}} as const;
 `;
 }
 
@@ -179,9 +210,32 @@ abstract final class LookNoon {
   static final wave = ${dartPath(wave())};
 }
 
-/// Lines of 1.5 on a square of 24.
+/// A drawing on a square of 24.
+class LookShape {
+  LookShape({this.line, this.solid, this.chosen});
+
+  /// Lines of 1.5, in the colour of the text.
+  final Path? line;
+
+  /// Filled with that colour too.
+  final Path? solid;
+
+  /// Filled with yellow, under both, when the icon is the chosen one.
+  final Path? chosen;
+}
+
 abstract final class LookIcons {
-${each(icons(), (name, icon) => `  static final ${name} = ${dartPath(icon)};\n`).join('\n')}}
+${each(icons(), (name, icon) => `  static final ${camel(name)} = LookShape(${layers(icon, dartPath)});\n`).join('\n')}}
+
+/// How much of its way the circle of the pull has to go to order.
+const double lookPullOrdersAt = ${PULL_ORDERS_AT};
+
+/// From one dash of the road to the next.
+const double lookRoadStep = ${roadStep};
+
+/// What a place of each type wears. A type that is not here wears \`unknown\`.
+final Map<String, (LookShape, Color)> lookPlaces = {
+${each(places, (name, { icon, colour }) => `  '${name}': (LookIcons.${camel(icon)}, LookColours.day.${colour}),\n`).join('')}};
 `;
 }
 

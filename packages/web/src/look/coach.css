@@ -1,0 +1,352 @@
+/* Coach and counter: seat, plan, ticket, table. */
+
+/* Seat, from above: round at the head, a bar at the back */
+
+.seat {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-hair);
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  max-inline-size: var(--size-seat);
+  min-block-size: var(--size-seat-height);
+  block-size: 100%;
+  padding: 3px 3px 11px;
+  border: 0;
+  border-radius: var(--corner-seat-head) var(--corner-seat-head) var(--corner-seat-back)
+    var(--corner-seat-back);
+  color: var(--on-paper);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--on-paper);
+  font: var(--type-strong);
+  line-height: 1;
+  direction: ltr;
+  container-type: inline-size;
+  cursor: pointer;
+}
+
+.seat::after {
+  position: absolute;
+  inset: auto 6px 0;
+  block-size: 8px;
+  border-radius: var(--corner-seat-bar) var(--corner-seat-bar) 0 0;
+  background: var(--on-paper);
+  content: "";
+}
+
+.seat .symbol {
+  inline-size: var(--size-icon);
+}
+
+/* Larger where the seat is wide. An older browser keeps the size above. */
+@supports (inline-size: 1cqi) {
+  .seat .symbol {
+    inline-size: clamp(20px, 42cqi, 32px);
+  }
+}
+
+.seat[data-look="chosen"] {
+  color: var(--on-brand);
+  background: var(--brand);
+  box-shadow:
+    inset 0 0 0 3px var(--on-brand),
+    0 0 0 3px var(--seat-chosen-edge);
+}
+
+.seat:is([data-look="man"], [data-look="woman"]) {
+  color: var(--brand);
+  background: var(--seat-taken);
+  box-shadow: none;
+}
+
+.seat:is([data-look="man"], [data-look="woman"])::after {
+  background: var(--seat-taken-bar);
+}
+
+.seat:is([data-look="man"], [data-look="woman"]) .icon {
+  inline-size: 16px;
+  block-size: 22px;
+  color: var(--man);
+}
+
+.seat[data-look="woman"] .icon {
+  color: var(--woman);
+}
+
+.seat:is([data-look="held"], [data-look="unsold"]) {
+  color: var(--on-seat-held);
+  background: var(--seat-held);
+  box-shadow: none;
+}
+
+.seat:is([data-look="held"], [data-look="unsold"])::after {
+  background: var(--seat-held-bar);
+}
+
+.seat[data-look="loading"] {
+  background: var(--bone);
+  box-shadow: none;
+}
+
+.seat[data-look="loading"]::after {
+  background: var(--seat-held);
+}
+
+/* What the plan shows is old. */
+.seat[data-stale="true"] {
+  opacity: 0.55;
+}
+
+.seat:disabled {
+  cursor: default;
+}
+
+.seat[data-lost="true"] {
+  outline: var(--size-focus) solid var(--bad);
+  outline-offset: var(--size-focus);
+}
+
+.no-seat {
+  position: relative;
+  inline-size: 84px;
+  block-size: 60px;
+  border: 2.5px dashed var(--edge);
+  border-radius: var(--corner-seat-head) var(--corner-seat-head) var(--corner-seat-back)
+    var(--corner-seat-back);
+}
+
+.no-seat::after {
+  position: absolute;
+  inset: auto 9px 5px;
+  block-size: 8px;
+  border-radius: var(--corner-seat-bar);
+  background: var(--edge);
+  content: "";
+}
+
+/* The plan */
+
+.seat-plan {
+  display: grid;
+  gap: var(--space-near);
+}
+
+.coach {
+  display: grid;
+  gap: var(--space-tight);
+  justify-content: center;
+  padding: var(--space-close) var(--space-tight);
+  border-radius: var(--corner-card);
+  background: var(--card);
+}
+
+:is(.coach-driver, .coach-door) {
+  display: flex;
+  gap: var(--space-hair);
+  align-items: center;
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.coach-driver {
+  justify-self: start;
+  flex-direction: row-reverse;
+}
+
+.coach-door {
+  justify-content: center;
+  /* The side where people get in. */
+  border-right: 3px dashed var(--edge);
+}
+
+.seat-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-close);
+  list-style: none;
+}
+
+.seat-key li {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+  font: var(--type-small);
+}
+
+.seat-key .seat {
+  flex: none;
+  inline-size: var(--size-seat-least);
+  block-size: auto;
+  cursor: default;
+}
+
+/* Ticket. Its part above has cuts at the edge of the stub, in the yellow that it lies on. */
+
+.ticket {
+  clip-path: inset(0 round var(--corner-card));
+  color: var(--on-paper);
+  background: var(--paper);
+}
+
+.on-brand .ticket :focus-visible {
+  outline-color: var(--link);
+}
+
+.ticket-top {
+  display: grid;
+  gap: var(--space-close);
+  padding: var(--space-near) var(--space-edge);
+}
+
+.ticket h3 {
+  font: var(--type-card-title);
+}
+
+.journey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) var(--space-near);
+  justify-content: space-between;
+}
+
+.journey div {
+  min-inline-size: 0;
+}
+
+.ticket dt {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.journey dd {
+  font: var(--type-strong);
+}
+
+.journey s {
+  color: var(--soft);
+  text-decoration-thickness: 2px;
+}
+
+.stub {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) var(--space-near);
+  align-items: center;
+  padding: var(--space-close) var(--space-edge);
+  border-block-start: 3px dashed var(--brand);
+  color: var(--on-dark);
+  background: var(--on-brand);
+}
+
+.stub::before,
+.stub::after {
+  position: absolute;
+  inset-block-start: -12px;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: var(--corner-full);
+  background: var(--brand);
+  content: "";
+}
+
+.stub::before {
+  inset-inline-start: -10px;
+}
+
+.stub::after {
+  inset-inline-end: -10px;
+}
+
+.stub .symbol {
+  inline-size: 48px;
+  color: var(--brand);
+}
+
+.stub div {
+  flex: 1 1 5em;
+  min-inline-size: 0;
+}
+
+.stub .stub-seat {
+  flex: none;
+  text-align: center;
+}
+
+.stub dt {
+  color: inherit;
+}
+
+.stub dd {
+  font: var(--type-strong);
+}
+
+.stub .stub-seat dd {
+  color: var(--brand);
+  font: var(--type-price);
+}
+
+.ticket-cancelled {
+  justify-self: start;
+  padding: 2px var(--space-close);
+  border-radius: var(--corner-tile);
+  color: var(--on-dark);
+  background: var(--danger);
+  font: var(--type-strong);
+}
+
+.ticket[data-cancelled="true"] .stub,
+.ticket[data-cancelled="true"] .stub :is(.symbol, dd) {
+  color: var(--on-seat-held);
+}
+
+.ticket[data-cancelled="true"] .stub {
+  background: var(--seat-held);
+}
+
+/* Table */
+
+.table-frame {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--corner-field);
+  background: var(--card);
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--type-office);
+  white-space: nowrap;
+}
+
+:is(th, td) {
+  block-size: var(--size-office-row);
+  padding-inline: var(--space-near);
+  text-align: start;
+}
+
+th {
+  color: var(--soft);
+  font-weight: 500;
+}
+
+:is(tbody, tfoot) tr {
+  border-block-start: 1px solid var(--line);
+}
+
+tfoot {
+  font-weight: 700;
+}
+
+.amount {
+  direction: ltr;
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.amount [aria-hidden] {
+  visibility: hidden;
+}

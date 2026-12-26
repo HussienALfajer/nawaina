@@ -290,17 +290,21 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('AC-5 nothing below a list or a card moves when its content arrives', (tester) async {
-    await open(tester);
-    for (final (piece, content) in [('سطر القائمة', 'كراج البولمان'), ('بطاقة الاختيار', 'تكسي أصفر')]) {
-      final loading = _state(piece, 'تحميل');
-      expect(_in(loading, find.text(content)), findsNothing);
-      final before = tester.getSize(loading);
-      await press(tester, _in(loading, find.text('أظهر المحتوى')));
-      expect(_in(loading, find.text(content)), findsOneWidget);
-      expect(tester.getSize(loading), before, reason: piece);
-    }
-  });
+  for (final size in [1.0, 1.15, 1.3, 2.0]) {
+    testWidgets('AC-5 nothing below a list or a card moves when its content arrives, text × $size', (
+      tester,
+    ) async {
+      await open(tester, textSize: size);
+      for (final (piece, content) in [('سطر القائمة', 'كراج البولمان'), ('بطاقة الاختيار', 'تكسي أصفر')]) {
+        final loading = _state(piece, 'تحميل');
+        expect(_in(loading, find.text(content)), findsNothing);
+        final before = tester.getSize(loading);
+        await press(tester, _in(loading, find.text('أظهر المحتوى')));
+        expect(_in(loading, find.text(content)), findsOneWidget);
+        expect(tester.getSize(loading), before, reason: piece);
+      }
+    });
+  }
 
   testWidgets('AC-6 each of the 16 place types has its icon in its colour, an unknown one the pin', (
     tester,
@@ -531,6 +535,14 @@ void main() {
       expect(orders(tester), 0);
     });
 
+    for (final size in [1.3, 2.0]) {
+      testWidgets('AC-15 with text × $size waiting is still as high as the pull', (tester) async {
+        await open(tester, textSize: size);
+        final waiting = _in(_state('زر السحب', 'انتظار كابتن'), find.byKey(const ValueKey('waiting')));
+        expect(tester.getSize(waiting).height, tester.getSize(track).height);
+      });
+    }
+
     testWidgets('AC-15 waiting is as high as the pull, the noon stands and the road passes to the right', (
       tester,
     ) async {
@@ -586,8 +598,10 @@ void main() {
     final semantics = tester.ensureSemantics();
     await open(tester);
     final opener = _in(_state('الورقة', 'عادي'), find.text('افتح الورقة'));
-    // The page also shows the same sheet without internet, which is always there.
-    final always = _state('الورقة', 'بلا إنترنت');
+    // The page also shows this sheet as an example, and the one without internet. Both are always there.
+    final always = find.byWidgetPredicate(
+      (widget) => {const ValueKey('الورقة/عادي'), const ValueKey('الورقة/بلا إنترنت')}.contains(widget.key),
+    );
     final question = find.byElementPredicate((element) {
       final widget = element.widget;
       if (widget is! Text || widget.data != 'هل تلغي الرحلة؟') return false;

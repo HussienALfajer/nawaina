@@ -20,7 +20,8 @@ class Bone extends StatelessWidget {
     children: [
       SizedBox(
         width: double.infinity,
-        child: Text('', style: style),
+        // Not empty: Flutter rounds the height of a line only where a letter stands.
+        child: Text('\u00a0', style: style),
       ),
       Positioned.fill(
         child: FractionallySizedBox(

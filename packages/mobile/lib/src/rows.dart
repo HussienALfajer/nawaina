@@ -85,14 +85,25 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     constraints: const BoxConstraints(minHeight: LookSize.row),
     padding: const EdgeInsets.symmetric(vertical: LookSpace.tight),
-    child: Row(
-      children: [
-        tile,
-        const SizedBox(width: LookSpace.close),
-        Expanded(
-          child: WordsAndEnd(title: title, text: text, end: end),
-        ),
-      ],
+    child: LayoutBuilder(
+      builder: (context, space) {
+        final words = WordsAndEnd(title: title, text: text, end: end);
+        final beside = space.maxWidth - LookSize.tile - LookSpace.close;
+        return beside < WordsAndEnd.leastWordsOf(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                spacing: LookSpace.hair,
+                children: [tile, words],
+              )
+            : Row(
+                spacing: LookSpace.close,
+                children: [
+                  tile,
+                  Expanded(child: words),
+                ],
+              );
+      },
     ),
   );
 }
@@ -141,6 +152,7 @@ class LoadingRows extends StatelessWidget {
             tile: _Tile(colour: coloursOf(context).bone),
             title: const Bone(style: LookType.strong, share: 0.62),
             text: const Bone(style: LookType.small, share: 0.34),
+            end: const BoneOfEnd(LookType.small),
           ),
       ],
     ),

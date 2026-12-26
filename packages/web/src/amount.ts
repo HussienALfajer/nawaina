@@ -6,5 +6,7 @@ export const digits = (minor: number): string =>
   // A whole number of minor units below 2^53 keeps its two places in this division.
   (minor % 100 === 0 ? whole : withFraction).format(minor / 100);
 
+export const CURRENCY = 'ل.س';
+
 /** With its currency, which stays on the same line. */
-export const amount = (minor: number): string => `${digits(minor)}\u00a0ل.س`;
+export const amount = (minor: number): string => `${digits(minor)}\u00a0${CURRENCY}`;

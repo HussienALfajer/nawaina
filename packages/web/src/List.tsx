@@ -47,6 +47,9 @@ export const LoadingList = ({ count }: { count: number }) => (
           <Bone share={34} />
         </small>
       </span>
+      <span className="row-end">
+        <Bone share={100} />
+      </span>
     </div>
   </Bones>
 );

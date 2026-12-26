@@ -10,6 +10,14 @@ import 'noon.dart';
 import 'pressable.dart';
 import 'theme.dart';
 
+/// From the words of the pull to its edge: the destination on the left, the circle on the right.
+const besidePull = EdgeInsets.fromLTRB(
+  LookSpace.near + LookSize.iconInTile + LookSpace.tight,
+  LookSpace.tight,
+  LookSize.pull + LookSpace.tight,
+  LookSpace.tight,
+);
+
 /// Orders a taxi, and nothing else: it makes a real captain drive, so a press alone is not enough. A
 /// keyboard and a screen reader press it.
 class Pull extends StatefulWidget {
@@ -164,12 +172,6 @@ class _PullState extends State<Pull> with SingleTickerProviderStateMixin {
   Widget _face(BuildContext context, String? reason) {
     final colours = coloursOf(context);
     final colour = _stands ? colours.soft : colours.onBrand;
-    final beside = const EdgeInsets.fromLTRB(
-      LookSpace.near + LookSize.iconInTile + LookSpace.tight,
-      LookSpace.tight,
-      LookSize.pull + LookSpace.tight,
-      LookSpace.tight,
-    );
     return ClipRRect(
       key: const ValueKey('pull'),
       borderRadius: const BorderRadius.all(LookCorner.full),
@@ -220,7 +222,9 @@ class _PullState extends State<Pull> with SingleTickerProviderStateMixin {
           child: Container(
             constraints: const BoxConstraints(minHeight: LookSize.pull),
             // While it sends, the circle stands at the other end.
-            padding: _isSending ? beside.copyWith(left: beside.right, right: LookSpace.edge) : beside,
+            padding: _isSending
+                ? besidePull.copyWith(left: besidePull.right, right: LookSpace.edge)
+                : besidePull,
             alignment: Alignment.center,
             child: Text(
               reason ?? (_isSending ? widget.sending : widget.text),

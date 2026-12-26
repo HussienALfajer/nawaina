@@ -168,24 +168,29 @@ test('AC-3 a field says its error together with how to repair it, keeps its labe
   await expect(field).toBeFocused();
 });
 
-test('AC-5 nothing below a list or a card moves when its content arrives', async ({ page, pieces }) => {
-  await pieces();
-  for (const piece of ['سطر القائمة', 'بطاقة الاختيار']) {
-    const loading = state(page, piece, 'تحميل');
-    const name = loading.locator('figcaption');
-    await expect(loading.getByText('كراج البولمان').or(loading.getByText('تكسي أصفر'))).toHaveCount(0);
-    /** On the page and not on the screen, because pressing the button can scroll. */
-    const place = () =>
-      name.evaluate((element) => {
-        const { x, y, width, height } = element.getBoundingClientRect();
-        return { x, y: Math.round(y + scrollY), width, height };
-      });
-    const before = await place();
-    await loading.getByRole('button', { name: 'أظهر المحتوى' }).click();
-    await expect(loading.getByText('كراج البولمان').or(loading.getByText('تكسي أصفر'))).toBeVisible();
-    expect(await place(), piece).toEqual(before);
-  }
-});
+for (const size of ['100%', '115%', '130%', '200%'])
+  test(`AC-5 nothing below a list or a card moves when its content arrives, text at ${size}`, async ({
+    page,
+    pieces,
+  }) => {
+    await pieces();
+    await page.addStyleTag({ content: `:root { font-size: ${size} }` });
+    for (const piece of ['سطر القائمة', 'بطاقة الاختيار']) {
+      const loading = state(page, piece, 'تحميل');
+      const name = loading.locator('figcaption');
+      await expect(loading.getByText('كراج البولمان').or(loading.getByText('تكسي أصفر'))).toHaveCount(0);
+      /** On the page and not on the screen, because pressing the button can scroll. */
+      const place = () =>
+        name.evaluate((element) => {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          return { x, y: Math.round(y + scrollY), width, height };
+        });
+      const before = await place();
+      await loading.getByRole('button', { name: 'أظهر المحتوى' }).click();
+      await expect(loading.getByText('كراج البولمان').or(loading.getByText('تكسي أصفر'))).toBeVisible();
+      expect(await place(), piece).toEqual(before);
+    }
+  });
 
 /** The table of the spec. */
 const PLACES: [string, string][] = [
@@ -246,6 +251,13 @@ const cutOff = (page: Page) =>
         if (style.clipPath !== 'none' || style.opacity === '0') return false;
         const text = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
         const hides = style.overflowX !== 'visible' || style.overflowY !== 'visible';
+        // Nobody can scroll to the end of an example that the field cuts off, and the browser does not
+        // count it as content.
+        if (element instanceof HTMLInputElement && element.placeholder && !element.value) {
+          const pen = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+          pen.font = style.font;
+          if (pen.measureText(element.placeholder).width > element.clientWidth) return true;
+        }
         const cut =
           element.tagName !== 'INPUT' &&
           (text || hides) &&

@@ -65,17 +65,25 @@ test('AC-13 a press orders nothing and shows the movement; Enter, Space and a sc
   await pieces();
   const rest = await travelled(page);
   const box = await track(pullOf(page));
-  await pullOf(page).evaluate((figure) => {
+  await pullOf(page).evaluate((figure, black) => {
     // The furthest place of the circle, however short the movement is.
-    const seen = figure as HTMLElement & { moved?: boolean };
-    new MutationObserver(() => {
-      seen.moved = true;
-    }).observe(figure, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
-  });
+    const circle = [...figure.querySelectorAll('*')].find((element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return getComputedStyle(element).backgroundColor === black && width === height && width > 40;
+    }) as Element;
+    const start = circle.getBoundingClientRect().right;
+    const seen = figure as HTMLElement & { furthest?: number };
+    seen.furthest = 0;
+    const look = () => {
+      seen.furthest = Math.max(seen.furthest ?? 0, start - circle.getBoundingClientRect().right);
+      requestAnimationFrame(look);
+    };
+    look();
+  }, rgb('#1A1920'));
   await page.mouse.click(box.x + box.width - 34, box.y + box.height / 2);
   await expect
-    .poll(() => pullOf(page).evaluate((figure) => (figure as HTMLElement & { moved?: boolean }).moved))
-    .toBe(true);
+    .poll(() => pullOf(page).evaluate((figure) => (figure as HTMLElement & { furthest?: number }).furthest))
+    .toBeGreaterThan(10);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect.poll(() => travelled(page)).toBe(rest);
   await expect(orders(page)).toHaveText('الطلبات: 0');
@@ -121,7 +129,31 @@ test.describe('with a finger', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
     await expect(orders(page)).toHaveText('الطلبات: 0');
   });
+
+  test('AC-12 a finger that pulls to the end orders once', async ({ page, pieces }) => {
+    await pieces();
+    const { x, y, width, height } = await track(pullOf(page));
+    const client = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', share: number) =>
+      client.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints:
+          type === 'touchEnd' ? [] : [{ x: x + width - 34 - (width - 68) * share, y: y + height / 2 }],
+      });
+    await touch('touchStart', 0);
+    for (let step = 1; step <= 10; step += 1) await touch('touchMove', step / 10);
+    await touch('touchEnd', 1);
+    await expect(orders(page)).toHaveText('الطلبات: 1');
+  });
 });
+
+for (const size of ['130%', '200%'])
+  test(`AC-15 with text at ${size} waiting is still as high as the pull`, async ({ page, pieces }) => {
+    await pieces();
+    await page.addStyleTag({ content: `:root { font-size: ${size} }` });
+    const waiting = state(page, 'زر السحب', 'انتظار كابتن').getByRole('button');
+    expect((await waiting.boundingBox())?.height).toBe((await track(pullOf(page))).height);
+  });
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`on a device set to ${scheme}`, () => {

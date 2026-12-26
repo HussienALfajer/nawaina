@@ -112,12 +112,8 @@ class _PageState extends State<_Page> {
                     'كل قطعة تُبنى منها شاشات نوينا، في كل حالاتها. الأسماء والأرقام مخترعة.',
                     style: text,
                   ),
+                  Text('المظهر', style: LookType.label.copyWith(color: colours.ink)),
                   _lookSetting(),
-                  Button(
-                    text: _isOffline ? 'أعد الإنترنت' : 'اقطع الإنترنت',
-                    kind: ButtonKind.secondary,
-                    onPress: () => setState(() => _isOffline = !_isOffline),
-                  ),
                 ],
               ),
               _buttons(),
@@ -204,8 +200,17 @@ class _PageState extends State<_Page> {
     return _Piece('زر السحب', {
       'عادي': _Stack([
         Pull(text: words, sending: sending, onOrder: _order, offline: _isOffline),
+        Text(
+          'للتجربة: بعد السحب ينتظر الزر الرد. اضغط «أجب» ليصل.',
+          style: LookType.small.copyWith(color: coloursOf(context).soft),
+        ),
         Text('الطلبات: $_orders', style: text),
         Button(text: 'أجب', kind: ButtonKind.quiet, onPress: _reply),
+        Button(
+          text: _isOffline ? 'أعد الإنترنت' : 'اقطع الإنترنت',
+          kind: ButtonKind.quiet,
+          onPress: () => setState(() => _isOffline = !_isOffline),
+        ),
       ]),
       'خطأ': _Stack([
         Pull(text: 'اسحب مرة ثانية', sending: sending, onOrder: answered),
@@ -213,7 +218,7 @@ class _PageState extends State<_Page> {
       ]),
       'بلا إنترنت': Pull(text: words, sending: sending, onOrder: answered, offline: true),
       'قبل الاختيار': Pull(text: words, sending: sending, onOrder: answered, missing: 'اختر وجهتك أولًا'),
-      'انتظار كابتن': const WaitingButton('نبحث عن سيارة…'),
+      'انتظار كابتن': const WaitingButton('نبحث عن سيارة…', pull: 'اسحب لتطلب الآن'),
     });
   }
 
@@ -237,8 +242,8 @@ class _PageState extends State<_Page> {
   });
 
   Widget _choices() {
-    final yellow = Choice(value: 0, title: _yellowCar, text: 'أربعة ركاب', end: amount(25_000));
-    final own = Choice(value: 1, title: 'سيارة خاصة', text: 'مرخّصة ومكيّفة', end: amount(32_000));
+    final yellow = Choice(value: 0, title: _yellowCar, text: 'أربعة ركاب', price: 25_000);
+    const own = Choice(value: 1, title: 'سيارة خاصة', text: 'مرخّصة ومكيّفة', price: 32_000);
     return _Piece('بطاقة الاختيار', {
       'عادي': Choices(
         chosen: _car,
@@ -299,7 +304,7 @@ class _PageState extends State<_Page> {
             picture: Nothing.icon(context, LookIcons.warning),
             title: 'لم تُفتح القائمة',
             text: 'العطل عندنا، لا في هاتفك.',
-            button: _retry,
+            button: const Button(text: 'أعد المحاولة', isCompact: true, onPress: _nothing),
           ),
         ],
       ),
@@ -338,21 +343,30 @@ class _PageState extends State<_Page> {
     'بلا إنترنت': Notice(kind: NoticeKind.offline, text: 'ما تراه من الساعة 10:42.'),
   });
 
+  List<Widget> _cancelling(TextStyle text, VoidCallback close) => [
+    Text('الكابتن في الطريق إليك.', style: text),
+    Button(text: 'أبقِ الرحلة', onPress: close),
+    Button(text: 'ألغِ الرحلة', kind: ButtonKind.danger, onPress: close),
+  ];
+
   Widget _sheets(TextStyle text) => _Piece('الورقة', {
-    'عادي': Button(
-      text: 'افتح الورقة',
-      kind: ButtonKind.secondary,
-      onPress: () => unawaited(
-        showSheet<void>(
-          context,
-          title: 'هل تلغي الرحلة؟',
-          children: (context) => [
-            Text('الكابتن في الطريق إليك.', style: text),
-            Button(text: 'أبقِ الرحلة', onPress: () => Navigator.of(context).pop()),
-            Button(text: 'ألغِ الرحلة', kind: ButtonKind.danger, onPress: () => Navigator.of(context).pop()),
-          ],
+    'عادي': Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: LookSpace.close,
+      children: [
+        _BehindSheet('هل تلغي الرحلة؟', _cancelling(text, _nothing)),
+        Button(
+          text: 'افتح الورقة',
+          kind: ButtonKind.secondary,
+          onPress: () => unawaited(
+            showSheet<void>(
+              context,
+              title: 'هل تلغي الرحلة؟',
+              children: (context) => _cancelling(text, () => Navigator.of(context).pop()),
+            ),
+          ),
         ),
-      ),
+      ],
     ),
     'تحميل': const _BehindSheet('كيف تدفع؟', [Loading('نفتح طرق الدفع…')]),
     'خطأ': const _BehindSheet('كيف تدفع؟', [
@@ -404,7 +418,7 @@ class _PageState extends State<_Page> {
             picture: Nothing.icon(context, LookIcons.warning),
             title: 'لم تُفتح التذكرة',
             text: 'حجزك محفوظ عند الشركة. أعطهم اسمك ورقم هاتفك.',
-            button: _retry,
+            button: const Button(text: 'أعد المحاولة', isCompact: true, onPress: _nothing),
           ),
         ),
       ),
@@ -479,7 +493,7 @@ class _PageState extends State<_Page> {
       picture: NoSeat(),
       title: 'لا مقاعد فارغة',
       text: 'رحلة 09:00 فيها مقاعد.',
-      button: Button(text: 'افتح رحلة 09:00', onPress: _nothing),
+      button: Button(text: 'افتح رحلة 09:00', isCompact: true, onPress: _nothing),
     ),
   });
 
@@ -546,7 +560,8 @@ class _PageState extends State<_Page> {
                 spacing: LookSpace.near,
                 children: [
                   ChosenIcon(icon, isChosen: false, colours: colours),
-                  ChosenIcon(icon, isChosen: true, colours: colours),
+                  // Never yellow: it must not look like a tab that is chosen.
+                  if (icon != LookIcons.emergency) ChosenIcon(icon, isChosen: true, colours: colours),
                 ],
               ),
               name,
@@ -582,7 +597,10 @@ class _Piece extends StatelessWidget {
             spacing: LookSpace.tight,
             children: [
               piece,
-              Text(state, style: LookType.small.copyWith(color: colours.soft)),
+              Text(
+                state,
+                style: LookType.label.copyWith(color: colours.ink, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
       ],
@@ -625,10 +643,11 @@ class _BehindSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.only(top: LookSpace.apart),
+    // What the veil leaves of the screen.
+    padding: const EdgeInsets.only(top: 64),
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      color: coloursOf(context).bone,
+      color: Color.alphaBlend(coloursOf(context).veil, coloursOf(context).ground),
       borderRadius: const BorderRadius.all(LookCorner.card),
     ),
     child: SheetPaper(title: title, onClose: _nothing, children: children),

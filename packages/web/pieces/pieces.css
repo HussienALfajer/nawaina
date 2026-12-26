@@ -28,6 +28,7 @@ main.pieces {
 }
 
 .look-choice legend {
+  margin-block-end: var(--space-tight);
   padding: 0;
   font: var(--type-label);
 }
@@ -40,6 +41,23 @@ main.pieces {
   padding-inline: var(--space-near);
   border-radius: var(--corner-tile);
   background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  cursor: pointer;
+}
+
+.look-choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.look-choice label:has(:checked) {
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+  font-weight: 700;
+}
+
+.look-choice label:has(:focus-visible) {
+  outline: var(--size-focus) solid var(--link);
+  outline-offset: var(--size-focus);
 }
 
 .states {
@@ -59,6 +77,11 @@ main.pieces {
 
 .states figcaption {
   margin-block-start: var(--space-tight);
+  font: var(--type-label);
+  font-weight: 700;
+}
+
+.to-try {
   color: var(--soft);
   font: var(--type-small);
 }
@@ -77,9 +100,15 @@ main.pieces {
   display: grid;
   align-items: end;
   min-block-size: 18rem;
+  /* What the veil leaves of the screen. */
+  padding-block-start: 64px;
   border-radius: var(--corner-card);
-  background: var(--bone);
+  background: linear-gradient(var(--veil), var(--veil)) var(--ground);
   overflow: hidden;
+}
+
+.behind-sheet + .button {
+  margin-block-start: var(--space-close);
 }
 
 .behind-sheet .sheet-paper {
@@ -106,7 +135,12 @@ main.pieces {
   font: var(--type-small);
 }
 
-.place-types li > .icon {
+.place-types .both {
+  display: flex;
+  gap: var(--space-near);
+}
+
+.place-types .both .icon {
   inline-size: var(--size-icon-in-tab);
   block-size: var(--size-icon-in-tab);
 }

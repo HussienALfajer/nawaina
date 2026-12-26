@@ -67,8 +67,10 @@
 }
 
 .seat:is([data-look="man"], [data-look="woman"]) .icon {
-  inline-size: 16px;
+  /* The sides of the drawing are empty, so they may lie under what is beside it. */
+  inline-size: 22px;
   block-size: 22px;
+  margin-inline: -3px;
   color: var(--man);
 }
 

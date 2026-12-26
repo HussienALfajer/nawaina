@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from 'react';
+import { CURRENCY, digits } from './amount.ts';
 import { Bone, Bones } from './Bone.tsx';
 import { Icon } from './Icon.tsx';
 
@@ -7,8 +8,8 @@ export type Choice<Value extends string> = {
   title: ReactNode;
   /** One line that helps to choose. */
   text?: ReactNode;
-  /** At the end of the card, such as the price. */
-  end?: ReactNode;
+  /** In minor units. The number is the strongest thing on the card. */
+  price?: number;
   /** Why it cannot be chosen now. */
   unavailable?: ReactNode;
 };
@@ -26,7 +27,7 @@ export function Choices<Value extends string>({ label, choices, chosen, onChoose
   const name = useId();
   return (
     <div className="choices" role="radiogroup" aria-label={label}>
-      {choices.map(({ value, title, text, end, unavailable }) => (
+      {choices.map(({ value, title, text, price, unavailable }) => (
         <label key={value} className="choice">
           <input
             type="radio"
@@ -38,7 +39,13 @@ export function Choices<Value extends string>({ label, choices, chosen, onChoose
           <span className="choice-words">
             <b>{title}</b> <small>{unavailable ?? text}</small>
           </span>
-          {!unavailable && end && <span className="choice-end">{end}</span>}
+          {!unavailable && price !== undefined && (
+            <span className="choice-price">
+              {digits(price)}
+              {'\u00a0'}
+              <small>{CURRENCY}</small>
+            </span>
+          )}
           {!unavailable && (
             <span className="tick">
               <Icon name="check" />
@@ -62,7 +69,11 @@ export const LoadingChoices = ({ count }: { count: number }) => (
           <Bone share={36} />
         </small>
       </span>
-      <span className="tick" />
+      <span className="choice-price">
+        <Bone share={100} />
+      </span>
+      {/* Keeps the place of the tick, and does not look like something to press. */}
+      <span className="tick later" />
     </div>
   </Bones>
 );

@@ -45,7 +45,10 @@ export const test = base.extend<{ pieces: (query?: string) => Promise<void> }, {
   pieces: async ({ page, site }, use) => {
     await use(async (query = '') => {
       await page.goto(`${site}/pieces${query}`);
-      await expect(page.getByRole('heading', { level: 1, name: 'صفحة القطع' })).toBeVisible();
+      // Long, because the development server translates the files when somebody first asks for them.
+      await expect(page.getByRole('heading', { level: 1, name: 'صفحة القطع' })).toBeVisible({
+        timeout: 30_000,
+      });
       await page.evaluate(() => document.fonts.ready);
     });
   },

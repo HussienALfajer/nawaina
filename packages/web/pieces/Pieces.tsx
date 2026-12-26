@@ -193,6 +193,7 @@ function Pulls() {
           <Pull onOrder={order} sending="نرسل طلبك…" offline={!isOnline}>
             اسحب لتطلب الآن
           </Pull>
+          <p className="to-try">للتجربة: بعد السحب ينتظر الزر الرد. اضغط «أجب» ليصل.</p>
           <p role="status">الطلبات: {orders}</p>
           <Button kind="quiet" onPress={() => answer.current?.()}>
             أجب
@@ -220,7 +221,7 @@ function Pulls() {
         </Pull>
       </State>
       <State name="انتظار كابتن">
-        <WaitingButton>نبحث عن سيارة…</WaitingButton>
+        <WaitingButton pull="اسحب لتطلب الآن">نبحث عن سيارة…</WaitingButton>
       </State>
     </Piece>
   );
@@ -285,8 +286,8 @@ const Arrival = ({ before, after }: { before: ReactNode; after: ReactNode }) => 
 
 function ChoiceCards() {
   const [car, setCar] = useState<'yellow' | 'private' | 'large'>('yellow');
-  const yellow = { value: 'yellow', title: NAMES.card, text: 'أربعة ركاب', end: '250\u00a0ل.س' } as const;
-  const own = { value: 'private', title: 'سيارة خاصة', text: 'مرخّصة ومكيّفة', end: '320\u00a0ل.س' } as const;
+  const yellow = { value: 'yellow', title: NAMES.card, text: 'أربعة ركاب', price: 25_000 } as const;
+  const own = { value: 'private', title: 'سيارة خاصة', text: 'مرخّصة ومكيّفة', price: 32_000 } as const;
   return (
     <Piece name="بطاقة الاختيار">
       <State name="عادي">
@@ -313,9 +314,7 @@ function ChoiceCards() {
         </Notice>
       </State>
       <State name="بلا إنترنت">
-        <Notice kind="offline">
-          يظهر السعر حين يعود الاتصال. اختيارك محفوظ.
-        </Notice>
+        <Notice kind="offline">يظهر السعر حين يعود الاتصال. اختيارك محفوظ.</Notice>
       </State>
       <State name="فارغ">
         <Nothing picture={<Icon name="coach" />} title="لا رحلات في هذا اليوم" text="جرّب يومًا قريبًا." />
@@ -347,9 +346,7 @@ function Rows() {
       </State>
       <State name="بلا إنترنت">
         <div className="stack">
-          <Notice kind="offline">
-            هذه أماكن محفوظة على هاتفك.
-          </Notice>
+          <Notice kind="offline">هذه أماكن محفوظة على هاتفك.</Notice>
           <List>
             <Row place="bus_station" title={NAMES.place} text="محفوظ" onPress={nothing} />
             <Row place="hospital" title="مشفى الجامعة" text="محفوظ" onPress={nothing} />
@@ -393,9 +390,7 @@ function Notices() {
         </Notice>
       </State>
       <State name="بلا إنترنت">
-        <Notice kind="offline">
-          ما تراه من الساعة 10:42.
-        </Notice>
+        <Notice kind="offline">ما تراه من الساعة 10:42.</Notice>
       </State>
     </Piece>
   );
@@ -417,6 +412,15 @@ function Sheets() {
   return (
     <Piece name="الورقة">
       <State name="عادي">
+        <div className="behind-sheet">
+          <SheetPaper title="هل تلغي الرحلة؟" onClose={nothing}>
+            <p>الكابتن في الطريق إليك.</p>
+            <Button onPress={nothing}>أبقِ الرحلة</Button>
+            <Button kind="danger" onPress={nothing}>
+              ألغِ الرحلة
+            </Button>
+          </SheetPaper>
+        </div>
         <Button kind="secondary" onPress={() => setIsOpen(true)}>
           افتح الورقة
         </Button>
@@ -438,9 +442,7 @@ function Sheets() {
         <Retry />
       </SheetState>
       <SheetState name="بلا إنترنت" title="هل تلغي الرحلة؟">
-        <Notice kind="offline">
-          لا يصل الإلغاء إلى الكابتن الآن. اتصل به.
-        </Notice>
+        <Notice kind="offline">لا يصل الإلغاء إلى الكابتن الآن. اتصل به.</Notice>
         <Button kind="call" onPress={nothing}>
           اتصل بالكابتن
         </Button>
@@ -608,9 +610,7 @@ function Plans() {
           rows={FRONT}
           look={lookOf}
           onChoose={nothing}
-          staleNotice={
-            'المقاعد كما كانت الساعة 10:42. الحجز يحتاج إلى الاتصال.'
-          }
+          staleNotice={'المقاعد كما كانت الساعة 10:42. الحجز يحتاج إلى الاتصال.'}
         />
       </State>
       <State name="فارغ">
@@ -718,14 +718,16 @@ function Icons() {
       </State>
       <State name="الخدمات والتبويب، عادية ثم مختارة">
         <ul className="place-types">
-          {SERVICES.flatMap(([icon, name]) =>
-            [false, true].map((isChosen) => (
-              <li key={`${icon} ${isChosen}`}>
-                <Icon name={icon} chosen={isChosen} />
-                {name}
-              </li>
-            )),
-          )}
+          {SERVICES.map(([icon, name]) => (
+            <li key={icon}>
+              <span className="both">
+                <Icon name={icon} chosen={false} />
+                {/* Never yellow: it must not look like a tab that is chosen. */}
+                {icon !== 'emergency' && <Icon name={icon} chosen />}
+              </span>
+              {name}
+            </li>
+          ))}
         </ul>
       </State>
     </Piece>

@@ -16,9 +16,9 @@ void main() {
       ),
     );
     final shapes = find.descendant(of: find.byType(Bone), matching: find.byType(DecoratedBox));
-    expect(shapes, findsNWidgets(4));
+    expect(shapes, findsNWidgets(6));
     for (final shape in shapes.evaluate()) {
-      expect(shape.size!.width, greaterThan(100));
+      expect(shape.size!.width, greaterThan(60));
       expect(shape.size!.height, greaterThan(8));
     }
   });

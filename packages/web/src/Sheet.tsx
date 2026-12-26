@@ -27,8 +27,11 @@ export function Sheet({ isOpen, title, children, onClose }: Props) {
   const stayInside = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
     const all = [
-      ...event.currentTarget.querySelectorAll<HTMLElement>('button, input, a[href], [tabindex="0"]'),
-    ];
+      ...event.currentTarget.querySelectorAll<HTMLElement>(
+        'button, input, select, textarea, a[href], [tabindex="0"]',
+      ),
+      // Of several radio buttons, Tab reaches only the chosen one.
+    ].filter((element) => !element.matches(':disabled, [type="radio"]:not(:checked)'));
     const [first, last] = [all[0], all.at(-1)];
     const { activeElement } = document;
     const leaves = event.shiftKey

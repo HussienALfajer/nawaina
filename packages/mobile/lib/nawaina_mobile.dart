@@ -2,7 +2,7 @@
 /// until M1.1, the screen. `pnpm phone pieces` shows every piece in every state.
 library;
 
-export 'src/amount.dart' show amount, digits;
+export 'src/amount.dart' show amount, currency, digits;
 export 'src/app.dart' show MobileApp, runNawaina;
 export 'src/button.dart' show Button, ButtonKind, WaitingButton;
 export 'src/choices.dart' show Choice, Choices, LoadingChoices;

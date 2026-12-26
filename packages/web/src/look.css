@@ -176,10 +176,27 @@ button {
 }
 
 .button.waiting {
-  justify-content: flex-start;
+  display: grid;
   min-block-size: var(--size-pull);
+  padding: 0;
   color: var(--ink);
   text-align: start;
+}
+
+.waiting > * {
+  grid-area: 1 / 1;
+}
+
+.waiting .pull-face {
+  visibility: hidden;
+}
+
+.waiting-words {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-tight) var(--space-edge);
 }
 
 :is(.button[aria-disabled="true"], .field-frame, .pull) .circle,

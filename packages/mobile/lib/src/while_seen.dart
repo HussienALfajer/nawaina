@@ -12,39 +12,21 @@ class WhileSeen extends StatefulWidget {
 }
 
 class _WhileSeenState extends State<WhileSeen> {
-  ScrollPosition? _scrolled;
   bool _isSeen = true;
-  bool _willLook = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _scrolled?.removeListener(_lookSoon);
-    _scrolled = Scrollable.maybeOf(context)?.position?..addListener(_lookSoon);
-    _lookSoon();
+  void initState() {
+    super.initState();
+    _lookAfterEachFrame();
   }
 
-  @override
-  void didUpdateWidget(WhileSeen old) {
-    super.didUpdateWidget(old);
-    _lookSoon();
-  }
-
-  @override
-  void dispose() {
-    _scrolled?.removeListener(_lookSoon);
-    super.dispose();
-  }
-
-  /// After the frame, when everything has its place.
-  void _lookSoon() {
-    if (_scrolled == null || _willLook) return;
-    _willLook = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _willLook = false;
-      if (mounted) _look();
-    });
-  }
+  /// Not only when somebody scrolls: what stands above can become shorter as well. It asks for no
+  /// frame of its own, so a still screen stays still.
+  void _lookAfterEachFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    _look();
+    _lookAfterEachFrame();
+  });
 
   void _look() {
     final box = context.findRenderObject();

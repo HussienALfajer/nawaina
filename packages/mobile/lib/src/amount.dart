@@ -7,5 +7,7 @@ String digits(int minor) {
   return '${minor < 0 ? '-' : ''}$whole$fraction';
 }
 
+const currency = 'ل.س';
+
 /// With its currency, which stays on the same line.
-String amount(int minor) => '${digits(minor)}\u00a0ل.س';
+String amount(int minor) => '${digits(minor)}\u00a0$currency';

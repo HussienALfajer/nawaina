@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'generated/look.dart';
@@ -31,6 +33,10 @@ Future<T?> showSheet<T>(
         ? AnimationStyle.noAnimation
         : const AnimationStyle(duration: LookMotion.sheet, reverseDuration: LookMotion.sheet),
     builder: (context) => SingleChildScrollView(
+      // Above the bar of the phone and above the keyboard.
+      padding: EdgeInsets.only(
+        bottom: max(MediaQuery.viewPaddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom),
+      ),
       child: SheetPaper(
         title: title,
         onClose: () => Navigator.of(context).pop(),

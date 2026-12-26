@@ -40,17 +40,20 @@ export function Field({
       {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: a larger place for the finger; the keyboard reaches the field itself */}
       <div className="field-frame" onClick={() => input.current?.focus()}>
         {icon && <Icon name={icon} />}
-        <input
-          ref={input}
-          id={id}
-          value={value}
-          placeholder={example}
-          autoComplete="off"
-          onChange={(event) => onChange(event.target.value)}
-          aria-invalid={Boolean(error)}
-          aria-describedby={below ? `${id}-below` : undefined}
-          {...(kind === 'phone' && { type: 'tel', dir: 'ltr' })}
-        />
+        <span className="field-line">
+          <input
+            ref={input}
+            id={id}
+            value={value}
+            aria-placeholder={example}
+            autoComplete="off"
+            onChange={(event) => onChange(event.target.value)}
+            aria-invalid={Boolean(error)}
+            aria-describedby={below ? `${id}-below` : undefined}
+            {...(kind === 'phone' && { type: 'tel', dir: 'ltr' })}
+          />
+          {example && !value && <span aria-hidden="true">{example}</span>}
+        </span>
         {searching ? (
           <span className="circle">
             <Noon />

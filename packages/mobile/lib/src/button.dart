@@ -4,6 +4,7 @@ import 'generated/look.dart';
 import 'l10n/texts.dart';
 import 'look_icon.dart';
 import 'noon.dart';
+import 'pull.dart';
 import 'theme.dart';
 
 /// [main] is yellow and stands once on a screen; [onBrand] is the one for a yellow area.
@@ -17,6 +18,7 @@ class Button extends StatefulWidget {
     this.busy = false,
     this.missing,
     this.offline = false,
+    this.isCompact = false,
     super.key,
   });
 
@@ -29,6 +31,9 @@ class Button extends StatefulWidget {
 
   /// The screen knows that the phone has no network.
   final bool offline;
+
+  /// As wide as its words, for the middle of an empty place.
+  final bool isCompact;
 
   /// The app is working on it: the noon fills in place of the arrow, and a press does nothing.
   final bool busy;
@@ -83,7 +88,7 @@ class _ButtonState extends State<Button> {
         statesController: _states,
         style: ButtonStyle(
           minimumSize: WidgetStatePropertyAll(
-            Size.fromHeight(quiet && !stands ? LookSize.touch : LookSize.button),
+            Size(widget.isCompact ? 0 : double.infinity, quiet && !stands ? LookSize.touch : LookSize.button),
           ),
           padding: WidgetStatePropertyAll(
             EdgeInsetsDirectional.fromSTEB(
@@ -117,8 +122,9 @@ class _ButtonState extends State<Button> {
         ),
         child: hasCircle
             ? Row(
+                mainAxisSize: widget.isCompact ? MainAxisSize.min : MainAxisSize.max,
                 children: [
-                  Expanded(child: text),
+                  Flexible(fit: widget.isCompact ? FlexFit.loose : FlexFit.tight, child: text),
                   const SizedBox(width: LookSpace.close),
                   _circle(colours),
                 ],
@@ -158,11 +164,14 @@ class _ButtonState extends State<Button> {
   }
 }
 
-/// Takes the place of the pull while a captain is looked for, and is as high.
+/// Takes the place of the pull while a captain is looked for, and is as high at every size of text.
 class WaitingButton extends StatelessWidget {
-  const WaitingButton(this.text, {super.key});
+  const WaitingButton(this.text, {required this.pull, super.key});
 
   final String text;
+
+  /// The words of that pull. Nobody sees them here; they hold its height.
+  final String pull;
 
   @override
   Widget build(BuildContext context) {
@@ -173,14 +182,35 @@ class WaitingButton extends StatelessWidget {
       child: Container(
         key: const ValueKey('waiting'),
         constraints: const BoxConstraints(minHeight: LookSize.pull),
-        padding: const EdgeInsets.symmetric(horizontal: LookSpace.edge, vertical: LookSpace.tight),
         decoration: BoxDecoration(color: colours.bone, borderRadius: const BorderRadius.all(LookCorner.full)),
-        child: Row(
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            const OnTheRoad(),
-            const SizedBox(width: LookSpace.close),
-            Expanded(
-              child: Text(text, style: LookType.strong.copyWith(color: colours.ink)),
+            Visibility(
+              visible: false,
+              maintainState: true,
+              maintainAnimation: true,
+              maintainSize: true,
+              child: Padding(
+                padding: besidePull,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(pull, style: LookType.strong),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: LookSpace.edge, vertical: LookSpace.tight),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const OnTheRoad(),
+                  const SizedBox(width: LookSpace.close),
+                  Flexible(
+                    child: Text(text, style: LookType.strong.copyWith(color: colours.ink)),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

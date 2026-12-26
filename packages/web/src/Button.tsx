@@ -38,10 +38,17 @@ export function Button({ children, onPress, kind = 'main', busy = false, missing
   );
 }
 
-/** Takes the place of the pull while a captain is looked for, and is as high. */
-export const WaitingButton = ({ children }: { children: ReactNode }) => (
+/** Takes the place of the pull while a captain is looked for, and is as high at every size of text. */
+export const WaitingButton = ({ pull, children }: { pull: ReactNode; children: ReactNode }) => (
   <button type="button" className="button waiting" aria-disabled="true">
-    <OnTheRoad />
-    <span>{children}</span>
+    {/* The words of that pull, which nobody sees, hold its height. */}
+    <span className="pull-face" aria-hidden="true">
+      <Icon name="place" />
+      <span className="pull-words">{pull}</span>
+    </span>
+    <span className="waiting-words">
+      <OnTheRoad />
+      <span>{children}</span>
+    </span>
   </button>
 );

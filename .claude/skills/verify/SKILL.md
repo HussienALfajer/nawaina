@@ -45,6 +45,7 @@ The owner may have the project running, and their data must be the same afterwar
 - **Never use a connected phone**, unless the owner asked for it in this conversation: it is somebody's own. Every `adb` command names the emulator with `-s emulator-5580`.
 - `adb` and `emulator` are in the Android SDK, usually not in the PATH: `$ANDROID_HOME`, or `%LOCALAPPDATA%\Android\Sdk`, or `~/Android/Sdk`, in `platform-tools` and `emulator`.
 - Take any phone (not a television) from `emulator -list-avds` and start it so that nothing in it changes for good, in the background: `emulator -avd <name> -port 5580 -read-only -no-snapshot -no-window -no-audio`. Other projects use the same ones; `-read-only` allows two at once. When port 5580 is taken by another session, choose another even number. Ready when `adb shell getprop sys.boot_completed` prints `1`.
+- In a cloud session no emulator can run; which changes are verified there all the same is in `docs/process/claude-code.md`, "Cloud or this computer".
 - No emulator, or it does not start: go on with the web applications and answer «not checked» for the mobile apps, with the reason.
 - See: `adb exec-out screencap -p > file.png` in Git Bash. PowerShell 5 damages the file.
 - Read and press: `adb exec-out uiautomator dump /dev/tty` gives every text (in `content-desc`) with its place in `bounds`; `adb shell input tap <x> <y>` presses its middle. Before pressing, the dump must show `package="com.nawaina.<app>"`. The first one after opening can be empty: ask again. Press the button, not «لم تجرّب الاتصال بعد.», which holds the same words. Invisible marks (U+2066 to U+2069) surround numbers.
@@ -61,7 +62,7 @@ The owner may have the project running, and their data must be the same afterwar
 
 Nothing you started may still run, also after a failure:
 
-- `pnpm start`: Ctrl+C where you can send it. Otherwise find it from your port, because another `pnpm start` looks the same: in PowerShell `(Get-NetTCPConnection -LocalPort 3500 -State Listen).OwningProcess`, then its parents up to `node scripts/start.mjs`, and `taskkill /PID <pid> /T /F` there. Then `docker compose stop` with the variables above. The database volume of `nawaina-verify` stays for the next time; it holds nothing of the owner's.
+- `pnpm start`: Ctrl+C where you can send it. Otherwise find it from your port, because another `pnpm start` looks the same: in PowerShell `(Get-NetTCPConnection -LocalPort 3500 -State Listen).OwningProcess`, then its parents up to `node scripts/start.mjs`, and `taskkill /PID <pid> /T /F` there; on Linux `ss -ltnp` shows the process, and `kill` on `node scripts/start.mjs` ends the rest. Then `docker compose stop` with the variables above. The database volume of `nawaina-verify` stays for the next time; it holds nothing of the owner's.
 - The emulator: `adb -s emulator-5580 emu kill`, only the one you started.
 - The `adb` service stays: other sessions use the same one. Gradle ends by itself after a minute.
 - Then look: your ports do not answer, `docker ps` shows no `nawaina-verify`, `git status` shows no new file.

@@ -63,27 +63,53 @@ Start with Opus 5.6 at `medium`. When a result is not good enough, in this order
 
 Opus 5.6 needs a recent Claude Code. If `opus` still means an older version in the terminal, run `claude update`.
 
-## Working in the cloud
+## Cloud or this computer
 
-A [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web) works without the owner's computer. A trial on 2026-12-25 ran this repository there without changing it: 4 processors, 15 GB of memory, Docker, no `/dev/kvm`.
+The cloud is the default (D-041). A [cloud session](https://code.claude.com/docs/en/claude-code-on-the-web) works without the owner's computer, on a machine with 4 processors and 15 GB of memory. The lists follow trials on 2026-12-25 and 2026-12-26: the whole `pnpm check` passed there in 187 seconds, and the admin panel was started and photographed. When a limit falls or a new one appears, change them in the same pull request.
 
-| Work | In the cloud |
+| In the cloud | Only on the owner's computer, and why |
 | --- | --- |
-| Documents, research, specs, reviews | Works as it is |
-| Server, database, web applications | Works after the preparation below: `pnpm check --only web` passed in 89 seconds, with an older test browser that was already there |
-| Logic and tests of the mobile apps | Works after the same preparation, except the part that downloads the test browser |
-| Looking at a phone screen, `/verify` of a mobile app | Not possible: without `/dev/kvm` no emulator runs. GitHub still tests both apps on every pull request that can reach a phone |
+| Research, studies, documents, decisions, `/next` | Looking at a screen of a mobile app, so `/verify` of one, `pnpm phone` and `pnpm check:phone`: the cloud has no `/dev/kvm`, and no emulator runs without it |
+| `/spec`, with the interview and the drawing of the screens on a private page | A slice that builds or changes a screen of a mobile app, because its proof is that look (D-021) |
+| Server, database, money and seats: code, tests, property tests | A real phone on the cable |
+| Admin panel, office system, customer web version: code, browser tests, `/verify`, screenshots | The owner trying the applications and sending small changes one after another |
+| Logic, analysis and package tests of the mobile apps, when no screen changes | `/polish` and `/sync`, which are in the owner's user folder |
+| Reviews: `/code-review`, `/security-review`, `spec-reviewer`, `critic` on pictures of web pages | What needs a file, a program, a sign-in or a key of that computer: its own Chrome, `ssh` to a server, and later the key that signs the apps |
+| `pnpm check` in all its parts, `pnpm generate` | A branch that was not pushed, and Claude's memory of earlier sessions |
+| Tasks on a schedule | |
 
-What the environment needs. The pieces were tried one by one, never together in a fresh environment:
+GitHub tests both mobile apps on an emulator for every pull request that can reach a phone. That finds what is broken; it does not replace the look at a new screen.
 
-- `cdn.playwright.dev` among the allowed domains, in addition to the default list;
-- the setup script: `apt-get update && apt-get install -y adb && mkdir -p /root/.local/bin && ln -sf /opt/node24/bin/node /root/.local/bin/node`, because the default is Node 22;
-- the variable `ANDROID_HOME=/usr/lib/android-sdk`, and `NODE_ENV` not set to `development`: that makes the web pages larger than their limit allows;
-- `dockerd` started in the background at the beginning of each session.
+A change to the server or to the logic of a mobile app that changes no screen stays in the cloud, although it reaches both apps: verify the web applications there, report the mobile apps as "not checked" and name the phone job of GitHub as the evidence for them.
 
-`gh pr` does not work there; `gh api` does. Nobody has opened a pull request or turned on auto-merge from there yet. The guards, skills and agents of this repository load, the owner's personal instructions do not.
+### In a cloud session
 
-Until a slice has been built there from start to finish, slices with phone screens stay on the owner's computer.
+- Before code is built or tested, run `bash scripts/cloud.sh`, and again whenever Docker is not running, for example after a pause. It starts Docker and downloads only what is missing. Documents and research do not need it.
+- A command that takes longer than two minutes, such as the whole `pnpm check`, runs in the background.
+- `gh pr` does not work there, because GitHub's GraphQL is refused. `gh api` and `gh run` do. How a pull request is opened and merged from there is in the [Git section](workflow.md#git) of the workflow.
+- The guards, rules, skills and agents of this repository load. The owner's personal instructions and Claude's memory do not, so what a task needs from them goes into its first message.
+- Push early: a machine that stands idle can be taken away.
+
+### The environment
+
+The owner creates it once, at [claude.ai/code](https://claude.ai/code) in the menu under the message box, because Claude cannot press anything there.
+
+| Field | Value |
+| --- | --- |
+| Name | `nawaina` |
+| Network access | Limited, with "Allow package managers" on |
+| Allowed domains | `cdn.playwright.dev`, for the browser of the tests |
+| Environment variables | none |
+| Setup script | the two lines below |
+
+```bash
+#!/bin/bash
+git clone --depth 1 https://github.com/HussienALfajer/nawaina.git /tmp/nawaina && bash /tmp/nawaina/scripts/cloud.sh setup || true
+```
+
+When the setup ends within about five minutes, the files it leaves are kept for about two days and for every session of the environment, so a session starts with Flutter, the browser, the packages and the database already there. The versions come from the repository. Nobody has to paste anything again after an update: `scripts/cloud.sh` fetches the difference.
+
+Not tried yet: the environment with these exact values, files kept from one session to the next, a private page published from there, and a pull request opened and merged from there. The first session in the environment finds out; then this paragraph goes.
 
 ## Writing prompts for this project
 

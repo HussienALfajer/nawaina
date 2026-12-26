@@ -252,8 +252,9 @@ void main() {
       await tester.pumpWidget(
         NawainaApp(key: UniqueKey(), app: app, client: never, choice: await LookChoice.load()),
       );
-      await tester.pump();
-      return (await _look(tester)).at(const Offset(2, 2));
+      // The first page has arrived. Above it is the sky of S-009, which is the same by day and night.
+      await tester.pump(const Duration(seconds: 3));
+      return (await _look(tester)).at(const Offset(2, 630));
     }
 
     await open(tester);

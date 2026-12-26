@@ -21,6 +21,8 @@ Future<T?> showSheet<T>(
     useSafeArea: true,
     backgroundColor: colours.sheet,
     barrierColor: colours.veil,
+    // Pressing what is behind it closes it. Flutter's own word for it says something else in Arabic.
+    barrierLabel: Texts.of(context).close,
     elevation: 0,
     constraints: const BoxConstraints(maxWidth: 430),
     clipBehavior: Clip.antiAlias,

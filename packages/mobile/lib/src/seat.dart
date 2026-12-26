@@ -128,7 +128,7 @@ class SeatPicture extends StatelessWidget {
                 Positioned.fill(
                   left: 3,
                   right: 3,
-                  top: 3,
+                  top: 5,
                   bottom: 11,
                   child: Center(child: _drawing(context, colours, width)),
                 ),
@@ -204,7 +204,7 @@ bool _besideEachOther(BuildContext context, double width, {int count = 2}) =>
 double seatHeightFor(BuildContext context, double width) {
   final digits = _digitsIn(context).height;
   final content = _besideEachOther(context, width) ? digits : digits + 3 + 0.74 * _markIn(width);
-  return max(LookSize.seatHeight, content + 16).ceilToDouble();
+  return max(LookSize.seatHeight, content + 18).ceilToDouble();
 }
 
 sealed class CoachPlace {

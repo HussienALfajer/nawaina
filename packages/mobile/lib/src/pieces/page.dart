@@ -513,7 +513,7 @@ class _PageState extends State<_Page> {
   Widget _icons() {
     final colours = coloursOf(context);
     Widget named(Widget icon, String name) => SizedBox(
-      width: 96,
+      width: MediaQuery.textScalerOf(context).scale(96),
       child: Column(
         spacing: LookSpace.hair,
         children: [

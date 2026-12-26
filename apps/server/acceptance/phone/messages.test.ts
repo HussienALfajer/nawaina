@@ -34,13 +34,19 @@ test('AC-5 the sixth message of a Syrian day is not sent, the next day it is, an
   expect(codesFor(nawaina, number)).toHaveLength(5);
   expect((await askForCode(nawaina, inventedNumber())).status).toBe(201);
 
-  // The last second of yesterday in Syria, which has been three hours ahead of UTC since 2022.
-  await nawaina.query(
-    `update sign_in_messages
-     set sent_at = date_trunc('day', now() at time zone 'Asia/Damascus') at time zone 'Asia/Damascus' - interval '1 second'
-     where number = $1`,
-    [number],
-  );
+  // The day of Syria, which has been three hours ahead of UTC since 2022: its first second counts, and the
+  // last one of yesterday does not.
+  const sentAfterMidnight = (seconds: number) =>
+    nawaina.query(
+      `update sign_in_messages
+       set sent_at = date_trunc('day', now() at time zone 'Asia/Damascus') at time zone 'Asia/Damascus'
+         + make_interval(secs => $2)
+       where number = $1`,
+      [number, seconds],
+    );
+  await sentAfterMidnight(0);
+  expect((await askForCode(nawaina, number)).body).toMatchObject({ reason: 'number' });
+  await sentAfterMidnight(-1);
   expect((await askForCode(nawaina, number)).status).toBe(201);
 });
 

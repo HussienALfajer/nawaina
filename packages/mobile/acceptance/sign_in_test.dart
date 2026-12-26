@@ -1,5 +1,6 @@
 // S-009: what the two apps show and send while somebody signs in, by day and by night. What needs a
 // real phone and a real server is in sign_in.dart beside this file.
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -122,8 +123,13 @@ double _contrast(Color one, Color other) {
 
 /// Every text is inside the screen or can be scrolled there, is not cut, and can be read.
 Future<void> _complete(WidgetTester tester, String state) async {
-  for (final element in find.byType(RichText).hitTestable().evaluate().toList()) {
+  for (final element in find.byType(RichText).evaluate().toList()) {
     if (!element.mounted) continue;
+    // What is further down counts too. What is behind a sheet or only drawn does not.
+    await Scrollable.ensureVisible(element, alignment: 0.5);
+    await tester.pump();
+    if (!element.mounted) continue;
+    if (find.byElementPredicate((one) => one == element).hitTestable().evaluate().isEmpty) continue;
     final paragraph = element.renderObject! as RenderParagraph;
     final text = _plain(paragraph.text.toPlainText());
     if (text.trim().isEmpty) continue;
@@ -134,8 +140,6 @@ Future<void> _complete(WidgetTester tester, String state) async {
     expect(paragraph.didExceedMaxLines, isFalse, reason: reason);
     final wanted = paragraph.getMaxIntrinsicHeight(paragraph.size.width);
     expect(paragraph.size.height, greaterThanOrEqualTo(wanted - 0.5), reason: reason);
-    await Scrollable.ensureVisible(element, alignment: 0.5);
-    await tester.pump();
     final box = paragraph.localToGlobal(Offset.zero) & paragraph.size;
     expect(box.left, greaterThanOrEqualTo(0), reason: reason);
     expect(box.right, lessThanOrEqualTo(360), reason: reason);
@@ -258,6 +262,8 @@ void main() {
       );
       await _type(tester, '0212000123');
       expect(_screen(tester), contains('لا نعرف أرقام جوال في سوريا تبدأ بـ 021. راجع أول الرقم.'));
+      // AC-1: complete before it is sent.
+      expect(_screen(tester), contains('نرسل رسالة إلى +963 21 200 0123'));
       await _press(tester, 'الرقم صحيح، أرسل الرمز');
       await _wait(tester, 1000);
       expect(server.bodyOf(server.to('sign-in/codes').single)['number'], '+963212000123');
@@ -560,9 +566,9 @@ void main() {
           await _wait(tester, 20);
           expect(waited += 20, lessThan(2000), reason: _screen(tester));
         }
-        await _wait(tester, 1500);
+        await _wait(tester, 2100);
         expect(_screen(tester), contains(greeting));
-        await _wait(tester, 900);
+        await _wait(tester, 400);
         expect(_screen(tester), isNot(contains(greeting)));
         expect(_screen(tester), contains('خالد الحسن'));
       });

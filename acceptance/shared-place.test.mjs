@@ -21,8 +21,8 @@ for (const text of [
   'حدث خطأ غير متوقع. أعد المحاولة، وإن تكرر فأرسل لنا هذا الرمز',
 ]) {
   test(`AC-3 one place holds «${text}»`, () => {
-    // The whole text of an entry, so that «قريبًا» inside a sentence does not count.
-    const found = places(new RegExp(`"${RegExp.escape(text)}`));
+    // «قريبًا» also stands inside other sentences, which do not count.
+    const found = places(new RegExp((text === 'قريبًا' ? '"' : '') + RegExp.escape(text)));
     assert.equal(found.length, 1, found.join());
   });
 }

@@ -66,7 +66,7 @@ test('AC-7 a second phone ends the first and not the other app of the same perso
   }
 });
 
-test('AC-7 of ten phones that enter one after the other at the same moment, one stays', async () => {
+test('AC-7 of three phones that enter one after the other, the last one stays', async () => {
   const { number } = await newCustomer(nawaina);
   const tokens: string[] = [];
   for (let phone = 0; phone < 3; phone += 1) {

@@ -36,11 +36,7 @@ test('AC-10 whatever can reach a phone runs on an emulator and on a virtual iPho
 test('AC-11 nothing of the connection check is left outside the history', () => {
   const words = ['connection.?check', 'فحص الاتصال', 'جرّب الاتصال'];
   // Merged migrations stay as they are, and the new one names the table that it removes.
-  const elsewhere = [
-    ':!docs',
-    ':!apps/server/migrations',
-    ':!acceptance/phone-sign-in.test.mjs',
-  ];
+  const elsewhere = [':!docs', ':!apps/server/migrations', ':!acceptance/phone-sign-in.test.mjs'];
   const args = [
     'grep',
     '-I',

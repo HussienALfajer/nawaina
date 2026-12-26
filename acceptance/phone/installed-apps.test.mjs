@@ -41,7 +41,8 @@ async function onScreen() {
   const xml = await phone('exec-out', 'uiautomator', 'dump', '/dev/tty').catch(() => '');
   return [...xml.matchAll(/<node [^>]*>/g)].flatMap(([node]) => {
     const [, left, top, right, bottom] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node) ?? [];
-    return ['text', 'content-desc']
+    // An empty field has its name in the hint.
+    return ['text', 'content-desc', 'hint']
       .map((name) => new RegExp(` ${name}="([^"]*)"`).exec(node)?.[1])
       .filter(Boolean)
       .map((text) => ({
@@ -144,6 +145,7 @@ test('AC-7 both apps are installed side by side, each with its own name', async 
     assert.match(installed, new RegExp(`^package:${app.id}\\r?$`, 'm'));
     assert.equal(app.label, NAMES[app.name], 'the name under the icon');
     await open(app);
-    await shows(app.name === 'captain' ? 'أهلًا بك كابتن' : 'أهلًا بك');
+    // The whole text: the greeting of the captains begins with that of the customers.
+    await shows('أهلًا بك', (shown) => shown === (app.name === 'captain' ? 'أهلًا بك كابتن' : 'أهلًا بك'));
   }
 });

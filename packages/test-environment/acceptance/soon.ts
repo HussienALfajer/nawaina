@@ -18,7 +18,7 @@ export function soonIn(web: WebApplication, arabicName: string): void {
     test.describe(`on a device set to ${scheme}`, () => {
       test.use({ colorScheme: scheme });
 
-      test('AC-11 the logo and «قريبًا», and nothing of the connection check', async ({ page, nawaina }) => {
+      test('AC-11 the logo and «قريبًا», and nothing else', async ({ page, nawaina }) => {
         await page.goto(nawaina.webUrl);
         await expect(page).toHaveTitle(new RegExp(arabicName));
         const logo = page.getByRole('img', { name: 'نوينا', exact: true });

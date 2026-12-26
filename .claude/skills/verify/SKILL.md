@@ -22,7 +22,7 @@ For each application the change touches:
 4. For one web application and one mobile app at least: lose the connection, see the state for it, bring it back and recover without starting the application again.
 5. Look at every screenshot before you use it. A screenshot of a loading screen or of another application proves nothing.
 
-Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the connection check, that is all five.
+Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the connection check, that is all but the admin panel.
 
 Send the screenshots with the file tool. They stay in the scratchpad or in `build/`, which Git ignores; never elsewhere in the project.
 
@@ -36,6 +36,7 @@ The owner may have the project running, and their data must be the same afterwar
 | --- | --- |
 | Server and web applications | `pnpm start` in the background; ready when it prints «Nawaina is running». Admin panel, office system and customer web version are on the three ports above, `127.0.0.1` only |
 | Database | `docker compose exec -T database psql -U nawaina_owner nawaina -c "select number, app, received_at, idempotency_key from connection_checks order by number desc limit 20"`. Gaps in the numbers are normal: a retry uses one up |
+| Entering the admin panel | `pnpm staff:invented` prints e-mail, password and the code of this moment. A code works once, so wait for the next one before entering again |
 | Logs | The output of `pnpm start`; on the phone `adb logcat -d -s flutter` |
 | Browser | The one of the tests: Playwright, 360 × 640. A script outside the project gets it with `createRequire('<project>/apps/admin/package.json')('@playwright/test')`. The browser pane of the app works too |
 | Mobile apps | `pnpm phone customer --device emulator-5580`, then `captain`. Both stay installed side by side. Go on only after «✓ The app is open». When the command itself fails, that is a failed verdict; installing by hand may still show the rest |

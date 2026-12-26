@@ -11,7 +11,7 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-005](S-005-one-seat-one-winner.md) One seat, one winner | M0.4 | merged |
 | [S-006](S-006-one-look-in-five-applications.md) One look in all five applications | M0.3 | merged |
 | [S-007](S-007-every-piece.md) Every piece of the screens, ready-made | M0.3 | merged |
-| [S-008](S-008-staff-sign-in.md) Only Nawaina's staff enter the admin panel | M1.1 | building |
+| [S-008](S-008-staff-sign-in.md) Only Nawaina's staff enter the admin panel | M1.1 | merged |
 | [S-009](S-009-phone-sign-in.md) A customer and a captain sign in with their number | M1.1 | ready |
 | [S-010](S-010-set-up-the-city.md) The owner sets up the city: places, borders and prices | M1.1 | ready |
 | [S-012](S-012-ride-from-order-to-cash.md) A ride runs from order to cash, and the owner watches it | M1.1 | ready |

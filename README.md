@@ -24,6 +24,10 @@ Needs Node.js 24, pnpm 12, Git and Docker with Compose, which must be running. W
 | `pnpm check` | Checks and tests everything except the mobile apps on a phone. GitHub runs the parts that a change can break, side by side, before it merges, and everything on `main` |
 | `pnpm check:phone` | Uses both mobile apps on a running emulator, with a database and a server of their own. GitHub runs it too |
 | `pnpm ledger:check` | Recomputes every balance of the ledger from its lines and says whether all of them are right. Needs the database of `pnpm start`, and changes nothing |
+| `pnpm staff:add <e-mail> --name "<name>" --role owner` | Makes an account for somebody who works for Nawaina and prints the link that opens it, once and for 24 hours. The other roles: `support`, `phoneAgent`, `captainReviewer`, `accountant` |
+| `pnpm staff:reset <e-mail>` | For somebody who lost password or phone: ends their sessions and prints a new link |
+| `pnpm staff:invented` | Says how to enter the admin panel on this computer as an invented owner, with the code of this moment. Only in development |
+| `pnpm setting` | Changes a setting that has no field on a page. Asks for e-mail, password and code of an owner |
 | `pnpm generate` | Rewrites the files made from the migrations, the server's code, the texts of the mobile apps and the look in `packages/brand` |
 
 `node scripts/check.mjs` checks the documents and the setup alone, with nothing installed.

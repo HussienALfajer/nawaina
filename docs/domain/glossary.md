@@ -16,6 +16,9 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | الموظف | employee | `employee` | Someone who works in the office system: owner, manager, seller or accountant |
 | موظف الهاتف | phone agent | `phoneAgent` | Nawaina staff who enter phone orders (F015, F076) |
 | فريق الدعم | support team | `support` | Nawaina staff on duty for emergencies and complaints |
+| المالك | owner | `owner` | Of Nawaina, in the admin panel. In the office system «المالك» is the owner of the company |
+| مراجع الكباتن | captain reviewer | `captainReviewer` | Nawaina staff who read the documents of captains (F082) |
+| المحاسب | accountant | `accountant` | Nawaina staff who look after money |
 | وكيل الشحن | top-up agent | `topUpAgent` | A local shop where captains top up in cash (F044) |
 | المعتمر | pilgrim | `pilgrim` | A passenger on an Umrah trip |
 | سائق الباص | coach driver | `coachDriver` | Employed by the company; never called captain |

@@ -1,6 +1,6 @@
 # S-008: Only Nawaina's staff enter the admin panel
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.1
 - **Features:** none complete (foundation for F077 and F082)
 - **Rules:** INV-9, INV-11, D-049, D-054

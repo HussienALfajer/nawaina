@@ -1,7 +1,7 @@
 // A complete Nawaina for one test run: its own PostgreSQL, server and web application, on free
 // ports. It never touches what a developer has running.
 import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process';
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -87,6 +87,11 @@ class Program {
     this.#env = env;
   }
 
+  /** From the next start on. */
+  setEnvironment(env: Record<string, string>): void {
+    this.#env = { ...this.#env, ...env };
+  }
+
   start(): ChildProcess {
     const child = spawn(process.execPath, this.#args, {
       cwd: this.#cwd,
@@ -143,6 +148,8 @@ export type TestEnvironment = {
   adminUrl: string;
   /** What the server itself uses to connect. */
   serverDatabaseUrl: string;
+  /** What a command of package.json needs to work with this database and this panel (S-008). */
+  commandEnvironment: Record<string, string>;
   /** Reads the database as the owner of the tables, past the server. */
   query<Row extends pg.QueryResultRow>(sql: string, values?: unknown[]): Promise<Row[]>;
   connectionChecks(): Promise<ConnectionCheckRow[]>;
@@ -152,7 +159,8 @@ export type TestEnvironment = {
   freezeDatabase(): Promise<void>;
   thawDatabase(): Promise<void>;
   stopServer(): Promise<void>;
-  startServer(): Promise<void>;
+  /** `development: false` starts it as people use it, on the same database (S-008). */
+  startServer(options?: { development: boolean }): Promise<void>;
   /** Another one on the same database, as in production. `stopServer` stops it too. */
   startSecondServer(): Promise<void>;
   /** What all servers printed. */
@@ -273,19 +281,29 @@ export async function startTestDatabase(): Promise<TestDatabase> {
 export async function startTestEnvironment({
   admin = false,
   web = admin ? 'admin' : undefined,
+  development = false,
 }: {
   admin?: boolean;
   web?: WebApplication;
+  /** As `pnpm start` runs the server: it knows the invented owner (S-008). */
+  development?: boolean;
 } = {}): Promise<TestEnvironment> {
   const database = await startTestDatabase();
   const [serverPort, secondPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
   const apiUrl = `http://127.0.0.1:${serverPort}`;
   const webUrl = `http://127.0.0.1:${webPort}`;
 
+  const inDevelopment = (yes: boolean) => ({ NAWAINA_DEVELOPMENT: yes ? 'true' : '' });
+  const commandEnvironment = {
+    DATABASE_URL: database.serverUrl,
+    SECRETS_KEY: randomBytes(32).toString('base64url'),
+    ADMIN_URL: webUrl,
+    ...inDevelopment(development),
+  };
   const serverOn = (port: number) =>
     new Program('the server', [`${serverBuild}/main.js`], 'apps/server', {
+      ...commandEnvironment,
       SERVER_PORT: String(port),
-      DATABASE_URL: database.serverUrl,
     });
   const server = serverOn(serverPort);
   const secondServer = serverOn(secondPort);
@@ -301,7 +319,10 @@ export async function startTestEnvironment({
         SERVER_PORT: String(serverPort),
       })
     : undefined;
-  const startServer = () => server.startAndAnswer(apiUrl);
+  const startServer = (options?: { development: boolean }) => {
+    if (options) server.setEnvironment(inDevelopment(options.development));
+    return server.startAndAnswer(apiUrl);
+  };
   const stopServer = async () => void (await Promise.all([server.stop(), secondServer.stop()]));
 
   const killNow = () => {
@@ -329,6 +350,7 @@ export async function startTestEnvironment({
     webUrl,
     adminUrl: webUrl,
     serverDatabaseUrl: database.serverUrl,
+    commandEnvironment,
     query: database.query,
     connectionChecks: () =>
       database.query('select id, number, app, received_at from connection_checks order by number'),

@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./look": "./acceptance/look.ts",
+    "./staff": "./acceptance/staff.ts",
     "./web-application": "./acceptance/web-application.ts"
   },
   "scripts": {

@@ -18,7 +18,7 @@ A person opens the customer app, writes a number of any country, enters the code
 - [ ] AC-2: Given a landline or a range that is not known, the app asks and does not block. Given too many digits or impossible first ones, it says what is wrong and sends nothing.
 - [ ] AC-3: Given the right code within 5 minutes, a new customer comes to «عرّفنا بنفسك» and an old one to the home page. Without consent the account is not made; with it, version and moment are kept.
 - [ ] AC-4: Given a wrong code, the boxes shake and the tries that are left are said. After 5, or 50 at the same moment, the code is dead and a new one is needed. A code never works for the other app or a second time.
-- [ ] AC-5: Given 5 messages to a number on one Syrian day, the sixth is not sent, and the next day it is. The limits per address and hour and per country and day hold as well, and none of them stops another person's number.
+- [ ] AC-5: Given 5 messages to a number on one Syrian day, the sixth is not sent, and the next day it is. Five messages to one number stop no other. Given a shared limit is reached, a number without an account gets `too_many_messages`, one with an account still gets its code, and the server logs an error.
 - [ ] AC-6: Given an invented captain from `pnpm captain:add`, the captain app lets them in. An unknown number is told so before a message is sent.
 - [ ] AC-7: Given the same person signs in on a second phone, the first says so at its next request, shows the number field and keeps nothing personal. The other app of the same person stays signed in.
 - [ ] AC-8: Given the app is closed, the phone restarted and the internet off, the person is still signed in. Android's backup holds nothing of either app.

@@ -17,29 +17,29 @@
 ### Ordering and finding
 
 - [ ] AC-1: Given a valid quote, 50 orders with one key make one ride at the price of the quote. Given a used, expired or somebody else's quote, there is no ride. Given an active ride, a second order from another phone answers `ride_active` with that ride.
-- [ ] AC-2: Given 8 free captains, the three nearest by driving time are asked, after 15 seconds or three refusals the next three. Nobody beyond 3 km by road, off work, on a ride, with the other vehicle type or with a position older than 30 seconds is asked.
+- [ ] AC-2: Given 8 free captains between 0.3 and 2.9 km, the three nearest by driving time are asked, after 15 seconds or three refusals the next three, then the last two. Nobody beyond 3 km by road, off work, on a ride, with the other vehicle type or with a position older than 30 seconds is asked.
 - [ ] AC-3: Given 3 captains who accept at the same moment, repeated 200 times, exactly one gets the ride, the others get `offer_gone`, and the customer sees that one. A captain never has two rides, also with two orders at once.
 - [ ] AC-4: Given nobody accepts, the ride is `no_car` after 90 seconds. Given the server is killed after 40 seconds and starts again, it ends at the same time and no captain is asked twice.
-- [ ] AC-5: Given an acceptance 1 second after the ring is empty, it counts; 4 seconds after, it is `offer_gone`. Refusing or missing 20 offers changes nothing in who is asked next.
+- [ ] AC-5: Given an acceptance 1 second after the ring is empty, it counts; 4 seconds after, it is `offer_gone`. The same holds for the last ring, which ends with the 90 seconds. Refusing or missing 20 offers changes nothing in who is asked next.
 - [ ] AC-6: Given two offers without an answer, the captain is asked whether they are there and leaves work after 2 minutes. «نعم، أنا هنا» keeps them.
 
 ### Driving
 
-- [ ] AC-7: Given `accepted`, the customer gets name, photo, vehicle type, plate, position and start code. No answer to a captain, in any state, contains the code. The captain gets the first name and the number of rides, no phone number.
+- [ ] AC-7: Given `accepted`, the customer gets name, photo, vehicle type, plate, position, minutes until the arrival and start code. The minutes follow the car. No answer to a captain, in any state, contains the code. The captain gets the first name and the number of rides, no phone number.
 - [ ] AC-8: Given a captain 400 m away, «وصلت» is refused with `too_far`; 100 m away it is accepted; with a place known only to 300 m it is accepted and marked.
 - [ ] AC-9: Given 5 wrong codes, also 50 at once, the code is dead, the customer has a new one and the old one no longer works.
-- [ ] AC-10: Given a wrong code that was typed offline, the customer is asked. «لا» ends the ride with nothing to pay and tells both, «نعم» or no answer lets it go on, and all three are recorded.
+- [ ] AC-10: Given a wrong code that was typed offline, the customer is asked. Given a phone that the server heard from at that time, the same request is an ordinary wrong try and the ride does not start. «لا» ends the ride with nothing to pay and tells both, «نعم» or no answer lets it go on, and all three are recorded.
 - [ ] AC-11: Given a captain who withdraws, the search starts again at the same price without them. Given 5 minutes at the pickup point, «لم يأتِ» ends the ride with nothing to pay; after 4 minutes it is refused.
 
 ### Price and end
 
-- [ ] AC-12: Given a new destination in the middle, the price changes only after the customer agreed. Given the captain drove 3 km more than the best route, the new price is the same as without the detour.
-- [ ] AC-13: Given a stop because the customer wants out, the price is the tariff over the best route so far, at least the minimum and never above the locked price. Given a broken car, it is 0. The customer's «هذا غير صحيح» is on the ride.
+- [ ] AC-12: Given a new destination in `accepted`, `arrived` or `in_progress`, the price changes only after the customer agreed. Given the captain drove 3 km more than the best route, the new price is the same as without the detour.
+- [ ] AC-13: Given a stop because the customer wants out, the price is the tariff over the best route so far, at least the minimum and never above the locked price. Given a broken car, it is 0. Given a stop without internet, the amount that the phone showed is the price. The customer's «هذا غير صحيح» is on the ride.
 - [ ] AC-14: Given the end with an amount, state, amount and receipt are there together or not at all. The receipt shows both amounts when they differ.
 
 ### Always
 
-- [ ] AC-15: Given arrival, start and end sent an hour late and in one go, the ride shows the times at which they happened. Times that lie in the future or before the last one are refused.
+- [ ] AC-15: Given arrival, start and end sent an hour late and in one go, from a phone whose clock is 20 minutes wrong, the ride is completed and shows the times at which they happened. Given an arrival that was too far away, it is taken over and marked. Given the customer cancelled meanwhile, the ride stays cancelled and holds the late actions and the amount beside it.
 - [ ] AC-16: Given the open connection breaks, the phone that asks every 3 seconds sees the same ride; an answer with an older version never wins.
 - [ ] AC-17: A customer, a captain who did not accept, one who withdrew and a session that ended get the same answer for a stranger's ride: it does not exist.
 - [ ] AC-18: For at least 1,000 random sequences of all requests, repeated, late and at once: only transitions of the spec happen, every one has its line, no two rules of "one active ride" are broken, and the last price is one that the customer agreed to or lower.

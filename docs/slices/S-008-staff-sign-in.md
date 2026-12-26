@@ -15,14 +15,15 @@ The owner makes their account with one command, enters the panel with e-mail, pa
 ## Acceptance criteria
 
 - [ ] AC-1: Given `pnpm staff:add` with the role owner, it prints a link that works once and for 24 hours. Behind it the person chooses a password of at least 12 characters, connects an app for changing codes, proves it with one code and gets ten paper codes, shown once.
-- [ ] AC-2: Given the right password and code, the panel opens on the first page the role may see. Given a wrong e-mail, password or code, the same sentence appears each time with the tries that are left, after a comparable time.
-- [ ] AC-3: Given 5 wrong tries, also 50 at the same moment, the account waits 15 minutes, and the right data does not help before. A code used once is refused the second time within its 30 seconds. A paper code works once.
+- [ ] AC-2: Given the right password and code, the panel opens on the first page the role may see. Given a wrong e-mail, password or code, the same sentence appears each time with the tries that are left, after a comparable time. An e-mail that no account has counts down and waits exactly the same.
+- [ ] AC-3: Given 5 wrong tries, also 50 at the same moment, the e-mail waits 15 minutes, and the right data does not help before. A code used once is refused the second time within its 30 seconds. A paper code works once.
 - [ ] AC-4: Given a session without use for 12 hours, «تسجيل الخروج» or `pnpm staff:reset`, the next request gets `signed_out` and the panel shows the sign-in, then returns to the page that was open.
-- [ ] AC-5: Given a person of the support team who sends a request for an owner's permission directly, it is refused with `not_allowed` and nothing changes. The menu does not show them that page.
-- [ ] AC-6: Every sign-in, exit, new link and refusal of a permission leaves a line in the log with who and when. The database refuses the server's role to change, delete or empty it. The page «السجل» shows it, newest first, filtered by person and kind.
-- [ ] AC-7: No password, code, secret or token is in a line of the server's log, in the database in readable form, or in the address of a page.
-- [ ] AC-8: The sign-in, the frame, the menu, the log and the three states loading, error and offline look and move like the drawing, by day and night, at 1366 wide and on a phone of 360, and work with the keyboard alone.
-- [ ] AC-9: Given `pnpm start` on a new copy, there is an invented owner to try it with, and the command says how to enter. A server that is not in development has no such person.
+- [ ] AC-5: Given a person of the support team who sends a request for an owner's permission directly, it is refused with `not_allowed` and nothing changes. The menu does not show them that page, and a role without any page reads so.
+- [ ] AC-6: Every sign-in, exit, new link and refusal of a permission leaves a line in the log with who and when. The database refuses the server's role to change, delete or empty it. The page «السجل» shows it to the owner only, newest first, filtered by person and kind.
+- [ ] AC-7: `pnpm setting` changes a setting only after e-mail, password and changing code of an owner, refuses a value outside its range, and the log names that person with old and new value.
+- [ ] AC-8: No password, code, secret or token is in a line of the server's log, in the database in readable form, or in the address of a page.
+- [ ] AC-9: The sign-in, the frame, the menu, the log and the three states loading, error and offline look and move like the drawing, by day and night, at 1366 wide and on a phone of 360, and work with the keyboard alone.
+- [ ] AC-10: Given `pnpm start` on a new copy, there is an invented owner to try it with, and the command says how to enter. A server that is not in development has no such person.
 
 ## Out of scope
 

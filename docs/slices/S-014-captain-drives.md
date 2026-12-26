@@ -18,7 +18,7 @@ Ahmad goes to work, the phone rings with an order that says everything, he accep
 - [ ] AC-2: Given a locked phone at work, an offer rings and shows destination, fare, distance and cash within 2 seconds, on an Android emulator. The ring empties with the server's clock.
 - [ ] AC-3: Given an offer that somebody else took or that ran out, the captain reads it at once and that it does not matter. «لا، شكرًا» asks for no reason.
 - [ ] AC-4: Given an accepted ride, the way, «وصلت», the waiting time, the code, the ride and the cash follow each other as in the drawing, and each main button can be pressed with one thumb and read at arm's length: no text below 18 px while driving.
-- [ ] AC-5: Given no internet from «وصلت» to the cash, the captain finishes the ride. When it is back, everything arrives in order, also after the app was closed by the system in between.
+- [ ] AC-5: Given no internet from «وصلت» to the cash, the captain finishes the ride, also with a stop midway, for which the phone shows the amount. When it is back, everything arrives in order, also after the app was closed by the system in between.
 - [ ] AC-6: Given a wrong code typed offline, the captain is told to stop at a safe place while the customer is asked, and both see how it ends.
 - [ ] AC-7: Given a cancelled ride, a new destination or a wrong code during the drive, the message appears over everything and says what to do now.
 - [ ] AC-8: Given an amount far above the price, the app asks once more. The captain sees what the customer will read.

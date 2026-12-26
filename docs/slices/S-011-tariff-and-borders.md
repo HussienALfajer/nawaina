@@ -15,10 +15,10 @@ The owner draws the border and the service area, enters the tariff, sees what th
 ## Acceptance criteria
 
 - [ ] AC-1: Given opening 50, km 30, outside 45, minute 3 and minimum 100: 3 km inside in 9 minutes cost 170 SYP, 3 km inside and 4 km outside in 14 minutes 360 SYP, 500 m in 2 minutes 100 SYP.
-- [ ] AC-2: For at least 1,000 random routes and tariffs: the price is a multiple of 10 SYP, never below the minimum, never lower for a longer route, and equals the same sum worked out with exact fractions.
+- [ ] AC-2: For at least 1,000 random routes and tariffs: the price is a multiple of 10 SYP, never below the minimum, never lower when metres inside, metres outside or seconds grow and the rest stays, and equals the same sum worked out with exact fractions.
 - [ ] AC-3: Given a route that leaves the city and comes back, its metres inside and outside add up to its length, and each part has its own rate.
 - [ ] AC-4: Given a day with a gap, an overlap, a negative amount or a minimum that is not a multiple of 10 SYP, neither the page nor a direct request can save it, and the database refuses it as well.
-- [ ] AC-5: Given a tariff that starts at midnight, a quote at 23:59 has the old price and keeps it until it runs out; one at 00:00 has the new one. A period for one date wins over the daily one on that date only.
+- [ ] AC-5: Given a tariff that starts at midnight, a quote at 23:59 has the old price and keeps it until it runs out; one at 00:00 has the new one. Given an amount that rises, "now" is refused by the page and by the server; one that only falls may start now. A period for one date wins over the daily one on that date only.
 - [ ] AC-6: Before approving, the owner sees the three rides with old and new price, a warning above 30%, and one when a km outside costs less than inside. «تراجع» changes nothing. The history names who and when, and nobody can edit it.
 - [ ] AC-7: Given two people who approve at the same moment, both versions are in the history and the later one counts. The second sees that something changed meanwhile.
 - [ ] AC-8: Given a border whose line crosses itself, or a city border that leaves the service area, it is not saved and the page shows where.

@@ -48,6 +48,7 @@ A person opens the customer app, writes a number of any country, enters the code
   - `sign_in_test.dart`: the colour of the paper is that of the drawing, and contrast is measured beside the text instead of on a letter. The second one lets slightly more through.
   - `soon.ts`: its title named what the other test wants gone.
   - `sign_in.dart`: the size of the text is read at the button. It had read it on the car, which does not grow.
+  - `sign_in.dart` again, after the review: it pressed the line of the consent while the page was still moving, and missed it on the slow emulator of GitHub. It now waits, up to 20 seconds, until a text stands still and can be pressed. A text that stays covered fails; one that is covered only at first passes.
   - `shared-place.test.mjs`: «قريبًا» also stands inside other sentences, so only a text that begins with it counts. My first version loosened the four other texts as well; the review saw it, and they are as strict as before.
   - `installed-apps.test.mjs`: Android gives the name of an empty field as its hint, seen in what `uiautomator` reads on the emulator. This lets slightly more through: any expected text may be a hint.
   - Tightened after the review: the first second of the Syrian day (`messages.test.ts`), 2300 ms for the way in, texts further down the page and the complete number of an unknown range (`sign_in_test.dart`), the exact greeting (`installed-apps.test.mjs`).

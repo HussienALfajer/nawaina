@@ -53,8 +53,19 @@ Future<void> _shows(WidgetTester tester, String text, {int seconds = 20}) =>
 
 Future<void> _press(WidgetTester tester, String button) async {
   await _until(tester, '«$button»', () => _text(button).evaluate().isNotEmpty);
-  await tester.ensureVisible(_text(button));
-  await tester.pump(const Duration(milliseconds: 100));
+  // The keyboard may still be sliding and move the page. A person presses what stands still and is not covered.
+  final clock = Stopwatch()..start();
+  Offset? before;
+  while (true) {
+    await tester.ensureVisible(_text(button));
+    await tester.pump(const Duration(milliseconds: 100));
+    final here = _text(button).hitTestable().evaluate().isEmpty ? null : tester.getCenter(_text(button));
+    if (here != null && here == before) break;
+    before = here;
+    if (clock.elapsed > const Duration(seconds: 20)) {
+      fail('«$button» could not be pressed within 20 s. On the screen:\n${_screen(tester)}');
+    }
+  }
   await tester.tap(_text(button));
   await tester.pump();
 }

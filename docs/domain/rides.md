@@ -23,9 +23,9 @@ The state names and transitions are **P**: the ride spec confirms them, includin
 | --- | --- | --- |
 | RIDE-1 | A | The customer sets the pickup and destination by map pin or landmark, and may add a written note (F002) |
 | RIDE-2 | A | The final price in Syrian pounds appears before ordering and is stored on the ride with the tariff version that produced it (F003, F077) |
-| RIDE-3 | A | Only three things change a locked price: a new destination, an added stop, or waiting beyond the free minutes. Each shows the customer the new amount and its reason (F003) |
+| RIDE-3 | A | Only three things change a locked price: a new destination, an added stop, or waiting beyond the free minutes. Each shows the customer the new amount and its reason (F003). Traffic, a closed road or a wrong turn never do (D-043) |
 | RIDE-4 | A | In the basic stage a ride has at most one added stop (F085) |
-| RIDE-5 | P | Price = opening amount + rate per km + rate per expected minute, at least the minimum fare, rounded to the nearest 10 SYP. The route estimate behind it is kept with the ride (Q-11) |
+| RIDE-5 | A | Price = opening amount + rate per km inside the city + a higher rate per km outside it + rate per expected minute, at least the minimum fare, rounded to the nearest 10 SYP. The border of the city is drawn by the owner, and a route that crosses it is charged part by part (D-042). The route estimate behind it is kept with the ride. The values are open (Q-11) |
 | RIDE-6 | A | The customer chooses a yellow taxi or a licensed private car (F004), subject to LAW-1 and LAW-2 |
 | RIDE-7 | A | Azaz–Aleppo is sold as a whole car at a published price, with named pickup points such as Bab al-Salama and Aleppo airport (F005) |
 | RIDE-8 | A | A phone order is entered by an agent into the same system and becomes an ordinary ride, marked with its channel (F015, F076) |

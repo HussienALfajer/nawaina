@@ -13,7 +13,7 @@ Stages: **Basic** F001–F082 (82) · **Second stage** F083–F118 (36) · **Cre
 
 | ID | Feature | What it does |
 | --- | --- | --- |
-| F001 | Phone sign-in | Accepts Syrian and Turkish numbers; one verification message per device |
+| F001 | Phone sign-in | Accepts Syrian and Turkish numbers; one verification message per device. Since D-050: numbers of every country |
 | F002 | Set the location | Map pin, search by landmark name, and a written note to the captain |
 | F003 | Locked price | Final price in Syrian pounds before ordering; changes only for a new destination, an added stop or a long wait |
 | F004 | Vehicle type | Yellow taxi or licensed private car |

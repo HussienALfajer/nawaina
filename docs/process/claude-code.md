@@ -17,7 +17,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | 7 | One fresh reviewer, tuned to what matters and with a limit on rounds, is better than several | [4], [6] | `spec-reviewer` compares with the spec, `/code-review` looks for bugs; one round, a second only after something Important |
 | 8 | `medium` effort is the default for Opus 5.6 and suits features. Raise it where hidden cases are likely; it does not repair a wrong approach | [1], [5], [7] | The table below |
 | 9 | Opus 5.6 tests more than earlier models by itself. Say how much checking is wanted, or simple work becomes slow | [1] | "Checking" in `CLAUDE.md` |
-| 10 | Move repeated procedures into skills, and grow their "gotchas" from real failures | [8] | Six skills, with gotchas only from real failures |
+| 10 | Move repeated procedures into skills, and grow their "gotchas" from real failures | [8] | Seven skills, with gotchas only from real failures |
 
 ## What is in `.claude/`
 
@@ -27,7 +27,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request directly instead of through auto-merge; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database | Yes, by the text of the command |
 | `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before an acceptance test that has merged changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
-| `skills/` | `/next`, `/spec`, `/build-slice`, `/build-milestone`, `/verify`, `/record-decision` | No |
+| `skills/` | `/next`, `/spec`, `/build-slice`, `/build-milestone`, `/verify`, `/record-decision`, `/motion` | No |
 | `.github/workflows/check.yml` | Runs the parts of `pnpm check` that a pull request can break side by side, and all of them on `main` (D-037); the last job, `check`, fails when one of them failed or was cancelled, or was skipped although the change needs it. It lies outside this folder but part of the same protection | Yes, through the rule on `main` |
 | `agents/spec-reviewer.md` | Compares a finished change with its spec | No |
 | `agents/critic.md` | Looks at a screen or page with fresh eyes before the owner sees it | No |
@@ -108,9 +108,7 @@ git clone --depth 1 https://github.com/HussienALfajer/nawaina.git /tmp/nawaina &
 
 When the setup ends within about five minutes, the files it leaves are kept for about two days and for every session of the environment, so a session starts with Flutter, the browser, the packages and the database already there. The versions come from the repository. Nobody has to paste anything again after an update: `scripts/cloud.sh` fetches the difference.
 
-Tried on 2026-12-26 in the first session of this environment, with nothing repaired by hand: the setup script finished in about 85 seconds, `bash scripts/cloud.sh` found everything in place, the whole `pnpm check` passed in 179 seconds, and a private page was published. The pull request that brought this paragraph was opened there and set to merge by itself.
-
-Not tried yet: files kept from one session to the next, because that session ran the setup itself. A later session finds out; then this paragraph goes.
+Tried on 2026-12-26 in the first session of this environment, with nothing repaired by hand: the setup script finished in about 85 seconds, `bash scripts/cloud.sh` found everything in place, the whole `pnpm check` passed in 179 seconds, and a private page was published. The pull request that brought this paragraph was opened there and set to merge by itself. The next session, on a new machine ten minutes later, found the files kept: the script took 20 seconds and downloaded nothing.
 
 ## Writing prompts for this project
 

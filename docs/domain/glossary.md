@@ -31,6 +31,11 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | نقطة الالتقاء | pickup point | `pickup` | Where the captain meets the customer |
 | معلم | landmark | `landmark` | A named place people actually use, such as a mosque or a roundabout |
 | رمز البدء | start code | `startCode` | The four digits that start the ride (F008) |
+| حدود المدينة | city border | `cityBorder` | The line the owner draws: inside it the city rate per km, outside it the higher one (RIDE-5) |
+| منطقة الخدمة | service area | `serviceArea` | The line the owner draws: no ride starts or ends outside it |
+| عرض السعر | quote | `rideQuote` | The price of one route for one customer, valid for a few minutes. An order uses it once |
+| فترة التعرفة | tariff period | `tariffPeriod` | A part of the day, or of one date, with its own amounts in a tariff |
+| الطريق المقطوع | driven part | `drivenPart` | The best route from the pickup point to where the car is now. A detour does not lengthen it |
 | الانتظار | waiting | `waiting` | Time after actual arrival, free at first, then charged |
 | الغرامة | penalty | `penalty` | An amount recorded on the customer's next ride (F013) |
 

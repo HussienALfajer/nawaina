@@ -29,7 +29,9 @@ It is about a fifth wider than IBM Plex Sans Arabic. The owner approved 15 px te
 
 ## Motion
 
-One idea: the passenger stays and the world passes, from left to right, because the seat faces left. The back is pressed into the seat when the world speeds up and leans forward when it brakes; how far comes from the acceleration, not from a chosen effect. Nothing fades in.
+One idea: the passenger stays and the world passes, from left to right, because the seat faces left. The back is pressed into the seat when the world speeds up and leans forward when it brakes; how far comes from the acceleration, not from a chosen effect.
+
+Pages may fade while they move, shortly and never instead of moving (D-051). The movements of every screen, with their times, are in the [`motion` skill](../../.claude/skills/motion/SKILL.md).
 
 Inside the applications the symbol says two different things (D-023). While something **loads**, it fills with yellow from below and empties again, inside a black outline by day and a white one by night. While the customer **waits for a person**, such as a captain, it stands still and the road passes under it.
 
@@ -61,7 +63,8 @@ The number is the contrast between the text and the colour behind it. 4.5 is the
 - **Yellow is an area, never a line.** On white its contrast is 1.5, so yellow text, thin borders and routes on a light map disappear. On a dark map the route is yellow.
 - **A selected choice has a frame and a tick,** black by day and white by night. It does not depend on colour (COACH-8). Two things show it their own way: a chosen seat has the passenger in it, and a chosen tab has a filled icon and a bold word.
 - **Yellow never means a warning.** It is Nawaina's own colour. A warning is dark orange with an icon and a sentence.
-- **Each service has its own dose.** Taxi may fill a screen with yellow. Umrah is white and black, with yellow on the main button only, because someone paying their savings for the journey needs calm and documents. Coaches and the counter follow D-022: grey and white surfaces, yellow on the main button, the chosen seat and the symbol on taken seats. Tours and the admin panel are not settled; decide them when their first screens are drawn.
+- **Each service has its own dose.** Taxi may fill a screen with yellow. Umrah is white and black, with yellow on the main button only, because someone paying their savings for the journey needs calm and documents. Coaches and the counter follow D-022: grey and white surfaces, yellow on the main button, the chosen seat and the symbol on taken seats. The admin panel is grey and white with a black menu, and yellow marks the page one is on and the main button (D-054). Tours are not settled; decide them when their first screens are drawn.
+- **What is chosen on a map** stands on a black disc with its name above it, white at night, and everything else of its kind fades (D-054).
 - **Yellow alone never says which car is coming.** The customer chooses between a yellow taxi and a private car (F004), so the type is always written.
 
 The colours began as those of a taxi app design the owner liked. Only the colours and general principles are taken from it; its screens, drawings and logo belong to its makers.

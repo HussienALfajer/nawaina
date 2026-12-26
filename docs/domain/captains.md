@@ -15,7 +15,7 @@ Features F037–F047, F073, F078, F081 and, later, F101–F108. Captains own the
 
 ## Balance and commission
 
-The prepaid balance is approved. The rates, periods and caps are the market study's proposal, and none is decided: Q-05.
+The prepaid balance is approved. The rates, periods and caps are the market study's proposal, and none is decided: Q-05. Only what happens when the balance runs out is (D-053).
 
 | ID | Status | Rule |
 | --- | --- | --- |
@@ -25,8 +25,8 @@ The prepaid balance is approved. The rates, periods and caps are the market stud
 | CAP-13 | P | After it: 10% of each ride, with a cap per ride, per day and per month. Values to test: 100, 200 and 3,750 SYP |
 | CAP-14 | A | The statement shows what each ride deducted and how much is left until the cap (F043). Every number on it comes from the ledger |
 | CAP-15 | A | The captain tops up in cash at a local agent by phone number and is notified at once (F044) |
-| CAP-16 | P | The captain is warned more than once before the balance runs out, and may go below zero by a margin of about two to three days of commission |
-| CAP-17 | P | Past the margin, new cash rides pause. A ride in progress never stops. Any partial payment brings requests back at once |
+| CAP-16 | A | The captain is warned more than once before the balance runs out, and may go below zero by a margin (D-053). Its amount is a setting and still open with Q-05; the study proposed two to three days of commission |
+| CAP-17 | A | Past the margin, new cash rides pause. A ride in progress never stops. Any partial payment brings requests back at once (D-053) |
 | CAP-18 | P | If the lawyer rules out a prepaid balance, the fallback is a monthly pass or a weekly invoice |
 
 Caps are worked out from the ledger, in order: per ride first, then what is left of the day, then what is left of the month. The day and the month follow Syrian time, not the server's.

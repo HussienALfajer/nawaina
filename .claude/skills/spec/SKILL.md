@@ -30,7 +30,7 @@ If an answer settles an open question or a **P** rule, record it with the `recor
 The owner approves every new screen before anything behind it is built (D-021). Skip this part when nobody will see anything new.
 
 - Draw them after the interview and before the data and interfaces, because what a screen shows decides what the server has to send.
-- A private page the owner can click through on a phone, in the style and with the components of the design system, with invented people. Include the states that change the layout: empty, loading, error, offline.
+- A private page the owner can click through on a phone, in the style and with the components of the design system, moving as the `motion` skill says, with invented people. Include the states that change the layout: empty, loading, error, offline.
 - Look at it as rendered first. Then ask for changes and repeat until the owner approves in their own words. Silence is not approval.
 - Draw a whole journey on one page, from the first tap to the end, and ask for one approval of all of it. Screen by screen, the owner answers the same question many times and never sees how the parts fit.
 - Put the link and the date under Screens in the spec. A later change to an approved screen goes back to the owner.

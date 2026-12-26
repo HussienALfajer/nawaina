@@ -99,35 +99,20 @@ create table phone_sessions (
 create unique index phone_sessions_one_per_customer on phone_sessions (customer_id) where ended_at is null;
 create unique index phone_sessions_one_per_captain on phone_sessions (captain_id) where ended_at is null;
 
-create function is_whole_number(value jsonb, lowest integer, highest integer) returns boolean
-language sql immutable set search_path = '' as $$
-  select case
-    when jsonb_typeof(value) = 'number' and value::text ~ '^\d{1,7}$' then value::text::integer between lowest and highest
-    else false
+-- The settings of one code and of one number came with the city (0007).
+alter table setting_changes add constraint setting_changes_of_the_phones check (
+  case name
+    when 'codesPerAddressPerHour' then is_whole_between(value, 1, 1000)
+    when 'messagesPerCountryPerDay' then is_whole_between(value, 0, 100000)
+    when 'messagesToSyriaPerDay' then is_whole_between(value, 0, 100000)
+    else true
   end
-$$;
-alter table setting_changes
-  add constraint setting_changes_sign_in_code_minutes
-    check (name <> 'signInCodeMinutes' or is_whole_number(value, 1, 30)),
-  add constraint setting_changes_sign_in_code_tries
-    check (name <> 'signInCodeTries' or is_whole_number(value, 3, 10)),
-  add constraint setting_changes_messages_per_number
-    check (name <> 'messagesPerNumberPerDay' or is_whole_number(value, 1, 20)),
-  add constraint setting_changes_codes_per_address
-    check (name <> 'codesPerAddressPerHour' or is_whole_number(value, 1, 1000)),
-  add constraint setting_changes_messages_per_country
-    check (name <> 'messagesPerCountryPerDay' or is_whole_number(value, 0, 100000)),
-  add constraint setting_changes_messages_to_syria
-    check (name <> 'messagesToSyriaPerDay' or is_whole_number(value, 0, 100000));
+);
 insert into setting_changes (name, value, effective_at, reason) values
-  ('signInCodeMinutes', '5', '-infinity', 'Starting value: 5 minutes (D-050)'),
-  ('signInCodeTries', '5', '-infinity', 'Starting value: 5 wrong tries (D-050)'),
-  ('messagesPerNumberPerDay', '5', '-infinity', 'Starting value: 5 messages (D-050)'),
   ('codesPerAddressPerHour', '20', '-infinity', 'Starting value: 20 codes, proposed in the spec of M1.1'),
   ('messagesPerCountryPerDay', '50', '-infinity', 'Starting value: 50 messages, proposed in the spec of M1.1'),
   ('messagesToSyriaPerDay', '500', '-infinity', 'Starting value: 500 messages, proposed in the spec of M1.1');
 
-grant execute on function is_whole_number(jsonb, integer, integer) to nawaina_server;
 -- Without the clocks: when something happened is the time of the database.
 grant select, insert (number, first_name, last_name, gender, birth_date) on customers to nawaina_server;
 grant select, insert (number, first_name, last_name) on captains to nawaina_server;

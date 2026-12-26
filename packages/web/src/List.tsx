@@ -3,9 +3,15 @@ import { Bone, Bones } from './Bone.tsx';
 import { Icon } from './Icon.tsx';
 import { places } from './look/shapes.generated.ts';
 
+const lookOf = (type: string) =>
+  Object.hasOwn(places, type) ? places[type as keyof typeof places] : places.unknown;
+
+/** The name of its colour among the variables of the look, for what is drawn on a map. */
+export const placeColour = (type: string): string => lookOf(type).colour;
+
 /** The icon of a place on its colour. A type that a newer server sends gets the pin. */
 export function PlaceTile({ type }: { type: string }) {
-  const { icon, colour } = Object.hasOwn(places, type) ? places[type as keyof typeof places] : places.unknown;
+  const { icon, colour } = lookOf(type);
   return (
     <span className="tile" data-place={type} style={{ background: `var(${colour})` }}>
       <Icon name={icon} />

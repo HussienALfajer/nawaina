@@ -169,7 +169,7 @@ export class StaffController {
 }
 
 const Named = z.object({ id: z.uuid(), name: z.string() });
-const LogKind = z.enum(['access', 'settings']);
+const LogKind = z.enum(['access', 'settings', 'city']);
 const LogQuery = z.object({
   kind: LogKind.optional(),
   who: z.uuid().optional(),
@@ -194,6 +194,10 @@ const LogPage = z
         setting: z.string().optional(),
         old: z.number().optional(),
         new: z.number().optional(),
+        oldText: z.string().optional().describe('The name of a place, or a setting that is no number.'),
+        newText: z.string().optional(),
+        area: z.string().optional().describe('With area_approved: cityBorder or serviceArea.'),
+        startsAt: z.iso.datetime().optional().describe('From when the new prices or borders count.'),
         reason: z.string().optional(),
       }),
     ),
@@ -202,6 +206,18 @@ const LogPage = z
   })
   .meta({ id: 'LogPage' });
 type LogPage = z.infer<typeof LogPage>;
+
+/** What stands in the line about a value that is no number: the word of it that a person reads. */
+function textOf(value: unknown): string {
+  if (typeof value !== 'object' || value === null) return String(value ?? '');
+  const { name, text, reason } = value as Record<string, unknown>;
+  return String(name ?? text ?? reason ?? '');
+}
+/** Of approved prices and borders: from when they count, and which border it is. */
+function valuesOf(value: unknown): { startsAt?: string; area?: string } {
+  const { startsAt, kind } = (value ?? {}) as { startsAt?: string; kind?: string };
+  return { ...(startsAt && { startsAt }), ...(kind && { area: kind }) };
+}
 
 @Controller('v1/admin/log')
 export class LogController {
@@ -236,10 +252,13 @@ export class LogController {
       ...(row.action === 'link_made' && { subject: { id: row.subject ?? '', name: row.about_name ?? '' } }),
       ...(row.action === 'setting_changed' && {
         setting: row.subject ?? '',
-        old: Number(row.old),
-        new: Number(row.new),
-        reason: row.reason ?? '',
+        ...(typeof row.new === 'number' || typeof row.old === 'number'
+          ? { old: Number(row.old), new: Number(row.new) }
+          : { oldText: textOf(row.old), newText: textOf(row.new) }),
+        ...(row.reason && { reason: row.reason }),
       }),
+      ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
+      ...(row.kind === 'city' && valuesOf(row.new)),
     }));
     return { lines, next, people };
   }

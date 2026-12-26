@@ -22,6 +22,16 @@ class LogPageLinesItem {
     this.setting,
     this.old,
     this.new2,
+
+    /// The name of a place, or a setting that is no number.
+    this.oldText,
+    this.newText,
+
+    /// With area_approved: cityBorder or serviceArea.
+    this.area,
+
+    /// From when the new prices or borders count.
+    this.startsAt,
     this.reason,
     this.additionalProperties = const {},
   });
@@ -50,6 +60,12 @@ class LogPageLinesItem {
       setting: json.containsKey("setting") ? json["setting"] as String : null,
       old: json.containsKey("old") ? json["old"] as num : null,
       new2: json.containsKey("new") ? json["new"] as num : null,
+      oldText: json.containsKey("oldText") ? json["oldText"] as String : null,
+      newText: json.containsKey("newText") ? json["newText"] as String : null,
+      area: json.containsKey("area") ? json["area"] as String : null,
+      startsAt: json.containsKey("startsAt")
+          ? DateTime.parse(json["startsAt"] as String).toUtc()
+          : null,
       reason: json.containsKey("reason") ? json["reason"] as String : null,
       additionalProperties: {
         for (final entry in json.entries)
@@ -83,6 +99,17 @@ class LogPageLinesItem {
 
   final num? new2;
 
+  /// The name of a place, or a setting that is no number.
+  final String? oldText;
+
+  final String? newText;
+
+  /// With area_approved: cityBorder or serviceArea.
+  final String? area;
+
+  /// From when the new prices or borders count.
+  final DateTime? startsAt;
+
   final String? reason;
 
   static const _knownKeys = <String>{
@@ -97,6 +124,10 @@ class LogPageLinesItem {
     "setting",
     "old",
     "new",
+    "oldText",
+    "newText",
+    "area",
+    "startsAt",
     "reason",
   };
 
@@ -116,6 +147,11 @@ class LogPageLinesItem {
     if (this.setting != null) "setting": this.setting,
     if (this.old != null) "old": this.old,
     if (this.new2 != null) "new": this.new2,
+    if (this.oldText != null) "oldText": this.oldText,
+    if (this.newText != null) "newText": this.newText,
+    if (this.area != null) "area": this.area,
+    if (this.startsAt != null)
+      "startsAt": this.startsAt?.toUtc().toIso8601String(),
     if (this.reason != null) "reason": this.reason,
   };
 }

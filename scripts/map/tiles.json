@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "green": { "minzoom": 10, "maxzoom": 14, "simplify_below": 13, "simplify_level": 0.0003 },
+    "water": { "minzoom": 10, "maxzoom": 14, "simplify_below": 13, "simplify_level": 0.0003 },
+    "building": { "minzoom": 14, "maxzoom": 14 },
+    "road": { "minzoom": 8, "maxzoom": 14, "simplify_below": 13, "simplify_level": 0.0003 }
+  },
+  "settings": {
+    "minzoom": 8,
+    "maxzoom": 14,
+    "basezoom": 14,
+    "include_ids": false,
+    "name": "Nawaina",
+    "version": "1",
+    "description": "Roads, buildings, water and green. No names: those come from the server.",
+    "compress": "gzip",
+    "metadata": { "attribution": "© OpenStreetMap" }
+  }
+}

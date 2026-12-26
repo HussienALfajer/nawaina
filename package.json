@@ -18,6 +18,7 @@
     "staff:invented": "node scripts/staff-invented.mjs",
     "captain:add": "node scripts/captain-add.mjs",
     "setting": "node scripts/setting.mjs",
+    "map:update": "node scripts/map-update.mjs",
     "generate": "node scripts/generate.mjs",
     "format": "node scripts/format.mjs",
     "build": "pnpm --recursive run build"

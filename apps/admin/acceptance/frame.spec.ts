@@ -50,7 +50,7 @@ test('AC-6 the owner reads the log newest first, and filters it by person and by
   await page.getByRole('combobox', { name: 'من', exact: true }).selectOption({ label: 'ريم المجرّبة' });
   await expect(rows.first()).toContainText('ريم المجرّبة');
   for (const row of await rows.all()) await expect(row).toContainText('ريم المجرّبة');
-  await button(page, 'الإعدادات').click();
+  await page.getByRole('main').getByRole('button', { name: 'الإعدادات', exact: true }).click();
   await expect(rows).toHaveCount(0);
   await expect(page.getByText('لا شيء هنا الآن.')).toBeVisible();
   await button(page, 'الكل').click();
@@ -125,7 +125,7 @@ test('AC-9 loading shows where the lines will be, and an error of ours says so a
   page,
   inside,
 }) => {
-  await inside('owner', '/');
+  await inside('owner', '/log');
   let answer = () => {};
   const answered = new Promise<void>((done) => {
     answer = done;
@@ -228,8 +228,13 @@ test('AC-9 the keyboard alone enters, filters, opens every page on a phone and l
   await expect(code(page)).toBeFocused();
   await page.keyboard.type(changingCode(owner.secret));
   await page.keyboard.press('Enter');
-  await expect(title(page, 'السجل')).toBeVisible();
+  await expect(title(page, 'الأسعار')).toBeVisible();
 
+  await reach('المزيد');
+  await page.keyboard.press('Enter');
+  await reach('السجل');
+  await page.keyboard.press('Enter');
+  await expect(title(page, 'السجل')).toBeVisible();
   await reach('الدخول');
   await page.keyboard.press('Enter');
   await expect(button(page, 'الدخول')).toHaveAttribute('aria-pressed', 'true');
@@ -268,7 +273,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       Object.assign(window, { widths });
     });
     await button(page, 'ادخل').click();
-    await expect(title(page, 'السجل')).toBeVisible();
+    await expect(title(page, 'الأسعار')).toBeVisible();
     const widths = await page.evaluate(() => [...(window as unknown as { widths: Set<number> }).widths]);
     if (reducedMotion === 'reduce') expect(widths).toHaveLength(1);
     else expect(Math.max(...widths)).toBeGreaterThan(PC.width * 0.8);

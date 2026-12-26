@@ -2,7 +2,6 @@ import type { StaffPerson } from '@nawaina/api-client';
 import {
   calm,
   chooseLook,
-  chosenLook,
   Icon,
   move,
   Nothing,
@@ -17,6 +16,7 @@ import { goTo, useAddress } from './address.ts';
 import { type Page, pagesOf } from './pages.ts';
 import { Avatar, OfflineBar } from './parts.tsx';
 import { Text, textOf } from './texts.ts';
+import { useDark } from './use-dark.ts';
 
 /** As many as the bar of a phone has room for, beside «المزيد». */
 const IN_BAR = 3;
@@ -54,6 +54,9 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
     setMenuOpen(false);
     if (path !== pathname) goTo(path);
   };
+  // The page that is open always has a place in the bar, also when it is far down in the menu.
+  const inBar =
+    page && pages.indexOf(page) >= IN_BAR ? [...pages.slice(0, IN_BAR - 1), page] : pages.slice(0, IN_BAR);
   const buttonOf = (one: Page) => (
     <button
       key={one.path}
@@ -122,7 +125,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
           )}
         </main>
         <nav className="phone-bar" aria-label={textOf('pages')}>
-          {pages.slice(0, IN_BAR).map(buttonOf)}
+          {inBar.map(buttonOf)}
           <button
             type="button"
             aria-haspopup="dialog"
@@ -147,27 +150,13 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   );
 }
 
-const isDarkNow = () => {
-  const chosen = chosenLook();
-  return chosen === 'device' ? matchMedia('(prefers-color-scheme: dark)').matches : chosen === 'dark';
-};
-
 /** The other look opens as a circle from the button. */
 function DayAndNight() {
-  const [isDark, setDark] = useState(isDarkNow);
-  useEffect(() => {
-    const device = matchMedia('(prefers-color-scheme: dark)');
-    const changed = () => setDark(isDarkNow());
-    device.addEventListener('change', changed);
-    return () => device.removeEventListener('change', changed);
-  }, []);
+  const isDark = useDark();
 
   const change = (event: MouseEvent<HTMLButtonElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const wear = () => {
-      chooseLook(isDark ? 'light' : 'dark');
-      flushSync(() => setDark(!isDark));
-    };
+    const wear = () => flushSync(() => chooseLook(isDark ? 'light' : 'dark'));
     if (calm() || !document.startViewTransition) return wear();
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));

@@ -8,12 +8,14 @@ if (!file) throw new Error('Name the file to write the contract to');
 process.env.DATABASE_URL ??= 'postgres://nobody@127.0.0.1/nothing';
 process.env.SECRETS_KEY ??= 'only for the contract, which holds no secrets';
 process.env.SIGN_IN_CODES ??= 'off';
+process.env.MAP_FOLDER ??= 'nowhere';
+process.env.ROUTING_URL ??= 'http://127.0.0.1:9';
 const app = await createApp();
 const description = new DocumentBuilder().setTitle('Nawaina').setVersion('1').addBearerAuth().build();
 const document = SwaggerModule.createDocument(app, description);
 const contract = JSON.stringify(
   document,
-  (key, value) => (isLimit(key, value) ? undefined : withType(value)),
+  (key, value) => (isLimit(key, value) ? undefined : withType(withNothing(value))),
   2,
 );
 await writeFile(file, `${contract}\n`);
@@ -31,4 +33,12 @@ function isLimit(key: string, value: unknown): boolean {
 function withType(value: unknown): unknown {
   const mayBeNull = typeof value === 'object' && value !== null && 'nullable' in value && 'allOf' in value;
   return mayBeNull && !('type' in value) ? { type: 'object', ...value } : value;
+}
+
+/** In a list of words that may also be empty the contract has to name the empty one too, or clients forbid it. */
+function withNothing(value: unknown): unknown {
+  const { nullable, enum: words } = (value ?? {}) as { nullable?: boolean; enum?: unknown[] };
+  return nullable && Array.isArray(words) && !words.includes(null)
+    ? { ...(value as object), enum: [...words, null] }
+    : value;
 }

@@ -34,9 +34,12 @@ export const { Text, textOf } = textsFrom<TextId>(texts);
 function withValues(text: string, values: Record<string, ReactNode>) {
   // Every second part is the name of a value. The browser keeps a number or a code in its own
   // order inside the Arabic sentence.
-  return text
-    .split(/\{(\w+)\}/)
-    .map((part, index) =>
-      index % 2 ? <bdi key={part}>{values[part]}</bdi> : <Fragment key={part}>{part}</Fragment>,
-    );
+  return text.split(/\{(\w+)\}/).map((part, index) =>
+    // By its place, because two parts can be the same, such as a space.
+    index % 2 ? (
+      <bdi key={`${index} ${part}`}>{values[part]}</bdi>
+    ) : (
+      <Fragment key={`${index}`}>{part}</Fragment>
+    ),
+  );
 }

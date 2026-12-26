@@ -427,3 +427,54 @@ button {
   max-inline-size: 100%;
   fill: var(--ink);
 }
+
+/* A number that turns like a meter */
+
+.rolling {
+  position: relative;
+  display: inline-flex;
+  vertical-align: bottom;
+}
+
+.rolling-read {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.rolling-place {
+  position: relative;
+  /* A digit may be wider than the one that gives the place its width. */
+  clip-path: inset(0 -0.2em);
+}
+
+.rolling-place::after {
+  content: attr(data-letter);
+}
+
+.rolling-place:has(i)::after {
+  visibility: hidden;
+}
+
+.rolling-place i {
+  position: absolute;
+  inset: 0 -0.5em auto;
+  font-style: normal;
+  text-align: center;
+  white-space: pre;
+  transform: translateY(calc(var(--digit) * -10%));
+  transition: transform var(--motion-digits) calc(var(--place) * var(--motion-digits-apart))
+    cubic-bezier(0.2, 0.85, 0.2, 1);
+}
+
+.rolling-place i::before {
+  content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rolling-place i {
+    transition: none;
+  }
+}

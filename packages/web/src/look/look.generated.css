@@ -107,6 +107,9 @@
   --motion-form-leaves: 300ms;
   --motion-panel-grows: 640ms;
   --motion-panel-entered: 760ms;
+  --motion-glide: 750ms;
+  --motion-digits: 750ms;
+  --motion-digits-apart: 60ms;
   --motion-loading-light: 1400ms;
   --noon-curve: cubic-bezier(0.45, 0.05, 0.55, 0.95);
   --noon-half: 215px;
@@ -173,6 +176,13 @@
   --place-worship: #05856A;
   --place-market: #A84A00;
   --place-other: #5E5E66;
+  --map-ground: #E9ECEE;
+  --map-green: #DDEFE2;
+  --map-water: #CBE0F4;
+  --map-road: #FFFFFF;
+  --map-main-road: #FFF1C0;
+  --zone-edge: #1A1920;
+  --zone: #FFCF1947;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -207,6 +217,12 @@
     --seat-held: #5A5966;
     --on-seat-held: #F0F0F4;
     --seat-held-bar: #85848F;
+    --map-ground: #16151B;
+    --map-green: #1B2A25;
+    --map-water: #1B2C4A;
+    --map-road: #45444F;
+    --map-main-road: #5A5966;
+    --zone-edge: #FFCF19;
   }
 }
 
@@ -240,6 +256,12 @@
   --seat-held: #5A5966;
   --on-seat-held: #F0F0F4;
   --seat-held-bar: #85848F;
+  --map-ground: #16151B;
+  --map-green: #1B2A25;
+  --map-water: #1B2C4A;
+  --map-road: #45444F;
+  --map-main-road: #5A5966;
+  --zone-edge: #FFCF19;
 }
 
 @keyframes noon-fill {

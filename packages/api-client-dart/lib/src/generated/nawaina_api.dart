@@ -2,7 +2,17 @@
 
 import 'package:http/http.dart' as transport;
 
-import 'exports.dart' as clients show LogClient, PhoneSignInClient, StaffClient;
+import 'exports.dart'
+    as clients
+    show
+        AreaClient,
+        LandmarkClient,
+        LandmarkReviewClient,
+        LogClient,
+        PhoneSignInClient,
+        SettingsClient,
+        StaffClient,
+        TariffClient;
 
 export 'exports.dart';
 
@@ -22,6 +32,22 @@ final class NawainaApi {
   final void Function(transport.BaseRequest, Map<String, Object?>)?
   prepareRequest;
 
+  late final clients.AreaClient area = clients.AreaClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.LandmarkClient landmark = clients.LandmarkClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.LandmarkReviewClient landmarkReview =
+      clients.LandmarkReviewClient(
+        _client,
+        baseUrl: baseUrl,
+        prepareRequest: prepareRequest,
+      );
   late final clients.LogClient log = clients.LogClient(
     _client,
     baseUrl: baseUrl,
@@ -32,7 +58,17 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.SettingsClient settings = clients.SettingsClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.StaffClient staff = clients.StaffClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.TariffClient tariff = clients.TariffClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

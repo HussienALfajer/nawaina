@@ -76,6 +76,15 @@ export const colours = {
   placeWorship: always('#05856A'),
   placeMarket: always('#A84A00'),
   placeOther: always('#5E5E66'),
+  /** Our own map (ADR-0004), whose names and points are written in `ink`. */
+  mapGround: { day: '#E9ECEE', night: '#16151B' },
+  mapGreen: { day: '#DDEFE2', night: '#1B2A25' },
+  mapWater: { day: '#CBE0F4', night: '#1B2C4A' },
+  mapRoad: { day: '#FFFFFF', night: '#45444F' },
+  mapMainRoad: { day: '#FFF1C0', night: '#5A5966' },
+  /** The border of the city or of the service, and what lies inside it. */
+  zoneEdge: { day: COLOURS.black, night: COLOURS.yellow },
+  zone: always(`${COLOURS.yellow}47`),
 } as const satisfies Record<string, Colour>;
 export type ColourName = keyof typeof colours;
 
@@ -96,6 +105,7 @@ export const pairs: Partial<Record<ColourName, { text?: ColourName[]; marks?: Co
   },
   chosenRow: { text: ['ink'], marks: ['ink'] },
   bone: { text: ['ink', 'soft'], marks: ['ink'] },
+  mapGround: { text: ['ink'], marks: ['zoneEdge'] },
   brand: { text: ['onBrand', 'onBrandSoft'], marks: ['onBrand'] },
   brandPale: { text: ['onBrand'], marks: ['onBrand'] },
   pulled: { text: ['onBrand'], marks: ['onBrand'] },
@@ -267,6 +277,11 @@ export const motion = {
   formLeaves: 300,
   panelGrows: 640,
   panelEntered: 760,
+  /** The view of a map goes to what matters now. */
+  glide: 750,
+  /** The digits of a changed number turn like a meter, the last one first. */
+  digits: 750,
+  digitsApart: 60,
   /** Light that passes over what is loading. */
   loadingLight: 1400,
 } as const;

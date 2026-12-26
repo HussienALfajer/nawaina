@@ -35,7 +35,9 @@ export type RefusalCode =
   | 'not_a_captain'
   | 'link_gone'
   | 'signed_out'
-  | 'not_allowed';
+  | 'not_allowed'
+  | 'outside_service_area'
+  | 'no_route';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil'>;

@@ -1,13 +1,12 @@
 // `node dist/setting.js`, for people `pnpm setting`: changes a setting that has no field on a page, in
 // the name of an owner (AC-7 of S-008).
 import { randomUUID } from 'node:crypto';
-import { sql } from 'kysely';
-import { changeSetting, RANGES, type Settings, settingAt } from './settings/settings.ts';
+import { changeSetting, lockSetting, type Numbers, RANGES, settingAt } from './settings/settings.ts';
 import { writeLog } from './staff/audit-log.ts';
 import { ask, Mistake, run, words } from './staff/command.ts';
 import { may } from './staff/roles.ts';
 
-const isSetting = (name: string): name is keyof Settings => Object.hasOwn(RANGES, name);
+const isSetting = (name: string): name is keyof Numbers => Object.hasOwn(RANGES, name);
 
 await run(async ({ signIn }) => {
   const { positionals, options } = words('pnpm setting <name> <value> --reason "<why>"', 2, ['reason']);
@@ -33,8 +32,7 @@ await run(async ({ signIn }) => {
       await writeLog(db, { action: 'refused', permission: 'changeSettings', ...by });
       return { old: undefined };
     }
-    // One change of a setting after the other, so that the log has the value that was really there.
-    await sql`select pg_advisory_xact_lock(hashtext(${`setting ${name}`}))`.execute(db);
+    await lockSetting(db, name);
     const before = await settingAt(db, name);
     await changeSetting(db, { name, value, madeBy: person.id, reason: options.reason });
     await writeLog(db, {

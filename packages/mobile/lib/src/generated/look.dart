@@ -60,6 +60,13 @@ class LookColours {
     required this.placeWorship,
     required this.placeMarket,
     required this.placeOther,
+    required this.mapGround,
+    required this.mapGreen,
+    required this.mapWater,
+    required this.mapRoad,
+    required this.mapMainRoad,
+    required this.zoneEdge,
+    required this.zone,
   });
 
   static const day = LookColours(
@@ -119,6 +126,13 @@ class LookColours {
     placeWorship: Color(0xFF05856A),
     placeMarket: Color(0xFFA84A00),
     placeOther: Color(0xFF5E5E66),
+    mapGround: Color(0xFFE9ECEE),
+    mapGreen: Color(0xFFDDEFE2),
+    mapWater: Color(0xFFCBE0F4),
+    mapRoad: Color(0xFFFFFFFF),
+    mapMainRoad: Color(0xFFFFF1C0),
+    zoneEdge: Color(0xFF1A1920),
+    zone: Color(0x47FFCF19),
   );
 
   static const night = LookColours(
@@ -178,6 +192,13 @@ class LookColours {
     placeWorship: Color(0xFF05856A),
     placeMarket: Color(0xFFA84A00),
     placeOther: Color(0xFF5E5E66),
+    mapGround: Color(0xFF16151B),
+    mapGreen: Color(0xFF1B2A25),
+    mapWater: Color(0xFF1B2C4A),
+    mapRoad: Color(0xFF45444F),
+    mapMainRoad: Color(0xFF5A5966),
+    zoneEdge: Color(0xFFFFCF19),
+    zone: Color(0x47FFCF19),
   );
 
   final Color brand;
@@ -236,6 +257,13 @@ class LookColours {
   final Color placeWorship;
   final Color placeMarket;
   final Color placeOther;
+  final Color mapGround;
+  final Color mapGreen;
+  final Color mapWater;
+  final Color mapRoad;
+  final Color mapMainRoad;
+  final Color zoneEdge;
+  final Color zone;
 
   /// What may be drawn on which area. The tests of the pieces refuse every other pair.
   List<(Color, Color, {bool isText})> get pairs => [
@@ -274,6 +302,8 @@ class LookColours {
     (ink, bone, isText: true),
     (soft, bone, isText: true),
     (ink, bone, isText: false),
+    (ink, mapGround, isText: true),
+    (zoneEdge, mapGround, isText: false),
     (onBrand, brand, isText: true),
     (onBrandSoft, brand, isText: true),
     (onBrand, brand, isText: false),
@@ -437,6 +467,9 @@ abstract final class LookMotion {
   static const formLeaves = Duration(milliseconds: 300);
   static const panelGrows = Duration(milliseconds: 640);
   static const panelEntered = Duration(milliseconds: 760);
+  static const glide = Duration(milliseconds: 750);
+  static const digits = Duration(milliseconds: 750);
+  static const digitsApart = Duration(milliseconds: 60);
   static const loadingLight = Duration(milliseconds: 1400);
 }
 
@@ -1464,6 +1497,10 @@ abstract final class LookIcons {
     ..cubicTo(8.8884, 21.6244, 10.4003, 22, 12, 22)
     ..close());
 
+  static final minus = LookShape(line: Path()
+    ..moveTo(5, 12)
+    ..lineTo(19, 12));
+
   static final more = LookShape(line: Path()
     ..moveTo(4, 7)
     ..lineTo(20, 7)
@@ -1607,6 +1644,22 @@ abstract final class LookIcons {
     ..arcToPoint(const Offset(9, 10), radius: const Radius.elliptical(3, 3), rotation: 0, largeArc: true, clockwise: true)
     ..close());
 
+  static final plus = LookShape(line: Path()
+    ..moveTo(12, 5)
+    ..lineTo(12, 19)
+    ..moveTo(5, 12)
+    ..lineTo(19, 12));
+
+  static final price = LookShape(line: Path()
+    ..moveTo(4, 4)
+    ..lineTo(12, 4)
+    ..lineTo(20.5, 12.5)
+    ..lineTo(12.5, 20.5)
+    ..lineTo(4, 12)
+    ..close()
+    ..moveTo(8.5, 8.5)
+    ..lineTo(8.51, 8.5));
+
   static final publicOffice = LookShape(line: Path()
     ..moveTo(7.2, 5.3893)
     ..lineTo(9.3759, 3.8707)
@@ -1739,6 +1792,24 @@ abstract final class LookIcons {
     ..quadraticBezierTo(12.857, 12.857, 13.286, 11.571)
     ..lineTo(14.679, 3.643)
     ..quadraticBezierTo(15, 2.036, 16.607, 2.036)
+    ..close());
+
+  static final settings = LookShape(line: Path()
+    ..moveTo(4, 7)
+    ..lineTo(13, 7)
+    ..moveTo(17, 7)
+    ..lineTo(20, 7)
+    ..moveTo(4, 17)
+    ..lineTo(7, 17)
+    ..moveTo(11, 17)
+    ..lineTo(20, 17)
+    ..moveTo(15, 9.5)
+    ..arcToPoint(const Offset(15, 4.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: false)
+    ..arcToPoint(const Offset(15, 9.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: false)
+    ..close()
+    ..moveTo(9, 19.5)
+    ..arcToPoint(const Offset(9, 14.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: false)
+    ..arcToPoint(const Offset(9, 19.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: false)
     ..close());
 
   static final street = LookShape(line: Path()
@@ -2084,6 +2155,15 @@ abstract final class LookIcons {
     ..lineTo(15.08, 18.6)
     ..lineTo(15.08, 23)
     ..lineTo(12.88, 23)
+    ..close());
+
+  static final zone = LookShape(line: Path()
+    ..moveTo(5, 7)
+    ..lineTo(12, 4)
+    ..lineTo(19, 8)
+    ..lineTo(19, 16)
+    ..lineTo(13, 20)
+    ..lineTo(5, 17)
     ..close());
 }
 

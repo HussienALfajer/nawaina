@@ -306,6 +306,28 @@ h1[tabindex="-1"]:focus {
   list-style: none;
 }
 
+.paper-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-close);
+}
+
+.paper-tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-tight);
+  min-inline-size: 0;
+  min-block-size: var(--size-touch);
+  padding: var(--space-tight) var(--space-close);
+  border: 2px solid var(--edge);
+  border-radius: var(--corner-card);
+  color: var(--ink);
+  background: var(--card);
+  font: var(--type-label);
+  cursor: pointer;
+}
+
 .paper li {
   font: var(--type-strong);
   text-align: center;

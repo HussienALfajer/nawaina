@@ -1,5 +1,6 @@
 // What the acceptance criteria do not name: answers that are lost or strange, an impatient person,
 // very large letters, and what every web application of ours has to keep.
+import { readFileSync } from 'node:fs';
 import {
   addStaff,
   atTheStartOfACode,
@@ -57,6 +58,42 @@ test('INV-11 the answer to opening an account is lost: the next code of the phon
   await code(page).fill(changingCode(secret, 1));
   await button(page, 'افتح الحساب').click();
   await expect(page.getByTestId('paper-codes').getByRole('listitem')).toHaveCount(10);
+});
+
+test('the paper codes are copied, and downloaded as a file that does not say whose they are', async ({
+  page,
+  context,
+  nawaina,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { link, email } = await addStaff(nawaina, 'owner');
+  await page.goto(link);
+  const secret = (await page.getByTestId('secret').innerText()).replace(/\s/g, '');
+  await password(page).fill(PASSWORD);
+  await atTheStartOfACode();
+  await code(page).fill(changingCode(secret));
+  await button(page, 'افتح الحساب').click();
+  const items = page.getByTestId('paper-codes').getByRole('listitem');
+  await expect(items).toHaveCount(10);
+  const codes = await items.allInnerTexts();
+
+  await button(page, 'انسخ الرموز').click();
+  await expect(button(page, 'نُسخت')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(codes.join('\n'));
+
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'نزّلها ملفًا').click()]);
+  expect(file.suggestedFilename()).toBe('nawaina-paper-codes.txt');
+  const written = readFileSync(await file.path(), 'utf8');
+  for (const one of codes) expect(written).toContain(one);
+  expect(written).not.toContain(email);
+  await expect(button(page, 'نُزّل الملف')).toBeVisible();
+
+  // A browser that refuses to copy is not called a success.
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('refused'));
+  });
+  await button(page, 'نُسخت').click();
+  await expect(button(page, 'لم تُنسخ، نزّلها')).toBeVisible();
 });
 
 test('presses while the answer is on its way send one request', async ({ page, nawaina }) => {

@@ -48,6 +48,7 @@ The owner makes their account with one command, enters the panel with e-mail, pa
 - Found by the security review and fixed before the merge (`a93059e`): a code of six letters outside ASCII ended in an error only when the password was right. What runs after the password is right must never end differently from a refusal; `apps/server/test/staff.test.ts` holds that. The tests of the server run what was built, so build it before running one alone.
 - Opening an account keeps its key when only the code of the phone changed. Otherwise an owner whose answer was lost never saw that paper codes exist.
 - The first full check failed on time, not on a result: every command of `package.json` built the server again, five times in one test, while the other parts of the check used all processors. Inside a check they now use what it built, and a test of the server has 90 seconds instead of 30, because it may wait 30 for a new code.
+- After the merge the owner asked for two clear buttons under the paper codes: copy, and download as a file. The file does not name the person, so that whoever finds it does not know whose codes they are.
 - Not tried: Safari, a real phone, a screen reader, and a server with a real address and HTTPS.
 
 ### Evidence

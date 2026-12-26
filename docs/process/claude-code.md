@@ -109,7 +109,7 @@ git clone --depth 1 https://github.com/HussienALfajer/nawaina.git /tmp/nawaina &
 
 When the setup ends within about five minutes, the files it leaves are kept for about two days and for every session of the environment, so a session starts with Flutter, the browser, the packages and the database already there. The versions come from the repository. Nobody has to paste anything again after an update: `scripts/cloud.sh` fetches the difference.
 
-Not tried yet: the environment with these exact values, files kept from one session to the next, and a private page published from there. The first session in the environment finds out; then this paragraph goes.
+Not tried yet: the environment with these exact values, files kept from one session to the next, a private page published from there, and a pull request opened and merged from there. The first session in the environment finds out; then this paragraph goes.
 
 ## Writing prompts for this project
 

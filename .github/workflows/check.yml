@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 # The parts run side by side, and a pull request runs those that its change can break
-# (scripts/changes.mjs, D-037). A new part goes in `needs` below and in `PARTS` there as well:
+# (scripts/changes.mjs, D-037). The virtual iPhone runs on main alone (D-056). A new part goes in `needs` below and in `PARTS` there as well:
 # scripts/check-workflow.test.mjs fails when it is forgotten.
 jobs:
   changes:

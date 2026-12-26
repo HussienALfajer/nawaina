@@ -1,13 +1,19 @@
 // Which parts of the check a change needs, and whether all of them ended well.
 //   node scripts/changes.mjs           prints `run=[…]` for GitHub, from what the pull request changes
 //   node scripts/changes.mjs verdict   fails unless every part that was needed succeeded
-// Used by .github/workflows/check.yml. A change on main always runs everything (D-037).
+// Used by .github/workflows/check.yml. A change on main always runs everything (D-037), and the virtual
+// iPhone runs only there, because every pull request had to wait for it alone (D-056).
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 
 export const PARTS = ['documents', 'web', 'commands', 'mobile', 'phone', 'iphone'];
+
+/** What waits for main. A failure there is repaired before anything else is built. */
+export const AFTER_MERGE = ['iphone'];
+/** Everything that a pull request can run. */
+export const BEFORE_MERGE = PARTS.filter((part) => !AFTER_MERGE.includes(part));
 
 /** Only what is named here runs less. A file that no line knows runs everything. */
 const NARROW = [
@@ -19,14 +25,15 @@ const NARROW = [
   { files: /^(apps\/(admin|office|customer-web)|packages\/web)\//, parts: ['documents', 'web', 'commands'] },
 ];
 
-/** @param {string[]} files what changed, with forward slashes */
+/** What a pull request runs.
+ * @param {string[]} files what changed, with forward slashes */
 export function partsFor(files) {
   // Nothing changed means that the question went wrong, not that nothing needs a check.
-  if (files.length === 0) return PARTS;
+  if (files.length === 0) return BEFORE_MERGE;
   const wanted = new Set(
-    files.flatMap((file) => NARROW.find(({ files }) => files.test(file))?.parts ?? PARTS),
+    files.flatMap((file) => NARROW.find(({ files }) => files.test(file))?.parts ?? BEFORE_MERGE),
   );
-  return PARTS.filter((part) => wanted.has(part));
+  return BEFORE_MERGE.filter((part) => wanted.has(part));
 }
 
 /**

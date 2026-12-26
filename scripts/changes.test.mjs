@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { PARTS, partsFor, problems } from './changes.mjs';
+import { BEFORE_MERGE, PARTS, partsFor, problems } from './changes.mjs';
 import { mobileApps } from './mobile.mjs';
 import { root } from './run.mjs';
 
@@ -29,10 +29,10 @@ test('a web application needs everything except the mobile apps', () => {
     'commands',
   ]);
   assert.deepEqual(partsFor(['packages/web/vite.ts']), ['documents', 'web', 'commands']);
-  for (const app of mobileApps()) assert.deepEqual(partsFor([`${app}/pubspec.yaml`]), PARTS);
+  for (const app of mobileApps()) assert.deepEqual(partsFor([`${app}/pubspec.yaml`]), BEFORE_MERGE);
 });
 
-test('one file that can reach a phone, or that nobody thought of, runs everything', () => {
+test('one file that can reach a phone, or that nobody thought of, runs everything but the iPhone', () => {
   for (const file of [
     'apps/server/src/main.ts',
     'packages/mobile/lib/src/number.dart',
@@ -47,9 +47,9 @@ test('one file that can reach a phone, or that nobody thought of, runs everythin
     // Biome checks it in the web part.
     'docs/example.json',
   ]) {
-    assert.deepEqual(partsFor([file, 'docs/roadmap.md']), PARTS, file);
+    assert.deepEqual(partsFor([file, 'docs/roadmap.md']), BEFORE_MERGE, file);
   }
-  assert.deepEqual(partsFor([]), PARTS);
+  assert.deepEqual(partsFor([]), BEFORE_MERGE);
 });
 
 test('the folders that run less exist under these names', () => {
@@ -76,6 +76,16 @@ test('a part may be skipped only when the change did not need it', () => {
   assert.deepEqual(problems(needs(['documents'], { ...skipped, documents: 'skipped' })), [
     'documents: skipped',
   ]);
+});
+
+test('only the virtual iPhone waits for main, and there it runs and has to succeed (D-056)', () => {
+  assert.deepEqual(
+    PARTS.filter((part) => !BEFORE_MERGE.includes(part)),
+    ['iphone'],
+  );
+  assert.deepEqual(problems(needs(BEFORE_MERGE, { iphone: 'skipped' })), []);
+  assert.deepEqual(problems(needs(PARTS, { iphone: 'skipped' })), ['iphone: skipped']);
+  assert.deepEqual(problems(needs(PARTS, { iphone: 'failure' })), ['iphone: failure']);
 });
 
 test('a part that failed or was cancelled fails the check, also one that was not needed', () => {

@@ -100,7 +100,8 @@ function Borders({ areas, onApproved, onEnded }: BordersProps) {
   const problem = isChanged ? about?.problem : undefined;
   const rises = Boolean(isFresh && about?.rises);
   // What waits would end this line too, so whoever corrects it chooses the same start.
-  const hasChoice = rises || waiting.length > 0;
+  const isRefusedNow = failure?.problem?.reason === 'rises_now';
+  const hasChoice = rises || waiting.length > 0 || isRefusedNow || chosenStart !== undefined;
   const start: Start =
     chosenStart && !(rises && chosenStart === 'now') ? chosenStart : rises ? 'midnight' : 'now';
 

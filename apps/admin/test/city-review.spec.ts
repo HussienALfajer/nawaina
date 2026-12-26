@@ -117,6 +117,36 @@ test('INV-8 a border that waits is replaced by its correction, and the page says
   expect(waiting).toEqual([{ corrected: true }]);
 });
 
+test('INV-8 a border that rises because of a colleague offers a later start', async ({
+  page,
+  nawaina,
+  inside,
+}) => {
+  await page.setViewportSize(PC);
+  const owner = await openAccount(nawaina);
+  await approveArea(nawaina, owner, 'serviceArea', SERVICE_AREA);
+  await approveArea(nawaina, owner, 'cityBorder', BORDER);
+  await approveTariff(nawaina, owner);
+  await inside('owner', '/borders');
+  await mapIsReady(page);
+  await map(page)
+    .getByRole('button', { name: /^النقطة 3 من/ })
+    .focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await button(page, REVIEW).click();
+  await expect(button(page, 'نعم، اعتمدها الآن')).toBeVisible();
+  await expect(button(page, 'منتصف الليل')).toHaveCount(0);
+  const wider = BORDER.map(({ longitude, latitude }) => ({
+    longitude: longitude > 37.05 ? 37.12 : longitude,
+    latitude,
+  }));
+  await approveArea(nawaina, owner, 'cityBorder', wider);
+  await button(page, 'نعم، اعتمدها الآن').click();
+  await button(page, 'منتصف الليل').click();
+  await button(page, 'اعتمدها لموعدها').click();
+  await expect(page.getByText('اعتُمدت، وتبدأ في موعدها.')).toBeVisible();
+});
+
 test('a corner outside the enlarged map comes into view and moves by one step', async ({
   page,
   nawaina,

@@ -37,7 +37,8 @@ export function usePreview<Body, Preview>(
   }, [about, online, onEnded, attempt]);
   return {
     preview: state?.preview,
-    failure: state?.failure,
+    // Of an earlier draft it says nothing about this one.
+    failure: state?.about === about ? state?.failure : undefined,
     isFresh: state?.about === about && !state?.failure,
     again: () => {
       setState((last) => last?.preview && { about: '', preview: last.preview });

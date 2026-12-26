@@ -323,7 +323,7 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
                     <Text id="allThatChanges" />
                   </b>
                   <ul className="changes" aria-label={textOf('allThatChanges')}>
-                    {changesOf(newest?.periods ?? [], whole).map((change) => (
+                    {changesOf(inForce?.periods ?? [], whole).map((change) => (
                       <li key={change}>{change}</li>
                     ))}
                   </ul>
@@ -515,7 +515,8 @@ function changesOf(before: TariffPeriod[], after: TariffPeriod[]): string[] {
     );
     return { now, old: at < 0 ? undefined : olds.splice(at, 1)[0] };
   });
-  return [
+  // Two parts of a day with one name may change alike. Once says it.
+  const all = [
     ...olds.map((gone) => textOf('periodGone', { period: nameOf(gone) })),
     ...pairs.flatMap(({ now, old }) => [
       ...(old && old.fromMinute === now.fromMinute && old.toMinute === now.toMinute
@@ -536,4 +537,5 @@ function changesOf(before: TariffPeriod[], after: TariffPeriod[]): string[] {
       }),
     ]),
   ];
+  return [...new Set(all)];
 }

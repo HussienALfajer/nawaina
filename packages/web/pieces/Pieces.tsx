@@ -4,6 +4,7 @@ import {
   BookingCard,
   Button,
   Choices,
+  CURRENCY,
   chooseLook,
   chosenLook,
   Field,
@@ -21,6 +22,7 @@ import {
   Notice,
   PlaceTile,
   Pull,
+  Rolling,
   Row,
   Seat,
   type SeatLook,
@@ -68,6 +70,25 @@ const Piece = ({
   </section>
 );
 
+/** Turns like a meter whenever it changes. */
+const Numbers = () => {
+  const [price, setPrice] = useState(1_600);
+  return (
+    <Piece name="رقم يتغيّر">
+      <State name="اضغط لترى الأرقام تدور">
+        <p>
+          <b>
+            <Rolling>{price.toLocaleString('en')}</Rolling> {CURRENCY}
+          </b>
+        </p>
+        <Button kind="secondary" onPress={() => setPrice(price === 1_600 ? 850 : 1_600)}>
+          غيّر السعر
+        </Button>
+      </State>
+    </Piece>
+  );
+};
+
 /** Every piece of the screens in every state of docs/specs/M0.3-design-system.md, with invented people. */
 export function Pieces() {
   return (
@@ -78,6 +99,7 @@ export function Pieces() {
         <LookSetting />
       </header>
       <Buttons />
+      <Numbers />
       <Pulls />
       <Fields />
       <ChoiceCards />

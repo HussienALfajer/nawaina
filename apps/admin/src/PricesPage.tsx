@@ -278,7 +278,7 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
                       </>
                     ) : (
                       <span className="quiet">
-                        <Text id="afterPrices" />
+                        <Text id={isUnpayable ? 'afterRepair' : 'afterPrices'} />
                       </span>
                     )}
                   </b>
@@ -287,8 +287,8 @@ function Prices({ tariffs, onApproved, onEnded }: PricesProps) {
             })}
           </ul>
           {notWorkedOut && <NotApproved failure={notWorkedOut} />}
-          {shown && <Warnings changes={preview?.largeChanges.filter(isMine) ?? []} />}
-          {shown && preview?.cheaperOutside.some(isMine) && (
+          {isChanged && shown && <Warnings changes={preview?.largeChanges.filter(isMine) ?? []} />}
+          {isChanged && shown && preview?.cheaperOutside.some(isMine) && (
             <Notice kind="warning">
               <Text id="cheaperOutside" />
             </Notice>
@@ -450,8 +450,9 @@ const Warnings = ({ changes }: { changes: Change[] }) =>
         id="largeChange"
         values={{
           amounts: listOf(changes.map(({ amount }) => textOf(amount))),
-          old: listOf(changes.map(({ old }) => digits(old))),
-          new: listOf(changes.map((change) => digits(change.new))),
+          // With a word between them, or the browser puts the numbers in the other order.
+          old: changes.map(({ old }) => digits(old)).join(' و'),
+          new: changes.map((change) => digits(change.new)).join(' و'),
         }}
       />
     </Notice>

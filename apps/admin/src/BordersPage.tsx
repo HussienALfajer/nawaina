@@ -5,10 +5,11 @@ import {
   type NewCityArea,
   previewCityArea,
   readCityAreas,
+  readLandmarks,
 } from '@nawaina/api-client';
 import { Button, digits, Notice, useOnline } from '@nawaina/web';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CityMap, type Point } from './CityMap.tsx';
+import { CityMap, type NamedPoint, type Point } from './CityMap.tsx';
 import { useKept } from './kept.ts';
 import type { PageProps } from './pages.ts';
 import { LoadingCards, NotOpened, OfflineBar, useToast } from './parts.tsx';
@@ -76,6 +77,7 @@ function Borders({ areas, onApproved, onEnded }: BordersProps) {
   const points = draft?.points ?? saved;
   // The first line is a proposal of ours, which nobody has approved yet.
   const isChanged = !newest || JSON.stringify(points) !== JSON.stringify(saved);
+  const names = useNames();
   const others = areas[kind === 'cityBorder' ? 'serviceArea' : 'cityBorder'];
   const around = (others.waiting.at(-1) ?? others.inForce)?.points;
 
@@ -177,6 +179,7 @@ function Borders({ areas, onApproved, onEnded }: BordersProps) {
       </p>
       <CityMap
         view={saved}
+        names={names}
         zone={points}
         onZone={pulled}
         around={around}
@@ -247,10 +250,24 @@ function Borders({ areas, onApproved, onEnded }: BordersProps) {
           {undoing}
         </div>
       )}
-      <History versions={areas.history} what={(area) => <Text id={area.kind} />} />
+      <History
+        versions={areas.history}
+        what={({ kind: of }) => <Text id="newLine" values={{ kind: textOf(of) }} />}
+      />
       {toast}
     </>
   );
+}
+
+/** The places that customers see, so that the line is easy to place. The page works without them. */
+function useNames() {
+  const [names, setNames] = useState<NamedPoint[]>();
+  useEffect(() => {
+    ask((signal) => readLandmarks({ signal })).then((answer) => {
+      if (!hasFailed(answer)) setNames(answer.landmarks);
+    });
+  }, []);
+  return names;
 }
 
 const longestSide = (points: Point[]): number => {

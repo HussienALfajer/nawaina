@@ -1127,6 +1127,22 @@ h1[tabindex="-1"]:focus {
   scale: 1.35;
 }
 
+/* Stands above its point, so that it does not cover the name below it. */
+.at-point > .map-pin {
+  translate: -50% calc(-100% - var(--space-close));
+}
+
+.map-pin::after {
+  position: absolute;
+  inset-block-start: calc(100% + 7px);
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--corner-full);
+  background: var(--on-brand);
+  box-shadow: 0 0 0 2px var(--brand);
+  content: "";
+}
+
 .map-pin {
   display: grid;
   place-items: center;
@@ -1219,6 +1235,9 @@ h1[tabindex="-1"]:focus {
 .place-row {
   display: grid;
   gap: var(--space-tight);
+  /* Room for the mark of a field with the focus, which nothing outside the row may draw. */
+  padding-inline: 6px;
+  margin-inline: -6px;
   /* Of a long list only what is near the screen is drawn. */
   content-visibility: auto;
   contain-intrinsic-block-size: auto 118px;
@@ -1242,6 +1261,12 @@ h1[tabindex="-1"]:focus {
 
 .place-name .quiet-link {
   flex: none;
+}
+
+@media (width > 1080px) {
+  .back-to-list {
+    display: none;
+  }
 }
 
 .place-row[data-hidden="true"] b {

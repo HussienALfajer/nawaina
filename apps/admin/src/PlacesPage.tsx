@@ -6,7 +6,7 @@ import {
   type ReviewedLandmarks,
   reviewLandmarks,
 } from '@nawaina/api-client';
-import { Button, Icon, Nothing, Notice, useOnline } from '@nawaina/web';
+import { Button, calm, Icon, Nothing, Notice, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CityMap, type Point } from './CityMap.tsx';
 import type { PageProps } from './pages.ts';
@@ -72,6 +72,7 @@ function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmar
   const [chosen, setChosen] = useState<string>();
   const [spot, setSpot] = useState<Point>();
   const { say, toast } = useToast();
+  const mapCard = useRef<HTMLElement>(null);
   const place = all.find(({ id }) => id === chosen);
   const done = all.filter(isAnswered).length;
   const names = useMemo(() => all.filter(({ state }) => state !== 'hidden'), [all]);
@@ -90,16 +91,25 @@ function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmar
         </div>
       )}
       <div className="two-cards places">
-        <section className="card roomy place-map" aria-label={textOf('onTheMap')}>
+        <section ref={mapCard} className="card roomy place-map" aria-label={textOf('onTheMap')}>
           <CityMap
             view={view}
             names={names}
-            chosen={spot ?? place}
+            chosen={place ?? spot}
             onPress={(at) => {
               setChosen(undefined);
               setSpot(at);
             }}
           />
+          {place && (
+            <button
+              type="button"
+              className="small-button plain back-to-list"
+              onClick={() => bringUp(document.getElementById(`place-${place.id}`), 'center')}
+            >
+              <Text id="backToList" values={{ name: place.name }} />
+            </button>
+          )}
           {spot ? (
             <NewPlace
               at={spot}
@@ -132,8 +142,8 @@ function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmar
                   place={one}
                   isChosen={one.id === chosen}
                   onChoose={() => {
-                    setSpot(undefined);
                     setChosen(one.id);
+                    bringUp(mapCard.current, 'start');
                   }}
                   onAnswered={(answered) =>
                     setAll((before) => before.map((old) => (old.id === answered.id ? answered : old)))
@@ -148,6 +158,13 @@ function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmar
       {toast}
     </>
   );
+}
+
+/** On a phone the map and the list are never on the screen together. What is already seen stays still. */
+function bringUp(element: HTMLElement | null, block: 'start' | 'center') {
+  const { top = 0, bottom = 0 } = element?.getBoundingClientRect() ?? {};
+  if (top >= 0 && bottom <= innerHeight) return;
+  element?.scrollIntoView({ block, behavior: calm() ? 'instant' : 'smooth' });
 }
 
 type RowProps = PageProps & {
@@ -180,7 +197,7 @@ function PlaceRow({ place, isChosen, onChoose, onAnswered, onEnded }: RowProps) 
   );
 
   return (
-    <li className="place-row" data-hidden={state === 'hidden'} aria-busy={isBusy}>
+    <li id={`place-${id}`} className="place-row" data-hidden={state === 'hidden'} aria-busy={isBusy}>
       <div className="place-name">
         <b>{name}</b>
         <button type="button" className="quiet-link" aria-pressed={isChosen} onClick={onChoose}>

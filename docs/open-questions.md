@@ -32,7 +32,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-22 | May someone who drives another person's car join as a captain? D-002 speaks of owners | Owners only at launch. Later, with the owner's written agreement | Phase 1, captains join |
 | Q-23 | Who confirms that a top-up agent handed over the cash, and does one person suffice? An employee could take the money and mark it as received | Two people for every settlement: the one who takes the cash and one who counts it. The agent gets a receipt. Drawn like this in the admin panel (D-054); to be confirmed with the M1.3 spec | Phase 1, top-up |
 | Q-24 | Are the map components of [ADR-0004](architecture/adr/0004-maps.md) accepted? | **Closed** by D-048 on 2026-12-26. Driving 20 real routes (U-09) still comes before the first real ride | — |
-| Q-25 | Signing in: how long does a code live, how many wrong tries, how many messages per number and day, and what happens on a new or a lost phone? | Starting values to test: 5 minutes, 5 tries, 5 messages. A new phone ends the old session, and support ends a session after checking who asks | Phase 1, first ride |
+| Q-25 | Signing in: how long does a code live, how many wrong tries, how many messages, and what happens on a new or a lost phone? | **Closed** by D-055 on 2026-12-26: 5 minutes, 5 tries, 5 messages per number and day as settings; a new phone ends the old session. That support ends the session of a lost phone comes with M1.4 | — |
 | Q-26 | How do Nawaina's own staff sign in, and who may give a permission? | **Closed** by D-049 on 2026-12-26 | — |
 | Q-27 | How many wrong start codes may a captain enter (RIDE-21)? | **Closed** by D-053 on 2026-12-26: five, then the customer sees a new code | — |
 

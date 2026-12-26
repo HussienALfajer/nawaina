@@ -10,7 +10,7 @@ Features F003, F012, F013, F025, F034, F043–F045, F053, F069, F078 and, later,
 | MON-2 | A | An amount is an integer of minor units (1 SYP = 100) together with its currency code (D-034). No floating point anywhere, tests and reports included |
 | MON-3 | C | The smallest banknote is 10 SYP, so anything paid in cash to a captain is a multiple of 10 SYP |
 | MON-4 | A | A commission is rounded down to the minor unit, in favour of the captain or the company (D-034). 5% of 890 SYP is 44.50 SYP |
-| MON-5 | A | Every percentage and cap is stored with the date it takes effect. A ride or booking keeps the values of the moment it was ordered; a later change never touches it (D-033) |
+| MON-5 | A | Every percentage and cap is stored with the date it takes effect. A ride or booking keeps the values of the moment it was ordered; a later change never touches it (D-033). A taxi ride keeps the values of the price the customer saw, which is at most 5 minutes older than the order (D-055) |
 | MON-6 | P | Amounts are formatted in one shared place, with «ل.س». The digits are 123 (decided, D-016) |
 
 ## Who pays whom

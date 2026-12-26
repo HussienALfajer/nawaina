@@ -8,14 +8,14 @@ Features F002–F017, F038–F042, F075–F077. Status letters are explained in 
 | --- | --- | --- |
 | `searching` | Ordered; offers are going out | `accepted`, `no_car`, `cancelled` |
 | `accepted` | One captain won and is on the way | `arrived`, `searching` (the captain withdrew), `cancelled` |
-| `arrived` | The captain is at the pickup point; the waiting timer runs | `in_progress`, `no_show`, `cancelled` |
-| `in_progress` | The start code was entered | `completed` |
+| `arrived` | The captain is at the pickup point; the waiting timer runs | `in_progress`, `no_show`, `searching` (the captain withdrew), `cancelled` |
+| `in_progress` | The start code was entered | `completed`, also when the customer gets out midway; `cancelled` when the car cannot go on, or when the customer is not in it (RIDE-28) |
 | `completed` | Arrived, cash recorded, commission posted | — |
 | `no_car` | Nobody accepted within the search limits | — |
 | `no_show` | The customer did not come within the waiting limit | — |
 | `cancelled` | Ended by the customer, the captain or support, with who and why | — |
 
-The state names and transitions are **P**: the ride spec confirms them, including what happens when a ride must stop midway.
+The states and transitions are **A** (D-055). Who may make each one, and when, is in the [M1.1 spec](../specs/M1.1-first-ride.md).
 
 ## Ordering and price
 
@@ -35,13 +35,13 @@ The state names and transitions are **P**: the ride spec confirms them, includin
 | ID | Status | Rule |
 | --- | --- | --- |
 | RIDE-10 | A | An order is offered to the three nearest free captains (D-046) at the same time. The first acceptance the server receives wins; the others are told at once |
-| RIDE-11 | P | "Nearest" is by estimated driving time, not straight distance |
+| RIDE-11 | A | "Nearest" is by estimated driving time, not straight distance |
 | RIDE-12 | A | No captain receives an offer beyond the maximum pickup distance (F040) |
 | RIDE-13 | A | If nobody accepts within 15 seconds, the search widens in steps up to that maximum, and stops after about 90 seconds (D-046) |
 | RIDE-14 | A | When the search stops, the customer is told plainly that no car is available and may try later or call (F014) |
 | RIDE-15 | A | An offer shows the destination, the fare, the distance to the customer and the payment method (F038) |
 | RIDE-16 | A | Refusing an offer never lowers a captain's score (F040) |
-| RIDE-17 | P | The same holds for ignoring an offer, for priority in dispatch, and for captain levels (F104) |
+| RIDE-17 | A | The same holds for ignoring an offer and for priority in dispatch (D-055). For captain levels (F104) it is still **P** |
 
 No study with numbers for a small city was found. Group size, seconds per offer, distance steps and the maximum are settings; the spec proposes starting values and labels them as values to test.
 
@@ -55,7 +55,7 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-23 | A | Tracking resumes by itself after a network drop (F007) |
 | RIDE-24 | A | A ride can be followed from a link without the app (F009) |
 | RIDE-27 | P | After arrival the link shows that the ride ended, so the family knows, and stops working some time later |
-| RIDE-25 | P | The captain records the amount received at the end. Ending the ride, recording the cash and posting the commission happen together or not at all (F012, MON-10). What happens when the amount is short or nothing is open (Q-17) |
+| RIDE-25 | A | The captain records the amount received at the end. Ending the ride, recording the cash and posting the commission happen together or not at all (F012, MON-10). What happens when the amount is short or nothing is open (Q-17) |
 | RIDE-26 | A | Both sides have an emergency button that sends the location to the support team on duty (F010, F046) |
 | RIDE-28 | A | Without internet at the pickup point the captain types the code and drives. The phone sends it when the connection is back, and a wrong code is told to both at once and recorded. The code itself is never on the captain's device (D-045) |
 | RIDE-37 | A | When a ride stops midway, the reason decides. The customer wants to get out: they pay for the part that was driven, by the tariff of the ride and never more than the locked price. The car broke down or the captain stopped: they pay nothing (D-044) |

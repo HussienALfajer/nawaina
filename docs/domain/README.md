@@ -25,7 +25,7 @@ A **P** rule becomes **A** only when the owner says so: use the `record-decision
 | INV-5 | C | Prices are shown and charged in Syrian pounds only (LAW-6) | Azaz circular of 2026-12-16 |
 | INV-6 | A | A company whose licence expires, and an Umrah offer whose season contract ends, stop selling by themselves (F074, F131). The same for captains is proposed (CAP-6) | An unlicensed office took money from more than 100 people |
 | INV-7 | A | Hajj is information only: no booking, deposit, lead form or company offer (F036) | Registration is restricted to the official administration |
-| INV-8 | A | No surge pricing. A tariff differs by city, hour and vehicle type (F077), busy times included, is announced in advance and does not react to demand (D-043) | Raising prices with demand costs more trust than it earns, and adds no car where every captain is already driving |
+| INV-8 | A | No surge pricing. A tariff differs by city, hour and vehicle type (F077), busy times included, is announced in advance and does not react to demand (D-043). A price that rises never starts at once (D-055) | Raising prices with demand costs more trust than it earns, and adds no car where every captain is already driving |
 | INV-9 | A | Every sensitive action leaves a trace: who, what, when, from which channel, and the reason where one is required (F047, F054, F082) | Staff, captains and companies all need proof |
 | INV-10 | A | Personal documents are visible only to permitted staff, and every view is logged (F068, F082) | A leaked passport cannot be taken back |
 | INV-11 | A | A state that depends on the network always recovers by itself: requests are safe to repeat, and the server decides who won (F007, F019, F056) | Weak connections are normal here, not an edge case |

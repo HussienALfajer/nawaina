@@ -13,8 +13,7 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-007](S-007-every-piece.md) Every piece of the screens, ready-made | M0.3 | merged |
 | [S-008](S-008-staff-sign-in.md) Only Nawaina's staff enter the admin panel | M1.1 | ready |
 | [S-009](S-009-phone-sign-in.md) A customer and a captain sign in with their number | M1.1 | ready |
-| [S-010](S-010-places-and-routes.md) The owner corrects the names of Azaz on our own map | M1.1 | ready |
-| [S-011](S-011-tariff-and-borders.md) The owner sets the price, and every route gets exactly one | M1.1 | ready |
+| [S-010](S-010-set-up-the-city.md) The owner sets up the city: places, borders and prices | M1.1 | ready |
 | [S-012](S-012-ride-from-order-to-cash.md) A ride runs from order to cash, and the owner watches it | M1.1 | ready |
 | [S-013](S-013-customer-orders.md) A customer orders a car and gets a receipt | M1.1 | ready |
 | [S-014](S-014-captain-drives.md) A captain accepts, starts with the code and takes the cash | M1.1 | ready |

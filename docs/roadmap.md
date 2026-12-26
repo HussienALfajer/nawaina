@@ -28,7 +28,7 @@ M0.3 goes in this order, and the owner chooses after each of the first two steps
 
 | Milestone | A person can… | Features | Done | Status |
 | --- | --- | --- | --- | --- |
-| M1.1 First ride | order a car, be matched, start with a code, pay cash and see it in the history. [Spec](specs/M1.1-first-ride.md) with slices S-008 to S-015 | F001 F002 F003 F004 F006 F007 F008 F012 F014 F017 F019 F038 F039 F040 F041 F077 | — | not started |
+| M1.1 First ride | order a car, be matched, start with a code, pay cash and see it in the history. [Spec](specs/M1.1-first-ride.md) with seven slices, S-008 to S-015 | F001 F002 F003 F004 F006 F007 F008 F012 F014 F017 F019 F038 F039 F040 F041 F077 | — | not started |
 | M1.2 Captains join | apply, be reviewed, activated, suspended with a reason and appeal | F037 F047 F073 F082 | — | not started |
 | M1.3 Balance and commission | top up, see every deduction and the day's earnings | F043 F044 F045 F078 | — | not started |
 | M1.4 Safety and trust | share a ride, press the emergency button, rate, complain and be answered | F009 F010 F011 F016 F018 F046 F075 F079 F081 | — | not started |

@@ -78,7 +78,7 @@ The cloud is the default (D-041). A [cloud session](https://code.claude.com/docs
 | `pnpm check` in all its parts, `pnpm generate` | A branch that was not pushed, and Claude's memory of earlier sessions |
 | Tasks on a schedule | |
 
-GitHub tests both mobile apps on an Android emulator and on a virtual iPhone for every pull request that can reach a phone. That finds what is broken; it does not replace the look at a new screen.
+GitHub tests both mobile apps on an Android emulator for every pull request that can reach a phone, and on a virtual iPhone after every merge (D-056). That finds what is broken; it does not replace the look at a new screen.
 
 A change to the server or to the logic of a mobile app that changes no screen stays in the cloud, although it reaches both apps: verify the web applications there, report the mobile apps as "not checked" and name the phone job of GitHub as the evidence for them.
 

@@ -23,7 +23,7 @@ A person opens the customer app, writes a number of any country, enters the code
 - [x] AC-7: Given the same person signs in on a second phone, the first says so at its next request, shows the number field and keeps nothing personal. The other app of the same person stays signed in.
 - [x] AC-8: Given the app is closed, the phone restarted and the internet off, the person is still signed in. Android's backup holds nothing of either app.
 - [x] AC-9: A server outside development refuses to start while codes are written to the terminal, and says why.
-- [x] AC-10: Both apps pass their tests on an emulator and on a virtual iPhone at GitHub, on every pull request that can reach them.
+- [x] AC-10: Both apps pass their tests on an emulator at GitHub on every pull request that can reach them, and on a virtual iPhone after every merge (D-056; until 2026-12-27 on the pull request too).
 - [x] AC-11: The connection check is gone: screen, request, table, texts and tests. The office system and the customer web version show the logo with «قريبًا», by day and night. `pnpm check`, `pnpm check:phone` and `/verify` prove the round trip with the sign-in instead.
 - [x] AC-12: Entry, number, countries, code and about-you look and move like the drawing, by day and night, on 360 × 640 with the largest text, with an error, while loading and offline. The entrance takes 2300 ms and is skipped with "reduce motion".
 
@@ -77,6 +77,6 @@ A person opens the customer app, writes a number of any country, enters the code
 | AC-7 | Server `entering.test.ts`; app; phone; installed |
 | AC-8 | Phone; installed, closed and opened without internet, and with what Android backs up. The restart of the phone itself: by hand on 2026-12-27, both apps still signed in with no server to reach |
 | AC-9 | Server `entering.test.ts` |
-| AC-10 | `acceptance/phone-sign-in.test.mjs`; the jobs `phone` and `iphone` of the pull request |
+| AC-10 | `acceptance/phone-sign-in.test.mjs`; the job `phone` of the pull request and the job `iphone` on `main` |
 | AC-11 | `acceptance/phone-sign-in.test.mjs`; `soon.spec.ts` of both web applications |
 | AC-12 | App, with every state at the largest text; compared with the drawing by eye |

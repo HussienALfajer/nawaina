@@ -1,5 +1,5 @@
-// S-009, AC-10 and AC-11: what the repository itself has to show: both apps are tried on a virtual
-// iPhone wherever they are tried on an emulator, and nothing is left of the connection check.
+// S-009, AC-10 and AC-11: what the repository itself has to show: both apps are tried on an
+// emulator before a merge and on a virtual iPhone after it (D-056), and nothing is left of the connection check.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { partsFor } from '../scripts/changes.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 
-test('AC-10 whatever can reach a phone runs on an emulator and on a virtual iPhone', () => {
+test('AC-10 whatever can reach a phone runs on an emulator before the merge, and everything on a virtual iPhone after it', () => {
   for (const file of [
     'apps/customer/lib/main.dart',
     'apps/captain/ios/Runner/Info.plist',
@@ -18,9 +18,18 @@ test('AC-10 whatever can reach a phone runs on an emulator and on a virtual iPho
     'apps/server/src/main.ts',
   ]) {
     const parts = partsFor([file]);
-    assert.ok(parts.includes('phone') && parts.includes('iphone'), `${file}: ${parts}`);
+    assert.ok(parts.includes('phone') && !parts.includes('iphone'), `${file}: ${parts}`);
   }
-  assert.ok(!partsFor(['docs/roadmap.md']).includes('iphone'));
+  assert.ok(!partsFor(['docs/roadmap.md']).includes('phone'));
+  const onMain = spawnSync(process.execPath, ['scripts/changes.mjs'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_EVENT_NAME: 'push' },
+  });
+  assert.deepEqual(
+    JSON.parse(onMain.stdout.replace('run=', '')).filter((part) => /phone/.test(part)),
+    ['phone', 'iphone'],
+  );
 
   const workflow = readFileSync(resolve(root, '.github/workflows/check.yml'), 'utf8').replaceAll(
     '\r\n',

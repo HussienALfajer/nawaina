@@ -20,7 +20,7 @@ async function firstVisit(page: Page, url: string): Promise<{ total: number; fil
     );
   });
   await page.goto(url, { waitUntil: 'networkidle' });
-  await expect(page.getByRole('button')).toBeVisible();
+  await expect(page.getByText('قريبًا', { exact: true })).toBeVisible();
   const files = await Promise.all(responses);
   return {
     total: files.reduce((sum, { bytes }) => sum + bytes, 0),

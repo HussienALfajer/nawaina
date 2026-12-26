@@ -1,4 +1,4 @@
-// S-003, AC-7 and AC-8: the apps as they are installed, looked at from outside like a person does.
+// S-003, AC-7 and AC-8, and S-009, AC-8: the apps as they are installed, looked at from outside like a person does.
 // `pnpm check:phone` builds them and says where they are.
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -12,17 +12,17 @@ const apps = JSON.parse(APPS);
 const NAMES = { customer: 'نوينا', captain: 'نوينا كابتن' };
 const phone = (...args) => adb(serial, args);
 
+const PERSON = { firstName: 'خالد', lastName: 'الحسن', number: '+963944000123' };
+const ANSWERS = {
+  '/v1/sign-in/codes': [201, { number: PERSON.number, expiresAt: '2026-12-24T11:05:00.000Z' }],
+  '/v1/sign-in/sessions': [201, { token: 'a-token-of-a-session', person: PERSON }],
+  '/v1/me': [200, PERSON],
+};
 let requests = 0;
-const server = createServer((_, response) => {
+const server = createServer((request, response) => {
   requests += 1;
-  response.writeHead(201, { 'Content-Type': 'application/json' }).end(
-    JSON.stringify({
-      id: '01981111-2222-7333-8444-555555555555',
-      number: 12,
-      app: 'customer',
-      receivedAt: '2026-12-24T11:05:00.000Z',
-    }),
-  );
+  const [status, body] = ANSWERS[request.url] ?? [404, {}];
+  response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
 });
 
 before(async () => {
@@ -67,19 +67,61 @@ async function open({ id }) {
   await phone('shell', 'am', 'start', '-W', '-n', `${id}/.MainActivity`);
 }
 
-async function pressTry() {
-  // The whole text, because the words of the button are also inside «لم تجرّب الاتصال بعد.».
-  const { x, y } = await shows('جرّب الاتصال', (shown) => shown === 'جرّب الاتصال');
-  await phone('shell', 'input', 'tap', String(x), String(y));
+const tap = ({ x, y }) => phone('shell', 'input', 'tap', String(x), String(y));
+const press = async (text) => tap(await shows(text, (shown) => shown === text));
+
+/** Writes the number as a person does, with the keyboard of the phone, and asks for the code. */
+async function askForCode() {
+  // On the number itself, and not on its country.
+  const field = await shows('رقم الهاتف');
+  await tap(field);
+  await sleep(1_000);
+  await phone('shell', 'input', 'text', '0944000123');
+  // Once with the keyboard still there would cover the button on a small phone.
+  await shows('+963 944 000 123');
+  await phone('shell', 'input', 'keyevent', 'KEYCODE_ESCAPE');
+  await sleep(1_000);
+  await press('أرسل الرمز');
 }
 
 for (const app of apps) {
-  test(`AC-8 ${app.name}: a release build refuses the http address that a development build reaches`, async () => {
+  test(`S-009 AC-8 ${app.name}: who came in is still in after the app was closed, without internet`, async () => {
     await phone('install', '-r', app.development);
     await open(app);
+    await askForCode();
+    await shows('اكتب الرمز');
+    await sleep(1_500);
+    for (let digit = 1; digit <= 6; digit += 1) {
+      await press(String(digit));
+    }
+    await shows('تسجيل الخروج');
+    await phone('reverse', '--remove', `tcp:${APP_PORT}`);
+    try {
+      await open(app);
+      await shows('تسجيل الخروج');
+      await shows('خالد الحسن');
+    } finally {
+      await phone('reverse', `tcp:${APP_PORT}`, `tcp:${APP_PORT}`);
+    }
+  });
+
+  test(`S-009 AC-8 ${app.name}: Android backs up nothing and moves nothing to another phone`, async () => {
+    for (const build of [app.development, app.release]) {
+      await phone('install', '-r', build);
+      const about = await phone('shell', 'dumpsys', 'package', app.id);
+      const flags = /^\s+flags=\[ (.*) \]/m.exec(about)?.[1].split(' ') ?? [];
+      assert.ok(flags.includes('HAS_CODE'), `the flags were not read: ${flags}`);
+      assert.ok(!flags.includes('ALLOW_BACKUP'), flags.join(' '));
+    }
+  });
+
+  test(`AC-8 ${app.name}: a release build refuses the http address that a development build reaches`, async () => {
+    await phone('uninstall', app.id).catch(() => {});
+    await phone('install', app.development);
+    await open(app);
     requests = 0;
-    await pressTry();
-    await shows('وصل طلبك وحُفظ برقم 12 عند الساعة 14:05 بتوقيت سوريا.');
+    await askForCode();
+    await shows('اكتب الرمز');
     assert.equal(requests, 1);
 
     await phone('install', '-r', app.release);
@@ -90,7 +132,7 @@ for (const app of apps) {
     assert.ok(length > 0, 'the release build has no INTERNET permission');
     await open(app);
     requests = 0;
-    await pressTry();
+    await askForCode();
     await shows('تعذّر الوصول إلى نوينا');
     assert.equal(requests, 0, 'the release build sent a request without encryption');
   });
@@ -102,8 +144,6 @@ test('AC-7 both apps are installed side by side, each with its own name', async 
     assert.match(installed, new RegExp(`^package:${app.id}\\r?$`, 'm'));
     assert.equal(app.label, NAMES[app.name], 'the name under the icon');
     await open(app);
-    await shows('جرّب الاتصال');
-    const texts = (await onScreen()).flatMap(({ text }) => text.split('\n'));
-    assert.ok(texts.includes(NAMES[app.name]), `${NAMES[app.name]} is not in ${texts.join(' | ')}`);
+    await shows(app.name === 'captain' ? 'أهلًا بك كابتن' : 'أهلًا بك');
   }
 });

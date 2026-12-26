@@ -135,8 +135,6 @@ class Program {
   }
 }
 
-export type ConnectionCheckRow = { id: string; number: number; app: string; received_at: Date };
-
 /** The name of its folder in `apps/`. */
 export type WebApplication = 'admin' | 'office' | 'customer-web';
 
@@ -150,15 +148,17 @@ export type TestEnvironment = {
   commandEnvironment: Record<string, string>;
   /** Reads the database as the owner of the tables, past the server. */
   query<Row extends pg.QueryResultRow>(sql: string, values?: unknown[]): Promise<Row[]>;
-  connectionChecks(): Promise<ConnectionCheckRow[]>;
   stopDatabase(): Promise<void>;
   startDatabase(): Promise<void>;
   /** The database keeps its connections and answers nothing, like a machine that is stuck. */
   freezeDatabase(): Promise<void>;
   thawDatabase(): Promise<void>;
   stopServer(): Promise<void>;
-  /** `development: false` starts it as people use it, on the same database (S-008). */
-  startServer(options?: { development: boolean }): Promise<void>;
+  /**
+   * `development: false` starts it as people use it, on the same database (S-008). Codes for a phone
+   * then go nowhere, unless `codes` says where (S-009).
+   */
+  startServer(options?: { development: boolean; codes?: 'terminal' | 'off' }): Promise<void>;
   /** Another one on the same database, as in production. `stopServer` stops it too. */
   startSecondServer(): Promise<void>;
   /** What all servers printed. */
@@ -291,7 +291,10 @@ export async function startTestEnvironment({
   const apiUrl = `http://127.0.0.1:${serverPort}`;
   const webUrl = `http://127.0.0.1:${webPort}`;
 
-  const inDevelopment = (yes: boolean) => ({ NAWAINA_DEVELOPMENT: yes ? 'true' : '' });
+  const inDevelopment = (yes: boolean, codes = yes ? 'terminal' : 'off') => ({
+    NAWAINA_DEVELOPMENT: yes ? 'true' : '',
+    SIGN_IN_CODES: codes,
+  });
   const commandEnvironment = {
     DATABASE_URL: database.serverUrl,
     SECRETS_KEY: randomBytes(32).toString('base64url'),
@@ -317,8 +320,8 @@ export async function startTestEnvironment({
         SERVER_PORT: String(serverPort),
       })
     : undefined;
-  const startServer = (options?: { development: boolean }) => {
-    if (options) server.setEnvironment(inDevelopment(options.development));
+  const startServer: TestEnvironment['startServer'] = (options) => {
+    if (options) server.setEnvironment(inDevelopment(options.development, options.codes));
     return server.startAndAnswer(apiUrl);
   };
   const stopServer = async () => void (await Promise.all([server.stop(), secondServer.stop()]));
@@ -349,8 +352,6 @@ export async function startTestEnvironment({
     serverDatabaseUrl: database.serverUrl,
     commandEnvironment,
     query: database.query,
-    connectionChecks: () =>
-      database.query('select id, number, app, received_at from connection_checks order by number'),
     stopDatabase: database.stop,
     startDatabase: database.start,
     freezeDatabase: database.freeze,

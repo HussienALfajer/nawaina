@@ -25,6 +25,14 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface AdminRequests {
+  answer: Json;
+  asked: Json;
+  key: string;
+  saved_at: Generated<Timestamp>;
+  staff_id: string;
+}
+
 export interface AuditLog {
   action: string;
   channel: string;
@@ -36,6 +44,17 @@ export interface AuditLog {
   reason: string | null;
   staff_id: string | null;
   subject: string | null;
+}
+
+export interface CityAreas {
+  area: string;
+  city: Generated<string>;
+  id: Generated<string>;
+  kind: string;
+  made_by: string;
+  number: Generated<Int8>;
+  saved_at: Generated<Timestamp>;
+  starts_at: Generated<Timestamp>;
 }
 
 export interface ConnectionChecks {
@@ -55,6 +74,18 @@ export interface DepartureSeats {
   departure_id: string;
   for_locking: boolean | null;
   seat: string;
+}
+
+export interface Landmarks {
+  city: Generated<string>;
+  id: Generated<string>;
+  name: string;
+  nicknames: Generated<string[]>;
+  number: Generated<Int8>;
+  osm_id: string | null;
+  place: string;
+  state: string;
+  type: string;
 }
 
 export interface LedgerAccounts {
@@ -195,11 +226,43 @@ export interface StaffTries {
   tries: number;
 }
 
+export interface TariffPeriods {
+  from_minute: number;
+  id: Generated<string>;
+  name: string;
+  on_date: Timestamp | null;
+  position: number;
+  tariff_id: string;
+  to_minute: number;
+}
+
+export interface TariffRates {
+  km_inside: Int8;
+  km_outside: Int8;
+  minimum: Int8;
+  minute: Int8;
+  opening: Int8;
+  period_id: string;
+  vehicle_type: string;
+}
+
+export interface Tariffs {
+  city: Generated<string>;
+  id: Generated<string>;
+  made_by: string;
+  number: Generated<Int8>;
+  saved_at: Generated<Timestamp>;
+  starts_at: Generated<Timestamp>;
+}
+
 export interface DB {
+  admin_requests: AdminRequests;
   audit_log: AuditLog;
+  city_areas: CityAreas;
   connection_checks: ConnectionChecks;
   departure_seats: DepartureSeats;
   departures: Departures;
+  landmarks: Landmarks;
   ledger_accounts: LedgerAccounts;
   ledger_balances: LedgerBalances;
   ledger_checks: LedgerChecks;
@@ -214,4 +277,7 @@ export interface DB {
   staff_paper_codes: StaffPaperCodes;
   staff_sessions: StaffSessions;
   staff_tries: StaffTries;
+  tariff_periods: TariffPeriods;
+  tariff_rates: TariffRates;
+  tariffs: Tariffs;
 }

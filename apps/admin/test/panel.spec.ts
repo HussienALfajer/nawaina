@@ -31,7 +31,7 @@ test('INV-11 the answer to a sign-in is lost: the next press opens the panel wit
   await button(page, 'ادخل').click();
   await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
   await button(page, 'ادخل').click();
-  await expect(title(page, 'السجل')).toBeVisible();
+  await expect(title(page, 'الأسعار')).toBeVisible();
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBe(keys[1]);
 });
@@ -148,7 +148,7 @@ test('leaving says that it is under way, and on a phone why it failed', async ({
   answer();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText(NOT_REACHABLE)).toBeInViewport();
-  await expect(title(page, 'السجل')).toBeVisible();
+  await expect(title(page, 'الأسعار')).toBeVisible();
 });
 
 test('a log longer than one page goes on below, and a filter begins at its top', async ({
@@ -156,7 +156,7 @@ test('a log longer than one page goes on below, and a filter begins at its top',
   nawaina,
   inside,
 }) => {
-  const person = await inside();
+  const person = await inside('owner', '/log');
   await nawaina.query(
     `insert into audit_log (staff_id, channel, kind, action)
      select $1, 'panel', 'access', 'signed_in' from generate_series(1, 120)`,
@@ -196,7 +196,7 @@ test('on a small phone with text twice as large nothing is cut off, right to lef
   );
   expect(outside).toEqual([]);
 
-  await inside();
+  await inside('owner', '/log');
   await page.addStyleTag({ content: large });
   await expect(page.getByRole('table')).toBeVisible();
   expect(await width()).toBeLessThanOrEqual(PHONE.width);
@@ -213,6 +213,10 @@ test('nothing comes from another address, and the licences have one', async ({ p
   expect(elsewhere).toEqual([]);
   await page.goto(`${nawaina.webUrl}/licences.html`);
   await expect(page.locator('body')).toContainText('SIL OPEN FONT LICENSE Version 1.1');
+  // The map of S-010 asks for the same.
+  for (const owner of ['MapLibre contributors', 'Protomaps LLC', 'Arjun Barrett']) {
+    await expect(page.locator('body')).toContainText(owner);
+  }
 });
 
 test('a page whose script does not arrive says so', async ({ page, nawaina }) => {

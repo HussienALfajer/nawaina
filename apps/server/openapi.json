@@ -289,7 +289,8 @@
             "schema": {
               "enum": [
                 "access",
-                "settings"
+                "settings",
+                "city"
               ],
               "type": "string"
             }
@@ -339,6 +340,517 @@
         "summary": "",
         "tags": [
           "Log"
+        ]
+      }
+    },
+    "/v1/landmarks": {
+      "get": {
+        "operationId": "readLandmarks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Every place that somebody approved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Landmarks"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Landmark"
+        ]
+      }
+    },
+    "/v1/admin/landmarks": {
+      "get": {
+        "operationId": "reviewLandmarks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All of them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedLandmarks"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "LandmarkReview"
+        ]
+      },
+      "post": {
+        "operationId": "addLandmark",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLandmark"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It is shown at once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedLandmark"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "LandmarkReview"
+        ]
+      }
+    },
+    "/v1/admin/landmarks/{id}": {
+      "put": {
+        "operationId": "answerLandmark",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandmarkAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedLandmark"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "LandmarkReview"
+        ]
+      }
+    },
+    "/v1/admin/tariffs": {
+      "get": {
+        "operationId": "readTariffs",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The prices of now, of later and of before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tariffs"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Tariff"
+        ]
+      },
+      "post": {
+        "operationId": "approveTariff",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTariff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It counts from its start on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovedTariff"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Tariff"
+        ]
+      }
+    },
+    "/v1/admin/tariffs/preview": {
+      "post": {
+        "operationId": "previewTariff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What it would mean",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffPreview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Tariff"
+        ]
+      }
+    },
+    "/v1/admin/areas": {
+      "get": {
+        "operationId": "readCityAreas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Both borders of now, of later and of before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityAreas"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Area"
+        ]
+      },
+      "post": {
+        "operationId": "approveCityArea",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCityArea"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It counts from its start on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovedCityArea"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/admin/areas/preview": {
+      "post": {
+        "operationId": "previewCityArea",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CityAreaDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What it would mean",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CityAreaPreview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Area"
+        ]
+      }
+    },
+    "/v1/admin/settings": {
+      "get": {
+        "operationId": "readCitySettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The values of now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitySettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Settings"
+        ]
+      },
+      "post": {
+        "operationId": "changeCitySettings",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitySettingsChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "They count for new orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitySettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Settings"
         ]
       }
     }
@@ -503,7 +1015,10 @@
               "type": "string",
               "enum": [
                 "readLog",
-                "changeSettings"
+                "changeSettings",
+                "changePrices",
+                "changeAreas",
+                "changePlaces"
               ]
             },
             "description": "The panel hides what is not in here. The server refuses it."
@@ -681,6 +1196,23 @@
                 "new": {
                   "type": "number"
                 },
+                "oldText": {
+                  "description": "The name of a place, or a setting that is no number.",
+                  "type": "string"
+                },
+                "newText": {
+                  "type": "string"
+                },
+                "area": {
+                  "description": "With area_approved: cityBorder or serviceArea.",
+                  "type": "string"
+                },
+                "startsAt": {
+                  "description": "From when the new prices or borders count.",
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                },
                 "reason": {
                   "type": "string"
                 }
@@ -727,6 +1259,1171 @@
           "next",
           "people"
         ]
+      },
+      "Landmarks": {
+        "type": "object",
+        "properties": {
+          "landmarks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Landmark"
+            }
+          }
+        },
+        "required": [
+          "landmarks"
+        ]
+      },
+      "Landmark": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nicknames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "description": "Show an unknown one with the pin: more are added later."
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nicknames",
+          "type",
+          "longitude",
+          "latitude"
+        ]
+      },
+      "ReviewedLandmarks": {
+        "type": "object",
+        "properties": {
+          "landmarks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewedLandmark"
+            },
+            "description": "In the order of the review."
+          }
+        },
+        "required": [
+          "landmarks"
+        ]
+      },
+      "ReviewedLandmark": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nicknames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string",
+            "description": "Show an unknown one with the pin: more are added later."
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "to_review",
+              "shown",
+              "hidden"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "nicknames",
+          "type",
+          "longitude",
+          "latitude",
+          "state"
+        ]
+      },
+      "NewLandmark": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nicknames": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Other names that people search for."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bus_station",
+              "airport",
+              "landmark",
+              "public_office",
+              "university",
+              "school",
+              "hospital",
+              "pharmacy",
+              "mosque",
+              "church",
+              "park",
+              "market",
+              "restaurant",
+              "hotel",
+              "street",
+              "unknown"
+            ]
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          }
+        },
+        "required": [
+          "name",
+          "nicknames",
+          "type",
+          "longitude",
+          "latitude"
+        ]
+      },
+      "LandmarkAnswer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "nicknames": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Other names that people search for."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "bus_station",
+              "airport",
+              "landmark",
+              "public_office",
+              "university",
+              "school",
+              "hospital",
+              "pharmacy",
+              "mosque",
+              "church",
+              "park",
+              "market",
+              "restaurant",
+              "hotel",
+              "street",
+              "unknown"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "hidden"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "Tariffs": {
+        "type": "object",
+        "properties": {
+          "inForce": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Tariff"
+              }
+            ]
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tariff"
+            },
+            "description": "Approved, and not started yet. The next one first."
+          },
+          "latest": {
+            "nullable": true,
+            "description": "For `basedOn` of the next approval.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tariff"
+            },
+            "description": "The last twenty, newest first."
+          }
+        },
+        "required": [
+          "inForce",
+          "waiting",
+          "latest",
+          "history"
+        ]
+      },
+      "Tariff": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "madeBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "periods": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TariffPeriod"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "startsAt",
+          "savedAt",
+          "madeBy",
+          "periods"
+        ]
+      },
+      "TariffPeriod": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "date": {
+            "nullable": true,
+            "description": "For one day only. It wins over the periods of every day.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "fromMinute": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1439,
+            "description": "Since midnight in Syria"
+          },
+          "toMinute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440,
+            "description": "Before `fromMinute` when it goes over midnight"
+          },
+          "rates": {
+            "type": "object",
+            "properties": {
+              "taxi": {
+                "$ref": "#/components/schemas/TariffRates"
+              },
+              "private": {
+                "$ref": "#/components/schemas/TariffRates"
+              }
+            },
+            "required": [
+              "taxi",
+              "private"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "date",
+          "fromMinute",
+          "toMinute",
+          "rates"
+        ]
+      },
+      "TariffRates": {
+        "type": "object",
+        "properties": {
+          "opening": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 5000 is 50 SYP"
+          },
+          "kmInside": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 5000 is 50 SYP"
+          },
+          "kmOutside": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 5000 is 50 SYP"
+          },
+          "minute": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 5000 is 50 SYP"
+          },
+          "minimum": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 5000 is 50 SYP"
+          }
+        },
+        "required": [
+          "opening",
+          "kmInside",
+          "kmOutside",
+          "minute",
+          "minimum"
+        ]
+      },
+      "TariffDraft": {
+        "type": "object",
+        "properties": {
+          "periods": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TariffPeriod"
+            }
+          }
+        },
+        "required": [
+          "periods"
+        ]
+      },
+      "TariffPreview": {
+        "type": "object",
+        "properties": {
+          "rides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its place in what was sent"
+                },
+                "vehicleType": {
+                  "type": "string",
+                  "enum": [
+                    "taxi",
+                    "private"
+                  ]
+                },
+                "ride": {
+                  "type": "string",
+                  "enum": [
+                    "inside",
+                    "village",
+                    "short"
+                  ]
+                },
+                "old": {
+                  "nullable": true,
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Minor units: 5000 is 50 SYP"
+                },
+                "new": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Minor units: 5000 is 50 SYP"
+                }
+              },
+              "required": [
+                "period",
+                "vehicleType",
+                "ride",
+                "old",
+                "new"
+              ]
+            }
+          },
+          "largeChanges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its place in what was sent"
+                },
+                "vehicleType": {
+                  "type": "string",
+                  "enum": [
+                    "taxi",
+                    "private"
+                  ]
+                },
+                "amount": {
+                  "type": "string",
+                  "enum": [
+                    "opening",
+                    "kmInside",
+                    "kmOutside",
+                    "minute",
+                    "minimum"
+                  ]
+                },
+                "old": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Minor units: 5000 is 50 SYP"
+                },
+                "new": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Minor units: 5000 is 50 SYP"
+                }
+              },
+              "required": [
+                "period",
+                "vehicleType",
+                "amount",
+                "old",
+                "new"
+              ]
+            }
+          },
+          "cheaperOutside": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "period": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Its place in what was sent"
+                },
+                "vehicleType": {
+                  "type": "string",
+                  "enum": [
+                    "taxi",
+                    "private"
+                  ]
+                }
+              },
+              "required": [
+                "period",
+                "vehicleType"
+              ]
+            }
+          },
+          "rises": {
+            "type": "boolean",
+            "description": "Then it cannot start now (INV-8)."
+          },
+          "starts": {
+            "type": "object",
+            "properties": {
+              "midnight": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "sunday": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "midnight",
+              "sunday"
+            ],
+            "description": "When each start would be, if somebody approved now"
+          }
+        },
+        "required": [
+          "rides",
+          "largeChanges",
+          "cheaperOutside",
+          "rises",
+          "starts"
+        ]
+      },
+      "NewTariff": {
+        "type": "object",
+        "properties": {
+          "periods": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TariffPeriod"
+            }
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "now",
+              "midnight",
+              "sunday"
+            ],
+            "description": "sunday is the next one at 06:00 in Syria"
+          },
+          "basedOn": {
+            "nullable": true,
+            "description": "`latest` of what the person saw.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "periods",
+          "start",
+          "basedOn"
+        ]
+      },
+      "ApprovedTariff": {
+        "type": "object",
+        "properties": {
+          "tariff": {
+            "$ref": "#/components/schemas/Tariff"
+          },
+          "changedMeanwhile": {
+            "type": "boolean",
+            "description": "Somebody approved another one since the person looked."
+          }
+        },
+        "required": [
+          "tariff",
+          "changedMeanwhile"
+        ]
+      },
+      "CityAreas": {
+        "type": "object",
+        "properties": {
+          "cityBorder": {
+            "type": "object",
+            "properties": {
+              "inForce": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CityArea"
+                  }
+                ]
+              },
+              "waiting": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CityArea"
+                },
+                "description": "Approved, and not started yet. The next one first."
+              },
+              "latest": {
+                "nullable": true,
+                "description": "For `basedOn` of the next approval.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            },
+            "required": [
+              "inForce",
+              "waiting",
+              "latest"
+            ]
+          },
+          "serviceArea": {
+            "type": "object",
+            "properties": {
+              "inForce": {
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CityArea"
+                  }
+                ]
+              },
+              "waiting": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CityArea"
+                },
+                "description": "Approved, and not started yet. The next one first."
+              },
+              "latest": {
+                "nullable": true,
+                "description": "For `basedOn` of the next approval.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            },
+            "required": [
+              "inForce",
+              "waiting",
+              "latest"
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityArea"
+            },
+            "description": "The last twenty of both, newest first."
+          }
+        },
+        "required": [
+          "cityBorder",
+          "serviceArea",
+          "history"
+        ]
+      },
+      "CityArea": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cityBorder",
+              "serviceArea"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "madeBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "points": {
+            "minItems": 3,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "The corners, one after the other, each once."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "startsAt",
+          "savedAt",
+          "madeBy",
+          "points"
+        ]
+      },
+      "CityPlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude"
+        ]
+      },
+      "CityAreaDraft": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cityBorder",
+              "serviceArea"
+            ]
+          },
+          "points": {
+            "minItems": 3,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "The corners, one after the other, each once."
+          }
+        },
+        "required": [
+          "kind",
+          "points"
+        ]
+      },
+      "CityAreaPreview": {
+        "type": "object",
+        "properties": {
+          "problem": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "crosses",
+                  "leaves"
+                ],
+                "description": "The line crosses itself, or the city leaves the service area"
+              },
+              "at": {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            },
+            "required": [
+              "kind",
+              "at"
+            ]
+          },
+          "example": {
+            "nullable": true,
+            "description": "A known ride, when prices and its way are known.",
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "old": {
+                "nullable": true,
+                "description": "Minor units",
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "new": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "old",
+              "new"
+            ]
+          },
+          "rises": {
+            "type": "boolean",
+            "description": "Some place becomes dearer, so it cannot start now (INV-8)."
+          },
+          "starts": {
+            "type": "object",
+            "properties": {
+              "midnight": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "sunday": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "midnight",
+              "sunday"
+            ],
+            "description": "When each start would be, if somebody approved now"
+          }
+        },
+        "required": [
+          "problem",
+          "example",
+          "rises",
+          "starts"
+        ]
+      },
+      "NewCityArea": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cityBorder",
+              "serviceArea"
+            ]
+          },
+          "points": {
+            "minItems": 3,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "The corners, one after the other, each once."
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "now",
+              "midnight",
+              "sunday"
+            ],
+            "description": "sunday is the next one at 06:00 in Syria"
+          },
+          "basedOn": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "kind",
+          "points",
+          "start",
+          "basedOn"
+        ]
+      },
+      "ApprovedCityArea": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/CityArea"
+          },
+          "changedMeanwhile": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "area",
+          "changedMeanwhile"
+        ]
+      },
+      "CitySettings": {
+        "type": "object",
+        "properties": {
+          "numbers": {
+            "type": "object",
+            "properties": {
+              "captainsPerRound": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "offerSeconds": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "searchSeconds": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "pickupMaxMetres": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "noShowMinutes": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "startCodeTries": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "signInCodeMinutes": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "signInCodeTries": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "messagesPerNumberPerDay": {
+                "$ref": "#/components/schemas/SettingValue"
+              }
+            },
+            "required": [
+              "captainsPerRound",
+              "offerSeconds",
+              "searchSeconds",
+              "pickupMaxMetres",
+              "noShowMinutes",
+              "startCodeTries",
+              "signInCodeMinutes",
+              "signInCodeTries",
+              "messagesPerNumberPerDay"
+            ]
+          },
+          "supportPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "announcement": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "text",
+              "until"
+            ]
+          },
+          "ordersPaused": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "repair",
+                  "roads_unsafe",
+                  "storm"
+                ]
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          }
+        },
+        "required": [
+          "numbers",
+          "supportPhone",
+          "announcement",
+          "ordersPaused"
+        ]
+      },
+      "SettingValue": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "least": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "most": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "value",
+          "least",
+          "most"
+        ]
+      },
+      "CitySettingsChange": {
+        "type": "object",
+        "properties": {
+          "numbers": {
+            "type": "object",
+            "properties": {
+              "captainsPerRound": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "offerSeconds": {
+                "type": "integer",
+                "minimum": 5,
+                "maximum": 60
+              },
+              "searchSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 600
+              },
+              "pickupMaxMetres": {
+                "type": "integer",
+                "minimum": 500,
+                "maximum": 20000
+              },
+              "noShowMinutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "startCodeTries": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 10
+              },
+              "signInCodeMinutes": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 15
+              },
+              "signInCodeTries": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 10
+              },
+              "messagesPerNumberPerDay": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 20
+              }
+            }
+          },
+          "supportPhone": {
+            "nullable": true,
+            "type": "string",
+            "maxLength": 40
+          },
+          "announcement": {
+            "nullable": true,
+            "description": "Until the next midnight in Syria",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 90
+          },
+          "ordersPaused": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "repair",
+              "roads_unsafe",
+              "storm",
+              null
+            ]
+          }
+        },
+        "description": "Only what changes. All of it is saved, or nothing."
       }
     }
   }

@@ -3,7 +3,7 @@ import { asProblem } from '../database/refusal.ts';
 import type { DB } from '../database/schema.generated.ts';
 
 /** Every number the owner may change, by its name. The starting value is in the migration that adds it. */
-export type Settings = {
+export type Numbers = {
   /** Minor units one person may post by hand on one account in one Syrian day (MON-15). */
   manualEntryLimit: number;
   /** How long a seat stays held while the customer completes the booking. **P** in coach.md: proposed, not decided. */
@@ -14,18 +14,59 @@ export type Settings = {
   staffWaitMinutes: number;
   /** After this long without use a session of the panel ends. */
   staffIdleHours: number;
+  /** How many captains see one order at the same time (RIDE-10). */
+  captainsPerRound: number;
+  /** How long they have to answer before the search grows. */
+  offerSeconds: number;
+  /** After this long without an answer the search ends. */
+  searchSeconds: number;
+  /** The longest way by road from a captain to the customer. */
+  pickupMaxMetres: number;
+  /** How long a captain waits before "did not come" is possible. */
+  noShowMinutes: number;
+  /** How often a captain may enter a wrong start code. */
+  startCodeTries: number;
+  signInCodeMinutes: number;
+  signInCodeTries: number;
+  /** Messages with a code to one number in a day, because each costs money. */
+  messagesPerNumberPerDay: number;
+  /** From this change of an amount on, the page asks whether it is meant. */
+  priceWarningPercent: number;
+  /** How far a point may lie from the nearest road (AC-8 of S-010). */
+  roadWithinMetres: number;
 };
+/** What is no number. Without a value it is null. */
+export type Settings = Numbers & {
+  supportPhone: string | null;
+  /** One sentence for everybody who opens the app, until this moment. */
+  announcement: { text: string; until: string } | null;
+  /** Why no new order is taken at the moment. */
+  ordersPaused: { reason: PauseReason } | null;
+};
+export const PAUSE_REASONS = ['repair', 'roads_unsafe', 'storm'] as const;
+export type PauseReason = (typeof PAUSE_REASONS)[number];
 
 /**
  * What each may be, both ends included. The constraints of the database say the same and decide; this is
  * for the message. The ranges are proposed, not decided.
  */
-export const RANGES: Record<keyof Settings, readonly [number, number]> = {
+export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   manualEntryLimit: [0, 999_999_999_999_999],
   seatHoldMinutes: [1, 9_999],
   staffTries: [3, 10],
   staffWaitMinutes: [5, 1_440],
   staffIdleHours: [1, 72],
+  captainsPerRound: [1, 9],
+  offerSeconds: [5, 60],
+  searchSeconds: [60, 600],
+  pickupMaxMetres: [500, 20_000],
+  noShowMinutes: [1, 30],
+  startCodeTries: [3, 10],
+  signInCodeMinutes: [2, 15],
+  signInCodeTries: [3, 10],
+  messagesPerNumberPerDay: [2, 20],
+  priceWarningPercent: [5, 100],
+  roadWithinMetres: [50, 1_000],
 };
 
 export type SettingChange<Name extends keyof Settings> = {
@@ -44,11 +85,17 @@ export async function settingAt<Name extends keyof Settings>(
   moment?: Date,
 ): Promise<Settings[Name]> {
   const value = moment ? sql`setting_at(${name}, ${moment})` : sql`setting_at(${name})`;
-  const { rows } = await sql<{ value: Settings[Name] | null }>`select ${value} as value`.execute(db);
+  // The `null` of a setting without a value and a setting that does not exist look the same out here.
+  const { rows } = await sql<{ value: Settings[Name]; missing: boolean }>`
+    select value, value is null as missing from (select ${value} as value) as found`.execute(db);
   const [row] = rows;
-  if (!row || row.value === null) throw new Error(`The setting ${name} has no starting value`);
+  if (!row || row.missing) throw new Error(`The setting ${name} has no starting value`);
   return row.value;
 }
+
+/** One change of a setting after the other, so that the log has the value that was really there. */
+export const lockSetting = (db: Kysely<DB>, name: keyof Settings) =>
+  sql`select pg_advisory_xact_lock(hashtext(${`setting ${name}`}))`.execute(db);
 
 /** The database refuses a change in the past and a value that the setting cannot have. */
 export async function changeSetting<Name extends keyof Settings>(

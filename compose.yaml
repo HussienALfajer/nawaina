@@ -1,4 +1,4 @@
-# The database for local development. `pnpm start` runs it.
+# The database and the routing server for local development. `pnpm start` runs them.
 name: nawaina
 
 services:
@@ -20,6 +20,23 @@ services:
     healthcheck:
       # Over TCP, because the server that initialises the volume answers on the socket only.
       test: pg_isready --host 127.0.0.1 --username nawaina_owner --dbname nawaina
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  routing:
+    # OSRM 6.0.0. `pnpm map:update` prepares its data with the same line (scripts/map.mjs).
+    image: ghcr.io/project-osrm/osrm-backend@sha256:729461bcc9ae9e6aafa92c0f93db9b060a32e85d5e72092c01ae4a4a9f1eb564
+    command: osrm-routed --algorithm mld /data/extract.osrm
+    volumes:
+      - ${MAP_FOLDER:-./build/map}/routes:/data:ro
+    ports:
+      # Docker chooses the port, and `pnpm start` tells the server.
+      - "127.0.0.1::5000"
+    network_mode: bridge
+    healthcheck:
+      # A point far away has no road, but the server that says so is there.
+      test: nc -z 127.0.0.1 5000
       interval: 1s
       timeout: 3s
       retries: 60

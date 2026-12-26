@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ConsoleLogger, Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { CityModule } from './city/city.module.ts';
 import { ConnectionChecksModule } from './connection-checks/connection-checks.ts';
 import { DatabaseModule } from './database/database.ts';
 import { HealthModule } from './health/health.ts';
@@ -9,9 +10,20 @@ import { ProblemFilter } from './http/problem.filter.ts';
 import { ProblemError } from './http/problem.ts';
 import { requestId } from './http/request-id.ts';
 import { LedgerModule } from './ledger/daily-check.ts';
+import { SettingsModule } from './settings/settings.module.ts';
 import { StaffModule } from './staff/staff.ts';
 
-@Module({ imports: [DatabaseModule, ConnectionChecksModule, HealthModule, LedgerModule, StaffModule] })
+@Module({
+  imports: [
+    DatabaseModule,
+    ConnectionChecksModule,
+    HealthModule,
+    LedgerModule,
+    StaffModule,
+    CityModule,
+    SettingsModule,
+  ],
+})
 class AppModule {}
 
 export async function createApp(): Promise<NestExpressApplication> {

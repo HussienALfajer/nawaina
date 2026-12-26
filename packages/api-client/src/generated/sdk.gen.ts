@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateConnectionCheckData, CreateConnectionCheckErrors, CreateConnectionCheckResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, ReadLogData, ReadLogErrors, ReadLogResponses } from './types.gen.js';
+import type { AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, CreateConnectionCheckData, CreateConnectionCheckErrors, CreateConnectionCheckResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -59,3 +59,76 @@ export const openStaffAccount = <ThrowOnError extends boolean = false>(options: 
 });
 
 export const readLog = <ThrowOnError extends boolean = false>(options?: Options<ReadLogData, ThrowOnError>): RequestResult<ReadLogResponses, ReadLogErrors, ThrowOnError> => (options?.client ?? client).get<ReadLogResponses, ReadLogErrors, ThrowOnError>({ url: '/v1/admin/log', ...options });
+
+export const readLandmarks = <ThrowOnError extends boolean = false>(options?: Options<ReadLandmarksData, ThrowOnError>): RequestResult<ReadLandmarksResponses, ReadLandmarksErrors, ThrowOnError> => (options?.client ?? client).get<ReadLandmarksResponses, ReadLandmarksErrors, ThrowOnError>({ url: '/v1/landmarks', ...options });
+
+export const reviewLandmarks = <ThrowOnError extends boolean = false>(options?: Options<ReviewLandmarksData, ThrowOnError>): RequestResult<ReviewLandmarksResponses, ReviewLandmarksErrors, ThrowOnError> => (options?.client ?? client).get<ReviewLandmarksResponses, ReviewLandmarksErrors, ThrowOnError>({ url: '/v1/admin/landmarks', ...options });
+
+export const addLandmark = <ThrowOnError extends boolean = false>(options: Options<AddLandmarkData, ThrowOnError>): RequestResult<AddLandmarkResponses, AddLandmarkErrors, ThrowOnError> => (options.client ?? client).post<AddLandmarkResponses, AddLandmarkErrors, ThrowOnError>({
+    url: '/v1/admin/landmarks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const answerLandmark = <ThrowOnError extends boolean = false>(options: Options<AnswerLandmarkData, ThrowOnError>): RequestResult<AnswerLandmarkResponses, AnswerLandmarkErrors, ThrowOnError> => (options.client ?? client).put<AnswerLandmarkResponses, AnswerLandmarkErrors, ThrowOnError>({
+    url: '/v1/admin/landmarks/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readTariffs = <ThrowOnError extends boolean = false>(options?: Options<ReadTariffsData, ThrowOnError>): RequestResult<ReadTariffsResponses, ReadTariffsErrors, ThrowOnError> => (options?.client ?? client).get<ReadTariffsResponses, ReadTariffsErrors, ThrowOnError>({ url: '/v1/admin/tariffs', ...options });
+
+export const approveTariff = <ThrowOnError extends boolean = false>(options: Options<ApproveTariffData, ThrowOnError>): RequestResult<ApproveTariffResponses, ApproveTariffErrors, ThrowOnError> => (options.client ?? client).post<ApproveTariffResponses, ApproveTariffErrors, ThrowOnError>({
+    url: '/v1/admin/tariffs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const previewTariff = <ThrowOnError extends boolean = false>(options: Options<PreviewTariffData, ThrowOnError>): RequestResult<PreviewTariffResponses, PreviewTariffErrors, ThrowOnError> => (options.client ?? client).post<PreviewTariffResponses, PreviewTariffErrors, ThrowOnError>({
+    url: '/v1/admin/tariffs/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readCityAreas = <ThrowOnError extends boolean = false>(options?: Options<ReadCityAreasData, ThrowOnError>): RequestResult<ReadCityAreasResponses, ReadCityAreasErrors, ThrowOnError> => (options?.client ?? client).get<ReadCityAreasResponses, ReadCityAreasErrors, ThrowOnError>({ url: '/v1/admin/areas', ...options });
+
+export const approveCityArea = <ThrowOnError extends boolean = false>(options: Options<ApproveCityAreaData, ThrowOnError>): RequestResult<ApproveCityAreaResponses, ApproveCityAreaErrors, ThrowOnError> => (options.client ?? client).post<ApproveCityAreaResponses, ApproveCityAreaErrors, ThrowOnError>({
+    url: '/v1/admin/areas',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const previewCityArea = <ThrowOnError extends boolean = false>(options: Options<PreviewCityAreaData, ThrowOnError>): RequestResult<PreviewCityAreaResponses, PreviewCityAreaErrors, ThrowOnError> => (options.client ?? client).post<PreviewCityAreaResponses, PreviewCityAreaErrors, ThrowOnError>({
+    url: '/v1/admin/areas/preview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readCitySettings = <ThrowOnError extends boolean = false>(options?: Options<ReadCitySettingsData, ThrowOnError>): RequestResult<ReadCitySettingsResponses, ReadCitySettingsErrors, ThrowOnError> => (options?.client ?? client).get<ReadCitySettingsResponses, ReadCitySettingsErrors, ThrowOnError>({ url: '/v1/admin/settings', ...options });
+
+export const changeCitySettings = <ThrowOnError extends boolean = false>(options: Options<ChangeCitySettingsData, ThrowOnError>): RequestResult<ChangeCitySettingsResponses, ChangeCitySettingsErrors, ThrowOnError> => (options.client ?? client).post<ChangeCitySettingsResponses, ChangeCitySettingsErrors, ThrowOnError>({
+    url: '/v1/admin/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

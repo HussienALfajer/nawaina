@@ -58,6 +58,8 @@ Solar has none that is right for Syria. They keep its square of 24 and its line 
 | `man.svg` | The mark on a seat taken by a man (D-023) |
 | `woman.svg` | The mark on a seat taken by a woman (D-023) |
 | `log.svg`, `more.svg` | Admin panel: the log, and all pages on a phone (D-054) |
+| `price.svg`, `zone.svg`, `settings.svg` | Admin panel: prices, the border of the city, settings (D-054) |
+| `plus.svg`, `minus.svg` | A map: closer and further away |
 | `day.svg`, `night.svg` | Admin panel: turn it light or dark (D-054) |
 | `leave.svg` | Admin panel: sign out. Not in the drawing; made with S-008 |
 

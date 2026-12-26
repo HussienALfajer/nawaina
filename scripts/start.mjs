@@ -1,10 +1,12 @@
 // pnpm start
-// Runs the database, the server and the web applications on this computer until Ctrl+C. The data stays.
+// Runs the database, the routing server, the server and the web applications on this computer until
+// Ctrl+C. The data stays.
 import { execFile, spawn } from 'node:child_process';
 import { connect, createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { databaseUrl, setting } from './environment.mjs';
+import { currentMap } from './map.mjs';
 import { buildServer, dockerProblem, node, programPath, root, serverBuild } from './run.mjs';
 
 const WEB_APPLICATIONS = [
@@ -133,17 +135,32 @@ for (const name of all) {
 const problem = await dockerProblem();
 if (problem) await end(problem);
 // Our own database may still run, for example after the computer was restarted without Ctrl+C.
-const ownDatabase = await new Promise((done) => {
-  const question = ['compose', 'port', 'database', '5432'];
-  execFile('docker', question, { cwd: root, env, windowsHide: true }, (_, answer) => done(answer.trim()));
-});
-if (ownDatabase !== `127.0.0.1:${setting('POSTGRES_PORT')}`) await mustBeFree('POSTGRES_PORT');
+const portOf = (service, port) =>
+  new Promise((done) => {
+    const question = ['compose', 'port', service, port];
+    execFile('docker', question, { cwd: root, env, windowsHide: true }, (_, answer) => done(answer.trim()));
+  });
+if ((await portOf('database', '5432')) !== `127.0.0.1:${setting('POSTGRES_PORT')}`)
+  await mustBeFree('POSTGRES_PORT');
 
+// What the last `pnpm map:update` made, or else the small extract of the repository. Compose and the
+// server read the same folder, so that the map, the ways and the places are of one date.
+try {
+  env.MAP_FOLDER = (await currentMap()).folder;
+} catch (error) {
+  await end(`The map could not be made: ${error.message}\n${AGAIN}`);
+}
 databaseStarted = true;
-if (!(await compose(['up', '--detach', '--wait']))) await end(`The database did not start. ${AGAIN}`);
+if (!(await compose(['up', '--detach', '--wait']))) {
+  await end(`The database and the routing server did not start. ${AGAIN}`);
+}
+// Docker chooses its port, because nobody opens it by hand.
+env.ROUTING_URL = `http://${await portOf('routing', '5000')}`;
 try {
   await buildServer();
-  process.stdout.write(await node([`${serverBuild()}/migrate.js`], { cwd: 'apps/server', env }));
+  for (const step of ['migrate', 'places-import']) {
+    process.stdout.write(await node([`${serverBuild()}/${step}.js`], { cwd: 'apps/server', env }));
+  }
 } catch (error) {
   console.error(error.message);
   await end(`The server could not be prepared. ${AGAIN}`);

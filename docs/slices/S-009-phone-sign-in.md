@@ -1,6 +1,6 @@
 # S-009: A customer and a captain sign in with their number
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.1
 - **Features:** F001
 - **Rules:** INV-11, INV-12, D-047, D-050, D-052, D-053

@@ -1,0 +1,32 @@
+# A trial for S-009, deleted before the pull request.
+name: iphone-trial
+on:
+  push:
+    branches: [s-009-phone-sign-in]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: sw_vers; uname -m; xcodebuild -version; xcrun simctl list devices available | head -40; ls /opt/homebrew/opt | grep -i postg || true; which docker || true
+      - run: time brew install postgresql@18 postgis
+      - run: ls /opt/homebrew/opt/postgresql@18/bin /opt/homebrew/opt/postgresql@18/share/postgresql@18/extension 2>/dev/null | grep -i -E 'postgis|initdb' | head; true
+      - run: time pnpm bootstrap --only mobile
+      - name: Boot
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const all=Object.values(JSON.parse(s).devices).flat().filter(d=>/iPhone/.test(d.name));console.log(all[0].udid)})')
+          echo "id=$id" >> "$GITHUB_ENV"
+          time xcrun simctl bootstatus "$id" -b
+      - name: Test
+        working-directory: apps/customer
+        run: |
+          flutter="$HOME/fvm/versions/$(node -p 'require("../../.fvmrc.json").flutter' 2>/dev/null || node -p 'JSON.parse(require("fs").readFileSync("../../.fvmrc","utf8")).flutter')/bin/flutter"
+          time "$flutter" test integration_test/trial_test.dart -d "$id" --reporter expanded

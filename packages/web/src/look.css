@@ -403,31 +403,27 @@ button {
   user-select: all;
 }
 
-/* The page before its script has run, and the connection check */
+/* The page before its script has run */
 
 .opening {
   padding: var(--space-edge);
 }
 
-main {
+/* An application that has only its name so far */
+
+.soon {
   display: grid;
-  gap: var(--space-near);
-  max-inline-size: 32rem;
-  margin-inline: auto;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-apart);
+  min-block-size: 100dvh;
   padding: var(--space-edge);
+  font: var(--type-strong);
 }
 
-/* Room for a notice of three lines, so that the button stays in place while the text changes. */
-.notice-place {
-  min-block-size: calc(3lh + 2 * var(--space-near));
-}
-
-main .app-name {
-  color: var(--soft);
-  font: var(--type-small);
-}
-
-main h1 {
-  margin-block-start: calc(-1 * var(--space-near));
-  font: var(--type-screen-title);
+.soon svg {
+  /* It also fits where the text is twice as large. */
+  block-size: min(15rem, 50vh);
+  max-inline-size: 100%;
+  fill: var(--ink);
 }

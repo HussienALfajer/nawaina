@@ -16,7 +16,7 @@ import {
   type,
   typeface,
 } from './look.ts';
-import { type Icon, icons, type Line, type Shape, symbol, wave } from './shapes.ts';
+import { type Icon, icons, type Line, logo, type Shape, symbol, wave } from './shapes.ts';
 
 const FONT = fileURLToPath(new URL('../font/', import.meta.url));
 const ICONS = fileURLToPath(new URL('../icons/', import.meta.url));
@@ -95,16 +95,24 @@ const layers = (icon: Icon, write: (shape: Shape) => string) =>
 
 function typeScript(): string {
   const { width, height, path } = symbol();
+  const whole = logo('stacked');
   return `// ${NOTE}
 
-/** The noon, with rule "evenodd". */
+/** The noon, with the rule "evenodd". */
 export const symbol = {
   width: ${width},
   height: ${height},
   path: '${path}',
 } as const;
 
-/** The yellow that rises in it. */
+/** The logo, with the same rule. */
+export const logo = {
+  width: ${whole.width},
+  height: ${whole.height},
+  path: '${whole.path}',
+} as const;
+
+/** The yellow that rises in the noon. */
 export const wave = '${wave().path}';
 
 /** On a square of 24: \`line\` 1.5 wide, \`solid\` in the same colour, \`chosen\` in yellow under both. */

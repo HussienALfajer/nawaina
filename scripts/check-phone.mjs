@@ -177,7 +177,7 @@ try {
 
   if (await prepare()) {
     for (const app of apps.filter(({ name }) => runs(name))) {
-      await part(`${app.name}: the flow on the phone`, async () => {
+      const passed = await part(`${app.name}: the flow on the phone`, async () => {
         // One for each app: a test database ends by itself after half an hour, and the first builds
         // on a computer can take that long together.
         environment = await startTestEnvironment({ development: true });
@@ -191,6 +191,11 @@ try {
           { cwd: join(copy, app.path) },
         );
       });
+      if (!passed && line) {
+        console.error(
+          `The requests of the app, from when the line was opened:\n${line.requests.join('\n')}\n`,
+        );
+      }
       await closeEnvironment();
     }
     if (!iphone && runs('installed')) {

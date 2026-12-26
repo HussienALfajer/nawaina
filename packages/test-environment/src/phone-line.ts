@@ -18,7 +18,13 @@ export type Phone = {
   screenshot(name: string): Promise<void>;
 };
 
-export type PhoneLine = { appPort: number; controlPort: number; close(): Promise<void> };
+export type PhoneLine = {
+  appPort: number;
+  controlPort: number;
+  /** What became of each request of the app, for when a test failed: nothing else shows where one got lost. */
+  requests: string[];
+  close(): Promise<void>;
+};
 
 async function listen(server: Server): Promise<number> {
   await new Promise<void>((done, fail) => server.once('error', fail).listen(0, '127.0.0.1', done));
@@ -49,22 +55,39 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
   let isCut = false;
   let loseNext = false;
 
+  const started = Date.now();
+  const requests: string[] = [];
   const line = createServer(async (incoming, response) => {
+    const arrived = Date.now();
+    // The addresses hold no number and no code, only the names of what is asked for.
+    const note = (what: string) =>
+      requests.push(
+        `${((arrived - started) / 1000).toFixed(1)} s: ${incoming.method} ${incoming.url} ${what} after ${Date.now() - arrived} ms`,
+      );
+    response.once('close', () => {
+      if (!response.writableFinished) note('lost its connection');
+    });
     try {
       const body = await read(incoming);
       const lose = loseNext;
       loseNext = false;
       const answer = await pass(environment.apiUrl, incoming, body);
+      note(lose ? 'was answered, and the answer was thrown away' : `was answered with ${answer.status}`);
       if (lose) incoming.socket.destroy();
       else response.writeHead(answer.status, answer.headers).end(answer.body);
-    } catch {
+    } catch (error) {
+      note(`failed (${error})`);
       // Also when the app has given up: there is nobody left to answer.
       incoming.socket.destroy();
     }
   });
   // An emulator loses the way to this port as well. An iPhone shares the network of the computer.
   line.on('connection', (socket) => {
-    if (isCut) socket.destroy();
+    if (!isCut) return;
+    requests.push(
+      `${((Date.now() - started) / 1000).toFixed(1)} s: a connection was refused, the line is cut`,
+    );
+    socket.destroy();
   });
   const appPort = await listen(line);
 
@@ -153,6 +176,7 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
   return {
     appPort,
     controlPort,
+    requests,
     async close() {
       for (const server of [line, control]) {
         server.closeAllConnections();

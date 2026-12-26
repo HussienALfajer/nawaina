@@ -207,7 +207,8 @@ void signInOn(void Function() main, {required String app}) {
     await open(tester);
     await _shows(tester, 'دخلت من هاتف آخر، فخرجنا من هنا.');
     expect(_text('اكتب رقمك أولًا'), findsOneWidget);
-    expect(_screen(tester), isNot(contains('خالد')));
+    // Their page falls away first, for about half a second, and then nothing of it is left.
+    await _until(tester, 'a screen without the name', () => !_screen(tester).contains('خالد'), seconds: 5);
     // Also after another restart, without a line that could tell it.
     await _ask('cut');
     await open(tester);

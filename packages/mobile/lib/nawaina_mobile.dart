@@ -1,5 +1,4 @@
-/// What both mobile apps share: the texts, the limits, the request, the pieces of every screen and,
-/// until M1.1, the screen. `pnpm phone pieces` shows every piece in every state.
+/// What both mobile apps share: the texts, the requests, the sign-in and the pieces of every screen. `pnpm phone pieces` shows every piece in every state.
 library;
 
 export 'src/amount.dart' show amount, currency, digits;

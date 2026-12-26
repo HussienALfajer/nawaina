@@ -96,7 +96,11 @@ const read = (folder) =>
         'apps/server/openapi.json',
         ...(wanted('web') ? ['packages/api-client/src/generated/**/*'] : []),
         ...(wanted('mobile')
-          ? ['packages/api-client-dart/lib/src/generated/**/*', 'packages/mobile/lib/src/l10n/*.dart']
+          ? [
+              'packages/api-client-dart/lib/src/generated/**/*',
+              'packages/mobile/lib/src/generated/countries.dart',
+              'packages/mobile/lib/src/l10n/*.dart',
+            ]
           : []),
       ],
       { cwd: folder },

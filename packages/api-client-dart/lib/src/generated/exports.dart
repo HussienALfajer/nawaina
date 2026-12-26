@@ -17,6 +17,7 @@ export 'phone_sign_in/models/new_phone_session_app.dart';
 export 'phone_sign_in/models/new_sign_in_code.dart';
 export 'phone_sign_in/models/new_sign_in_code_app.dart';
 export 'phone_sign_in/models/phone_session.dart';
+export 'phone_sign_in/models/phone_session_person.dart';
 export 'phone_sign_in/models/problem.dart';
 export 'phone_sign_in/models/sign_in_code.dart';
 export 'phone_sign_in/phone_sign_in_client.dart';

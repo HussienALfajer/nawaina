@@ -63,20 +63,24 @@ void main() {
   ]) {
     testWidgets('by ${setting.name} the pieces use only pairs of the source', (tester) async {
       tester.view
-        ..physicalSize = const Size(360, 640)
+        ..physicalSize = const Size(360, 900)
         ..devicePixelRatio = 1;
       tester.platformDispatcher.platformBrightnessTestValue = setting;
       addTearDown(tester.view.reset);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       final answer = Completer<http.Response>();
       await tester.pumpWidget(NawainaApp(app: MobileApp.captain, client: MockClient((_) => answer.future)));
-      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
       expect(await unlisted(tester, colours), isEmpty, reason: 'at first');
-      await tester.tap(find.text('جرّب الاتصال'));
-      await tester.pump(const Duration(milliseconds: 10));
+      await tester.enterText(find.byType(EditableText), '0944000123');
+      await tester.pump(const Duration(seconds: 2));
+      expect(await unlisted(tester, colours), isEmpty, reason: 'with a number');
+      await tester.tap(find.text('أرسل الرمز'));
+      await tester.pump(const Duration(seconds: 1));
       expect(await unlisted(tester, colours), isEmpty, reason: 'while waiting');
       answer.complete(http.Response('', 500));
       await tester.pump(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(seconds: 1));
       expect(await unlisted(tester, colours), isEmpty, reason: 'after an error');
 
       final icons = <LookShape>{};

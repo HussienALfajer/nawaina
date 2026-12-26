@@ -134,7 +134,14 @@ class PhoneSignInClient {
   }
 
   Future<EndPhoneSessionResult> endPhoneSession({
-    Map<String, Object?> extra = const {},
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
 
@@ -180,7 +187,14 @@ class PhoneSignInClient {
   }
 
   Future<GetMeResult> getMe({
-    Map<String, Object?> extra = const {},
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
   }) async {
@@ -225,7 +239,14 @@ class PhoneSignInClient {
   }
 
   Future<CreateCustomerResult> createCustomer({
-    Map<String, Object?> extra = const {},
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
 

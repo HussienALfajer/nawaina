@@ -5,10 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
-import 'connection_check.dart';
 import 'encrypted_only.dart';
+import 'gate.dart';
 import 'l10n/texts.dart';
 import 'look_choice.dart';
+import 'signed_in.dart';
 import 'theme.dart';
 
 enum MobileApp { customer, captain }
@@ -17,15 +18,20 @@ Future<void> runNawaina(MobileApp app) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (kReleaseMode) HttpOverrides.global = EncryptedOnly();
   LicenseRegistry.addLicense(_licences);
-  // Before the first picture, so that whoever chose dark never sees a white one.
-  final choice = await LookChoice.load();
-  runApp(NawainaApp(app: app, client: http.Client(), choice: choice));
+  runApp(await nawaina(app, http.Client()));
 }
 
-/// The font and the icons ask that these go where their files go. The list of licences that Flutter
+/// The app with what this phone keeps. Read before the first picture, so that whoever chose dark never sees a
+/// white one, and whoever is signed in never sees the sign-in.
+Future<Widget> nawaina(MobileApp app, http.Client client) async {
+  final (choice, person) = await (LookChoice.load(), KeptSignIn.load()).wait;
+  return NawainaApp(app: app, client: client, choice: choice, person: person);
+}
+
+/// The font, the icons and the numbering plans ask that these go where their files go. The list of licences that Flutter
 /// builds holds only those of the packages.
 Stream<LicenseEntry> _licences() async* {
-  for (final name in ['Alexandria', 'Solar']) {
+  for (final name in ['Alexandria', 'Solar', 'libphonenumber']) {
     yield LicenseEntryWithLineBreaks([
       name,
     ], await rootBundle.loadString('packages/nawaina_mobile/licences/$name.txt'));
@@ -33,10 +39,13 @@ Stream<LicenseEntry> _licences() async* {
 }
 
 class NawainaApp extends StatelessWidget {
-  const NawainaApp({required this.app, required this.client, this.choice, super.key});
+  const NawainaApp({required this.app, required this.client, this.choice, this.person, super.key});
 
   final MobileApp app;
   final http.Client client;
+
+  /// Who is signed in on this phone.
+  final SignedIn? person;
 
   /// Light, dark, or as the phone is set. Without it the phone decides.
   final LookChoice? choice;
@@ -48,7 +57,7 @@ class NawainaApp extends StatelessWidget {
       MobileApp.customer => Texts.of(context).customer,
       MobileApp.captain => Texts.of(context).captain,
     },
-    home: ConnectionCheckScreen(app: app, client: client),
+    home: Gate(app: app, client: client, person: person),
   );
 }
 

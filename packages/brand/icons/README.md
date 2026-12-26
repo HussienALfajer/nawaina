@@ -59,6 +59,8 @@ Solar has none that is right for Syria. They keep its square of 24 and its line 
 | `woman.svg` | The mark on a seat taken by a woman (D-023) |
 | `log.svg`, `more.svg` | Admin panel: the log, and all pages on a phone (D-054) |
 | `day.svg`, `night.svg` | Admin panel: turn it light or dark (D-054) |
+| `calendar.svg`, `onward.svg` | Apps: the date of birth, and a line that opens something (D-052) |
+| `erase.svg` | Apps: takes back a digit of the code. Drawn with S-009 in place of a letter that the font lacks |
 | `leave.svg` | Admin panel: sign out. Not in the drawing; made with S-008 |
 
 ## The layers of a file

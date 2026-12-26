@@ -2,6 +2,7 @@
 // compares them with what is committed.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CITY, farCity, nearCity } from './city.ts';
 import {
   colours,
   corner,
@@ -154,6 +155,7 @@ const dartPath = ({ lines }: Shape) => `Path()\n${lines.map((line) => `    ..${d
 function dart(): string {
   const names = Object.keys(colours);
   const { width, height, ...noonShape } = symbol();
+  const name = logo('name');
   const set = (time: 'day' | 'night') =>
     `  static const ${time} = LookColours(\n${each(colours, (name, value) => `    ${name}: ${dartColour(value[time])},\n`).join('')}  );`;
   const pairList = Object.entries(pairs).flatMap(([ground, { text = [], marks = [] }]) => [
@@ -216,6 +218,20 @@ abstract final class LookNoon {
 
   /// The yellow that rises in it.
   static final wave = ${dartPath(wave())};
+}
+
+/// The written name of the logo.
+abstract final class LookName {
+  static const size = Size(${name.width}, ${name.height});
+  static final path = ${dartPath(name)}
+    ..fillType = PathFillType.evenOdd;
+}
+
+/// The two rows of houses behind the sign-in. Each begins again where it ends.
+abstract final class LookCity {
+  static const size = Size(${CITY.width}, ${CITY.height});
+  static final far = ${dartPath(farCity())};
+  static final near = ${dartPath(nearCity())};
 }
 
 /// A drawing on a square of 24.

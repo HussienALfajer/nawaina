@@ -1,13 +1,14 @@
 // pnpm generate
 // Writes everything that follows from the migrations and the server's code: the types of the
-// database, the API contract and both clients. The class with the texts of the mobile apps as well,
-// and the look of all applications from packages/brand. Run it after changing one of these.
+// database, the API contract and both clients. The class with the texts of the mobile apps as well, what
+// they know about phone numbers, and the look of all applications from packages/brand. Run it after changing one of these.
 // `pnpm generate --only look` writes the look alone. It needs no Docker.
 // The check names a folder instead, and compares what is written there with what is committed.
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { writeLook } from './look.mjs';
 import { copyMobile, dart, flutter, flutterIsInstalled } from './mobile.mjs';
+import { numbersInDart } from './numbers.mjs';
 import { buildServer, dockerProblem, node, programPath, root, serverBuild } from './run.mjs';
 
 const [folder, ...rest] = process.argv.slice(2);
@@ -82,6 +83,9 @@ async function typeScriptClient() {
 
 async function dartFiles() {
   if (folder) await copyMobile(target('.'));
+  const numbers = target('packages/mobile/lib/src/generated/countries.dart');
+  await writeFile(numbers, numbersInDart());
+  await dart(['format', numbers]);
   await dart(['run', 'swagger_parser'], { cwd: target('packages/api-client-dart') });
   await flutter(['gen-l10n'], { cwd: target('packages/mobile') });
 }

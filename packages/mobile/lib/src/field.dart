@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'generated/look.dart';
@@ -19,6 +20,8 @@ class Field extends StatefulWidget {
     this.offline,
     this.searching,
     this.kind = FieldKind.text,
+    this.isName = false,
+    this.isLast = true,
     super.key,
   });
 
@@ -37,6 +40,12 @@ class Field extends StatefulWidget {
   /// What is searched for at the moment.
   final String? searching;
   final FieldKind kind;
+
+  /// Of a person: as long as the server takes it, and offered by the phone if it knows it.
+  final bool isName;
+
+  /// The keyboard offers the next field after any other.
+  final bool isLast;
 
   @override
   State<Field> createState() => _FieldState();
@@ -139,7 +148,11 @@ class _FieldState extends State<Field> {
         child: TextField(
           controller: widget.controller,
           focusNode: _focus,
-          keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
+          keyboardType: isPhone
+              ? TextInputType.phone
+              : (widget.isName ? TextInputType.name : TextInputType.text),
+          textInputAction: widget.isLast ? TextInputAction.done : TextInputAction.next,
+          inputFormatters: [if (widget.isName) LengthLimitingTextInputFormatter(40)],
           // A phone number is written from the left and stands at the start of an Arabic line.
           textDirection: isPhone ? TextDirection.ltr : null,
           textAlign: isPhone ? TextAlign.right : TextAlign.start,

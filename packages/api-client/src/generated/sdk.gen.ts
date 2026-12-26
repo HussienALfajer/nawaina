@@ -36,11 +36,20 @@ export const createPhoneSession = <ThrowOnError extends boolean = false>(options
     }
 });
 
-export const endPhoneSession = <ThrowOnError extends boolean = false>(options: Options<EndPhoneSessionData, ThrowOnError>): RequestResult<EndPhoneSessionResponses, EndPhoneSessionErrors, ThrowOnError> => (options.client ?? client).delete<EndPhoneSessionResponses, EndPhoneSessionErrors, ThrowOnError>({ url: '/v1/sign-in/sessions/current', ...options });
+export const endPhoneSession = <ThrowOnError extends boolean = false>(options: Options<EndPhoneSessionData, ThrowOnError>): RequestResult<EndPhoneSessionResponses, EndPhoneSessionErrors, ThrowOnError> => (options.client ?? client).delete<EndPhoneSessionResponses, EndPhoneSessionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/sign-in/sessions/current',
+    ...options
+});
 
-export const getMe = <ThrowOnError extends boolean = false>(options: Options<GetMeData, ThrowOnError>): RequestResult<GetMeResponses, GetMeErrors, ThrowOnError> => (options.client ?? client).get<GetMeResponses, GetMeErrors, ThrowOnError>({ url: '/v1/me', ...options });
+export const getMe = <ThrowOnError extends boolean = false>(options?: Options<GetMeData, ThrowOnError>): RequestResult<GetMeResponses, GetMeErrors, ThrowOnError> => (options?.client ?? client).get<GetMeResponses, GetMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me',
+    ...options
+});
 
 export const createCustomer = <ThrowOnError extends boolean = false>(options: Options<CreateCustomerData, ThrowOnError>): RequestResult<CreateCustomerResponses, CreateCustomerErrors, ThrowOnError> => (options.client ?? client).post<CreateCustomerResponses, CreateCustomerErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/me',
     ...options,
     headers: {

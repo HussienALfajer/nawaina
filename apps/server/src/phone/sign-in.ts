@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Post, Req } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
@@ -63,8 +63,6 @@ type NewCustomer = z.infer<typeof NewCustomer>;
 
 const Failure = () =>
   ApiResponse({ status: 'default', description: 'Refused or failed', standardSchema: Problem });
-const Authorization = () =>
-  ApiHeader({ name: 'Authorization', required: true, description: 'Bearer and the token of this phone' });
 
 export const bearerOf = (request: Request): string | undefined =>
   /^Bearer (\S{1,100})$/.exec(request.header('Authorization') ?? '')?.[1];
@@ -115,7 +113,7 @@ export class PhoneSignInController {
 
   @Delete('sign-in/sessions/current')
   @HttpCode(204)
-  @Authorization()
+  @ApiBearerAuth()
   @ApiOperation({ operationId: 'endPhoneSession' })
   @ApiResponse({ status: 204, description: 'Outside, also when nobody was inside' })
   @Failure()
@@ -124,7 +122,7 @@ export class PhoneSignInController {
   }
 
   @Get('me')
-  @Authorization()
+  @ApiBearerAuth()
   @ApiOperation({ operationId: 'getMe' })
   @ApiResponse({ status: 200, description: 'Who is signed in on this phone', standardSchema: Me })
   @Failure()
@@ -133,7 +131,7 @@ export class PhoneSignInController {
   }
 
   @Post('me')
-  @Authorization()
+  @ApiBearerAuth()
   @ApiOperation({ operationId: 'createCustomer' })
   @ApiResponse({ status: 201, description: 'An account, and signed in', standardSchema: PhoneSession })
   @Failure()

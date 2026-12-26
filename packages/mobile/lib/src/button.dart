@@ -4,6 +4,7 @@ import 'generated/look.dart';
 import 'l10n/texts.dart';
 import 'look_icon.dart';
 import 'noon.dart';
+import 'press_motion.dart';
 import 'pull.dart';
 import 'theme.dart';
 
@@ -82,54 +83,62 @@ class _ButtonState extends State<Button> {
     );
     return Semantics(
       enabled: !stands,
-      child: FilledButton(
-        // Not disabled while it cannot be pressed: a screen reader would lose its place.
-        onPressed: stands ? () {} : widget.onPress,
-        statesController: _states,
-        style: ButtonStyle(
-          minimumSize: WidgetStatePropertyAll(
-            Size(widget.isCompact ? 0 : double.infinity, quiet && !stands ? LookSize.touch : LookSize.button),
-          ),
-          padding: WidgetStatePropertyAll(
-            EdgeInsetsDirectional.fromSTEB(
-              LookSpace.edge,
-              LookSpace.tight,
-              hasCircle ? LookSize.circleInset : LookSpace.edge,
-              LookSpace.tight,
+      child: PressMotion(
+        colour: words,
+        corners: const BorderRadius.all(LookCorner.full),
+        moves: !stands,
+        child: FilledButton(
+          // Not disabled while it cannot be pressed: a screen reader would lose its place.
+          onPressed: stands ? () {} : widget.onPress,
+          statesController: _states,
+          style: ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(
+              Size(
+                widget.isCompact ? 0 : double.infinity,
+                quiet && !stands ? LookSize.touch : LookSize.button,
+              ),
             ),
+            padding: WidgetStatePropertyAll(
+              EdgeInsetsDirectional.fromSTEB(
+                LookSpace.edge,
+                LookSpace.tight,
+                hasCircle ? LookSize.circleInset : LookSpace.edge,
+                LookSpace.tight,
+              ),
+            ),
+            backgroundColor: WidgetStatePropertyAll(ground),
+            foregroundColor: WidgetStatePropertyAll(words),
+            textStyle: const WidgetStatePropertyAll(LookType.strong),
+            shape: const WidgetStatePropertyAll(StadiumBorder()),
+            // A ring around the button for whoever uses keys, as far away as it is wide.
+            side: WidgetStateProperty.resolveWith((states) {
+              if (states.contains(WidgetState.focused)) {
+                final colour = kind == ButtonKind.onBrand ? colours.onBrand : colours.link;
+                return BorderSide(color: colour, width: LookSize.focus, strokeAlign: 3);
+              }
+              return kind == ButtonKind.secondary && !stands
+                  ? BorderSide(color: colours.ink, width: 2)
+                  : BorderSide.none;
+            }),
+            // The arrow answers the finger instead.
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            splashFactory: NoSplash.splashFactory,
+            elevation: const WidgetStatePropertyAll(0),
+            animationDuration: Duration.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.standard,
           ),
-          backgroundColor: WidgetStatePropertyAll(ground),
-          foregroundColor: WidgetStatePropertyAll(words),
-          textStyle: const WidgetStatePropertyAll(LookType.strong),
-          shape: const WidgetStatePropertyAll(StadiumBorder()),
-          // A ring around the button for whoever uses keys, as far away as it is wide.
-          side: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.focused)) {
-              final colour = kind == ButtonKind.onBrand ? colours.onBrand : colours.link;
-              return BorderSide(color: colour, width: LookSize.focus, strokeAlign: 3);
-            }
-            return kind == ButtonKind.secondary && !stands
-                ? BorderSide(color: colours.ink, width: 2)
-                : BorderSide.none;
-          }),
-          // The arrow answers the finger instead.
-          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-          splashFactory: NoSplash.splashFactory,
-          elevation: const WidgetStatePropertyAll(0),
-          animationDuration: Duration.zero,
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.standard,
+          child: hasCircle
+              ? Row(
+                  mainAxisSize: widget.isCompact ? MainAxisSize.min : MainAxisSize.max,
+                  children: [
+                    Flexible(fit: widget.isCompact ? FlexFit.loose : FlexFit.tight, child: text),
+                    const SizedBox(width: LookSpace.close),
+                    _circle(colours),
+                  ],
+                )
+              : text,
         ),
-        child: hasCircle
-            ? Row(
-                mainAxisSize: widget.isCompact ? MainAxisSize.min : MainAxisSize.max,
-                children: [
-                  Flexible(fit: widget.isCompact ? FlexFit.loose : FlexFit.tight, child: text),
-                  const SizedBox(width: LookSpace.close),
-                  _circle(colours),
-                ],
-              )
-            : text,
       ),
     );
   }

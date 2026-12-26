@@ -120,15 +120,6 @@
               "type": "string",
               "format": "uuid"
             }
-          },
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Bearer and the token of this phone",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -146,6 +137,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "",
         "tags": [
           "PhoneSignIn"
@@ -155,17 +151,7 @@
     "/v1/me": {
       "get": {
         "operationId": "getMe",
-        "parameters": [
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Bearer and the token of this phone",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Who is signed in on this phone",
@@ -188,6 +174,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "",
         "tags": [
           "PhoneSignIn"
@@ -204,15 +195,6 @@
             "schema": {
               "type": "string",
               "format": "uuid"
-            }
-          },
-          {
-            "name": "Authorization",
-            "in": "header",
-            "description": "Bearer and the token of this phone",
-            "required": true,
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -248,6 +230,11 @@
             }
           }
         },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "summary": "",
         "tags": [
           "PhoneSignIn"
@@ -542,6 +529,13 @@
   "tags": [],
   "servers": [],
   "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
     "schemas": {
       "NewSignInCode": {
         "type": "object",
@@ -661,6 +655,7 @@
             "description": "For `Authorization`, after the word Bearer."
           },
           "person": {
+            "type": "object",
             "nullable": true,
             "description": "Null for somebody new. The token then opens only `POST /v1/me`, for half an hour.",
             "allOf": [

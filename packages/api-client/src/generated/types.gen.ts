@@ -243,10 +243,6 @@ export type EndPhoneSessionData = {
          * Made once per intention of the user and reused for every retry of it
          */
         'Idempotency-Key': string;
-        /**
-         * Bearer and the token of this phone
-         */
-        Authorization: string;
     };
     path?: never;
     query?: never;
@@ -273,12 +269,6 @@ export type EndPhoneSessionResponse = EndPhoneSessionResponses[keyof EndPhoneSes
 
 export type GetMeData = {
     body?: never;
-    headers: {
-        /**
-         * Bearer and the token of this phone
-         */
-        Authorization: string;
-    };
     path?: never;
     query?: never;
     url: '/v1/me';
@@ -309,10 +299,6 @@ export type CreateCustomerData = {
          * Made once per intention of the user and reused for every retry of it
          */
         'Idempotency-Key': string;
-        /**
-         * Bearer and the token of this phone
-         */
-        Authorization: string;
     };
     path?: never;
     query?: never;

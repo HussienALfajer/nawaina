@@ -1,10 +1,12 @@
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
 import 'generated/look.dart';
 import 'l10n/texts.dart';
 import 'look_icon.dart';
+import 'press_motion.dart';
 import 'pressable.dart';
 import 'theme.dart';
 
@@ -16,33 +18,74 @@ Future<T?> showSheet<T>(
   required List<Widget> Function(BuildContext context) children,
 }) {
   final colours = coloursOf(context);
-  return showModalBottomSheet<T>(
-    context: context,
-    // As high as it needs. One that is higher than the screen scrolls.
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: colours.sheet,
-    barrierColor: colours.veil,
-    // Pressing what is behind it closes it. Flutter's own word for it says something else in Arabic.
-    barrierLabel: Texts.of(context).close,
-    elevation: 0,
-    constraints: const BoxConstraints(maxWidth: 430),
-    clipBehavior: Clip.antiAlias,
-    shape: const RoundedRectangleBorder(borderRadius: _corners),
-    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-        ? AnimationStyle.noAnimation
-        : const AnimationStyle(duration: LookMotion.sheet, reverseDuration: LookMotion.sheet),
-    builder: (context) => SingleChildScrollView(
-      // Above the bar of the phone and above the keyboard.
-      padding: EdgeInsets.only(
-        bottom: max(MediaQuery.viewPaddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom),
-      ),
-      child: SheetPaper(
-        title: title,
-        onClose: () => Navigator.of(context).pop(),
-        children: children(context),
+  final isStill = MediaQuery.disableAnimationsOf(context);
+  return Navigator.of(context).push(
+    _SheetRoute<T>(
+      capturedThemes: InheritedTheme.capture(from: context, to: Navigator.of(context).context),
+      // As high as it needs. One that is higher than the screen scrolls.
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: colours.sheet,
+      modalBarrierColor: colours.veil,
+      // Pressing what is behind it closes it. Flutter's own word for it says something else in Arabic.
+      barrierLabel: Texts.of(context).close,
+      elevation: 0,
+      constraints: const BoxConstraints(maxWidth: 430),
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(borderRadius: _corners),
+      sheetAnimationStyle: isStill
+          ? AnimationStyle.noAnimation
+          : const AnimationStyle(
+              duration: LookMotion.sheetComes,
+              reverseDuration: LookMotion.sheet,
+              curve: comes,
+              reverseCurve: leaves,
+            ),
+      builder: (context) => SingleChildScrollView(
+        // Above the bar of the phone and above the keyboard.
+        padding: EdgeInsets.only(
+          bottom: max(MediaQuery.viewPaddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom),
+        ),
+        child: SheetPaper(
+          title: title,
+          onClose: () => Navigator.of(context).pop(),
+          children: children(context),
+        ),
       ),
     ),
+  );
+}
+
+/// The page behind it also becomes unclear (the `motion` skill).
+class _SheetRoute<T> extends ModalBottomSheetRoute<T> {
+  _SheetRoute({
+    required super.builder,
+    required super.isScrollControlled,
+    super.capturedThemes,
+    super.useSafeArea,
+    super.backgroundColor,
+    super.modalBarrierColor,
+    super.barrierLabel,
+    super.elevation,
+    super.constraints,
+    super.clipBehavior,
+    super.shape,
+    super.sheetAnimationStyle,
+  });
+
+  @override
+  Widget buildModalBarrier() => AnimatedBuilder(
+    animation: animation!,
+    builder: (context, barrier) {
+      final blur = 5 * animation!.value;
+      return blur < .1
+          ? barrier!
+          : BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+              child: barrier,
+            );
+    },
+    child: super.buildModalBarrier(),
   );
 }
 

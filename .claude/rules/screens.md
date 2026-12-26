@@ -9,6 +9,7 @@ paths:
 # Screens
 
 - Arabic and right-to-left first: use start and end, never left and right. Icons that show direction are mirrored; phone numbers, plates and codes keep their own order inside Arabic text.
+- Every page change, press, changing number and sheet moves as the `motion` skill says (D-051).
 - Text lives in the translation files, with the word from `docs/domain/glossary.md`. An error says what happened and what to do next.
 - Every screen that needs the network has a designed state for loading, empty, failed, offline and restored. What the user typed survives all of them.
 - A button that sends something shows progress and cannot send twice.

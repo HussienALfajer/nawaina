@@ -29,7 +29,9 @@ It is about a fifth wider than IBM Plex Sans Arabic. The owner approved 15 px te
 
 ## Motion
 
-One idea: the passenger stays and the world passes, from left to right, because the seat faces left. The back is pressed into the seat when the world speeds up and leans forward when it brakes; how far comes from the acceleration, not from a chosen effect. Nothing fades in.
+One idea: the passenger stays and the world passes, from left to right, because the seat faces left. The back is pressed into the seat when the world speeds up and leans forward when it brakes; how far comes from the acceleration, not from a chosen effect.
+
+Pages may fade while they move, shortly and never instead of moving (D-051). The movements of every screen, with their times, are in the [`motion` skill](../../.claude/skills/motion/SKILL.md).
 
 Inside the applications the symbol says two different things (D-023). While something **loads**, it fills with yellow from below and empties again, inside a black outline by day and a white one by night. While the customer **waits for a person**, such as a captain, it stands still and the road passes under it.
 

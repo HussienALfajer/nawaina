@@ -19,7 +19,7 @@ A **P** rule becomes **A** only when the owner says so: use the `record-decision
 | ID | Status | Rule | Why |
 | --- | --- | --- | --- |
 | INV-1 | A | One record holds every seat, bed and place. The app, the counter, the phone agent and offline devices all sell from it; nothing is synchronised between two stocks (F050) | Double selling comes from a clerk writing in a notebook while the app sells the same seat |
-| INV-2 | A | The price shown before a taxi order is the price charged. It changes only for a new destination, an added stop or waiting past the free minutes (F003) | The most common complaint about the direct competitor in Aleppo is a final price above the quote |
+| INV-2 | A | The price shown before a taxi order is the price charged. It changes only for a new destination, an added stop or waiting past the free minutes (F003), and a ride that stops midway can only cost less (D-044) | The most common complaint about the direct competitor in Aleppo is a final price above the quote |
 | INV-3 | P | Nawaina never receives or holds customers' money. Customers pay the captain or the licensed company directly; Nawaina collects only its own commission (Q-13) | Holding funds is a licensed activity (LAW-5) |
 | INV-4 | A | Every balance is the sum of append-only, double-entry ledger lines. Nothing edits a balance or a posted line; a mistake is corrected by a reversing entry ([ADR-0003](../architecture/adr/0003-money-and-ledger.md)) | Captains pay from their own money in advance, so every deduction must be provable |
 | INV-5 | C | Prices are shown and charged in Syrian pounds only (LAW-6) | Azaz circular of 2026-12-16 |

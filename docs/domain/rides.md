@@ -23,7 +23,7 @@ The state names and transitions are **P**: the ride spec confirms them, includin
 | --- | --- | --- |
 | RIDE-1 | A | The customer sets the pickup and destination by map pin or landmark, and may add a written note (F002) |
 | RIDE-2 | A | The final price in Syrian pounds appears before ordering and is stored on the ride with the tariff version that produced it (F003, F077) |
-| RIDE-3 | A | Only three things change a locked price: a new destination, an added stop, or waiting beyond the free minutes. Each shows the customer the new amount and its reason (F003). Traffic, a closed road or a wrong turn never do (D-043) |
+| RIDE-3 | A | Only three things change a locked price: a new destination, an added stop, or waiting beyond the free minutes. Each shows the customer the new amount and its reason (F003). Traffic, a closed road or a wrong turn never do (D-043). A ride that stops midway can only cost less (RIDE-37) |
 | RIDE-4 | A | In the basic stage a ride has at most one added stop (F085) |
 | RIDE-5 | A | Price = opening amount + rate per km inside the city + a higher rate per km outside it + rate per expected minute, at least the minimum fare, rounded to the nearest 10 SYP. The border of the city is drawn by the owner, and a route that crosses it is charged part by part (D-042). The route estimate behind it is kept with the ride. The values are open (Q-11) |
 | RIDE-6 | A | The customer chooses a yellow taxi or a licensed private car (F004), subject to LAW-1 and LAW-2 |
@@ -34,10 +34,10 @@ The state names and transitions are **P**: the ride spec confirms them, includin
 
 | ID | Status | Rule |
 | --- | --- | --- |
-| RIDE-10 | P | An order is offered to a small group of the nearest free captains at the same time. The first acceptance the server receives wins; the others are told at once |
+| RIDE-10 | A | An order is offered to the three nearest free captains (D-046) at the same time. The first acceptance the server receives wins; the others are told at once |
 | RIDE-11 | P | "Nearest" is by estimated driving time, not straight distance |
 | RIDE-12 | A | No captain receives an offer beyond the maximum pickup distance (F040) |
-| RIDE-13 | P | If nobody accepts, the search widens in steps up to that maximum, then stops |
+| RIDE-13 | A | If nobody accepts within 15 seconds, the search widens in steps up to that maximum, and stops after about 90 seconds (D-046) |
 | RIDE-14 | A | When the search stops, the customer is told plainly that no car is available and may try later or call (F014) |
 | RIDE-15 | A | An offer shows the destination, the fare, the distance to the customer and the payment method (F038) |
 | RIDE-16 | A | Refusing an offer never lowers a captain's score (F040) |
@@ -57,8 +57,8 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-27 | P | After arrival the link shows that the ride ended, so the family knows, and stops working some time later |
 | RIDE-25 | P | The captain records the amount received at the end. Ending the ride, recording the cash and posting the commission happen together or not at all (F012, MON-10). What happens when the amount is short or nothing is open (Q-17) |
 | RIDE-26 | A | Both sides have an emergency button that sends the location to the support team on duty (F010, F046) |
-
-How a ride starts when the captain's phone is offline at the pickup point is not settled: the ride spec must answer it without putting the code on the captain's device.
+| RIDE-28 | A | Without internet at the pickup point the captain types the code and drives. The phone sends it when the connection is back, and a wrong code is told to both at once and recorded. The code itself is never on the captain's device (D-045) |
+| RIDE-37 | A | When a ride stops midway, the reason decides. The customer wants to get out: they pay for the part that was driven, by the tariff of the ride and never more than the locked price. The car broke down or the captain stopped: they pay nothing (D-044) |
 
 ## Cancellation and disputes
 

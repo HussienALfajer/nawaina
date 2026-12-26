@@ -214,7 +214,8 @@ void signInOn(void Function() main, {required String app}) {
     };
     await _until(tester, 'black text by day', () => colours().contains(const Color(0xFF1A1920)));
     await _until(tester, 'large text', () {
-      return MediaQuery.textScalerOf(tester.element(find.byType(RichText).first)).scale(10) > 19;
+      // At the button: the word on the car is part of the drawing and keeps its size.
+      return MediaQuery.textScalerOf(tester.element(_text('اكتب رقمك أولًا'))).scale(10) > 19;
     });
 
     Future<void> complete(String state) async {

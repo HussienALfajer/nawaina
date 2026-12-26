@@ -1,10 +1,15 @@
-// What the acceptance criteria do not name: answers that are wrong, and an impatient user.
-import { expect, test } from '../acceptance/environment.ts';
+// What the acceptance criteria do not name: answers that are wrong, and an impatient user. The office
+// system shows the same check. Both lose it with S-009.
+import { testOf } from '@nawaina/test-environment/web-application';
+import { expect } from '@playwright/test';
+
+const test = testOf('customer-web');
+test.beforeEach(({ page, nawaina }) => page.goto(nawaina.webUrl).then(() => {}));
 
 const ADDRESS = '**/v1/connection-checks';
 const NOT_REACHABLE = 'تعذّر الوصول إلى نوينا. تحقق من الإنترنت ثم أعد المحاولة.';
 
-test('an unexpected error shows the code of the request', async ({ page, nawaina: _ }) => {
+test('an unexpected error shows the code of the request', async ({ page }) => {
   const problem = {
     type: 'about:blank',
     title: '',
@@ -21,10 +26,7 @@ test('an unexpected error shows the code of the request', async ({ page, nawaina
   );
 });
 
-test('the page of a network that wants a sign-in is not taken for our answer', async ({
-  page,
-  nawaina: _,
-}) => {
+test('the page of a network that wants a sign-in is not taken for our answer', async ({ page }) => {
   await page.route(ADDRESS, (route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Welcome</h1>' }),
   );
@@ -54,7 +56,7 @@ test('two presses at once and one while waiting send a single request', async ({
   expect((await nawaina.connectionChecks()).length).toBe(before + 1);
 });
 
-test('a request without any answer ends after 15 seconds', async ({ page, nawaina: _ }) => {
+test('a request without any answer ends after 15 seconds', async ({ page }) => {
   await page.route(ADDRESS, () => {});
   await page.getByRole('button').click();
   await expect(page.getByRole('status')).toHaveText('الاتصال بطيء، ما زلنا نحاول…', { timeout: 5_000 });
@@ -62,10 +64,7 @@ test('a request without any answer ends after 15 seconds', async ({ page, nawain
   await expect(page.getByRole('button', { name: 'أعد المحاولة' })).toBeEnabled();
 });
 
-test('on a small phone with text twice as large nothing is cut off, right to left', async ({
-  page,
-  nawaina: _,
-}) => {
+test('on a small phone with text twice as large nothing is cut off, right to left', async ({ page }) => {
   await page.addStyleTag({ content: ':root { font-size: 200% }' });
   await page.getByRole('button').click();
   await expect(page.getByRole('status')).toContainText('وصل طلبك');
@@ -76,12 +75,12 @@ test('on a small phone with text twice as large nothing is cut off, right to lef
 
 test('a browser that cannot limit the wait still ends in a message', async ({ page, nawaina }) => {
   await page.addInitScript(() => Reflect.deleteProperty(AbortSignal, 'timeout'));
-  await page.goto(nawaina.adminUrl);
+  await page.goto(nawaina.webUrl);
   await page.getByRole('button').click();
   await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
 });
 
-test('the button keeps its name while a retry is under way', async ({ page, nawaina: _ }) => {
+test('the button keeps its name while a retry is under way', async ({ page }) => {
   await page.route(ADDRESS, (route) => route.abort(), { times: 1 });
   await page.getByRole('button').click();
   await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
@@ -93,6 +92,6 @@ test('the button keeps its name while a retry is under way', async ({ page, nawa
 
 test('a page whose script does not arrive says so', async ({ page, nawaina }) => {
   await page.route('**/*.js', (route) => route.abort());
-  await page.goto(nawaina.adminUrl);
+  await page.goto(nawaina.webUrl);
   await expect(page.getByText('إن بقيت هكذا فأعد تحميلها')).toBeVisible();
 });

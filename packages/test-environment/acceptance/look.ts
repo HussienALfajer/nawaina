@@ -1,5 +1,5 @@
-// S-006: how the connection check looks in a web application. The same for all three, so each of them
-// calls `lookIn` from its own acceptance folder. Colours are those of the approved spec, by hand.
+// S-006: how the connection check looks in a web application. The same for the two that still have it,
+// so each of them calls `lookIn` from its own acceptance folder. Colours are those of the approved spec, by hand.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';

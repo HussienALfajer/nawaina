@@ -194,6 +194,7 @@ h1[tabindex="-1"]:focus {
 }
 
 .field input[dir="ltr"] {
+  padding-inline-start: 10px;
   text-align: left;
 }
 
@@ -326,6 +327,12 @@ h1[tabindex="-1"]:focus {
 
   .entrance-brand img {
     inline-size: 90px;
+  }
+
+  /* Here the ways run behind the name, which is as yellow as they are. */
+  .way,
+  .car {
+    opacity: 0.3;
   }
 }
 
@@ -512,6 +519,8 @@ header .person small {
 .frame main {
   flex: 1;
   grid-template-columns: minmax(0, 1fr);
+  /* A table that can move sideways has no height of its own to a grid, which would cut it off. */
+  grid-auto-rows: max-content;
   gap: 20px;
   align-content: start;
   inline-size: 100%;
@@ -605,10 +614,22 @@ header .person small {
 }
 
 .chips [aria-pressed="true"] {
-  color: var(--on-brand);
-  background: var(--brand);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 3px var(--ink);
   font-weight: 700;
+}
+
+/* The arrow of the browser stands at the very edge, outside the round corner. */
+.filters select {
+  padding-inline-end: 38px;
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(-45deg, transparent 50%, currentcolor 50%);
+  background-repeat: no-repeat;
+  background-position:
+    18px 55%,
+    23px 55%;
+  background-size: 5px 5px;
 }
 
 .filters :disabled {
@@ -617,7 +638,7 @@ header .person small {
 
 .filters :is(button, select):disabled:not([aria-pressed="true"]) {
   color: var(--soft);
-  background: var(--bone);
+  background-color: var(--bone);
   box-shadow: none;
 }
 
@@ -672,8 +693,25 @@ header .person small {
 
 .coming {
   position: relative;
-  min-block-size: 230px;
-  background: linear-gradient(100deg, var(--bone) 40%, var(--card) 50%, var(--bone) 60%) 0 0 / 300% 100%;
+  padding: var(--space-hair) var(--space-near);
+}
+
+.coming > div {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 3fr;
+  gap: var(--space-edge);
+  align-items: center;
+  block-size: 54px;
+}
+
+.coming > div:not(:first-of-type) {
+  border-block-start: 1px solid var(--line);
+}
+
+.coming .bone {
+  inline-size: 70%;
+  block-size: 16px;
+  background: linear-gradient(100deg, var(--bone) 40%, var(--line) 50%, var(--bone) 60%) 0 0 / 300% 100%;
   animation: light-passes var(--motion-loading-light) linear infinite;
 }
 
@@ -710,7 +748,8 @@ header .person small {
   .phone-bar {
     display: grid;
     flex: none;
-    grid-template-columns: repeat(4, 1fr);
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     padding: 7px var(--space-tight) calc(9px + env(safe-area-inset-bottom));
     background: var(--on-brand);
   }

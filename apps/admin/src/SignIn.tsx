@@ -5,7 +5,7 @@ import { Entrance } from './Entrance.tsx';
 import { CodeField, digitsOf, isWholeCode, LatinField, onEnter, PasswordField } from './fields.tsx';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { Text } from './texts.ts';
-import { useIntention } from './use-intention.ts';
+import { useBusy, useIntention } from './use-intention.ts';
 
 const PAPER_CODE_LENGTH = 10;
 
@@ -34,7 +34,7 @@ export function SignIn({ hasEnded, onIn }: Props) {
   const [code, setCode] = useState('');
   const [byPaper, setByPaper] = useState(false);
   const [isLost, setLost] = useState(false);
-  const [isBusy, setBusy] = useState(false);
+  const { isBusy, begin, end } = useBusy();
   const [failure, setFailure] = useState<Failure>();
   const online = useOnline();
   const intention = useIntention();
@@ -60,14 +60,13 @@ export function SignIn({ hasEnded, onIn }: Props) {
   ) : undefined;
 
   const enter = async () => {
-    if (isBusy || missing || !online) return;
-    setBusy(true);
+    if (missing || !online || !begin()) return;
     setFailure(undefined);
     const body = { email, password, code };
     const headers = { 'Idempotency-Key': intention.keyFor(body) };
     const answer = await ask((signal) => createStaffSession({ body, headers, signal }));
     if (!hasFailed(answer)) return onIn(answer);
-    setBusy(false);
+    end();
     setFailure(answer);
     if (answer.problem && !(Number(answer.problem.status) >= 500)) {
       intention.answered();

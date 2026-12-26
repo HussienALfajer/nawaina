@@ -144,8 +144,6 @@ export type TestEnvironment = {
   apiUrl: string;
   /** Where the web application answers that was asked for. */
   webUrl: string;
-  /** The same under the name that the acceptance tests of S-001 use. */
-  adminUrl: string;
   /** What the server itself uses to connect. */
   serverDatabaseUrl: string;
   /** What a command of package.json needs to work with this database and this panel (S-008). */
@@ -348,7 +346,6 @@ export async function startTestEnvironment({
   return {
     apiUrl,
     webUrl,
-    adminUrl: webUrl,
     serverDatabaseUrl: database.serverUrl,
     commandEnvironment,
     query: database.query,

@@ -9,7 +9,7 @@ import { linkToken } from './link-token.ts';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { SignIn } from './SignIn.tsx';
 import { Text } from './texts.ts';
-import { useIntention } from './use-intention.ts';
+import { useBusy, useIntention } from './use-intention.ts';
 
 type State =
   | { at: 'opening' }
@@ -26,6 +26,7 @@ export function App() {
   });
   const [problem, setProblem] = useState<ReactNode>();
   const intention = useIntention();
+  const leaving = useBusy();
 
   const look = useCallback(async () => {
     setState({ at: 'opening' });
@@ -48,9 +49,11 @@ export function App() {
     setState({ at: 'inside', person });
   };
   const leave = async () => {
+    if (!leaving.begin()) return;
     setProblem(undefined);
     const headers = { 'Idempotency-Key': intention.keyFor('leave') };
     const answer = await ask((signal) => endStaffSession({ headers, signal }));
+    leaving.end();
     // Whoever still is inside must not believe that they left.
     if (hasFailed(answer)) return setProblem(failureText(answer));
     intention.answered();

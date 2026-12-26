@@ -21,7 +21,7 @@ import { Entrance } from './Entrance.tsx';
 import { CodeField, isWholeCode, onEnter, PasswordField } from './fields.tsx';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { Text, textOf } from './texts.ts';
-import { useIntention } from './use-intention.ts';
+import { useBusy, useIntention } from './use-intention.ts';
 
 /** As the server counts. */
 const SHORTEST_PASSWORD = 12;
@@ -90,7 +90,7 @@ type Form = {
 function AccountForm({ link, token, onOpened, onFailed }: Form) {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
-  const [isBusy, setBusy] = useState(false);
+  const { isBusy, begin, end } = useBusy();
   const [failure, setFailure] = useState<Failure>();
   const online = useOnline();
   const intention = useIntention();
@@ -109,15 +109,14 @@ function AccountForm({ link, token, onOpened, onFailed }: Form) {
     ) : undefined;
 
   const send = async () => {
-    if (isBusy || missing || !online) return;
-    setBusy(true);
+    if (missing || !online || !begin()) return;
     setFailure(undefined);
     const body = { token, password, code };
     const headers = { 'Idempotency-Key': intention.keyFor(body) };
     const answer = await ask((signal) => openStaffAccount({ body, headers, signal }));
     if (!hasFailed(answer)) return onOpened(answer);
     if (answer.problem?.code === 'link_gone') return onFailed(answer);
-    setBusy(false);
+    end();
     setFailure(answer);
     if (answer.problem?.code === 'code_wrong') {
       intention.answered();

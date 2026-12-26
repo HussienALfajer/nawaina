@@ -88,5 +88,12 @@ export const LoadingTable = () => (
     <p className="only-heard" role="status">
       {sharedTextOf('loading')}
     </p>
+    {[1, 2, 3, 4, 5].map((row) => (
+      <div key={row} aria-hidden="true">
+        <span className="bone" />
+        <span className="bone" />
+        <span className="bone" />
+      </div>
+    ))}
   </div>
 );

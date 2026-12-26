@@ -6,6 +6,7 @@ import type { PageProps } from './pages.ts';
 import { Avatar, LoadingTable, NotOpened, OfflineBar, TableOf } from './parts.tsx';
 import { ask, hasFailed } from './request.tsx';
 import { isText, Text, textOf } from './texts.ts';
+import { useBusy } from './use-intention.ts';
 import { useLastAnswer } from './use-last-answer.ts';
 
 type Line = Lines['lines'][number];
@@ -81,18 +82,17 @@ type LogLines = PageProps & { first: Lines; query: { kind?: Kind; who?: string }
 
 function LogLines({ first, query, isLoading, onEnded }: LogLines) {
   const [older, setOlder] = useState<Lines[]>([]);
-  const [isBusy, setBusy] = useState(false);
+  const { isBusy, begin, end } = useBusy();
   const [failure, setFailure] = useState<Parameters<typeof NotOpened>[0]['failure']>();
   const online = useOnline();
   const lines = [first, ...older].flatMap((page) => page.lines);
   const next = (older.at(-1) ?? first).next;
 
   const readOn = async () => {
-    if (!next) return;
-    setBusy(true);
+    if (!next || !begin()) return;
     setFailure(undefined);
     const answer = await ask((signal) => readLog({ query: { ...query, before: next }, signal }));
-    setBusy(false);
+    end();
     if (!hasFailed(answer)) setOlder((pages) => [...pages, answer]);
     else if (answer.problem?.code === 'signed_out') onEnded();
     else setFailure(answer);

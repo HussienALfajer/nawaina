@@ -52,7 +52,8 @@ test('AC-19 the first borders: the service area, then the city inside it', async
   await expect(page.getByText('ابدأ بمنطقة الخدمة، ثم ارسم حدود المدينة داخلها.')).toHaveCount(0);
   expect(await count(nawaina)).toBe(1);
 
-  await button(page, 'حدود المدينة').click();
+  // The menu has a button of the same name, for the page itself.
+  await page.getByRole('main').getByRole('button', { name: 'حدود المدينة', exact: true }).click();
   await expect(page.getByText('داخل الخط سعر المدينة، وخارجه السعر الأعلى.')).toBeVisible();
   await mapIsReady(page);
   await button(page, REVIEW).click();

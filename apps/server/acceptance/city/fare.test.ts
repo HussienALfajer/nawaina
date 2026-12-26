@@ -1,6 +1,6 @@
 // S-010, AC-10 and AC-11: what a way costs. Sentences 9 and 10 of what the owner approved.
 import { RATES } from '@nawaina/test-environment/city';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { fare } from '../../src/prices/fare.ts';
 

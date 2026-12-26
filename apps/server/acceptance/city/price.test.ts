@@ -31,7 +31,7 @@ const MINUTE = 60_000;
 
 const done = async (work: Promise<Response>) => {
   const answer = await work;
-  const body = (await answer.json()) as Record<string, never>;
+  const body: unknown = await answer.json();
   expect(answer.status, JSON.stringify(body)).toBe(201);
   return body as { tariff: { id: string; startsAt: string }; area: { id: string } };
 };

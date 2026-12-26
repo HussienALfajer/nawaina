@@ -1,4 +1,5 @@
 // S-010, AC-2, AC-7 and AC-8 at the server: the map, and the way between two points.
+import { get } from 'node:http';
 import { type Place, placesOfAzaz } from '@nawaina/test-environment/city';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type Point, routeBetween } from '../../src/routes/routes.ts';
@@ -26,8 +27,12 @@ test('AC-2 the map package is ours, read in parts, and unchanged it is not sent 
   expect(part.status).toBe(206);
   expect(part.headers.get('Content-Range')).toMatch(/^bytes 0-6\/\d+$/);
   expect(await part.text()).toBe('PMTiles');
-  const again = await fetch(address, { headers: { 'If-None-Match': part.headers.get('ETag') ?? '' } });
-  expect(again.status).toBe(304);
+  // Not with `fetch`: that of Node adds "no-cache", which asks for the file whether it changed or not.
+  const headers = { 'If-None-Match': part.headers.get('ETag') ?? '' };
+  const again = await new Promise((done, fail) => {
+    get(address, { headers }, (response) => done(response.resume().statusCode)).on('error', fail);
+  });
+  expect(again).toBe(304);
 });
 
 test('AC-7 20 pairs of points in Azaz have a line, metres, seconds and turns in under 300 ms each', async () => {
@@ -68,8 +73,8 @@ test('AC-7 a one-way street of the extract is followed one way and gone round th
 
 test('AC-8 a point without a road within 200 m has no route', async () => {
   const known = at(37.0447, 36.5862);
-  // Far outside the extract, and between fields inside it.
-  for (const nowhere of [at(38.9, 34.1), at(36.905, 36.4815)]) {
+  // Far outside the extract, and in the fields south of the town, 331 m from the nearest road of it.
+  for (const nowhere of [at(38.9, 34.1), at(37.034, 36.572)]) {
     for (const [from, to] of [
       [known, nowhere],
       [nowhere, known],

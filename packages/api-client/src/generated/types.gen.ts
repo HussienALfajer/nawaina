@@ -24,6 +24,121 @@ export type Problem = {
      */
     code: string;
     requestId: string;
+    /**
+     * Which sentence of the code fits, where it has several.
+     */
+    reason?: string;
+    /**
+     * With code_wrong: how often the person may still try.
+     */
+    triesLeft?: number;
+    /**
+     * With too_many_tries: nothing is looked at before.
+     */
+    waitsUntil?: string;
+};
+
+export type NewStaffSession = {
+    email: string;
+    password: string;
+    /**
+     * Six digits of the phone, or ten of a paper code.
+     */
+    code: string;
+};
+
+export type StaffPerson = {
+    id: string;
+    name: string;
+    role: 'owner' | 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
+    /**
+     * The panel hides what is not in here. The server refuses it.
+     */
+    permissions: Array<'readLog' | 'changeSettings'>;
+};
+
+export type StaffLink = {
+    token: string;
+};
+
+export type OpenedStaffLink = {
+    name: string;
+    email: string;
+    role: 'owner' | 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
+    /**
+     * For an app that is given the key by hand.
+     */
+    secret: string;
+    /**
+     * The same as an address that such an app opens or photographs.
+     */
+    phoneAddress: string;
+};
+
+export type UsedStaffLink = {
+    token: string;
+    password: string;
+    /**
+     * Six digits of the phone, or ten of a paper code.
+     */
+    code: string;
+};
+
+export type OpenedStaffAccount = {
+    person: StaffPerson;
+    /**
+     * Shown once. Empty but for an owner.
+     */
+    paperCodes: Array<string>;
+};
+
+export type LogQuery = {
+    kind?: 'access' | 'settings';
+    who?: string;
+    before?: string;
+};
+
+export type LogPage = {
+    lines: Array<{
+        id: string;
+        at: string;
+        /**
+         * Null for whoever works on the server itself.
+         */
+        who: {
+            id: string;
+            name: string;
+        } | null;
+        /**
+         * panel or command. More are added later.
+         */
+        channel: string;
+        kind: string;
+        /**
+         * Show an unknown one as it is: more are added later.
+         */
+        action: string;
+        permission?: string;
+        subject?: {
+            id: string;
+            name: string;
+        };
+        setting?: string;
+        old?: number;
+        new?: number;
+        reason?: string;
+    }>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+    /**
+     * Everybody who may be filtered by.
+     */
+    people: Array<{
+        id: string;
+        name: string;
+    }>;
 };
 
 export type CreateConnectionCheckData = {
@@ -60,3 +175,171 @@ export type CreateConnectionCheckResponses = {
 };
 
 export type CreateConnectionCheckResponse = CreateConnectionCheckResponses[keyof CreateConnectionCheckResponses];
+
+export type CreateStaffSessionData = {
+    body: NewStaffSession;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/staff/sessions';
+};
+
+export type CreateStaffSessionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CreateStaffSessionError = CreateStaffSessionErrors[keyof CreateStaffSessionErrors];
+
+export type CreateStaffSessionResponses = {
+    /**
+     * Inside, by a cookie
+     */
+    201: StaffPerson;
+};
+
+export type CreateStaffSessionResponse = CreateStaffSessionResponses[keyof CreateStaffSessionResponses];
+
+export type EndStaffSessionData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/staff/sessions/current';
+};
+
+export type EndStaffSessionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndStaffSessionError = EndStaffSessionErrors[keyof EndStaffSessionErrors];
+
+export type EndStaffSessionResponses = {
+    /**
+     * Outside, also when nobody was inside
+     */
+    204: void;
+};
+
+export type EndStaffSessionResponse = EndStaffSessionResponses[keyof EndStaffSessionResponses];
+
+export type GetStaffSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/staff/sessions/current';
+};
+
+export type GetStaffSessionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetStaffSessionError = GetStaffSessionErrors[keyof GetStaffSessionErrors];
+
+export type GetStaffSessionResponses = {
+    /**
+     * Who is inside
+     */
+    200: StaffPerson;
+};
+
+export type GetStaffSessionResponse = GetStaffSessionResponses[keyof GetStaffSessionResponses];
+
+export type OpenStaffLinkData = {
+    body: StaffLink;
+    path?: never;
+    query?: never;
+    url: '/v1/staff/links/open';
+};
+
+export type OpenStaffLinkErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type OpenStaffLinkError = OpenStaffLinkErrors[keyof OpenStaffLinkErrors];
+
+export type OpenStaffLinkResponses = {
+    /**
+     * What the person needs
+     */
+    200: OpenedStaffLink;
+};
+
+export type OpenStaffLinkResponse = OpenStaffLinkResponses[keyof OpenStaffLinkResponses];
+
+export type UseStaffLinkData = {
+    body: UsedStaffLink;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/staff/links/use';
+};
+
+export type UseStaffLinkErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type UseStaffLinkError = UseStaffLinkErrors[keyof UseStaffLinkErrors];
+
+export type UseStaffLinkResponses = {
+    /**
+     * Inside, by a cookie
+     */
+    201: OpenedStaffAccount;
+};
+
+export type UseStaffLinkResponse = UseStaffLinkResponses[keyof UseStaffLinkResponses];
+
+export type ReadLogData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/log';
+};
+
+export type ReadLogErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadLogError = ReadLogErrors[keyof ReadLogErrors];
+
+export type ReadLogResponses = {
+    /**
+     * Newest first
+     */
+    200: LogPage;
+};
+
+export type ReadLogResponse = ReadLogResponses[keyof ReadLogResponses];

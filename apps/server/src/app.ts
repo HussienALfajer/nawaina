@@ -9,8 +9,9 @@ import { ProblemFilter } from './http/problem.filter.ts';
 import { ProblemError } from './http/problem.ts';
 import { requestId } from './http/request-id.ts';
 import { LedgerModule } from './ledger/daily-check.ts';
+import { StaffModule } from './staff/staff.ts';
 
-@Module({ imports: [DatabaseModule, ConnectionChecksModule, HealthModule, LedgerModule] })
+@Module({ imports: [DatabaseModule, ConnectionChecksModule, HealthModule, LedgerModule, StaffModule] })
 class AppModule {}
 
 export async function createApp(): Promise<NestExpressApplication> {

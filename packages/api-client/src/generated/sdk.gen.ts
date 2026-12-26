@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { CreateConnectionCheckData, CreateConnectionCheckErrors, CreateConnectionCheckResponses } from './types.gen.js';
+import type { CreateConnectionCheckData, CreateConnectionCheckErrors, CreateConnectionCheckResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, ReadLogData, ReadLogErrors, ReadLogResponses, UseStaffLinkData, UseStaffLinkErrors, UseStaffLinkResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -26,3 +26,36 @@ export const createConnectionCheck = <ThrowOnError extends boolean = false>(opti
         ...options.headers
     }
 });
+
+export const createStaffSession = <ThrowOnError extends boolean = false>(options: Options<CreateStaffSessionData, ThrowOnError>): RequestResult<CreateStaffSessionResponses, CreateStaffSessionErrors, ThrowOnError> => (options.client ?? client).post<CreateStaffSessionResponses, CreateStaffSessionErrors, ThrowOnError>({
+    url: '/v1/staff/sessions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const endStaffSession = <ThrowOnError extends boolean = false>(options: Options<EndStaffSessionData, ThrowOnError>): RequestResult<EndStaffSessionResponses, EndStaffSessionErrors, ThrowOnError> => (options.client ?? client).delete<EndStaffSessionResponses, EndStaffSessionErrors, ThrowOnError>({ url: '/v1/staff/sessions/current', ...options });
+
+export const getStaffSession = <ThrowOnError extends boolean = false>(options?: Options<GetStaffSessionData, ThrowOnError>): RequestResult<GetStaffSessionResponses, GetStaffSessionErrors, ThrowOnError> => (options?.client ?? client).get<GetStaffSessionResponses, GetStaffSessionErrors, ThrowOnError>({ url: '/v1/staff/sessions/current', ...options });
+
+export const openStaffLink = <ThrowOnError extends boolean = false>(options: Options<OpenStaffLinkData, ThrowOnError>): RequestResult<OpenStaffLinkResponses, OpenStaffLinkErrors, ThrowOnError> => (options.client ?? client).post<OpenStaffLinkResponses, OpenStaffLinkErrors, ThrowOnError>({
+    url: '/v1/staff/links/open',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const useStaffLink = <ThrowOnError extends boolean = false>(options: Options<UseStaffLinkData, ThrowOnError>): RequestResult<UseStaffLinkResponses, UseStaffLinkErrors, ThrowOnError> => (options.client ?? client).post<UseStaffLinkResponses, UseStaffLinkErrors, ThrowOnError>({
+    url: '/v1/staff/links/use',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readLog = <ThrowOnError extends boolean = false>(options?: Options<ReadLogData, ThrowOnError>): RequestResult<ReadLogResponses, ReadLogErrors, ThrowOnError> => (options?.client ?? client).get<ReadLogResponses, ReadLogErrors, ThrowOnError>({ url: '/v1/admin/log', ...options });

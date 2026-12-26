@@ -13,6 +13,11 @@ const STATUS: Record<RefusalCode, number> = {
   seats_taken: 409,
   claim_expired: 409,
   transition_refused: 409,
+  code_wrong: 401,
+  too_many_tries: 429,
+  link_gone: 410,
+  signed_out: 401,
+  not_allowed: 403,
 };
 
 /**

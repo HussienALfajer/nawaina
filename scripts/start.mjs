@@ -59,12 +59,16 @@ const compose = (args, options) => {
   return new Promise((done) => child.once('error', done).once('close', done)).then((code) => code === 0);
 };
 
+const address = (name) => `http://127.0.0.1:${setting(name)}`;
 const env = {
   ...process.env,
   MIGRATION_DATABASE_URL: databaseUrl('nawaina_owner', 'POSTGRES_OWNER_PASSWORD'),
   DATABASE_URL: databaseUrl('nawaina_server', 'POSTGRES_SERVER_PASSWORD'),
+  // Only here: an invented owner may enter, and the key of .env.example is enough.
+  NAWAINA_DEVELOPMENT: 'true',
+  SECRETS_KEY: setting('SECRETS_KEY'),
+  ADMIN_URL: address('ADMIN_PORT'),
 };
-const address = (name) => `http://127.0.0.1:${setting(name)}`;
 
 function run(name, args, cwd) {
   // The server must not get the owner's password: it could then change tables after all.
@@ -159,11 +163,18 @@ await Promise.all([
   ...WEB_APPLICATIONS.map(({ name, port }) => answers(name, address(port))),
 ]);
 clearTimeout(patience);
+// Last, so that its code is still good when somebody reads it.
+const entrance = await node([`${serverBuild()}/staff-invented.js`], { cwd: 'apps/server', env }).catch(
+  ({ message }) => end(`The invented owner could not be prepared.\n${message}`),
+);
 
 console.log(`
 ✓ Nawaina is running on this computer.
 ${WEB_APPLICATIONS.map(({ name, port }) => `  ${`${name}:`.padEnd(14)} ${address(port)}`).join('\n')}
   Server:        ${address('SERVER_PORT')}
   Pieces:        ${address('ADMIN_PORT')}/pieces (every piece of the screens; only here, never in a build)
+
+${entrance.trimEnd()}
+
   Ctrl+C stops everything. The data stays.
 `);

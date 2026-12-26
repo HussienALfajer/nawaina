@@ -9,6 +9,15 @@ class Problem {
     /// A stable word. Treat an unknown one like internal_error.
     required this.code,
     required this.requestId,
+
+    /// Which sentence of the code fits, where it has several.
+    this.reason,
+
+    /// With code_wrong: how often the person may still try.
+    this.triesLeft,
+
+    /// With too_many_tries: nothing is looked at before.
+    this.waitsUntil,
     this.additionalProperties = const {},
   });
 
@@ -18,6 +27,11 @@ class Problem {
     status: json["status"] as int,
     code: json["code"] as String,
     requestId: json["requestId"] as String,
+    reason: json.containsKey("reason") ? json["reason"] as String : null,
+    triesLeft: json.containsKey("triesLeft") ? json["triesLeft"] as int : null,
+    waitsUntil: json.containsKey("waitsUntil")
+        ? DateTime.parse(json["waitsUntil"] as String).toUtc()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,12 +49,24 @@ class Problem {
 
   final String requestId;
 
+  /// Which sentence of the code fits, where it has several.
+  final String? reason;
+
+  /// With code_wrong: how often the person may still try.
+  final int? triesLeft;
+
+  /// With too_many_tries: nothing is looked at before.
+  final DateTime? waitsUntil;
+
   static const _knownKeys = <String>{
     "type",
     "title",
     "status",
     "code",
     "requestId",
+    "reason",
+    "triesLeft",
+    "waitsUntil",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -53,5 +79,9 @@ class Problem {
     "status": this.status,
     "code": this.code,
     "requestId": this.requestId,
+    if (this.reason != null) "reason": this.reason,
+    if (this.triesLeft != null) "triesLeft": this.triesLeft,
+    if (this.waitsUntil != null)
+      "waitsUntil": this.waitsUntil?.toUtc().toIso8601String(),
   };
 }

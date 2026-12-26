@@ -1,0 +1,73 @@
+import { type Kysely, sql } from 'kysely';
+import type { DB } from '../database/schema.generated.ts';
+import type { Permission } from './roles.ts';
+
+type Channel = 'panel' | 'command';
+/** Who did it, and from where (INV-9). */
+type By = { staffId: string; channel: Channel };
+
+export type LogLine =
+  | ({ action: 'signed_in' | 'signed_out' } & By)
+  /** By whoever works on the server itself, who has no account there. */
+  | { action: 'link_made'; forStaffId: string }
+  | ({ action: 'refused'; permission: Permission } & By)
+  | ({ action: 'setting_changed'; setting: string; old: unknown; new: unknown; reason: string } & By);
+
+/** Adds one line. In the transaction of what it is about, so that neither exists without the other. */
+export async function writeLog(db: Kysely<DB>, line: LogLine): Promise<void> {
+  await db
+    .insertInto('audit_log')
+    .values({
+      kind: line.action === 'setting_changed' ? 'settings' : 'access',
+      action: line.action,
+      ...('staffId' in line
+        ? { staff_id: line.staffId, channel: line.channel }
+        : { staff_id: null, channel: 'command' }),
+      ...(line.action === 'link_made' && { subject: line.forStaffId }),
+      ...(line.action === 'refused' && { subject: line.permission }),
+      ...(line.action === 'setting_changed' && {
+        subject: line.setting,
+        old: JSON.stringify(line.old),
+        new: JSON.stringify(line.new),
+        reason: line.reason,
+      }),
+    })
+    .execute();
+}
+
+const PAGE = 50;
+
+/** Newest first. A page begins below the last line of the one before it, so that new lines shift nothing. */
+export async function readLog(
+  db: Kysely<DB>,
+  { kind, who, before }: { kind?: string | undefined; who?: string | undefined; before?: string | undefined },
+) {
+  const rows = await db
+    .selectFrom('audit_log as l')
+    .leftJoin('staff as by', 'by.id', 'l.staff_id')
+    .leftJoin('staff as about', (join) =>
+      join.on('l.action', '=', 'link_made').on(sql`about.id::text`, '=', sql.ref('l.subject')),
+    )
+    .select([
+      'l.id',
+      'l.happened_at',
+      'l.staff_id',
+      'by.name as by_name',
+      'l.channel',
+      'l.kind',
+      'l.action',
+      'l.subject',
+      'about.name as about_name',
+      'l.old',
+      'l.new',
+      'l.reason',
+    ])
+    .$if(kind !== undefined, (query) => query.where('l.kind', '=', kind as string))
+    .$if(who !== undefined, (query) => query.where('l.staff_id', '=', who as string))
+    .$if(before !== undefined, (query) => query.where('l.id', '<', before as string))
+    .orderBy('l.id', 'desc')
+    .limit(PAGE + 1)
+    .execute();
+  const page = rows.slice(0, PAGE);
+  return { rows: page, next: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null };
+}

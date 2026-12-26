@@ -1,0 +1,250 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Module,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { Database } from '../database/database.ts';
+import { IdempotencyKey } from '../http/idempotency-key.ts';
+import { Problem } from '../http/problem.ts';
+import { readLog } from './audit-log.ts';
+import { base32, phoneAddress } from './changing-code.ts';
+import { giveCookie, Staff, StaffOnly, takeCookie, tokenIn } from './gate.ts';
+import { LONGEST_PASSWORD, lengthOf, SHORTEST_PASSWORD } from './password.ts';
+import { People } from './people.ts';
+import { Permission, permissionsOf, Role } from './roles.ts';
+import { Secrets } from './secrets.ts';
+import { type Person, Sessions } from './sessions.ts';
+import { SignIn } from './sign-in.ts';
+
+const StaffPerson = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    role: Role,
+    permissions: z.array(Permission).describe('The panel hides what is not in here. The server refuses it.'),
+  })
+  .meta({ id: 'StaffPerson' });
+type StaffPerson = z.infer<typeof StaffPerson>;
+const shown = ({ id, name, role }: Person): StaffPerson => ({
+  id,
+  name,
+  role,
+  permissions: permissionsOf(role),
+});
+
+const Code = z.string().max(40).describe('Six digits of the phone, or ten of a paper code.');
+const NewStaffSession = z
+  .object({ email: z.string().max(254), password: z.string().max(LONGEST_PASSWORD), code: Code })
+  .meta({ id: 'NewStaffSession' });
+type NewStaffSession = z.infer<typeof NewStaffSession>;
+
+const Token = z.string().max(100);
+const StaffLink = z.object({ token: Token }).meta({ id: 'StaffLink' });
+type StaffLink = z.infer<typeof StaffLink>;
+const OpenedStaffLink = z
+  .object({
+    name: z.string(),
+    email: z.string(),
+    role: Role,
+    secret: z.string().describe('For an app that is given the key by hand.'),
+    phoneAddress: z.string().describe('The same as an address that such an app opens or photographs.'),
+  })
+  .meta({ id: 'OpenedStaffLink' });
+type OpenedStaffLink = z.infer<typeof OpenedStaffLink>;
+const UsedStaffLink = z
+  .object({
+    token: Token,
+    password: z
+      .string()
+      .max(LONGEST_PASSWORD)
+      .refine(
+        (password) => lengthOf(password) >= SHORTEST_PASSWORD,
+        `${SHORTEST_PASSWORD} characters or more`,
+      ),
+    code: Code,
+  })
+  .meta({ id: 'UsedStaffLink' });
+type UsedStaffLink = z.infer<typeof UsedStaffLink>;
+const OpenedStaffAccount = z
+  .object({
+    person: StaffPerson,
+    paperCodes: z.array(z.string()).describe('Shown once. Empty but for an owner.'),
+  })
+  .meta({ id: 'OpenedStaffAccount' });
+type OpenedStaffAccount = z.infer<typeof OpenedStaffAccount>;
+
+const Failure = () =>
+  ApiResponse({ status: 'default', description: 'Refused or failed', standardSchema: Problem });
+
+/** How the staff enter and leave the panel (D-049). */
+@Controller('v1/staff')
+export class StaffController {
+  readonly #signIn: SignIn;
+  readonly #sessions: Sessions;
+  readonly #people: People;
+
+  constructor(
+    @Inject(SignIn) signIn: SignIn,
+    @Inject(Sessions) sessions: Sessions,
+    @Inject(People) people: People,
+  ) {
+    this.#signIn = signIn;
+    this.#sessions = sessions;
+    this.#people = people;
+  }
+
+  @Post('sessions')
+  @ApiOperation({ operationId: 'createStaffSession' })
+  @ApiResponse({ status: 201, description: 'Inside, by a cookie', standardSchema: StaffPerson })
+  @Failure()
+  async enter(
+    @IdempotencyKey() key: string,
+    @Body({ schema: NewStaffSession }) credentials: NewStaffSession,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StaffPerson> {
+    const { person, token } = await this.#signIn.signIn(credentials, key);
+    giveCookie(response, token);
+    return shown(person);
+  }
+
+  @Get('sessions/current')
+  @StaffOnly()
+  @ApiOperation({ operationId: 'getStaffSession' })
+  @ApiResponse({ status: 200, description: 'Who is inside', standardSchema: StaffPerson })
+  @Failure()
+  current(@Staff() person: Person): StaffPerson {
+    return shown(person);
+  }
+
+  @Delete('sessions/current')
+  @HttpCode(204)
+  @ApiOperation({ operationId: 'endStaffSession' })
+  @ApiResponse({ status: 204, description: 'Outside, also when nobody was inside' })
+  @Failure()
+  async leave(
+    // Another website cannot send this header, so it cannot throw anybody out either.
+    @IdempotencyKey() _key: string,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.#sessions.leave(tokenIn(request));
+    takeCookie(response);
+  }
+
+  /** Changes nothing. The token is in the body, because addresses are written into logs. */
+  @Post('links/open')
+  @HttpCode(200)
+  @ApiOperation({ operationId: 'openStaffLink' })
+  @ApiResponse({ status: 200, description: 'What the person needs', standardSchema: OpenedStaffLink })
+  @Failure()
+  async open(@Body({ schema: StaffLink }) { token }: StaffLink): Promise<OpenedStaffLink> {
+    const { name, email, role, secret } = await this.#people.openLink(token);
+    return { name, email, role, secret: base32(secret), phoneAddress: phoneAddress(secret, email) };
+  }
+
+  @Post('links/use')
+  @ApiOperation({ operationId: 'useStaffLink' })
+  @ApiResponse({ status: 201, description: 'Inside, by a cookie', standardSchema: OpenedStaffAccount })
+  @Failure()
+  async use(
+    @IdempotencyKey() key: string,
+    @Body({ schema: UsedStaffLink }) { token, password, code }: UsedStaffLink,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<OpenedStaffAccount> {
+    const opened = await this.#people.useLink(token, password, code, key);
+    giveCookie(response, opened.token);
+    return { person: shown(opened.person), paperCodes: opened.paperCodes };
+  }
+}
+
+const Named = z.object({ id: z.uuid(), name: z.string() });
+const LogQuery = z
+  .object({
+    kind: z.enum(['access', 'settings']).optional(),
+    who: z.uuid().optional(),
+    before: z
+      .string()
+      .regex(/^\d{1,18}$/)
+      .optional(),
+  })
+  .meta({ id: 'LogQuery' });
+type LogQuery = z.infer<typeof LogQuery>;
+const LogPage = z
+  .object({
+    lines: z.array(
+      z.object({
+        id: z.string(),
+        at: z.iso.datetime(),
+        who: Named.nullable().describe('Null for whoever works on the server itself.'),
+        channel: z.string().describe('panel or command. More are added later.'),
+        kind: z.string(),
+        action: z.string().describe('Show an unknown one as it is: more are added later.'),
+        permission: z.string().optional(),
+        subject: Named.optional(),
+        setting: z.string().optional(),
+        old: z.number().optional(),
+        new: z.number().optional(),
+        reason: z.string().optional(),
+      }),
+    ),
+    next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
+    people: z.array(Named).describe('Everybody who may be filtered by.'),
+  })
+  .meta({ id: 'LogPage' });
+type LogPage = z.infer<typeof LogPage>;
+
+@Controller('v1/admin/log')
+export class LogController {
+  readonly #database: Database;
+
+  constructor(@Inject(Database) database: Database) {
+    this.#database = database;
+  }
+
+  @Get()
+  @StaffOnly('readLog')
+  @ApiOperation({ operationId: 'readLog' })
+  @ApiResponse({ status: 200, description: 'Newest first', standardSchema: LogPage })
+  @Failure()
+  async read(@Query({ schema: LogQuery }) query: LogQuery): Promise<LogPage> {
+    const [{ rows, next }, people] = await Promise.all([
+      readLog(this.#database, query),
+      this.#database.selectFrom('staff').select(['id', 'name']).orderBy('name').orderBy('id').execute(),
+    ]);
+    const lines = rows.map((row) => ({
+      id: row.id,
+      at: row.happened_at.toISOString(),
+      who: row.staff_id ? { id: row.staff_id, name: row.by_name ?? '' } : null,
+      channel: row.channel,
+      kind: row.kind,
+      action: row.action,
+      ...(row.action === 'refused' && { permission: row.subject ?? '' }),
+      ...(row.action === 'link_made' && { subject: { id: row.subject ?? '', name: row.about_name ?? '' } }),
+      ...(row.action === 'setting_changed' && {
+        setting: row.subject ?? '',
+        old: Number(row.old),
+        new: Number(row.new),
+        reason: row.reason ?? '',
+      }),
+    }));
+    return { lines, next, people };
+  }
+}
+
+@Module({
+  controllers: [StaffController, LogController],
+  providers: [Secrets, Sessions, SignIn, People],
+  exports: [Sessions],
+})
+export class StaffModule {}

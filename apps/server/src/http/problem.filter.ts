@@ -11,14 +11,14 @@ export class ProblemFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
     const requestId = requestIdOf(response);
-    const { status, code, message } = asProblem(error);
+    const { status, code, message, details } = asProblem(error);
     if (status >= 500) {
       // Only these fields: a database error also carries the values of the row (ADR-0005 point 5).
       const { name, message: reason, stack } = error instanceof Error ? error : new Error(String(error));
       this.#logger.error({ requestId, code, name, reason, stack });
     }
     if (response.headersSent) return void response.end();
-    const problem: Problem = { type: 'about:blank', title: message, status, code, requestId };
+    const problem: Problem = { type: 'about:blank', title: message, status, code, requestId, ...details };
     response.status(status).type('application/problem+json').send(JSON.stringify(problem));
   }
 }

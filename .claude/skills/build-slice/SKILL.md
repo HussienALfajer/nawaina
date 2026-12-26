@@ -18,7 +18,7 @@ For tier T0, remind the owner to set the effort to high if they have not, then w
 
 ## Tests that define done
 
-Write the acceptance tests in a folder named `acceptance`, one or more per criterion, from the outside, so that any correct solution passes. Run them and check that each fails because the behaviour is missing, not because of a typing error. Commit them.
+Write the acceptance tests in a folder named `acceptance`, one or more per criterion, from the outside, so that any correct solution passes. Run them and check that each fails because the behaviour is missing, not because of a typing error. Commit them, push that commit and write its hash in Notes. How a wrong test may be corrected later is in the Tests section of `docs/process/workflow.md`.
 
 Then go on. For T0 the owner approved with the spec what these tests prove. Compare each test with that list; when one needs a rule that is not there, or another meaning, ask before building on it, because these tests decide what "correct" means for money and seats.
 
@@ -26,7 +26,7 @@ Then go on. For T0 the owner approved with the spec what these tests prove. Comp
 
 How is up to you. A thin version through every layer first, then fill it in; commit whenever a part works. Real errors are handled where they happen and explained to the user in Arabic that says what to do next.
 
-If building shows that the spec is wrong, change the spec in the same branch and mention it. If the slice cannot be finished and proved in this session, close the part that works.
+If building shows that the spec is wrong, change the spec in the same branch and mention it. A criterion, what it takes from the spec, a rule and the approved list of what the tests prove are the owner's: ask before changing one. If the slice cannot be finished and proved in this session, close the part that works.
 
 ## Prove
 
@@ -42,7 +42,7 @@ Run in parallel, on the committed change:
 - `/code-review` (`high` for T0);
 - `/security-review` for T0.
 
-Fix the real findings and note why the others were dropped. One round is the rule. A second one only when the first found something Important, and only on the new changes; what is still open goes to the owner.
+Fix the real findings and note why the others were dropped. One round is the rule. A second one only when the first found something Important, and only on the new changes; what is still open goes to the owner. An acceptance test corrected after the review goes back to `spec-reviewer` before the push.
 
 ## Close
 

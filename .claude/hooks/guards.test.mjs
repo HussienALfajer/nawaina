@@ -151,14 +151,13 @@ test('the first commit of a new repository is allowed', () => {
   assert.equal(checkCommand('git commit -m "first"', { branch: null }), null);
 });
 
-test('edits: merged migrations are refused, approved acceptance tests ask, the rest is free', () => {
-  const merged = { inMain: true, committed: true };
-  const onBranch = { inMain: false, committed: true };
-  const fresh = { inMain: false, committed: false };
+test('edits: merged migrations are refused, merged acceptance tests ask, the rest is free', () => {
+  const merged = { committed: true, inMain: true, comparable: true, movedFrom: [], changed: [] };
+  const onBranch = { ...merged, inMain: false };
   assert.equal(checkEdit('server/migrations/0001_init.sql', merged).decision, 'deny');
   assert.equal(checkEdit('server/migrations/0002_new.sql', onBranch), null);
-  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', onBranch).decision, 'ask');
-  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', fresh), null);
+  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', merged).decision, 'ask');
+  assert.equal(checkEdit('server/test/acceptance/seat.test.ts', onBranch), null);
   assert.equal(checkEdit('docs/roadmap.md', merged), null);
 });
 
@@ -212,7 +211,7 @@ test('guard-edit refuses a merged migration given as an absolute path', () => {
   assert.match(result.stderr, /new migration/);
 });
 
-test('guard-edit asks in Arabic before a committed acceptance test changes', () => {
+test('guard-edit asks in Arabic before a merged acceptance test changes', () => {
   const result = start('guard-edit.mjs', {
     cwd: repo,
     tool_input: { file_path: join(repo, 'acceptance', 'a.test.ts') },
@@ -222,6 +221,111 @@ test('guard-edit asks in Arabic before a committed acceptance test changes', () 
   assert.equal(answer.permissionDecision, 'ask');
   assert.match(answer.permissionDecisionReason, /اختبار قبول/);
 });
+
+/** Runs on a new branch of the repository above, and hands over what a branch needs to do. */
+function onBranch(name, body) {
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.t', ...args], { cwd: repo });
+  git('switch', '--quiet', '--create', name);
+  try {
+    body({
+      git,
+      commit(files) {
+        for (const [path, text] of Object.entries(files)) {
+          mkdirSync(dirname(join(repo, path)), { recursive: true });
+          writeFileSync(join(repo, path), text);
+        }
+        git('add', '.');
+        git('commit', '--quiet', '-m', 'x');
+      },
+      edit(path) {
+        const result = start('guard-edit.mjs', { cwd: repo, tool_input: { file_path: join(repo, path) } });
+        return result.status === 2 ? 'refused' : result.stdout.includes('"ask"') ? 'asked' : 'free';
+      },
+    });
+  } finally {
+    git('switch', '--quiet', 'main');
+  }
+}
+
+test('guard-edit leaves the acceptance test of this branch alone until it has merged', () =>
+  onBranch('s-001-own', ({ git, commit, edit }) => {
+    commit({ 'acceptance/own.test.ts': 'a test that this branch adds' });
+    assert.equal(edit('acceptance/own.test.ts'), 'free');
+    git('branch', '--quiet', '--force', 'main', 'HEAD');
+    assert.equal(edit('acceptance/own.test.ts'), 'asked');
+    git('branch', '--quiet', '--force', 'main', 'HEAD~1');
+  }));
+
+test('guard-edit knows a merged acceptance test by any name and however much it changed', () =>
+  onBranch('s-002-moved', ({ git, commit, edit }) => {
+    git('mv', 'acceptance/a.test.ts', 'acceptance/moved.test.ts');
+    commit({});
+    assert.equal(edit('acceptance/moved.test.ts'), 'asked');
+    commit({ 'acceptance/moved.test.ts': 'nothing of the first text is left here' });
+    assert.equal(edit('acceptance/moved.test.ts'), 'asked');
+  }));
+
+test('guard-edit asks about the part that was split off a merged test', () =>
+  onBranch('s-006-split', ({ commit, edit }) => {
+    commit({ 'acceptance/a.test.ts': 'the first half', 'acceptance/part.test.ts': 'the second half' });
+    assert.equal(edit('acceptance/part.test.ts'), 'asked');
+  }));
+
+test('guard-edit looks at every common ancestor of the branch and main', () =>
+  onBranch('s-007-slice', ({ git, commit, edit }) => {
+    commit({ 'acceptance/slice.test.ts': 'the test of a slice' });
+    git('switch', '--quiet', 'main');
+    const first = git('rev-parse', 'HEAD').toString().trim();
+    try {
+      commit({ 'other.txt': 'main moves on' });
+      git('switch', '--quiet', '--create', 's-008-stacked', 's-007-slice');
+      git('merge', '--quiet', '--no-edit', 'main');
+      git('mv', 'acceptance/slice.test.ts', 'acceptance/renamed.test.ts');
+      git('commit', '--quiet', '-m', 'x');
+      git('switch', '--quiet', 'main');
+      git('merge', '--quiet', '--no-edit', 's-007-slice');
+      git('switch', '--quiet', 's-008-stacked');
+      assert.equal(git('merge-base', '--all', 'main', 'HEAD').toString().trim().split('\n').length, 2);
+      assert.equal(edit('acceptance/renamed.test.ts'), 'asked');
+    } finally {
+      git('switch', '--quiet', 's-007-slice');
+      git('branch', '--quiet', '--force', 'main', first);
+    }
+  }));
+
+test('guard-edit knows a merged test that main has renamed since', () =>
+  onBranch('s-003-old-name', ({ git, edit }) => {
+    git('switch', '--quiet', 'main');
+    git('mv', 'acceptance/a.test.ts', 'acceptance/b.test.ts');
+    git('commit', '--quiet', '-m', 'x');
+    git('switch', '--quiet', 's-003-old-name');
+    try {
+      assert.equal(edit('acceptance/a.test.ts'), 'asked');
+    } finally {
+      git('branch', '--quiet', '--force', 'main', 'HEAD');
+    }
+  }));
+
+test('guard-edit asks about every committed acceptance test when there is no main to compare with', () =>
+  onBranch('s-004-alone', ({ git, edit }) => {
+    git('branch', '--quiet', '--move', 'main', 'elsewhere');
+    try {
+      assert.equal(edit('acceptance/a.test.ts'), 'asked');
+      assert.equal(edit('acceptance/new.test.ts'), 'free');
+    } finally {
+      git('branch', '--quiet', '--move', 'elsewhere', 'main');
+    }
+  }));
+
+test('guard-edit refuses a merged migration under a new name, not a draft that becomes one', () =>
+  onBranch('s-005-migrations', ({ git, commit, edit }) => {
+    git('mv', 'migrations/1.sql', 'migrations/one.sql');
+    commit({ 'drafts/2.sql': 'create table seats (id bigint);' });
+    git('mv', 'drafts/2.sql', 'migrations/2.sql');
+    commit({});
+    assert.equal(edit('migrations/one.sql'), 'refused');
+    assert.equal(edit('migrations/2.sql'), 'free');
+  }));
 
 test('guard-edit is silent for a new file in a folder that does not exist yet', () => {
   const result = start('guard-edit.mjs', {

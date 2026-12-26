@@ -12,7 +12,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | 2 | `CLAUDE.md` holds only what Claude cannot see in the repository. Folder tours, capital letters and "think hard" do harm. Every rule says why | [2], [3] | `CLAUDE.md` is one page; the check limits its size |
 | 3 | A rule that must never break belongs in a deny rule, a hook or CI, because text is only advice | [2], [3] | `settings.json`, two guards, the database constraints of ADR-0002 and ADR-0003 |
 | 4 | Let Claude interview the owner, write a spec, and build it in a fresh session | [3], [5] | `/spec`, then `/build-slice` in a new session |
-| 5 | Write acceptance tests before the code, review them, then protect them | [2] | Steps 1 and 2 of the workflow; the guard asks before they change |
+| 5 | Write acceptance tests before the code, review them, then protect them | [2] | Steps 1 and 2 of the workflow; the guard asks before one that has merged changes |
 | 6 | Running the app end to end finds more than unit tests. Property tests suit rules that must always hold, such as balances | [4] | "Prove" in the workflow; M0.4 proves the ledger and the seat record first |
 | 7 | One fresh reviewer, tuned to what matters and with a limit on rounds, is better than several | [4], [6] | `spec-reviewer` compares with the spec, `/code-review` looks for bugs; one round, a second only after something Important |
 | 8 | `medium` effort is the default for Opus 5.6 and suits features. Raise it where hidden cases are likely; it does not repair a wrong approach | [1], [5], [7] | The table below |
@@ -25,7 +25,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | --- | --- | --- |
 | `settings.json` | Opus as the project's model; secrets cannot be read by the file tools; approved features and research cannot be edited; the guards themselves need the owner's yes to change | Yes |
 | `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request directly instead of through auto-merge; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database | Yes, by the text of the command |
-| `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before a committed acceptance test changes | Yes |
+| `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before an acceptance test that has merged changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
 | `skills/` | `/next`, `/spec`, `/build-slice`, `/build-milestone`, `/verify`, `/record-decision` | No |
 | `.github/workflows/check.yml` | Runs the parts of `pnpm check` that a pull request can break side by side, and all of them on `main` (D-037); the last job, `check`, fails when one of them failed or was cancelled, or was skipped although the change needs it. It lies outside this folder but part of the same protection | Yes, through the rule on `main` |
@@ -108,7 +108,7 @@ A good request has four parts; leave out what the documents already say.
 | A team of role agents (architect, developer, tester) | Splitting work by job title loses detail at every handover; one session with skills often does better [9], [10] |
 | Many MCP servers | Each adds tools to every session. Add one when a task needs it |
 | Claude Projects | Not tried yet. Only the owner can start one, with `/send-to-project`. Try it on one task of documents or research, not on code |
-| Working on several slices at once | `/build-milestone` builds them one after another. Side by side only when they touch different files, share no migration, API change or generated file, and each builder has its own machine |
+| Working on several slices at once | `/build-milestone` builds them one after another. Side by side only when they touch different files, share no migration, API change or generated file, and at most one of them needs an emulator |
 
 ## Keeping the setup healthy
 

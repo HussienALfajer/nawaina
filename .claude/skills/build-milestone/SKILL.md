@@ -25,11 +25,11 @@ In M1.1, start only after two of its slices were built with `/build-slice` witho
 
 ## Decisions
 
-Take the recommended option for anything that can be undone and write it in the slice file under Notes. Stop that slice, not the run, for a business rule, money, permissions, personal data, a change to an approved screen, or a check that reached the limit of attempts in `CLAUDE.md`. Then go on with a slice that does not depend on it.
+Take the recommended option for anything that can be undone and write it in the slice file under Notes. Stop that slice, not the run, for a business rule, money, permissions, personal data, a change to an approved screen, to a criterion, to the approved list of what the tests prove or to a merged acceptance test, or a check that reached the limit of attempts in `CLAUDE.md`. Then go on with a slice that does not depend on it.
 
 ## Report
 
-As described at the end of `docs/process/workflow.md`, for the whole run: what a person can do now; a table of slice, pull request and state; the decisions you took, numbered so that they can be answered «أوافق على الكل عدا 3»; what stopped and why.
+As described at the end of `docs/process/workflow.md`, for the whole run: what a person can do now; a table of slice, pull request and state; every acceptance test that was corrected, with those that let more through marked; the decisions you took, numbered so that they can be answered «أوافق على الكل عدا 3»; what stopped and why.
 
 ## Gotchas
 

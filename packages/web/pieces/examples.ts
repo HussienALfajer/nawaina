@@ -4,7 +4,7 @@ import type { SeatLook, SeatPlanRows } from '../src/index.ts';
 const D = 'door';
 const A = 'aisle';
 
-/** Three invented coaches (COACH-7). The phone has the same: packages/mobile/lib/src/pieces. */
+/** Three invented coaches (COACH-7). The phone has the same: packages/mobile/test/pieces. */
 export const COACHES: Record<30 | 35 | 45, SeatPlanRows> = {
   30: [
     [1, null, A, D, D],

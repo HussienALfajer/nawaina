@@ -47,8 +47,10 @@ export function Choices<Value extends string>({ label, choices, chosen, onChoose
               <small>{CURRENCY}</small>
             </span>
           )}
-          {/* As high as the others, because nobody knows while it loads which one is not available. */}
-          {unavailable && hasPrice && <span className="choice-price later">{'\u00a0'}</span>}
+          {/* As high as the others, because nobody knows while it loads which one has no price. */}
+          {hasPrice && (unavailable || price === undefined) && (
+            <span className="choice-price later">{'\u00a0'}</span>
+          )}
           <span className={unavailable ? 'tick later' : 'tick'}>
             <Icon name="check" />
           </span>

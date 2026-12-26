@@ -1,11 +1,14 @@
 /* Only how the page of pieces arranges them. */
 main.pieces {
-  max-inline-size: 75rem;
+  display: grid;
   gap: var(--space-far);
+  max-inline-size: 75rem;
+  margin-inline: auto;
+  padding: var(--space-edge);
 }
 
 .pieces h1 {
-  margin: 0;
+  font: var(--type-screen-title);
 }
 
 .pieces h2 {

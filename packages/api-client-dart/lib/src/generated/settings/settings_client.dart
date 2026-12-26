@@ -4,8 +4,8 @@ import 'dart:convert' as convert;
 
 import 'package:http/http.dart' as http;
 
-import '../connection_checks/models/problem.dart' as models show Problem;
 import '../http_request_options.dart';
+import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'models/city_settings.dart' as models show CitySettings;
 import 'models/city_settings_change.dart' as models show CitySettingsChange;
 import 'settings_client_results.dart';

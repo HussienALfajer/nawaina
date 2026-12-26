@@ -6,13 +6,14 @@ body {
 }
 
 main {
-  /* The page of the connection check, which the other applications still have, is narrow. */
-  max-inline-size: none;
+  display: grid;
+  gap: var(--space-near);
   min-inline-size: 0;
+  padding: var(--space-edge);
 }
 
 main h1 {
-  margin: 0;
+  font: var(--type-screen-title);
 }
 
 h1[tabindex="-1"]:focus {

@@ -4,8 +4,8 @@ import 'dart:convert' as convert;
 
 import 'package:http/http.dart' as http;
 
-import '../connection_checks/models/problem.dart' as models show Problem;
 import '../http_request_options.dart';
+import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'landmark_review_client_results.dart';
 import 'models/landmark_answer.dart' as models show LandmarkAnswer;
 import 'models/new_landmark.dart' as models show NewLandmark;

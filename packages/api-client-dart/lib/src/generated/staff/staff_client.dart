@@ -4,8 +4,8 @@ import 'dart:convert' as convert;
 
 import 'package:http/http.dart' as http;
 
-import '../connection_checks/models/problem.dart' as models show Problem;
 import '../http_request_options.dart';
+import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'models/new_staff_session.dart' as models show NewStaffSession;
 import 'models/opened_staff_account.dart' as models show OpenedStaffAccount;
 import 'models/opened_staff_link.dart' as models show OpenedStaffLink;

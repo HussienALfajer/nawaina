@@ -79,7 +79,9 @@ test('the paper codes are copied, and downloaded as a file that does not say who
 
   await button(page, 'انسخ الرموز').click();
   await expect(button(page, 'نُسخت')).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(codes.join('\n'));
+  // Windows ends the lines of its clipboard in its own way.
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.replaceAll('\r\n', '\n')).toBe(codes.join('\n'));
 
   const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'نزّلها ملفًا').click()]);
   expect(file.suggestedFilename()).toBe('nawaina-paper-codes.txt');

@@ -2,6 +2,7 @@
 // compares them with what is committed.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { CITY, farCity, nearCity } from './city.ts';
 import {
   colours,
   corner,
@@ -16,7 +17,7 @@ import {
   type,
   typeface,
 } from './look.ts';
-import { type Icon, icons, type Line, type Shape, symbol, wave } from './shapes.ts';
+import { type Icon, icons, type Line, logo, type Shape, symbol, wave } from './shapes.ts';
 
 const FONT = fileURLToPath(new URL('../font/', import.meta.url));
 const ICONS = fileURLToPath(new URL('../icons/', import.meta.url));
@@ -95,16 +96,24 @@ const layers = (icon: Icon, write: (shape: Shape) => string) =>
 
 function typeScript(): string {
   const { width, height, path } = symbol();
+  const whole = logo('stacked');
   return `// ${NOTE}
 
-/** The noon, with rule "evenodd". */
+/** The noon, with the rule "evenodd". */
 export const symbol = {
   width: ${width},
   height: ${height},
   path: '${path}',
 } as const;
 
-/** The yellow that rises in it. */
+/** The logo, with the same rule. */
+export const logo = {
+  width: ${whole.width},
+  height: ${whole.height},
+  path: '${whole.path}',
+} as const;
+
+/** The yellow that rises in the noon. */
 export const wave = '${wave().path}';
 
 /** On a square of 24: \`line\` 1.5 wide, \`solid\` in the same colour, \`chosen\` in yellow under both. */
@@ -146,6 +155,7 @@ const dartPath = ({ lines }: Shape) => `Path()\n${lines.map((line) => `    ..${d
 function dart(): string {
   const names = Object.keys(colours);
   const { width, height, ...noonShape } = symbol();
+  const name = logo('name');
   const set = (time: 'day' | 'night') =>
     `  static const ${time} = LookColours(\n${each(colours, (name, value) => `    ${name}: ${dartColour(value[time])},\n`).join('')}  );`;
   const pairList = Object.entries(pairs).flatMap(([ground, { text = [], marks = [] }]) => [
@@ -210,6 +220,20 @@ abstract final class LookNoon {
   static final wave = ${dartPath(wave())};
 }
 
+/// The written name of the logo.
+abstract final class LookName {
+  static const size = Size(${name.width}, ${name.height});
+  static final path = ${dartPath(name)}
+    ..fillType = PathFillType.evenOdd;
+}
+
+/// The two rows of houses behind the sign-in. Each begins again where it ends.
+abstract final class LookCity {
+  static const size = Size(${CITY.width}, ${CITY.height});
+  static final far = ${dartPath(farCity())};
+  static final near = ${dartPath(nearCity())};
+}
+
 /// A drawing on a square of 24.
 class LookShape {
   LookShape({this.line, this.solid, this.chosen});
@@ -247,6 +271,23 @@ const android = (time: 'day' | 'night') => `<?xml version="1.0" encoding="utf-8"
 </resources>
 `;
 
+/** The same for an iPhone. Its launch screen names this colour. */
+const iphone = () => {
+  const colour = (time: 'day' | 'night') => {
+    const [red, green, blue] = [1, 3, 5].map((at) => `0x${colours.ground[time].slice(at, at + 2)}`);
+    return { 'color-space': 'srgb', components: { red, green, blue, alpha: '1.000' } };
+  };
+  const dark = [{ appearance: 'luminosity', value: 'dark' }];
+  const content = {
+    colors: [
+      { idiom: 'universal', color: colour('day') },
+      { idiom: 'universal', appearances: dark, color: colour('night') },
+    ],
+    info: { author: 'xcode', version: 1 },
+  };
+  return `${JSON.stringify(content, null, 2)}\n`;
+};
+
 /** Every generated file: its place in the project, and what is in it. */
 export function files(): Map<string, Buffer> {
   const icon = readFileSync(`${ICONS}CREDIT.ar.txt`);
@@ -262,6 +303,7 @@ export function files(): Map<string, Buffer> {
       return [
         [`${res}/values/colors.xml`, Buffer.from(android('day'))],
         [`${res}/values-night/colors.xml`, Buffer.from(android('night'))],
+        [`apps/${app}/ios/Runner/Assets.xcassets/Ground.colorset/Contents.json`, Buffer.from(iphone())],
       ];
     }),
   ]);

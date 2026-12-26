@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, CreateConnectionCheckData, CreateConnectionCheckErrors, CreateConnectionCheckResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses } from './types.gen.js';
+import type { AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetMeData, GetMeErrors, GetMeResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -18,8 +18,39 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
     meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
-export const createConnectionCheck = <ThrowOnError extends boolean = false>(options: Options<CreateConnectionCheckData, ThrowOnError>): RequestResult<CreateConnectionCheckResponses, CreateConnectionCheckErrors, ThrowOnError> => (options.client ?? client).post<CreateConnectionCheckResponses, CreateConnectionCheckErrors, ThrowOnError>({
-    url: '/v1/connection-checks',
+export const createSignInCode = <ThrowOnError extends boolean = false>(options: Options<CreateSignInCodeData, ThrowOnError>): RequestResult<CreateSignInCodeResponses, CreateSignInCodeErrors, ThrowOnError> => (options.client ?? client).post<CreateSignInCodeResponses, CreateSignInCodeErrors, ThrowOnError>({
+    url: '/v1/sign-in/codes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const createPhoneSession = <ThrowOnError extends boolean = false>(options: Options<CreatePhoneSessionData, ThrowOnError>): RequestResult<CreatePhoneSessionResponses, CreatePhoneSessionErrors, ThrowOnError> => (options.client ?? client).post<CreatePhoneSessionResponses, CreatePhoneSessionErrors, ThrowOnError>({
+    url: '/v1/sign-in/sessions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const endPhoneSession = <ThrowOnError extends boolean = false>(options: Options<EndPhoneSessionData, ThrowOnError>): RequestResult<EndPhoneSessionResponses, EndPhoneSessionErrors, ThrowOnError> => (options.client ?? client).delete<EndPhoneSessionResponses, EndPhoneSessionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/sign-in/sessions/current',
+    ...options
+});
+
+export const getMe = <ThrowOnError extends boolean = false>(options?: Options<GetMeData, ThrowOnError>): RequestResult<GetMeResponses, GetMeErrors, ThrowOnError> => (options?.client ?? client).get<GetMeResponses, GetMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me',
+    ...options
+});
+
+export const createCustomer = <ThrowOnError extends boolean = false>(options: Options<CreateCustomerData, ThrowOnError>): RequestResult<CreateCustomerResponses, CreateCustomerErrors, ThrowOnError> => (options.client ?? client).post<CreateCustomerResponses, CreateCustomerErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -83,8 +83,15 @@ const dockerFails = (...args) =>
     execFile('docker', args, options, (error, _, stderr) => done(error && { code: error.code, stderr }));
   });
 
+/**
+ * The programs of a PostgreSQL with PostGIS, on a computer that cannot run containers: GitHub's Mac with the
+ * virtual iPhone. Only tests use it (packages/test-environment).
+ */
+export const ownPostgres = process.env.NAWAINA_POSTGRES;
+
 /** What is missing before anything can be installed, in words, or nothing. */
 export async function dockerMissing() {
+  if (ownPostgres) return;
   if ((await dockerFails('--version'))?.code === 'ENOENT') {
     return 'Docker is missing. Install it from https://docs.docker.com/get-started/get-docker/, start it, open a new terminal and try again.';
   }
@@ -95,6 +102,7 @@ export async function dockerMissing() {
 
 /** Why the database cannot run now, in words, or nothing. */
 export async function dockerProblem() {
+  if (ownPostgres) return;
   const missing = await dockerMissing();
   if (missing) return missing;
   const failure = await dockerFails('version', '--format', '{{.Server.Version}}');

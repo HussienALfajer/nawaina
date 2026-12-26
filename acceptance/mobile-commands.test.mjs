@@ -74,10 +74,10 @@ test('AC-10 bootstrap --only web does not download Flutter', async () => {
 });
 
 test('AC-9 a field renamed in the server only fails the check for the Dart client as well', async () => {
-  const file = join(copy, 'apps/server/src/connection-checks/connection-checks.ts');
+  const file = join(copy, 'apps/server/src/phone/sign-in.ts');
   const source = readFileSync(file, 'utf8');
-  assert.match(source, /receivedAt/);
-  writeFileSync(file, source.replaceAll('receivedAt', 'arrivedAt'));
+  assert.match(source, /expiresAt/);
+  writeFileSync(file, source.replaceAll('expiresAt', 'endsAt'));
   const { code, output } = await command('pnpm check --only mobile');
   writeFileSync(file, source);
   assert.notEqual(code, 0);

@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./look": "./acceptance/look.ts",
+    "./phones": "./acceptance/phones.ts",
+    "./soon": "./acceptance/soon.ts",
     "./staff": "./acceptance/staff.ts",
     "./city": "./acceptance/city.ts",
     "./web-application": "./acceptance/web-application.ts"

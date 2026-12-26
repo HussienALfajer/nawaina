@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'generated/look.dart';
+import 'press_motion.dart';
 import 'theme.dart';
 
 /// Whatever is pressed as a whole and is not a button of its own look: a card, a row, a seat, a tab.
@@ -13,6 +14,8 @@ class Pressable extends StatefulWidget {
     this.corners = BorderRadius.zero,
     this.isChecked,
     this.isSelected,
+    this.isTicked,
+    this.isWide = false,
     this.focusNode,
     super.key,
   });
@@ -31,6 +34,12 @@ class Pressable extends StatefulWidget {
 
   /// For one of several places in the app.
   final bool? isSelected;
+
+  /// For a box that is ticked or not.
+  final bool? isTicked;
+
+  /// Over the whole width of the screen: it gives way less to the finger.
+  final bool isWide;
   final FocusNode? focusNode;
   final Widget child;
 
@@ -48,9 +57,9 @@ class _PressableState extends State<Pressable> {
       container: true,
       excludeSemantics: true,
       label: widget.label,
-      button: widget.isChecked == null,
+      button: widget.isChecked == null && widget.isTicked == null,
       enabled: onPress != null,
-      checked: widget.isChecked,
+      checked: widget.isChecked ?? widget.isTicked,
       inMutuallyExclusiveGroup: widget.isChecked == null ? null : true,
       selected: widget.isSelected,
       onTap: onPress,
@@ -69,7 +78,13 @@ class _PressableState extends State<Pressable> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onPress,
-          child: FocusRing(isShown: _hasRing, corners: widget.corners, child: widget.child),
+          child: PressMotion(
+            colour: coloursOf(context).ink,
+            corners: widget.corners,
+            isWide: widget.isWide,
+            moves: onPress != null,
+            child: FocusRing(isShown: _hasRing, corners: widget.corners, child: widget.child),
+          ),
         ),
       ),
     );

@@ -168,6 +168,13 @@ export function symbol(): Shape & { width: number; height: number } {
   return { ...shapeOf(svg, 'the symbol'), width: Number(width), height: Number(height) };
 }
 
+/** The logo as a whole, or only its written name, for a place that colours it itself. */
+export function logo(shape: 'stacked' | 'name'): Shape & { width: number; height: number } {
+  const svg = master(shape);
+  const [, width, height] = /viewBox="0 0 (\S+) (\S+)"/.exec(svg) ?? [];
+  return { ...shapeOf(svg, `the logo "${shape}"`), width: Number(width), height: Number(height) };
+}
+
 /** The yellow that rises in the noon: waves above, and enough below them to fill it. */
 export function wave(): Shape {
   const { length, height, crests } = noon.wave;

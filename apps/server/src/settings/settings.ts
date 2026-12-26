@@ -26,14 +26,21 @@ export type Numbers = {
   noShowMinutes: number;
   /** How often a captain may enter a wrong start code. */
   startCodeTries: number;
+  /** How long a code for a phone works (D-050). */
   signInCodeMinutes: number;
+  /** After this many wrong tries it is dead. */
   signInCodeTries: number;
-  /** Messages with a code to one number in a day, because each costs money. */
+  /** Messages with a code to one number in a Syrian day, both apps together, because each costs money. */
   messagesPerNumberPerDay: number;
   /** From this change of an amount on, the page asks whether it is meant. */
   priceWarningPercent: number;
   /** How far a point may lie from the nearest road (AC-8 of S-010). */
   roadWithinMetres: number;
+  /** Shared by everybody behind one address. **P** in the spec of M1.1, like the next two. */
+  codesPerAddressPerHour: number;
+  /** For every country but Syria, by its country code. */
+  messagesPerCountryPerDay: number;
+  messagesToSyriaPerDay: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -67,6 +74,9 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   messagesPerNumberPerDay: [2, 20],
   priceWarningPercent: [5, 100],
   roadWithinMetres: [50, 1_000],
+  codesPerAddressPerHour: [1, 1_000],
+  messagesPerCountryPerDay: [0, 100_000],
+  messagesToSyriaPerDay: [0, 100_000],
 };
 
 export type SettingChange<Name extends keyof Settings> = {

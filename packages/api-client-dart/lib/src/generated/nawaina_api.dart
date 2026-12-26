@@ -6,10 +6,10 @@ import 'exports.dart'
     as clients
     show
         AreaClient,
-        ConnectionChecksClient,
         LandmarkClient,
         LandmarkReviewClient,
         LogClient,
+        PhoneSignInClient,
         SettingsClient,
         StaffClient,
         TariffClient;
@@ -37,12 +37,6 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
-  late final clients.ConnectionChecksClient connectionChecks =
-      clients.ConnectionChecksClient(
-        _client,
-        baseUrl: baseUrl,
-        prepareRequest: prepareRequest,
-      );
   late final clients.LandmarkClient landmark = clients.LandmarkClient(
     _client,
     baseUrl: baseUrl,
@@ -55,6 +49,11 @@ final class NawainaApi {
         prepareRequest: prepareRequest,
       );
   late final clients.LogClient log = clients.LogClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.PhoneSignInClient phoneSignIn = clients.PhoneSignInClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

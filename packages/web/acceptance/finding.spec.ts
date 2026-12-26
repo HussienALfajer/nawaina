@@ -117,7 +117,8 @@ test('AC-2 the choice of light, dark or the device stays after closing, in every
       const ground = async (path: string) => {
         const page = await context.newPage();
         await page.goto(`${url}${path}`);
-        await expect(page.getByRole('button').first()).toBeVisible();
+        // The page is drawn. One that only says «قريبًا» has no button.
+        await expect(page.locator('#root > :not(.opening)').first()).toBeVisible();
         const colour = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         await page.close();
         return colour;

@@ -1,0 +1,289 @@
+[
+  {
+    "typed": "0944000123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "944000123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "+963944000123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "00963944000123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "963944000123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "+9630944000123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "٠٩٤٤٠٠٠١٢٣",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "۰۹۴۴۰۰۰۱۲۳",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "٠٠٩٦٣ ٩٤٤ ٠٠٠ ١٢٣",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": " 0944 000 123 ",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "0944-000-123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "+963 (944) 000.123",
+    "country": "SY",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "0933000456",
+    "country": "SY",
+    "is": "good",
+    "number": "+963933000456",
+    "shown": "+963 933 000 456"
+  },
+  {
+    "typed": "0988000789",
+    "country": "SY",
+    "is": "good",
+    "number": "+963988000789",
+    "shown": "+963 988 000 789"
+  },
+  {
+    "typed": "+963944000123",
+    "country": "DE",
+    "is": "good",
+    "number": "+963944000123",
+    "shown": "+963 944 000 123"
+  },
+  {
+    "typed": "0112000123",
+    "country": "SY",
+    "is": "ask",
+    "number": "+963112000123",
+    "shown": "+963 11 200 0123"
+  },
+  {
+    "typed": "0212000123",
+    "country": "SY",
+    "is": "ask",
+    "number": "+963212000123",
+    "shown": "+963 21 200 0123"
+  },
+  {
+    "typed": "+963212000123",
+    "country": "SY",
+    "is": "ask",
+    "number": "+963212000123",
+    "shown": "+963 21 200 0123"
+  },
+  {
+    "typed": "0914000123",
+    "country": "SY",
+    "is": "ask",
+    "number": "+963914000123",
+    "shown": "+963 914 000 123"
+  },
+  {
+    "typed": "0970000123",
+    "country": "SY",
+    "is": "ask",
+    "number": "+963970000123",
+    "shown": "+963 970 000 123"
+  },
+  { "typed": "09440001234", "country": "SY", "is": "long" },
+  { "typed": "+9639440001234", "country": "SY", "is": "long" },
+  { "typed": "9639440001234", "country": "SY", "is": "long" },
+  { "typed": "0644000123", "country": "SY", "is": "impossible" },
+  { "typed": "0844000123", "country": "SY", "is": "impossible" },
+  { "typed": "+963744000123", "country": "SY", "is": "impossible" },
+  { "typed": "+999944000123", "country": "SY", "is": "impossible" },
+  { "typed": "09440001", "country": "SY", "is": "short" },
+  { "typed": "094400012", "country": "SY", "is": "short" },
+  { "typed": "+96394", "country": "SY", "is": "short" },
+  { "typed": "", "country": "SY", "is": "short" },
+  { "typed": "مرحبا", "country": "SY", "is": "short" },
+  {
+    "typed": "05320001234",
+    "country": "TR",
+    "is": "good",
+    "number": "+905320001234",
+    "shown": "+90 532 000 12 34"
+  },
+  {
+    "typed": "+90 532 000 12 34",
+    "country": "SY",
+    "is": "good",
+    "number": "+905320001234",
+    "shown": "+90 532 000 12 34"
+  },
+  {
+    "typed": "905320001234",
+    "country": "SY",
+    "is": "good",
+    "number": "+905320001234",
+    "shown": "+90 532 000 12 34"
+  },
+  { "typed": "053200012345", "country": "TR", "is": "long" },
+  {
+    "typed": "015112345678",
+    "country": "DE",
+    "is": "good",
+    "number": "+4915112345678",
+    "shown": "+49 1511 2345678"
+  },
+  {
+    "typed": "0049 151 12345678",
+    "country": "SY",
+    "is": "good",
+    "number": "+4915112345678",
+    "shown": "+49 1511 2345678"
+  },
+  {
+    "typed": "+49 30 1234567",
+    "country": "SY",
+    "is": "ask",
+    "number": "+49301234567",
+    "shown": "+49 30 1234567"
+  },
+  { "typed": "03123456", "country": "LB", "is": "good", "number": "+9613123456", "shown": "+961 3 123 456" },
+  {
+    "typed": "71123456",
+    "country": "LB",
+    "is": "good",
+    "number": "+96171123456",
+    "shown": "+961 71 123 456"
+  },
+  {
+    "typed": "0790123456",
+    "country": "JO",
+    "is": "good",
+    "number": "+962790123456",
+    "shown": "+962 7 9012 3456"
+  },
+  {
+    "typed": "07912345678",
+    "country": "IQ",
+    "is": "good",
+    "number": "+9647912345678",
+    "shown": "+964 791 234 5678"
+  },
+  {
+    "typed": "0512345678",
+    "country": "SA",
+    "is": "good",
+    "number": "+966512345678",
+    "shown": "+966 51 234 5678"
+  },
+  {
+    "typed": "0501234567",
+    "country": "AE",
+    "is": "good",
+    "number": "+971501234567",
+    "shown": "+971 50 123 4567"
+  },
+  {
+    "typed": "01001234567",
+    "country": "EG",
+    "is": "good",
+    "number": "+201001234567",
+    "shown": "+20 10 01234567"
+  },
+  {
+    "typed": "0701234567",
+    "country": "SE",
+    "is": "good",
+    "number": "+46701234567",
+    "shown": "+46 70 123 45 67"
+  },
+  {
+    "typed": "0612345678",
+    "country": "NL",
+    "is": "good",
+    "number": "+31612345678",
+    "shown": "+31 6 12345678"
+  },
+  {
+    "typed": "+31 (0)6 12345678",
+    "country": "SY",
+    "is": "good",
+    "number": "+31612345678",
+    "shown": "+31 6 12345678"
+  },
+  {
+    "typed": "07400123456",
+    "country": "GB",
+    "is": "good",
+    "number": "+447400123456",
+    "shown": "+44 7400 123456"
+  },
+  {
+    "typed": "(201) 555-0123",
+    "country": "US",
+    "is": "good",
+    "number": "+12015550123",
+    "shown": "+1 201 555 0123"
+  },
+  {
+    "typed": "2015550123",
+    "country": "US",
+    "is": "good",
+    "number": "+12015550123",
+    "shown": "+1 201 555 0123"
+  },
+  {
+    "typed": "3123456789",
+    "country": "IT",
+    "is": "good",
+    "number": "+393123456789",
+    "shown": "+39 312 345 6789"
+  }
+]

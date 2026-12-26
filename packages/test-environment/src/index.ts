@@ -2,7 +2,7 @@
 // ports. It never touches what a developer has running.
 import { type ChildProcess, execFile, spawn, spawnSync } from 'node:child_process';
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -135,8 +135,6 @@ class Program {
   }
 }
 
-export type ConnectionCheckRow = { id: string; number: number; app: string; received_at: Date };
-
 /** The name of its folder in `apps/`. */
 export type WebApplication = 'admin' | 'office' | 'customer-web';
 
@@ -150,15 +148,17 @@ export type TestEnvironment = {
   commandEnvironment: Record<string, string>;
   /** Reads the database as the owner of the tables, past the server. */
   query<Row extends pg.QueryResultRow>(sql: string, values?: unknown[]): Promise<Row[]>;
-  connectionChecks(): Promise<ConnectionCheckRow[]>;
   stopDatabase(): Promise<void>;
   startDatabase(): Promise<void>;
   /** The database keeps its connections and answers nothing, like a machine that is stuck. */
   freezeDatabase(): Promise<void>;
   thawDatabase(): Promise<void>;
   stopServer(): Promise<void>;
-  /** `development: false` starts it as people use it, on the same database (S-008). */
-  startServer(options?: { development: boolean }): Promise<void>;
+  /**
+   * `development: false` starts it as people use it, on the same database (S-008). Codes for a phone
+   * then go nowhere, unless `codes` says where (S-009).
+   */
+  startServer(options?: { development: boolean; codes?: 'terminal' | 'off' }): Promise<void>;
   /** Another one on the same database, as in production. `stopServer` stops it too. */
   startSecondServer(): Promise<void>;
   /** With `city` only: the routing server, from the small extract of Azaz (S-010). */
@@ -231,17 +231,77 @@ async function network(port: number): Promise<{ options: string[]; settings: str
   };
 }
 
-/** An empty PostgreSQL that is thrown away afterwards. */
-export async function startTestDatabase(): Promise<TestDatabase> {
-  const image = /^\s*image: (postgis\/\S+)$/m.exec(readFileSync(resolve(root, 'compose.yaml'), 'utf8'))?.[1];
-  if (!image) throw new Error('compose.yaml names no PostGIS image');
-  // The port is chosen here, because Docker would choose another one after a restart.
-  const port = await freePort();
-  const container = `nawaina-test-${randomUUID()}`;
-  const ownerUrl = `postgres://nawaina_owner:test@127.0.0.1:${port}/nawaina`;
+/**
+ * A computer that cannot run containers, such as GitHub's Mac with the virtual iPhone, names here the
+ * folder with the programs of a PostgreSQL that has PostGIS.
+ */
+const OWN_POSTGRES = process.env.NAWAINA_POSTGRES;
 
-  const query: TestDatabase['query'] = async (sql, values) => {
-    const client = new pg.Client({ connectionString: ownerUrl, connectionTimeoutMillis: 2_000 });
+/** The same, from the programs of this computer. It can only be used and thrown away. */
+async function startOwnDatabase(programs: string): Promise<TestDatabase> {
+  const port = await freePort();
+  const folder = mkdtempSync(join(tmpdir(), 'nawaina-test-database-'));
+  const data = join(folder, 'data');
+  const password = join(folder, 'password');
+  writeFileSync(password, 'test', { mode: 0o600 });
+  const ownerUrl = `postgres://nawaina_owner:test@127.0.0.1:${port}/nawaina`;
+  await promisify(execFile)(join(programs, 'initdb'), [
+    ...['--pgdata', data, '--username', 'nawaina_owner', '--pwfile', password],
+    ...['--auth', 'scram-sha-256', '--encoding', 'UTF8', '--locale', 'C', '--no-sync'],
+  ]);
+  const settings = [
+    'fsync=off',
+    'listen_addresses=127.0.0.1',
+    `unix_socket_directories=${folder}`,
+    'timezone=UTC',
+  ];
+  const child = spawn(
+    join(programs, 'postgres'),
+    ['-D', data, '-p', String(port), ...settings.flatMap((setting) => ['-c', setting])],
+    // macOS lets PostgreSQL start threads of its own when the language of the computer is not set.
+    { stdio: 'ignore', env: { ...process.env, LC_ALL: 'C' } },
+  );
+  const killNow = () => child.kill('SIGQUIT');
+  process.once('exit', killNow);
+  const query = askAt(ownerUrl);
+  const create = askAt(ownerUrl.replace(/nawaina$/, 'postgres'));
+  const close = async () => {
+    const closed = new Promise((done) => child.once('close', done));
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill('SIGQUIT');
+      await closed;
+    }
+    process.removeListener('exit', killNow);
+    rmSync(folder, { recursive: true, force: true });
+  };
+  try {
+    const answers = async () => (await create('select 1')).length === 1;
+    await until('PostgreSQL', answers, () => child.exitCode !== null);
+    await create('create database nawaina');
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  const impossible = async () => {
+    throw new Error('A test that disturbs its database needs Docker.');
+  };
+  return {
+    ownerUrl,
+    serverUrl: ownerUrl.replace('nawaina_owner', 'nawaina_server'),
+    query,
+    stop: impossible,
+    start: impossible,
+    freeze: impossible,
+    thaw: impossible,
+    close,
+  };
+}
+
+/** Asks with a connection of its own each time, because a test may stop the database in between. */
+const askAt =
+  (connectionString: string): TestDatabase['query'] =>
+  async (sql, values) => {
+    const client = new pg.Client({ connectionString, connectionTimeoutMillis: 2_000 });
     client.on('error', () => {});
     await client.connect();
     try {
@@ -250,6 +310,18 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       await client.end();
     }
   };
+
+/** An empty PostgreSQL that is thrown away afterwards. */
+export async function startTestDatabase(): Promise<TestDatabase> {
+  if (OWN_POSTGRES) return startOwnDatabase(OWN_POSTGRES);
+  const image = /^\s*image: (postgis\/\S+)$/m.exec(readFileSync(resolve(root, 'compose.yaml'), 'utf8'))?.[1];
+  if (!image) throw new Error('compose.yaml names no PostGIS image');
+  // The port is chosen here, because Docker would choose another one after a restart.
+  const port = await freePort();
+  const container = `nawaina-test-${randomUUID()}`;
+  const ownerUrl = `postgres://nawaina_owner:test@127.0.0.1:${port}/nawaina`;
+
+  const query = askAt(ownerUrl);
   const answers = () => until('PostgreSQL', async () => (await query('select 1')).length === 1);
   const removeNow = () => {
     spawnSync('docker', ['rm', '--force', '--volumes', container], { windowsHide: true });
@@ -359,7 +431,10 @@ export async function startTestEnvironment({
   const apiUrl = `http://127.0.0.1:${serverPort}`;
   const webUrl = `http://127.0.0.1:${webPort}`;
 
-  const inDevelopment = (yes: boolean) => ({ NAWAINA_DEVELOPMENT: yes ? 'true' : '' });
+  const inDevelopment = (yes: boolean, codes = yes ? 'terminal' : 'off') => ({
+    NAWAINA_DEVELOPMENT: yes ? 'true' : '',
+    SIGN_IN_CODES: codes,
+  });
   const commandEnvironment = {
     DATABASE_URL: database.serverUrl,
     SECRETS_KEY: randomBytes(32).toString('base64url'),
@@ -388,8 +463,8 @@ export async function startTestEnvironment({
         SERVER_PORT: String(serverPort),
       })
     : undefined;
-  const startServer = (options?: { development: boolean }) => {
-    if (options) server.setEnvironment(inDevelopment(options.development));
+  const startServer: TestEnvironment['startServer'] = (options) => {
+    if (options) server.setEnvironment(inDevelopment(options.development, options.codes));
     return server.startAndAnswer(apiUrl);
   };
   const stopServer = async () => void (await Promise.all([server.stop(), secondServer.stop()]));
@@ -421,8 +496,6 @@ export async function startTestEnvironment({
     commandEnvironment,
     ...(routing && { routing }),
     query: database.query,
-    connectionChecks: () =>
-      database.query('select id, number, app, received_at from connection_checks order by number'),
     stopDatabase: database.stop,
     startDatabase: database.start,
     freezeDatabase: database.freeze,

@@ -23,11 +23,19 @@ export const colours = {
   /** The streets behind the sign-in of the staff, on `onBrand`. They carry no meaning. */
   street: always('#4A4957'),
   mainStreet: always('#5E5C6C'),
+  /** The two rows of houses behind the sign-in: on yellow for customers, on black for captains. */
+  cityFar: always('#F2BE00'),
+  cityNear: always('#DDA900'),
+  cityFarAtNight: always('#2C2B35'),
+  cityNearAtNight: always('#3D3B48'),
+  roadAtNight: always('#0E0D12'),
   ground: { day: '#F2F4F5', night: '#16151B' },
   card: { day: '#FFFFFF', night: '#24232C' },
   sheet: { day: '#FFFFFF', night: '#302F3B' },
   ink: { day: '#1A1920', night: '#F4F4F6' },
   soft: { day: '#5E5E66', night: '#B4B4BE' },
+  /** The chosen line of a list or of a wheel. */
+  chosenRow: { day: '#FFF1C0', night: '#3D3A2B' },
   /** Between rows. It carries no meaning, so it may be faint. */
   line: { day: '#DFE1E5', night: '#3A3946' },
   edge: { day: '#7D7D87', night: '#8E8D99' },
@@ -86,15 +94,23 @@ export type ColourName = keyof typeof colours;
  */
 export const pairs: Partial<Record<ColourName, { text?: ColourName[]; marks?: ColourName[] }>> = {
   ground: { text: ['ink', 'soft', 'link', 'bad'], marks: ['ink', 'soft', 'edge', 'link', 'bad'] },
-  card: { text: ['ink', 'soft', 'link', 'bad'], marks: ['ink', 'soft', 'edge', 'link', 'bad'] },
-  sheet: { text: ['ink', 'soft', 'link', 'bad'], marks: ['ink', 'soft', 'edge', 'link', 'bad'] },
+  card: {
+    // Green is the code that was right.
+    text: ['ink', 'soft', 'link', 'bad', 'good'],
+    marks: ['ink', 'soft', 'edge', 'link', 'bad', 'good'],
+  },
+  sheet: {
+    text: ['ink', 'soft', 'link', 'bad'],
+    marks: ['ink', 'soft', 'edge', 'link', 'bad', 'good'],
+  },
+  chosenRow: { text: ['ink'], marks: ['ink'] },
   bone: { text: ['ink', 'soft'], marks: ['ink'] },
   mapGround: { text: ['ink'], marks: ['zoneEdge'] },
   brand: { text: ['onBrand', 'onBrandSoft'], marks: ['onBrand'] },
   brandPale: { text: ['onBrand'], marks: ['onBrand'] },
   pulled: { text: ['onBrand'], marks: ['onBrand'] },
   // The tick of a chosen card, the arrow of a pull that cannot be moved.
-  ink: { marks: ['card'] },
+  ink: { marks: ['card', 'sheet'] },
   soft: { marks: ['card'] },
   // The circle of a button, the stub of a ticket, the button on yellow.
   onBrand: { text: ['onDark', 'onDarkSoft', 'brand'], marks: ['onDark', 'brand'] },
@@ -125,7 +141,9 @@ type Type = { size: number; weight: 400 | 500 | 700; line: number };
 export const type = {
   price: { size: 56, weight: 700, line: 1.2 },
   screenTitle: { size: 32, weight: 700, line: 1.4 },
-  /** The title of a page of the admin panel. */
+  /** «أهلًا يا خالد» while somebody enters an app. */
+  greeting: { size: 36, weight: 700, line: 1.4 },
+  /** The title of a page of the admin panel, and of the paper under the city. */
   pageTitle: { size: 27, weight: 700, line: 1.4 },
   /** The name of the panel beside its sign-in. */
   panelTitle: { size: 44, weight: 700, line: 1.3 },
@@ -148,6 +166,8 @@ export const corner = {
   choice: 20,
   field: 18,
   tile: 12,
+  /** A box for one digit of a code. */
+  digit: 14,
   /** A seat from above: round at the head, less so at the back, where it has a bar. */
   seatHead: 15,
   seatBack: 9,
@@ -201,19 +221,54 @@ export const size = {
 /** In milliseconds. */
 export const motion = {
   press: 120,
+  /** After a press, with a small spring. */
+  pressEnds: 420,
+  /** The circle that spreads from the finger. */
+  pressSpreads: 620,
   noonFill: 2600,
   noonWave: 1300,
   road: 700,
   pullBack: 280,
   /** A press shows the way for this long before the circle returns. */
   pullHint: 260,
+  /** On the web in both directions, in the apps only as it leaves. */
   sheet: 320,
+  sheetComes: 480,
+  /** The next page of an app: the old one leaves, and the new one starts a little later. */
+  pageLeaves: 300,
+  pageComes: 480,
+  pageWaits: 60,
+  /** What ends falls away, and the page under it steps forward. */
+  endFalls: 440,
+  endReveals: 520,
   iconFill: 450,
   /** A wrong code shakes once. */
   wrong: 380,
+  /** A right one turns green box by box. */
+  rightApart: 45,
+  rightFill: 250,
+  /** A digit lands in its place, and those of a complete number wave one after another. */
+  digitFalls: 460,
+  digitWave: 500,
+  digitWaveApart: 34,
+  /** A digit in its box, a tick. */
+  digitComes: 340,
+  /** A notice or a line that changes with what is typed. */
+  lineComes: 420,
   /** The contents of a new page, one after another. */
   contents: 440,
   contentsApart: 32,
+  /** The city behind the sign-in: one round of each row of houses, and one dash of the road. */
+  cityFar: 60_000,
+  cityNear: 26_000,
+  cityRoad: 900,
+  cityShrinks: 350,
+  /** Entering an app (D-051): the city grows over the page, greets, and leaves to the right. */
+  entrance: 2300,
+  entranceGrows: 720,
+  entrancePaper: 460,
+  entranceGreets: 520,
+  entranceContents: 1760,
   /** The title of a page of the admin panel, when the page changes. */
   title: 420,
   /** Day and night, as a circle from the button. */
@@ -231,7 +286,7 @@ export const motion = {
   loadingLight: 1400,
 } as const;
 
-/** From one dash of the road to the next. */
+/** From one dash of the road to the next, under a waiting noon and under the city. */
 export const roadStep = 24;
 
 /** How far the circle of the pull has to go before letting go orders, as a share of its way. */

@@ -4,8 +4,8 @@ import 'dart:convert' as convert;
 
 import 'package:http/http.dart' as http;
 
-import '../connection_checks/models/problem.dart' as models show Problem;
 import '../http_request_options.dart';
+import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'models/approved_tariff.dart' as models show ApprovedTariff;
 import 'models/new_tariff.dart' as models show NewTariff;
 import 'models/tariff_draft.dart' as models show TariffDraft;

@@ -12,11 +12,17 @@ class LookColours {
     required this.onDarkSoft,
     required this.street,
     required this.mainStreet,
+    required this.cityFar,
+    required this.cityNear,
+    required this.cityFarAtNight,
+    required this.cityNearAtNight,
+    required this.roadAtNight,
     required this.ground,
     required this.card,
     required this.sheet,
     required this.ink,
     required this.soft,
+    required this.chosenRow,
     required this.line,
     required this.edge,
     required this.bone,
@@ -72,11 +78,17 @@ class LookColours {
     onDarkSoft: Color(0xFFE4E5EA),
     street: Color(0xFF4A4957),
     mainStreet: Color(0xFF5E5C6C),
+    cityFar: Color(0xFFF2BE00),
+    cityNear: Color(0xFFDDA900),
+    cityFarAtNight: Color(0xFF2C2B35),
+    cityNearAtNight: Color(0xFF3D3B48),
+    roadAtNight: Color(0xFF0E0D12),
     ground: Color(0xFFF2F4F5),
     card: Color(0xFFFFFFFF),
     sheet: Color(0xFFFFFFFF),
     ink: Color(0xFF1A1920),
     soft: Color(0xFF5E5E66),
+    chosenRow: Color(0xFFFFF1C0),
     line: Color(0xFFDFE1E5),
     edge: Color(0xFF7D7D87),
     bone: Color(0xFFE3E5E9),
@@ -132,11 +144,17 @@ class LookColours {
     onDarkSoft: Color(0xFFE4E5EA),
     street: Color(0xFF4A4957),
     mainStreet: Color(0xFF5E5C6C),
+    cityFar: Color(0xFFF2BE00),
+    cityNear: Color(0xFFDDA900),
+    cityFarAtNight: Color(0xFF2C2B35),
+    cityNearAtNight: Color(0xFF3D3B48),
+    roadAtNight: Color(0xFF0E0D12),
     ground: Color(0xFF16151B),
     card: Color(0xFF24232C),
     sheet: Color(0xFF302F3B),
     ink: Color(0xFFF4F4F6),
     soft: Color(0xFFB4B4BE),
+    chosenRow: Color(0xFF3D3A2B),
     line: Color(0xFF3A3946),
     edge: Color(0xFF8E8D99),
     bone: Color(0xFF373643),
@@ -191,11 +209,17 @@ class LookColours {
   final Color onDarkSoft;
   final Color street;
   final Color mainStreet;
+  final Color cityFar;
+  final Color cityNear;
+  final Color cityFarAtNight;
+  final Color cityNearAtNight;
+  final Color roadAtNight;
   final Color ground;
   final Color card;
   final Color sheet;
   final Color ink;
   final Color soft;
+  final Color chosenRow;
   final Color line;
   final Color edge;
   final Color bone;
@@ -256,11 +280,13 @@ class LookColours {
     (soft, card, isText: true),
     (link, card, isText: true),
     (bad, card, isText: true),
+    (good, card, isText: true),
     (ink, card, isText: false),
     (soft, card, isText: false),
     (edge, card, isText: false),
     (link, card, isText: false),
     (bad, card, isText: false),
+    (good, card, isText: false),
     (ink, sheet, isText: true),
     (soft, sheet, isText: true),
     (link, sheet, isText: true),
@@ -270,6 +296,9 @@ class LookColours {
     (edge, sheet, isText: false),
     (link, sheet, isText: false),
     (bad, sheet, isText: false),
+    (good, sheet, isText: false),
+    (ink, chosenRow, isText: true),
+    (ink, chosenRow, isText: false),
     (ink, bone, isText: true),
     (soft, bone, isText: true),
     (ink, bone, isText: false),
@@ -283,6 +312,7 @@ class LookColours {
     (onBrand, pulled, isText: true),
     (onBrand, pulled, isText: false),
     (card, ink, isText: false),
+    (sheet, ink, isText: false),
     (card, soft, isText: false),
     (onDark, onBrand, isText: true),
     (onDarkSoft, onBrand, isText: true),
@@ -326,6 +356,7 @@ class LookColours {
 abstract final class LookType {
   static const price = TextStyle(fontFamily: _family, package: _package, fontSize: 56, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
   static const screenTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 32, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
+  static const greeting = TextStyle(fontFamily: _family, package: _package, fontSize: 36, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
   static const pageTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 27, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
   static const panelTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 44, fontWeight: FontWeight.w700, height: 1.3, leadingDistribution: TextLeadingDistribution.even);
   static const cardTitle = TextStyle(fontFamily: _family, package: _package, fontSize: 24, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
@@ -355,6 +386,7 @@ abstract final class LookCorner {
   static const choice = Radius.circular(20);
   static const field = Radius.circular(18);
   static const tile = Radius.circular(12);
+  static const digit = Radius.circular(14);
   static const seatHead = Radius.circular(15);
   static const seatBack = Radius.circular(9);
   static const seatBar = Radius.circular(4);
@@ -396,16 +428,40 @@ abstract final class LookSize {
 
 abstract final class LookMotion {
   static const press = Duration(milliseconds: 120);
+  static const pressEnds = Duration(milliseconds: 420);
+  static const pressSpreads = Duration(milliseconds: 620);
   static const noonFill = Duration(milliseconds: 2600);
   static const noonWave = Duration(milliseconds: 1300);
   static const road = Duration(milliseconds: 700);
   static const pullBack = Duration(milliseconds: 280);
   static const pullHint = Duration(milliseconds: 260);
   static const sheet = Duration(milliseconds: 320);
+  static const sheetComes = Duration(milliseconds: 480);
+  static const pageLeaves = Duration(milliseconds: 300);
+  static const pageComes = Duration(milliseconds: 480);
+  static const pageWaits = Duration(milliseconds: 60);
+  static const endFalls = Duration(milliseconds: 440);
+  static const endReveals = Duration(milliseconds: 520);
   static const iconFill = Duration(milliseconds: 450);
   static const wrong = Duration(milliseconds: 380);
+  static const rightApart = Duration(milliseconds: 45);
+  static const rightFill = Duration(milliseconds: 250);
+  static const digitFalls = Duration(milliseconds: 460);
+  static const digitWave = Duration(milliseconds: 500);
+  static const digitWaveApart = Duration(milliseconds: 34);
+  static const digitComes = Duration(milliseconds: 340);
+  static const lineComes = Duration(milliseconds: 420);
   static const contents = Duration(milliseconds: 440);
   static const contentsApart = Duration(milliseconds: 32);
+  static const cityFar = Duration(milliseconds: 60000);
+  static const cityNear = Duration(milliseconds: 26000);
+  static const cityRoad = Duration(milliseconds: 900);
+  static const cityShrinks = Duration(milliseconds: 350);
+  static const entrance = Duration(milliseconds: 2300);
+  static const entranceGrows = Duration(milliseconds: 720);
+  static const entrancePaper = Duration(milliseconds: 460);
+  static const entranceGreets = Duration(milliseconds: 520);
+  static const entranceContents = Duration(milliseconds: 1760);
   static const title = Duration(milliseconds: 420);
   static const dayAndNight = Duration(milliseconds: 620);
   static const formLeaves = Duration(milliseconds: 300);
@@ -470,6 +526,284 @@ abstract final class LookNoon {
     ..quadraticBezierTo(450, 14, 480, 0)
     ..lineTo(480, 342)
     ..lineTo(-120, 342)
+    ..close();
+}
+
+/// The written name of the logo.
+abstract final class LookName {
+  static const size = Size(1000, 626.17);
+  static final path = Path()
+    ..moveTo(925.49, 117.72)
+    ..lineTo(1000, 117.72)
+    ..lineTo(1000, 241.08)
+    ..arcToPoint(const Offset(917.34, 323.73), radius: const Radius.elliptical(82.65, 82.65), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(788.35, 323.73)
+    ..cubicTo(783.97, 383.84, 731.37, 447.71, 643.08, 447.71)
+    ..cubicTo(619.29, 447.71, 601.13, 445.21, 584.85, 441.45)
+    ..lineTo(584.85, 370.7)
+    ..cubicTo(599.87, 373.83, 629.3, 375.7, 643.08, 375.7)
+    ..cubicTo(689.42, 375.7, 710.08, 356.92, 715.09, 323.73)
+    ..lineTo(664.37, 323.73)
+    ..cubicTo(591.11, 323.73, 552.29, 272.39, 552.29, 211.02)
+    ..arcToPoint(const Offset(788.98, 211.02), radius: const Radius.elliptical(118.34, 118.34), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(788.98, 248.59)
+    ..lineTo(896.68, 248.59)
+    ..arcToPoint(const Offset(925.49, 219.79), radius: const Radius.elliptical(28.8, 28.8), rotation: 0, largeArc: false, clockwise: false)
+    ..close()
+    ..moveTo(716.34, 248.59)
+    ..lineTo(668.44, 248.59)
+    ..cubicTo(641.83, 248.59, 625.55, 231.06, 625.55, 209.46)
+    ..arcToPoint(const Offset(716.34, 209.46), radius: const Radius.elliptical(45.39, 45.39), rotation: 0, largeArc: false, clockwise: true)
+    ..close()
+    ..moveTo(0, 0)
+    ..lineTo(74.51, 0)
+    ..lineTo(74.51, 219.79)
+    ..arcToPoint(const Offset(103.32, 248.59), radius: const Radius.elliptical(28.8, 28.8), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(197.24, 248.59)
+    ..arcToPoint(const Offset(226.05, 219.79), radius: const Radius.elliptical(28.8, 28.8), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(226.05, 117.72)
+    ..lineTo(300.56, 117.72)
+    ..lineTo(300.56, 219.79)
+    ..arcToPoint(const Offset(329.37, 248.59), radius: const Radius.elliptical(28.8, 28.8), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(408.89, 248.59)
+    ..arcToPoint(const Offset(437.7, 219.79), radius: const Radius.elliptical(28.8, 28.8), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(437.7, 117.72)
+    ..lineTo(512.21, 117.72)
+    ..lineTo(512.21, 241.08)
+    ..arcToPoint(const Offset(429.56, 323.73), radius: const Radius.elliptical(82.65, 82.65), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(82.65, 323.73)
+    ..arcToPoint(const Offset(0, 241.08), radius: const Radius.elliptical(82.65, 82.65), rotation: 0, largeArc: false, clockwise: true)
+    ..close()
+    ..moveTo(870.07, 42.58)
+    ..arcToPoint(const Offset(955.23, 42.58), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..arcToPoint(const Offset(870.07, 42.58), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..close()
+    ..moveTo(170.63, 42.58)
+    ..arcToPoint(const Offset(255.79, 42.58), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..arcToPoint(const Offset(170.63, 42.58), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..close()
+    ..moveTo(333.44, 405.13)
+    ..arcToPoint(const Offset(418.6, 405.13), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..arcToPoint(const Offset(333.44, 405.13), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..close()
+    ..moveTo(431.12, 405.13)
+    ..arcToPoint(const Offset(516.28, 405.13), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..arcToPoint(const Offset(431.12, 405.13), radius: const Radius.elliptical(42.57, 42.57), rotation: 0, largeArc: true, clockwise: false)
+    ..close()
+    ..moveTo(0, 512.21)
+    ..lineTo(29.93, 512.21)
+    ..lineTo(81.4, 579.84)
+    ..lineTo(81.4, 512.21)
+    ..lineTo(110.2, 512.21)
+    ..lineTo(110.2, 626.17)
+    ..lineTo(80.27, 626.17)
+    ..lineTo(28.8, 558.55)
+    ..lineTo(28.8, 626.17)
+    ..lineTo(0, 626.17)
+    ..close()
+    ..moveTo(147.46, 626.17)
+    ..lineTo(193.8, 512.21)
+    ..lineTo(226.36, 512.21)
+    ..lineTo(272.7, 626.17)
+    ..lineTo(242.02, 626.17)
+    ..lineTo(232.62, 603.01)
+    ..lineTo(187.54, 603.01)
+    ..lineTo(178.15, 626.17)
+    ..close()
+    ..moveTo(196.99, 579.84)
+    ..lineTo(223.17, 579.84)
+    ..lineTo(210.08, 543.52)
+    ..close()
+    ..moveTo(289.92, 512.21)
+    ..lineTo(319.98, 512.21)
+    ..lineTo(337.51, 587.35)
+    ..lineTo(368.82, 512.21)
+    ..lineTo(393.87, 512.21)
+    ..lineTo(425.17, 587.35)
+    ..lineTo(442.71, 512.21)
+    ..lineTo(472.77, 512.21)
+    ..lineTo(441.45, 626.17)
+    ..lineTo(413.9, 626.17)
+    ..lineTo(381.34, 553.54)
+    ..lineTo(348.78, 626.17)
+    ..lineTo(321.23, 626.17)
+    ..close()
+    ..moveTo(489.98, 626.17)
+    ..lineTo(536.32, 512.21)
+    ..lineTo(568.88, 512.21)
+    ..lineTo(615.22, 626.17)
+    ..lineTo(584.54, 626.17)
+    ..lineTo(575.14, 603.01)
+    ..lineTo(530.06, 603.01)
+    ..lineTo(520.66, 626.17)
+    ..close()
+    ..moveTo(539.51, 579.84)
+    ..lineTo(565.69, 579.84)
+    ..lineTo(552.6, 543.52)
+    ..close()
+    ..moveTo(652.47, 512.21)
+    ..lineTo(681.27, 512.21)
+    ..lineTo(681.27, 626.17)
+    ..lineTo(652.47, 626.17)
+    ..close()
+    ..moveTo(727.3, 512.21)
+    ..lineTo(757.23, 512.21)
+    ..lineTo(808.7, 579.84)
+    ..lineTo(808.7, 512.21)
+    ..lineTo(837.5, 512.21)
+    ..lineTo(837.5, 626.17)
+    ..lineTo(807.57, 626.17)
+    ..lineTo(756.11, 558.55)
+    ..lineTo(756.11, 626.17)
+    ..lineTo(727.31, 626.17)
+    ..close()
+    ..moveTo(874.77, 626.17)
+    ..lineTo(921.1, 512.21)
+    ..lineTo(953.66, 512.21)
+    ..lineTo(1000, 626.17)
+    ..lineTo(969.32, 626.17)
+    ..lineTo(959.92, 603.01)
+    ..lineTo(914.84, 603.01)
+    ..lineTo(905.45, 626.17)
+    ..close()
+    ..moveTo(924.3, 579.84)
+    ..lineTo(950.47, 579.84)
+    ..lineTo(937.38, 543.52)
+    ..close()
+    ..fillType = PathFillType.evenOdd;
+}
+
+/// The two rows of houses behind the sign-in. Each begins again where it ends.
+abstract final class LookCity {
+  static const size = Size(800, 200);
+  static final far = Path()
+    ..moveTo(40, 200)
+    ..lineTo(110, 118)
+    ..lineTo(330, 118)
+    ..lineTo(400, 200)
+    ..close()
+    ..moveTo(118, 120)
+    ..lineTo(118, 96)
+    ..lineTo(130, 96)
+    ..lineTo(130, 104)
+    ..lineTo(142, 104)
+    ..lineTo(142, 96)
+    ..lineTo(154, 96)
+    ..lineTo(154, 104)
+    ..lineTo(166, 104)
+    ..lineTo(166, 96)
+    ..lineTo(178, 96)
+    ..lineTo(178, 104)
+    ..lineTo(198, 104)
+    ..lineTo(198, 70)
+    ..lineTo(242, 70)
+    ..lineTo(242, 104)
+    ..lineTo(262, 104)
+    ..lineTo(262, 96)
+    ..lineTo(274, 96)
+    ..lineTo(274, 104)
+    ..lineTo(286, 104)
+    ..lineTo(286, 96)
+    ..lineTo(298, 96)
+    ..lineTo(298, 104)
+    ..lineTo(310, 104)
+    ..lineTo(310, 96)
+    ..lineTo(322, 96)
+    ..lineTo(322, 120)
+    ..close()
+    ..moveTo(470, 200)
+    ..lineTo(470, 136)
+    ..lineTo(530, 136)
+    ..lineTo(530, 200)
+    ..close()
+    ..moveTo(540, 200)
+    ..lineTo(540, 108)
+    ..lineTo(584, 108)
+    ..lineTo(584, 200)
+    ..close()
+    ..moveTo(640, 200)
+    ..lineTo(640, 96)
+    ..lineTo(670, 96)
+    ..lineTo(670, 200)
+    ..close()
+    ..moveTo(636, 96)
+    ..lineTo(674, 96)
+    ..lineTo(655, 70)
+    ..close()
+    ..moveTo(684, 200)
+    ..lineTo(684, 148)
+    ..arcToPoint(const Offset(772, 148), radius: const Radius.elliptical(44, 44), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(772, 200)
+    ..close()
+    ..moveTo(726, 106)
+    ..lineTo(726, 92)
+    ..lineTo(730, 92)
+    ..lineTo(730, 106)
+    ..close();
+  static final near = Path()
+    ..moveTo(10, 200)
+    ..lineTo(10, 156)
+    ..lineTo(64, 156)
+    ..lineTo(64, 200)
+    ..close()
+    ..moveTo(70, 200)
+    ..lineTo(70, 134)
+    ..lineTo(108, 134)
+    ..lineTo(108, 200)
+    ..close()
+    ..moveTo(135, 200)
+    ..quadraticBezierTo(122, 163, 135, 126)
+    ..quadraticBezierTo(148, 163, 135, 200)
+    ..close()
+    ..moveTo(160, 200)
+    ..quadraticBezierTo(147, 172, 160, 144)
+    ..quadraticBezierTo(173, 172, 160, 200)
+    ..close()
+    ..moveTo(200, 200)
+    ..lineTo(200, 162)
+    ..lineTo(270, 162)
+    ..lineTo(270, 200)
+    ..close()
+    ..moveTo(276, 200)
+    ..lineTo(276, 142)
+    ..lineTo(312, 142)
+    ..lineTo(312, 200)
+    ..close()
+    ..moveTo(345, 200)
+    ..quadraticBezierTo(332, 159, 345, 118)
+    ..quadraticBezierTo(358, 159, 345, 200)
+    ..close()
+    ..moveTo(390, 200)
+    ..lineTo(390, 150)
+    ..lineTo(448, 150)
+    ..lineTo(448, 200)
+    ..close()
+    ..moveTo(478, 200)
+    ..quadraticBezierTo(465, 168, 478, 136)
+    ..quadraticBezierTo(491, 168, 478, 200)
+    ..close()
+    ..moveTo(500, 200)
+    ..quadraticBezierTo(487, 158, 500, 116)
+    ..quadraticBezierTo(513, 158, 500, 200)
+    ..close()
+    ..moveTo(540, 200)
+    ..lineTo(540, 160)
+    ..lineTo(620, 160)
+    ..lineTo(620, 200)
+    ..close()
+    ..moveTo(626, 200)
+    ..lineTo(626, 138)
+    ..lineTo(668, 138)
+    ..lineTo(668, 200)
+    ..close()
+    ..moveTo(700, 200)
+    ..quadraticBezierTo(687, 165, 700, 130)
+    ..quadraticBezierTo(713, 165, 700, 200)
+    ..close()
+    ..moveTo(735, 200)
+    ..lineTo(735, 154)
+    ..lineTo(785, 154)
+    ..lineTo(785, 200)
     ..close();
 }
 
@@ -579,6 +913,34 @@ abstract final class LookIcons {
     ..close()
     ..moveTo(12, 16)
     ..lineTo(12.0001, 16));
+
+  static final calendar = LookShape(line: Path()
+    ..moveTo(7, 2.5)
+    ..lineTo(7, 5.5)
+    ..moveTo(17, 2.5)
+    ..lineTo(17, 5.5)
+    ..moveTo(2.5, 9.5)
+    ..lineTo(21.5, 9.5)
+    ..moveTo(7, 4)
+    ..lineTo(17, 4)
+    ..arcToPoint(const Offset(21.5, 8.5), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(21.5, 17)
+    ..arcToPoint(const Offset(17, 21.5), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(7, 21.5)
+    ..arcToPoint(const Offset(2.5, 17), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(2.5, 8.5)
+    ..arcToPoint(const Offset(7, 4), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: false, clockwise: true)
+    ..close()
+    ..moveTo(8, 14)
+    ..lineTo(8.01, 14)
+    ..moveTo(12, 14)
+    ..lineTo(12.01, 14)
+    ..moveTo(16, 14)
+    ..lineTo(16.01, 14)
+    ..moveTo(8, 17.5)
+    ..lineTo(8.01, 17.5)
+    ..moveTo(12, 17.5)
+    ..lineTo(12.01, 17.5));
 
   static final call = LookShape(line: Path()
     ..moveTo(7.6677, 16.3323)
@@ -836,6 +1198,20 @@ abstract final class LookIcons {
     ..close()
     ..moveTo(12, 19)
     ..lineTo(12, 22));
+
+  static final erase = LookShape(line: Path()
+    ..moveTo(8.5, 5)
+    ..lineTo(19, 5)
+    ..arcToPoint(const Offset(21.5, 7.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(21.5, 16.5)
+    ..arcToPoint(const Offset(19, 19), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(8.5, 19)
+    ..lineTo(2.5, 12)
+    ..close()
+    ..moveTo(11.5, 9.5)
+    ..lineTo(16.5, 14.5)
+    ..moveTo(16.5, 9.5)
+    ..lineTo(11.5, 14.5));
 
   static final forward = LookShape(line: Path()
     ..moveTo(20, 12)
@@ -1178,6 +1554,11 @@ abstract final class LookIcons {
     ..lineTo(12.0177, 19.4641)
     ..moveTo(2, 2)
     ..lineTo(22, 22));
+
+  static final onward = LookShape(line: Path()
+    ..moveTo(14.5, 7)
+    ..lineTo(9.5, 12)
+    ..lineTo(14.5, 17));
 
   static final park = LookShape(line: Path()
     ..moveTo(12.0005, 16)

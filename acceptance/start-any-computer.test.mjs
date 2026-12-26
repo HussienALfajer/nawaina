@@ -113,10 +113,10 @@ test('AC-9 Ctrl+C ends everything, and a record saved before is there after the 
   const env = await settings();
   const key = randomUUID();
   const send = async (name) => {
-    const answer = await fetch(`http://127.0.0.1:${env[name]}/v1/connection-checks`, {
+    const answer = await fetch(`http://127.0.0.1:${env[name]}/v1/sign-in/codes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
-      body: JSON.stringify({ app: 'office' }),
+      body: JSON.stringify({ number: '+963944000123', app: 'customer' }),
     });
     return { status: answer.status, ...(await answer.json()) };
   };
@@ -134,13 +134,15 @@ test('AC-9 Ctrl+C ends everything, and a record saved before is there after the 
       if (round === 'first start') {
         first = await send('OFFICE_PORT');
         assert.equal(first.status, 201, JSON.stringify(first));
+        // Whoever develops reads the code here (S-009).
+        assert.match(started.output, /\+963944000123.*\b\d{6}\b/);
         const reachable = await Promise.all(
           addresses.flatMap((address) => WEB.map((name) => answers(address, env[name]))),
         );
         assert.ok(!reachable.includes(true), 'a web application answers on the local network');
       } else {
-        // The same key gives the record of the first request, if it is still there.
-        assert.deepEqual(await send('CUSTOMER_WEB_PORT'), { ...first, status: 200 });
+        // The same key gives the answer of the first request, if its record is still there.
+        assert.deepEqual(await send('CUSTOMER_WEB_PORT'), first);
       }
       pressCtrlC(started.child);
       const ended = await Promise.race([

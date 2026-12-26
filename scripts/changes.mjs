@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 
-export const PARTS = ['documents', 'web', 'commands', 'mobile', 'phone'];
+export const PARTS = ['documents', 'web', 'commands', 'mobile', 'phone', 'iphone'];
 
 /** Only what is named here runs less. A file that no line knows runs everything. */
 const NARROW = [

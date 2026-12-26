@@ -22,8 +22,7 @@ test('AC-7 every text of the apps is in one place', () => {
   assert.deepEqual(arabic, [], 'a text for users is written in the code');
 });
 
-test('AC-7 the slow limit and the time limit are in one place', () => {
-  for (const limit of ['Duration(seconds: 3)', 'Duration(seconds: 15)']) {
-    assert.equal(places(limit).length, 1, places(limit).join());
-  }
+test('AC-7 the time limit is in one place', () => {
+  const limit = 'Duration(seconds: 15)';
+  assert.equal(places(limit).length, 1, places(limit).join());
 });

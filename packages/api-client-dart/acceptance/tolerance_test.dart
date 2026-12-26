@@ -6,31 +6,50 @@ import 'package:http/testing.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart';
 import 'package:test/test.dart';
 
+NawainaApi _answering(int status, Map<String, Object> body) => NawainaApi(
+  MockClient(
+    (_) async => http.Response.bytes(
+      utf8.encode(
+        jsonEncode({
+          ...body,
+          'aFieldFromTheFuture': {
+            'nested': [1, 2, 3],
+          },
+        }),
+      ),
+      status,
+      headers: {'content-type': 'application/json'},
+    ),
+  ),
+  baseUrl: Uri.parse('https://nawaina.test'),
+);
+
 void main() {
-  for (final status in [200, 201]) {
-    test('AC-9 with $status an unknown field and an unknown app value still give the number', () async {
-      final answer = {
-        'id': '01981111-2222-7333-8444-555555555555',
-        'number': 12,
-        'app': 'an-app-from-the-future',
-        'receivedAt': '2026-12-24T11:05:00.000Z',
-        'aFieldFromTheFuture': {
-          'nested': [1, 2, 3],
-        },
-      };
-      final server = MockClient(
-        (_) async => http.Response(jsonEncode(answer), status, headers: {'content-type': 'application/json'}),
-      );
-      final result = await NawainaApi(server, baseUrl: Uri.parse('https://nawaina.test')).connectionChecks
-          .createConnectionCheck(
-            idempotencyKey: '01981111-2222-4333-8444-555555555555',
-            body: const NewConnectionCheck(app: NewConnectionCheckApp.customer),
-          );
-      final saved = switch (result) {
-        CreateConnectionCheck200(:final value) || CreateConnectionCheck201(:final value) => value,
-        CreateConnectionCheckDefault(:final value) => fail('refused with ${value.code}'),
-      };
-      expect(saved.number, 12);
+  test('AC-9 an unknown field still gives the person', () async {
+    final api = _answering(200, {'firstName': 'خالد', 'lastName': 'الحسن', 'number': '+963944000123'});
+    final person = switch (await api.phoneSignIn.getMe()) {
+      GetMe200(:final value) => value,
+      GetMeDefault(:final value) => fail('refused with ${value.code}'),
+    };
+    expect(person.firstName, 'خالد');
+  });
+
+  test('AC-9 an unknown code of a refusal still gives the code and the number of the request', () async {
+    final api = _answering(429, {
+      'type': 'about:blank',
+      'title': 'later',
+      'status': 429,
+      'code': 'a-code-from-the-future',
+      'requestId': 'abc',
     });
-  }
+    final result = await api.phoneSignIn.createSignInCode(
+      idempotencyKey: '01981111-2222-4333-8444-555555555555',
+      body: const NewSignInCode(number: '+963944000123', app: NewSignInCodeApp.customer),
+    );
+    final problem = switch (result) {
+      CreateSignInCodeDefault(:final value) => value,
+      _ => fail('taken for a success'),
+    };
+    expect((problem.code, problem.requestId), ('a-code-from-the-future', 'abc'));
+  });
 }

@@ -2,7 +2,7 @@
 
 A platform for getting around and travelling in Syria: taxis, coach seats, tours and Umrah trips, with an office system for the companies that sell them. It starts in Azaz and Aleppo.
 
-**State:** product and rules documented; the skeleton is built. The server, the admin panel, the office system, the customer web version and both mobile apps (Android) run and are tested together.
+**State:** product and rules documented; the skeleton is built. The server, the admin panel, the office system, the customer web version and both mobile apps (Android, and a virtual iPhone at GitHub) run and are tested together.
 
 | Start here | For |
 | --- | --- |
@@ -22,11 +22,12 @@ Needs Node.js 24, pnpm 12, Git and Docker with Compose, which must be running. W
 | `pnpm phone customer`, `pnpm phone captain` | Installs the app on a phone connected by cable or a running emulator and opens it. It reaches the server of `pnpm start` through the cable |
 | `pnpm phone pieces` | The same for the page that shows every piece of the screens in every state. It needs no server. On the computer it is the address with `/pieces` that `pnpm start` shows |
 | `pnpm check` | Checks and tests everything except the mobile apps on a phone. GitHub runs the parts that a change can break, side by side, before it merges, and everything on `main` |
-| `pnpm check:phone` | Uses both mobile apps on a running emulator, with a database and a server of their own. GitHub runs it too |
+| `pnpm check:phone` | Uses both mobile apps on a running emulator, with a database and a server of their own. On a Mac with Xcode, `--iphone` uses a virtual iPhone instead. GitHub runs both |
 | `pnpm ledger:check` | Recomputes every balance of the ledger from its lines and says whether all of them are right. Needs the database of `pnpm start`, and changes nothing |
 | `pnpm staff:add <e-mail> --name "<name>" --role owner` | Makes an account for somebody who works for Nawaina and prints the link that opens it, once and for 24 hours. The other roles: `support`, `phoneAgent`, `captainReviewer`, `accountant` |
 | `pnpm staff:reset <e-mail>` | For somebody who lost password or phone: ends their sessions and prints a new link |
 | `pnpm staff:invented` | Says how to enter the admin panel on this computer as an invented owner, with the code of this moment. Only in development |
+| `pnpm captain:add <number> --name "<name>"` | Makes an invented captain, who can enter the captain app. Only in development. The code that the app asks for stands in the window of `pnpm start` |
 | `pnpm setting` | Changes a setting that has no field on a page. Asks for e-mail, password and code of an owner |
 | `pnpm generate` | Rewrites the files made from the migrations, the server's code, the texts of the mobile apps and the look in `packages/brand` |
 

@@ -4,15 +4,17 @@ export type ClientOptions = {
     baseUrl: string;
 };
 
-export type NewConnectionCheck = {
-    app: 'customer' | 'captain' | 'customer-web' | 'office' | 'admin';
+export type NewSignInCode = {
+    /**
+     * In its clean form, such as +963944000123.
+     */
+    number: string;
+    app: 'customer' | 'captain';
 };
 
-export type ConnectionCheck = {
-    id: string;
-    number: number;
-    app: 'customer' | 'captain' | 'customer-web' | 'office' | 'admin';
-    receivedAt: string;
+export type SignInCode = {
+    number: string;
+    expiresAt: string;
 };
 
 export type Problem = {
@@ -33,9 +35,46 @@ export type Problem = {
      */
     triesLeft?: number;
     /**
-     * With too_many_tries: nothing is looked at before.
+     * With too_many_tries of the staff: nothing is looked at before.
      */
     waitsUntil?: string;
+};
+
+export type NewPhoneSession = {
+    /**
+     * In its clean form, such as +963944000123.
+     */
+    number: string;
+    app: 'customer' | 'captain';
+    code: string;
+};
+
+export type PhoneSession = {
+    /**
+     * For `Authorization`, after the word Bearer.
+     */
+    token: string;
+    /**
+     * Null for somebody new. The token then opens only `POST /v1/me`, for half an hour.
+     */
+    person: Me | null;
+};
+
+export type Me = {
+    firstName: string;
+    lastName: string;
+    number: string;
+};
+
+export type NewCustomer = {
+    firstName: string;
+    lastName: string;
+    gender: 'man' | 'woman';
+    birthDate?: string;
+    /**
+     * Of the text that the person has agreed to.
+     */
+    consentVersion: string;
 };
 
 export type NewStaffSession = {
@@ -512,8 +551,8 @@ export type CitySettingsChange = {
     ordersPaused?: 'repair' | 'roads_unsafe' | 'storm' | null;
 };
 
-export type CreateConnectionCheckData = {
-    body: NewConnectionCheck;
+export type CreateSignInCodeData = {
+    body: NewSignInCode;
     headers: {
         /**
          * Made once per intention of the user and reused for every retry of it
@@ -522,30 +561,144 @@ export type CreateConnectionCheckData = {
     };
     path?: never;
     query?: never;
-    url: '/v1/connection-checks';
+    url: '/v1/sign-in/codes';
 };
 
-export type CreateConnectionCheckErrors = {
+export type CreateSignInCodeErrors = {
     /**
      * Refused or failed
      */
     default: Problem;
 };
 
-export type CreateConnectionCheckError = CreateConnectionCheckErrors[keyof CreateConnectionCheckErrors];
+export type CreateSignInCodeError = CreateSignInCodeErrors[keyof CreateSignInCodeErrors];
 
-export type CreateConnectionCheckResponses = {
+export type CreateSignInCodeResponses = {
     /**
-     * Saved earlier under this key
+     * A code is on its way
      */
-    200: ConnectionCheck;
-    /**
-     * Saved
-     */
-    201: ConnectionCheck;
+    201: SignInCode;
 };
 
-export type CreateConnectionCheckResponse = CreateConnectionCheckResponses[keyof CreateConnectionCheckResponses];
+export type CreateSignInCodeResponse = CreateSignInCodeResponses[keyof CreateSignInCodeResponses];
+
+export type CreatePhoneSessionData = {
+    body: NewPhoneSession;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/sign-in/sessions';
+};
+
+export type CreatePhoneSessionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CreatePhoneSessionError = CreatePhoneSessionErrors[keyof CreatePhoneSessionErrors];
+
+export type CreatePhoneSessionResponses = {
+    /**
+     * The code was right
+     */
+    201: PhoneSession;
+};
+
+export type CreatePhoneSessionResponse = CreatePhoneSessionResponses[keyof CreatePhoneSessionResponses];
+
+export type EndPhoneSessionData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/sign-in/sessions/current';
+};
+
+export type EndPhoneSessionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndPhoneSessionError = EndPhoneSessionErrors[keyof EndPhoneSessionErrors];
+
+export type EndPhoneSessionResponses = {
+    /**
+     * Outside, also when nobody was inside
+     */
+    204: void;
+};
+
+export type EndPhoneSessionResponse = EndPhoneSessionResponses[keyof EndPhoneSessionResponses];
+
+export type GetMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me';
+};
+
+export type GetMeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetMeError = GetMeErrors[keyof GetMeErrors];
+
+export type GetMeResponses = {
+    /**
+     * Who is signed in on this phone
+     */
+    200: Me;
+};
+
+export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
+
+export type CreateCustomerData = {
+    body: NewCustomer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me';
+};
+
+export type CreateCustomerErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CreateCustomerError = CreateCustomerErrors[keyof CreateCustomerErrors];
+
+export type CreateCustomerResponses = {
+    /**
+     * An account, and signed in
+     */
+    201: PhoneSession;
+};
+
+export type CreateCustomerResponse = CreateCustomerResponses[keyof CreateCustomerResponses];
 
 export type CreateStaffSessionData = {
     body: NewStaffSession;

@@ -1,7 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Flutter's template gives it to development builds only. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Who is signed in stays on this phone: in no backup, and not moved to a new one (INV-12). -->
     <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:name="${applicationName}"

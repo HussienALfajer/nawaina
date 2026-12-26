@@ -46,6 +46,14 @@ export interface AuditLog {
   subject: string | null;
 }
 
+export interface Captains {
+  created_at: Generated<Timestamp>;
+  first_name: string;
+  id: Generated<string>;
+  last_name: string;
+  number: string;
+}
+
 export interface CityAreas {
   area: string;
   city: Generated<string>;
@@ -57,12 +65,21 @@ export interface CityAreas {
   starts_at: Generated<Timestamp>;
 }
 
-export interface ConnectionChecks {
-  app: string;
+export interface Consents {
+  customer_id: string;
+  given_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  version: string;
+}
+
+export interface Customers {
+  birth_date: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  first_name: string;
+  gender: string;
   id: Generated<string>;
-  idempotency_key: string;
-  number: Generated<number>;
-  received_at: Generated<Timestamp>;
+  last_name: string;
+  number: string;
 }
 
 export interface Departures {
@@ -134,6 +151,16 @@ export interface LedgerLines {
   number: Generated<Int8>;
 }
 
+export interface PhoneSessions {
+  captain_id: string | null;
+  created_at: Generated<Timestamp>;
+  customer_id: string | null;
+  ended_at: Timestamp | null;
+  ended_why: string | null;
+  id: string;
+  token_hash: Buffer;
+}
+
 export interface SeatClaimChanges {
   changed_at: Generated<Timestamp>;
   channel: string;
@@ -175,6 +202,32 @@ export interface SettingChanges {
   reason: string;
   saved_at: Generated<Timestamp>;
   value: Json;
+}
+
+export interface SignInCodes {
+  app: string;
+  code_hash: Buffer;
+  created_at: Generated<Timestamp>;
+  ended_at: Timestamp | null;
+  ended_why: string | null;
+  expires_at: Timestamp;
+  id: string;
+  idempotency_key: string;
+  last_key: string | null;
+  number: string;
+  sign_up_hash: Buffer | null;
+  sign_up_until: Timestamp | null;
+  signed_up_key: string | null;
+  tries: Generated<number>;
+  used_key: string | null;
+}
+
+export interface SignInMessages {
+  address_hash: Buffer;
+  country_code: string;
+  id: Generated<Int8>;
+  number: string | null;
+  sent_at: Generated<Timestamp>;
 }
 
 export interface Staff {
@@ -258,8 +311,10 @@ export interface Tariffs {
 export interface DB {
   admin_requests: AdminRequests;
   audit_log: AuditLog;
+  captains: Captains;
   city_areas: CityAreas;
-  connection_checks: ConnectionChecks;
+  consents: Consents;
+  customers: Customers;
   departure_seats: DepartureSeats;
   departures: Departures;
   landmarks: Landmarks;
@@ -268,10 +323,13 @@ export interface DB {
   ledger_checks: LedgerChecks;
   ledger_entries: LedgerEntries;
   ledger_lines: LedgerLines;
+  phone_sessions: PhoneSessions;
   seat_claim_changes: SeatClaimChanges;
   seat_claims: SeatClaims;
   seat_requests: SeatRequests;
   setting_changes: SettingChanges;
+  sign_in_codes: SignInCodes;
+  sign_in_messages: SignInMessages;
   staff: Staff;
   staff_links: StaffLinks;
   staff_paper_codes: StaffPaperCodes;

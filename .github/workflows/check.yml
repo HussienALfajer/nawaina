@@ -200,11 +200,58 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+  # The same flows on a virtual iPhone. Only a Mac has one, and GitHub's Mac cannot run containers: the
+  # database comes from Homebrew.
+  iphone:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.run), 'iphone')
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [captain, customer]
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      NAWAINA_POSTGRES: /opt/homebrew/opt/postgresql@18/bin
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      # Before everything else, because PostGIS brings many packages with it (about 6 minutes).
+      - name: Install the database
+        run: |
+          cat > "$RUNNER_TEMP/database.sh" <<'EOF'
+          brew install postgresql@18 postgis
+          echo $? > "$RUNNER_TEMP/database.ended"
+          EOF
+          nohup bash "$RUNNER_TEMP/database.sh" > "$RUNNER_TEMP/database.log" 2>&1 &
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm bootstrap --only mobile
+      - name: Wait for the database
+        timeout-minutes: 15
+        run: |
+          until [ -e "$RUNNER_TEMP/database.ended" ]; do sleep 2; done
+          tail -n 20 "$RUNNER_TEMP/database.log"
+          [ "$(cat "$RUNNER_TEMP/database.ended")" = 0 ]
+      - run: pnpm check:phone --iphone --only ${{ matrix.app }}
+      - name: Pictures of the states that were reached
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-${{ matrix.app }}
+          path: build/check-*/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+
   # The one result that main waits for, so it keeps this name. GitHub counts a skipped job as
   # passed, and skips a job when one before it failed: this one always runs and looks for itself.
   check:
     if: always()
-    needs: [changes, documents, web, commands, mobile, phone]
+    needs: [changes, documents, web, commands, mobile, phone, iphone]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

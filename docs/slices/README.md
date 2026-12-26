@@ -10,4 +10,4 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-004](S-004-captain-account.md) Every deduction from a captain's balance can be proved | M0.4 | merged |
 | [S-005](S-005-one-seat-one-winner.md) One seat, one winner | M0.4 | merged |
 | [S-006](S-006-one-look-in-five-applications.md) One look in all five applications | M0.3 | merged |
-| [S-007](S-007-every-piece.md) Every piece of the screens, ready-made | M0.3 | building |
+| [S-007](S-007-every-piece.md) Every piece of the screens, ready-made | M0.3 | merged |

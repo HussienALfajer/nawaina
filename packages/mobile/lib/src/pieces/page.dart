@@ -255,8 +255,16 @@ class _PageState extends State<_Page> {
         ],
       ),
       'تحميل': _Arrival(
-        before: const LoadingChoices(count: 2),
-        after: Choices(chosen: 0, onChoose: (_) {}, choices: [yellow, own]),
+        before: const LoadingChoices(count: 3, hasPrice: true),
+        after: Choices(
+          chosen: 0,
+          onChoose: (_) {},
+          choices: [
+            yellow,
+            const Choice(value: 1, title: 'سيارة خاصة', text: 'مكيّفة', price: 1_240_000),
+            const Choice(value: 2, title: 'سيارة كبيرة', unavailable: 'لا توجد الآن'),
+          ],
+        ),
       ),
       'خطأ': const Notice(
         kind: NoticeKind.error,
@@ -297,7 +305,7 @@ class _PageState extends State<_Page> {
     );
     return _Piece('سطر القائمة', {
       'عادي': rows,
-      'تحميل': _Arrival(before: const LoadingRows(count: 3), after: rows),
+      'تحميل': _Arrival(before: const LoadingRows(count: 3, hasEnd: true), after: rows),
       'خطأ': RowList(
         children: [
           Nothing(

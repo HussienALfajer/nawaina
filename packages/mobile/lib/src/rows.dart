@@ -137,11 +137,12 @@ class RowList extends StatelessWidget {
   }
 }
 
-/// As high as the rows that will come.
+/// As high as the rows that will come, which have an end or not.
 class LoadingRows extends StatelessWidget {
-  const LoadingRows({required this.count, super.key});
+  const LoadingRows({required this.count, required this.hasEnd, super.key});
 
   final int count;
+  final bool hasEnd;
 
   @override
   Widget build(BuildContext context) => Bones(
@@ -152,7 +153,7 @@ class LoadingRows extends StatelessWidget {
             tile: _Tile(colour: coloursOf(context).bone),
             title: const Bone(style: LookType.strong, share: 0.62),
             text: const Bone(style: LookType.small, share: 0.34),
-            end: const BoneOfEnd(LookType.small),
+            end: hasEnd ? const BoneOfEnd(LookType.small) : null,
           ),
       ],
     ),

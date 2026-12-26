@@ -25,6 +25,7 @@ type Props<Value extends string> = {
 /** Cards of which one is chosen. They are the browser's own radio buttons, so the arrow keys work. */
 export function Choices<Value extends string>({ label, choices, chosen, onChoose }: Props<Value>) {
   const name = useId();
+  const hasPrice = choices.some(({ price }) => price !== undefined);
   return (
     <div className="choices" role="radiogroup" aria-label={label}>
       {choices.map(({ value, title, text, price, unavailable }) => (
@@ -46,19 +47,19 @@ export function Choices<Value extends string>({ label, choices, chosen, onChoose
               <small>{CURRENCY}</small>
             </span>
           )}
-          {!unavailable && (
-            <span className="tick">
-              <Icon name="check" />
-            </span>
-          )}
+          {/* As high as the others, because nobody knows while it loads which one is not available. */}
+          {unavailable && hasPrice && <span className="choice-price later">{'\u00a0'}</span>}
+          <span className={unavailable ? 'tick later' : 'tick'}>
+            <Icon name="check" />
+          </span>
         </label>
       ))}
     </div>
   );
 }
 
-/** As high as the cards that will come. */
-export const LoadingChoices = ({ count }: { count: number }) => (
+/** As high as the cards that will come, which have a price or not. */
+export const LoadingChoices = ({ count, hasPrice }: { count: number; hasPrice: boolean }) => (
   <Bones className="choices" count={count}>
     <div className="choice">
       <span className="choice-words">
@@ -69,9 +70,11 @@ export const LoadingChoices = ({ count }: { count: number }) => (
           <Bone share={36} />
         </small>
       </span>
-      <span className="choice-price">
-        <Bone share={100} />
-      </span>
+      {hasPrice && (
+        <span className="choice-price">
+          <Bone share={100} />
+        </span>
+      )}
       {/* Keeps the place of the tick, and does not look like something to press. */}
       <span className="tick later" />
     </div>

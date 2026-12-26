@@ -304,8 +304,19 @@ function ChoiceCards() {
       </State>
       <State name="تحميل">
         <Arrival
-          before={<LoadingChoices count={2} />}
-          after={<Choices label="السيارة" chosen="yellow" onChoose={nothing} choices={[yellow, own]} />}
+          before={<LoadingChoices count={3} hasPrice />}
+          after={
+            <Choices
+              label="السيارة"
+              chosen="yellow"
+              onChoose={nothing}
+              choices={[
+                yellow,
+                { ...own, text: 'مكيّفة', price: 1_240_000 },
+                { value: 'large', title: 'سيارة كبيرة', unavailable: 'لا توجد الآن' },
+              ]}
+            />
+          }
         />
       </State>
       <State name="خطأ">
@@ -335,7 +346,7 @@ function Rows() {
     <Piece name="سطر القائمة">
       <State name="عادي">{rows}</State>
       <State name="تحميل">
-        <Arrival before={<LoadingList count={3} />} after={rows} />
+        <Arrival before={<LoadingList count={3} hasEnd />} after={rows} />
       </State>
       <State name="خطأ">
         <List>

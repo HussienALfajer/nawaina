@@ -34,8 +34,8 @@ export const Row = ({ place, title, text, end, onPress }: Row) => (
 
 export const List = ({ children }: { children: ReactNode }) => <div className="list">{children}</div>;
 
-/** As high as the rows that will come. */
-export const LoadingList = ({ count }: { count: number }) => (
+/** As high as the rows that will come, which have an `end` or not. */
+export const LoadingList = ({ count, hasEnd }: { count: number; hasEnd: boolean }) => (
   <Bones className="list" count={count}>
     <div className="row">
       <span className="tile" />
@@ -47,9 +47,11 @@ export const LoadingList = ({ count }: { count: number }) => (
           <Bone share={34} />
         </small>
       </span>
-      <span className="row-end">
-        <Bone share={100} />
-      </span>
+      {hasEnd && (
+        <span className="row-end">
+          <Bone share={100} />
+        </span>
+      )}
     </div>
   </Bones>
 );

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/widgets.dart';
 
 import 'amount.dart';
@@ -49,6 +51,8 @@ class Choices<T> extends StatelessWidget {
           child: _Card(
             isChosen: choice.value == chosen,
             isAvailable: choice.unavailable == null,
+            // Nobody knows while it loads which card is not available.
+            holdsPrice: choices.any((other) => other.price != null),
             title: Text(choice.title, style: LookType.strong.copyWith(color: coloursOf(context).ink)),
             text: Text(
               choice.unavailable ?? choice.text ?? '',
@@ -64,11 +68,12 @@ class Choices<T> extends StatelessWidget {
   );
 }
 
-/// As high as the cards that will come.
+/// As high as the cards that will come, which have a price or not.
 class LoadingChoices extends StatelessWidget {
-  const LoadingChoices({required this.count, super.key});
+  const LoadingChoices({required this.count, required this.hasPrice, super.key});
 
   final int count;
+  final bool hasPrice;
 
   @override
   Widget build(BuildContext context) => Bones(
@@ -76,12 +81,12 @@ class LoadingChoices extends StatelessWidget {
       spacing: LookSpace.close,
       children: [
         for (var at = 0; at < count; at += 1)
-          const _Card(
+          _Card(
             isChosen: false,
             isAvailable: true,
-            title: Bone(style: LookType.strong, share: 0.58),
-            text: Bone(style: LookType.small, share: 0.36),
-            end: BoneOfEnd(LookType.cardTitle),
+            title: const Bone(style: LookType.strong, share: 0.58),
+            text: const Bone(style: LookType.small, share: 0.36),
+            end: hasPrice ? const BoneOfEnd(LookType.cardTitle) : null,
             hasTick: false,
           ),
       ],
@@ -97,6 +102,7 @@ class _Card extends StatelessWidget {
     required this.text,
     this.end,
     this.hasTick = true,
+    this.holdsPrice = false,
   });
 
   final bool isChosen;
@@ -105,6 +111,7 @@ class _Card extends StatelessWidget {
   final Widget text;
   final Widget? end;
   final bool hasTick;
+  final bool holdsPrice;
 
   @override
   Widget build(BuildContext context) {
@@ -124,16 +131,20 @@ class _Card extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: WordsAndEnd(title: title, text: text, end: end, endStyle: LookType.cardTitle),
-          ),
-          if (isAvailable) ...[
-            const SizedBox(width: LookSpace.close),
-            // What loads keeps its place, and does not look like something to press.
-            Visibility.maintain(
-              visible: hasTick,
-              child: _Tick(isChosen: isChosen),
+            child: WordsAndEnd(
+              title: title,
+              text: text,
+              end: end,
+              endStyle: LookType.cardTitle,
+              holdsEnd: holdsPrice,
             ),
-          ],
+          ),
+          const SizedBox(width: LookSpace.close),
+          // What loads or is not available keeps its place, and does not look like something to press.
+          Visibility.maintain(
+            visible: isAvailable && hasTick,
+            child: _Tick(isChosen: isChosen),
+          ),
         ],
       ),
     );
@@ -199,6 +210,7 @@ class WordsAndEnd extends StatelessWidget {
     required this.text,
     this.end,
     this.endStyle = LookType.small,
+    this.holdsEnd = false,
     super.key,
   });
 
@@ -206,6 +218,9 @@ class WordsAndEnd extends StatelessWidget {
   final Widget text;
   final Widget? end;
   final TextStyle endStyle;
+
+  /// Keeps the line of the end free where it would stand below, although there is none here.
+  final bool holdsEnd;
 
   /// Where the words have less, what is beside them goes to a line of its own.
   static double leastWordsOf(BuildContext context) =>
@@ -215,7 +230,7 @@ class WordsAndEnd extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, text]);
     final end = this.end;
-    if (end == null) return words;
+    if (end == null && !holdsEnd) return words;
     final scaler = MediaQuery.textScalerOf(context);
     final leastEnd = 4.25 * scaler.scale(endStyle.fontSize!);
     final leastWords = leastWordsOf(context);
@@ -226,15 +241,20 @@ class WordsAndEnd extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: LookSpace.hair,
-            children: [words, end],
+            children: [
+              words,
+              end ?? Text('\u00a0', style: endStyle),
+            ],
           );
         }
+        if (end == null) return words;
         return Row(
           spacing: LookSpace.close,
           children: [
             Expanded(child: words),
+            // Longer than usual, it takes from the words and stays on its line.
             ConstrainedBox(
-              constraints: BoxConstraints(minWidth: leastEnd, maxWidth: forEnd),
+              constraints: BoxConstraints(minWidth: leastEnd, maxWidth: max(forEnd, space.maxWidth * 0.6)),
               child: end,
             ),
           ],

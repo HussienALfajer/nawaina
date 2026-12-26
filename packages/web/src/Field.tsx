@@ -52,7 +52,11 @@ export function Field({
             aria-describedby={below ? `${id}-below` : undefined}
             {...(kind === 'phone' && { type: 'tel', dir: 'ltr' })}
           />
-          {example && !value && <span aria-hidden="true">{example}</span>}
+          {example && !value && (
+            <span aria-hidden="true" dir={kind === 'phone' ? 'ltr' : undefined}>
+              {example}
+            </span>
+          )}
         </span>
         {searching ? (
           <span className="circle">

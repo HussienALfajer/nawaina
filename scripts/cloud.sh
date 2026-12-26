@@ -47,7 +47,11 @@ if ! docker info >/dev/null 2>&1; then
   docker info >/dev/null 2>&1 || problem 'Docker did not start (/tmp/dockerd.log).'
 fi
 
-pnpm bootstrap || problem '`pnpm bootstrap` failed; the reason is above. A refused download means that its address is missing under «Allowed domains» of the environment.'
+# One after the other, so that a refused browser does not leave out Flutter as well.
+for part in web mobile; do
+  pnpm bootstrap --only "$part" ||
+    problem "\`pnpm bootstrap --only $part\` failed; the reason is above. A refused download means that its address is missing under «Allowed domains» of the environment."
+done
 
 if [ "${1:-}" = setup ]; then
   # Ended properly, so that the images are complete when the files are kept.

@@ -43,6 +43,7 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 
 ## Working here
 
+- The cloud is the default place for work, and every next step says where it runs (D-041; `docs/process/claude-code.md`). In a cloud session (`CLAUDE_CODE_REMOTE` is `true`) run `bash scripts/cloud.sh` once before code is built or tested.
 - Do what was asked. Put other work you notice in `docs/backlog.md`.
 - Findings from another agent are claims: check each against the code before acting on it.
 - Work on a branch. When a slice is done and reviewed, commit, push, open the pull request, turn on auto-merge and follow it until it has merged (D-012, D-038; how: Git section of `docs/process/workflow.md`).

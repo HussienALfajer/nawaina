@@ -9,17 +9,19 @@ import {
   send,
   signIn,
 } from '@nawaina/test-environment/staff';
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 
 let nawaina: TestEnvironment;
 let owner: Staff;
 beforeAll(async () => {
   nawaina = await startTestEnvironment();
-});
-beforeEach(async () => {
-  await atTheStartOfACode(20_000);
   owner = await openAccount(nawaina);
 });
+/** Somebody whose code of this moment nobody has used. */
+const newOwner = async () => {
+  await atTheStartOfACode();
+  owner = await openAccount(nawaina);
+};
 afterAll(() => nawaina?.close());
 
 const answers = ({ email, password, secret }: Staff, code = changingCode(secret)) =>
@@ -35,6 +37,7 @@ test('the sign-in of staff starts with 5 tries, 15 minutes and 12 hours', async 
 });
 
 test('AC-7 an owner changes a setting, it works at once, and the log names the person with both values', async () => {
+  await newOwner();
   const { code, output } = await change(['staffTries', '4'], answers(owner));
   expect(code, output).toBe(0);
   try {
@@ -58,6 +61,7 @@ test('AC-7 an owner changes a setting, it works at once, and the log names the p
 });
 
 test('AC-7 nothing changes without the right data of an owner', async () => {
+  await newOwner();
   const support = await openAccount(nawaina, 'support');
   const lines = () =>
     nawaina.query(`select action from audit_log where staff_id = $1 and action = 'refused'`, [support.id]);
@@ -77,6 +81,7 @@ test('AC-7 nothing changes without the right data of an owner', async () => {
 });
 
 test('AC-7 the wrong tries of the command and of the panel are counted together', async () => {
+  await newOwner();
   for (let at = 0; at < 5; at += 1) {
     await signIn(nawaina, { ...owner, code: changingCode(owner.secret, 100) });
   }

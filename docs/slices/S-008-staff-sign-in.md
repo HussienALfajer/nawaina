@@ -35,3 +35,5 @@ The owner makes their account with one command, enters the panel with e-mail, pa
 
 - The panel and the API have to answer from one address, so that the cookie can be `HttpOnly`, `Secure` and `SameSite=Strict`. In development Vite passes `/v1` on.
 - The connection check of the panel goes away here, with its acceptance test: the owner approves that with the spec. The other applications keep theirs.
+- The acceptance tests were committed before the code, as `9257fcc`. The 46 on the server, the 18 of the panel and the one of `pnpm start` failed because the commands and the pages did not exist.
+- A correction of an acceptance test after that commit: `setting.test.ts` waited for a fresh changing code before every test, also before those that need none, and took 72 seconds. It now waits only where a code is used. What it expects is unchanged.

@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const STEP_SECONDS = 30;
 const DIGITS = 6;
+const SIX_DIGITS = /^[0-9]{6}$/;
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 /** What a person can type and a phone can read. */
@@ -27,7 +28,9 @@ export function codeAt(secret: Buffer, step: number): string {
 
 /** The step a code belongs to. One before and one after count too, because clocks differ and typing takes time. */
 export function matchingStep(secret: Buffer, code: string, moment = Date.now()): number | undefined {
-  if (code.length !== DIGITS) return undefined;
+  // Six other letters can be more than six bytes. Comparing those fails, and the error would tell that
+  // the password before it was right.
+  if (!SIX_DIGITS.test(code)) return undefined;
   const now = stepOf(moment);
   const typed = Buffer.from(code);
   // All three, whichever fits, so that the time says nothing.

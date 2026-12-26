@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { startTestEnvironment, type TestEnvironment } from '@nawaina/test-environment';
-import { send } from '@nawaina/test-environment/staff';
+import { openAccount, send, signIn } from '@nawaina/test-environment/staff';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { RANGES } from '../src/settings/settings.ts';
 import { base32, codeAt, matchingStep } from '../src/staff/changing-code.ts';
@@ -28,6 +28,21 @@ test('changing codes are those of RFC 6238, and the secret is written as phones 
   // RFC 4648, section 10.
   expect(base32(Buffer.from('fooba'))).toBe('MZXW6YTB');
 });
+
+test.each(['éééééé', '١٢٣٤٥٦', '😀😀😀', '12345\u0000'])(
+  'a code that is no number, %j, does not tell that the password was right',
+  async (code) => {
+    const { email, password } = await openAccount(nawaina);
+    const answer = async (typed: string) => {
+      const refused = await signIn(nawaina, { email, password: typed, code });
+      const { requestId: _, triesLeft, ...body } = (await refused.json()) as Record<string, unknown>;
+      return { status: refused.status, triesLeft, body };
+    };
+    const wrong = await answer('wrong wrong wrong');
+    expect(wrong).toMatchObject({ status: 401, triesLeft: 4 });
+    expect(await answer(password)).toEqual({ ...wrong, triesLeft: 3 });
+  },
+);
 
 test('the database accepts exactly the range that the message names', async () => {
   const save = (name: string, value: string) =>

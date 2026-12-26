@@ -144,7 +144,8 @@ Future<void> _complete(WidgetTester tester, String state) async {
     final at = await _look(tester);
     final colour = paragraph.text.style?.color;
     if (colour != null && colour.a == 1) {
-      expect(_contrast(colour, at(box.topRight + const Offset(-1, 1))), greaterThan(4.4), reason: reason);
+      // Beside the text: a corner of its box may lie on a letter, or outside a round button.
+      expect(_contrast(colour, at(box.centerRight + const Offset(3, 0))), greaterThan(4.4), reason: reason);
     }
   }
 }

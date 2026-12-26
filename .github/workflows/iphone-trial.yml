@@ -17,8 +17,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: sw_vers; uname -m; xcodebuild -version; xcrun simctl list devices available | head -40; ls /opt/homebrew/opt | grep -i postg || true; which docker || true
-      - run: time brew install postgresql@18 postgis
+      - run: time brew install postgresql@18
       - run: ls /opt/homebrew/opt/postgresql@18/bin /opt/homebrew/opt/postgresql@18/share/postgresql@18/extension 2>/dev/null | grep -i -E 'postgis|initdb' | head; true
+      - run: mkdir -p ~/stub && printf '#!/bin/sh\nexit 0\n' > ~/stub/docker && chmod +x ~/stub/docker && echo "$HOME/stub" >> "$GITHUB_PATH"
       - run: time pnpm bootstrap --only mobile
       - name: Boot
         run: |

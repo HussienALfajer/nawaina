@@ -11,7 +11,8 @@ export async function serverCommand(name) {
   if (!process.env.DATABASE_URL) process.env.NAWAINA_DEVELOPMENT ??= 'true';
   process.env.DATABASE_URL ||= databaseUrl('nawaina_server', 'POSTGRES_SERVER_PASSWORD');
   process.env.ADMIN_URL ||= `http://127.0.0.1:${setting('ADMIN_PORT')}`;
-  await buildServer();
+  // A check has built the server already, and its tests start many of these commands side by side.
+  if (!process.env.BUILD_FOLDER) await buildServer();
   const { status } = spawnSync(process.execPath, [`${serverBuild()}/${name}.js`, ...process.argv.slice(2)], {
     cwd: resolve(root, 'apps/server'),
     stdio: 'inherit',

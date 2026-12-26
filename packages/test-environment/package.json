@@ -6,6 +6,7 @@
     ".": "./src/index.ts",
     "./look": "./acceptance/look.ts",
     "./staff": "./acceptance/staff.ts",
+    "./city": "./acceptance/city.ts",
     "./web-application": "./acceptance/web-application.ts"
   },
   "scripts": {

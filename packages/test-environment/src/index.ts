@@ -161,8 +161,22 @@ export type TestEnvironment = {
   startServer(options?: { development: boolean }): Promise<void>;
   /** Another one on the same database, as in production. `stopServer` stops it too. */
   startSecondServer(): Promise<void>;
+  /** With `city` only: the routing server, from the small extract of Azaz (S-010). */
+  routing?: Routing;
   /** What all servers printed. */
   serverOutput(): string;
+  close(): Promise<void>;
+};
+
+export type Routing = {
+  url: string;
+  /** What `pnpm map:update` made: the map package, the routing data and the list of places. */
+  mapFolder: string;
+  stop(): Promise<void>;
+  start(): Promise<void>;
+  /** It keeps its connections and answers nothing. */
+  freeze(): Promise<void>;
+  thaw(): Promise<void>;
   close(): Promise<void>;
 };
 
@@ -188,6 +202,13 @@ async function removeLeftovers(): Promise<void> {
   });
 }
 
+/** Whether Docker keeps containers away from the network of this computer. */
+async function isApart(): Promise<boolean> {
+  if (process.platform !== 'linux') return true;
+  const about = await docker('info', '--format', '{{.OperatingSystem}} {{.SecurityOptions}}');
+  return /Docker Desktop|rootless/.test(about);
+}
+
 /**
  * How a test reaches its database. On Linux every container with a network of its own adds an
  * interface to the computer, and Chromium then drops what it is loading (ERR_NETWORK_CHANGED), in
@@ -196,11 +217,7 @@ async function removeLeftovers(): Promise<void> {
  * interfaces away from the browser.
  */
 async function network(port: number): Promise<{ options: string[]; settings: string[] }> {
-  const about =
-    process.platform === 'linux'
-      ? await docker('info', '--format', '{{.OperatingSystem}} {{.SecurityOptions}}')
-      : 'Docker Desktop';
-  if (/Docker Desktop|rootless/.test(about)) {
+  if (await isApart()) {
     return { options: ['--publish', `127.0.0.1:${port}:5432`], settings: [] };
   }
   return {
@@ -275,18 +292,69 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   };
 }
 
+/** The ways of Azaz, thrown away afterwards. The data is made once and shared by all tests. */
+async function startRouting(): Promise<Routing> {
+  const image = /^\s*image: (ghcr\.io\/project-osrm\/\S+)$/m.exec(
+    readFileSync(resolve(root, 'compose.yaml'), 'utf8'),
+  )?.[1];
+  if (!image) throw new Error('compose.yaml names no routing server');
+  const { stdout } = await promisify(execFile)(process.execPath, [resolve(root, 'scripts/map.mjs')]);
+  const { folder } = JSON.parse(stdout) as { folder: string };
+  const port = await freePort();
+  const container = `nawaina-test-${randomUUID()}`;
+  const url = `http://127.0.0.1:${port}`;
+  const answers = () => until('OSRM', async () => (await fetch(url)).status > 0);
+  const removeNow = () => {
+    spawnSync('docker', ['rm', '--force', container], { windowsHide: true });
+  };
+  const close = async () => {
+    await docker('rm', '--force', container);
+    process.removeListener('exit', removeNow);
+  };
+  const apart = await isApart();
+  process.once('exit', removeNow);
+  try {
+    await docker(
+      ...['run', '--detach', '--name', container, '--label', LABEL],
+      ...['--volume', `${join(folder, 'routes')}:/data:ro`],
+      ...(apart ? ['--publish', `127.0.0.1:${port}:${port}`] : ['--network', 'host']),
+      ...['--entrypoint', 'timeout', image, String(LONGEST_RUN), 'osrm-routed', '--algorithm', 'mld'],
+      ...['--ip', apart ? '0.0.0.0' : '127.0.0.1', '--port', String(port), '/data/extract.osrm'],
+    );
+    await answers();
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  return {
+    url,
+    mapFolder: folder,
+    stop: async () => void (await docker('stop', '--time', '0', container)),
+    start: async () => {
+      await docker('start', container);
+      await answers();
+    },
+    freeze: async () => void (await docker('pause', container)),
+    thaw: async () => void (await docker('unpause', container)),
+    close,
+  };
+}
+
 /** Needs the built server and, when one is asked for, the built web application. */
 export async function startTestEnvironment({
   admin = false,
   web = admin ? 'admin' : undefined,
   development = false,
+  city = false,
 }: {
   admin?: boolean;
   web?: WebApplication;
   /** As `pnpm start` runs the server: it knows the invented owner (S-008). */
   development?: boolean;
+  /** With the map and the routing server of Azaz (S-010). Without it, nobody answers there. */
+  city?: boolean;
 } = {}): Promise<TestEnvironment> {
-  const database = await startTestDatabase();
+  const [database, routing] = await Promise.all([startTestDatabase(), city ? startRouting() : undefined]);
   const [serverPort, secondPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
   const apiUrl = `http://127.0.0.1:${serverPort}`;
   const webUrl = `http://127.0.0.1:${webPort}`;
@@ -296,6 +364,9 @@ export async function startTestEnvironment({
     DATABASE_URL: database.serverUrl,
     SECRETS_KEY: randomBytes(32).toString('base64url'),
     ADMIN_URL: webUrl,
+    MAP_FOLDER: routing?.mapFolder ?? join(tmpdir(), 'nawaina-test-without-a-map'),
+    // Port 9 answers nobody.
+    ROUTING_URL: routing?.url ?? 'http://127.0.0.1:9',
     ...inDevelopment(development),
   };
   const serverOn = (port: number) =>
@@ -331,7 +402,7 @@ export async function startTestEnvironment({
   process.once('exit', killNow);
   const close = async () => {
     await Promise.all([stopServer(), page?.stop()]);
-    await database.close();
+    await Promise.all([database.close(), routing?.close()]);
     process.removeListener('exit', killNow);
   };
 
@@ -348,6 +419,7 @@ export async function startTestEnvironment({
     webUrl,
     serverDatabaseUrl: database.serverUrl,
     commandEnvironment,
+    ...(routing && { routing }),
     query: database.query,
     connectionChecks: () =>
       database.query('select id, number, app, received_at from connection_checks order by number'),

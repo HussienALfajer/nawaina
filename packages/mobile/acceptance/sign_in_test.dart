@@ -579,7 +579,7 @@ void main() {
 
   for (final setting in Brightness.values) {
     // The colours of the approved drawing, by hand.
-    final paper = setting == Brightness.light ? const Color(0xFFFFFFFF) : const Color(0xFF24232C);
+    final paper = setting == Brightness.light ? const Color(0xFFF2F4F5) : const Color(0xFF16151B);
     for (final (app, sky) in [
       (MobileApp.customer, const Color(0xFFFFCF19)),
       (MobileApp.captain, const Color(0xFF1A1920)),

@@ -27,7 +27,7 @@ NawainaApi _answering(int status, Map<String, Object> body) => NawainaApi(
 void main() {
   test('AC-9 an unknown field still gives the person', () async {
     final api = _answering(200, {'firstName': 'خالد', 'lastName': 'الحسن', 'number': '+963944000123'});
-    final person = switch (await api.me.getMe(authorization: 'Bearer x')) {
+    final person = switch (await api.phoneSignIn.getMe(authorization: 'Bearer x')) {
       GetMe200(:final value) => value,
       GetMeDefault(:final value) => fail('refused with ${value.code}'),
     };
@@ -42,7 +42,7 @@ void main() {
       'code': 'a-code-from-the-future',
       'requestId': 'abc',
     });
-    final result = await api.signIn.createSignInCode(
+    final result = await api.phoneSignIn.createSignInCode(
       idempotencyKey: '01981111-2222-4333-8444-555555555555',
       body: const NewSignInCode(number: '+963944000123', app: NewSignInCodeApp.customer),
     );

@@ -38,7 +38,7 @@ test('AC-11 nothing of the connection check is left outside the history', () => 
   // Merged migrations stay as they are, and the new one names the table that it removes.
   const elsewhere = [
     ':!docs',
-    ':!apps/server/src/database/migrations',
+    ':!apps/server/migrations',
     ':!acceptance/phone-sign-in.test.mjs',
   ];
   const args = [

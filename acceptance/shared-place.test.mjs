@@ -15,30 +15,19 @@ const places = (pattern) => files.filter(({ text }) => pattern.test(text)).map((
 
 for (const text of [
   'تُفتح الصفحة الآن… إن بقيت هكذا فأعد تحميلها.',
-  'فحص الاتصال',
-  'لم تجرّب الاتصال بعد.',
-  'جرّب الاتصال',
-  'جارٍ الاتصال…',
-  'الاتصال بطيء، ما زلنا نحاول…',
-  'وصل طلبك وحُفظ برقم',
+  'قريبًا',
   'تعذّر الوصول إلى نوينا. تحقق من الإنترنت ثم أعد المحاولة.',
   'نوينا تعمل، لكن حفظ الطلب تعذّر الآن. أعد المحاولة بعد قليل.',
   'حدث خطأ غير متوقع. أعد المحاولة، وإن تكرر فأرسل لنا هذا الرمز',
 ]) {
   test(`AC-3 one place holds «${text}»`, () => {
-    assert.equal(
-      places(new RegExp(RegExp.escape(text))).length,
-      1,
-      places(new RegExp(RegExp.escape(text))).join(),
-    );
+    // The whole text of an entry, so that «قريبًا» inside a sentence does not count.
+    const found = places(new RegExp(`"${RegExp.escape(text)}`));
+    assert.equal(found.length, 1, found.join());
   });
 }
 
-test('AC-3 one place holds the slow limit and the time limit', () => {
+test('AC-3 one place holds the time limit', () => {
   const found = places(/\b15_?000\b/).filter((path) => !/apps[\\/]server|test-environment/.test(path));
   assert.equal(found.length, 1, found.join());
-  assert.deepEqual(
-    places(/\b3_?000\b/).filter((path) => found.includes(path)),
-    found,
-  );
 });

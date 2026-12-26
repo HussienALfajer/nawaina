@@ -59,12 +59,13 @@ test('AC-3 a new customer has no account before the consent, and with it version
 });
 
 test('AC-3 INV-12 the server cannot change or delete a consent', async () => {
-  const [row] = await nawaina.query<{ rights: string }>(
-    `select string_agg(privilege_type, ',' order by privilege_type) as rights
-     from information_schema.table_privileges where table_name = 'consents' and grantee = 'nawaina_server'`,
-  );
-  expect(row?.rights).toContain('INSERT');
-  expect(row?.rights).not.toMatch(/UPDATE|DELETE|TRUNCATE/);
+  const may = (right: string) =>
+    right === 'DELETE' || right === 'TRUNCATE'
+      ? `has_table_privilege('nawaina_server', 'consents', '${right}')`
+      : `has_any_column_privilege('nawaina_server', 'consents', '${right}')`;
+  const rights = ['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'];
+  const [row] = await nawaina.query(`select ${rights.map((right) => `${may(right)} as "${right}"`).join()}`);
+  expect(row).toEqual({ INSERT: true, UPDATE: false, DELETE: false, TRUNCATE: false });
 });
 
 test('AC-3 the date of birth may be left out, the other fields may not', async () => {

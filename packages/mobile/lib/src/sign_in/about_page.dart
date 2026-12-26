@@ -29,8 +29,8 @@ class AboutYou {
   NewCustomer toBody() {
     final born = birthDate.value;
     return NewCustomer(
-      firstName: firstName.text.trim(),
-      lastName: lastName.text.trim(),
+      firstName: _written(firstName.text),
+      lastName: _written(lastName.text),
       gender: gender.value!,
       birthDate: born == null
           ? null
@@ -38,6 +38,10 @@ class AboutYou {
       consentVersion: consentVersion,
     );
   }
+
+  /// Without the signs of direction that some keyboards add and nobody sees. The server refuses them.
+  static String _written(String name) =>
+      name.replaceAll(RegExp('[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]'), '').trim();
 
   void clear() {
     firstName.clear();
@@ -56,7 +60,7 @@ class AboutYou {
   }
 }
 
-/// Of the words «أوافق أن تحفظ…» and of the sheet «ماذا نحفظ ولماذا». Whoever changes one of them raises it,
+/// Of the text `consent` and of the sheet `whatWeKeep`. Whoever changes one of them raises it,
 /// here and in the server.
 const consentVersion = '2026-12-26';
 
@@ -159,9 +163,9 @@ class AboutPage extends StatelessWidget {
               Button(
                 text: texts.begin,
                 busy: isSending,
-                missing: about.firstName.text.trim().isEmpty
+                missing: AboutYou._written(about.firstName.text).isEmpty
                     ? texts.firstNameFirst
-                    : about.lastName.text.trim().isEmpty
+                    : AboutYou._written(about.lastName.text).isEmpty
                     ? texts.lastNameFirst
                     : about.gender.value == null
                     ? texts.genderFirst
@@ -189,8 +193,8 @@ class AboutPage extends StatelessWidget {
       isWide: true,
       onPress: () async {
         FocusManager.instance.primaryFocus?.unfocus();
-        final chosen = await showBirthDate(context, born);
-        if (chosen != null) about.birthDate.value = chosen;
+        final answer = await showBirthDate(context, born);
+        if (answer != null) about.birthDate.value = answer.date;
       },
       child: Container(
         constraints: BoxConstraints(minHeight: isLow ? 54 : 62),

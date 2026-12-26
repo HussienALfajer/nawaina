@@ -16,18 +16,14 @@ const App = z.enum(['customer', 'captain']);
 const Number_ = z.string().max(20).describe('In its clean form, such as +963944000123.');
 const NewSignInCode = z.object({ number: Number_, app: App }).meta({ id: 'NewSignInCode' });
 type NewSignInCode = z.infer<typeof NewSignInCode>;
-const SignInCode = z
-  .object({ number: z.string(), expiresAt: z.iso.datetime() })
-  .meta({ id: 'SignInCode' });
+const SignInCode = z.object({ number: z.string(), expiresAt: z.iso.datetime() }).meta({ id: 'SignInCode' });
 type SignInCode = z.infer<typeof SignInCode>;
 
 const NewPhoneSession = z
   .object({ number: Number_, app: App, code: z.string().regex(/^\d{6}$/) })
   .meta({ id: 'NewPhoneSession' });
 type NewPhoneSession = z.infer<typeof NewPhoneSession>;
-const Me = z
-  .object({ firstName: z.string(), lastName: z.string(), number: z.string() })
-  .meta({ id: 'Me' });
+const Me = z.object({ firstName: z.string(), lastName: z.string(), number: z.string() }).meta({ id: 'Me' });
 type Me = z.infer<typeof Me>;
 const PhoneSession = z
   .object({

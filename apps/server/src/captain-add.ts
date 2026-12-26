@@ -13,7 +13,9 @@ const WRONG = {
 
 await run(async ({ database }) => {
   if (!inDevelopment()) throw new Mistake('Only a server in development has invented captains.');
-  const { positionals, options } = words('pnpm captain:add <number> --name "<first name> <surname>"', 1, ['name']);
+  const { positionals, options } = words('pnpm captain:add <number> --name "<first name> <surname>"', 1, [
+    'name',
+  ]);
   const { is, number, shown } = cleanNumber(positionals[0] ?? '', 'SY');
   if (!number) throw new Mistake(`${positionals[0]} ${WRONG[is as keyof typeof WRONG]}.`);
   const [firstName = '', ...rest] = options.name.split(/\s+/);
@@ -25,5 +27,7 @@ await run(async ({ database }) => {
     .returning('id')
     .executeTakeFirst();
   if (!added) throw new Mistake(`${shown} belongs to a captain already.`);
-  console.log(`✓ ${options.name} may enter the captain app with ${shown}. The code appears where \`pnpm start\` runs.`);
+  console.log(
+    `✓ ${options.name} may enter the captain app with ${shown}. The code appears where \`pnpm start\` runs.`,
+  );
 });

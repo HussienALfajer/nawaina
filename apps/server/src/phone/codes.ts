@@ -158,7 +158,9 @@ export class Codes {
       if (usedBefore) {
         return isRight(usedBefore)
           ? { result: await act(db, proven(usedBefore.id)) }
-          : { refusal: new ProblemError(409, 'idempotency_key_reused', 'This key was used with another code') };
+          : {
+              refusal: new ProblemError(409, 'idempotency_key_reused', 'This key was used with another code'),
+            };
       }
 
       const latest = await all().orderBy('created_at', 'desc').limit(1).executeTakeFirst();

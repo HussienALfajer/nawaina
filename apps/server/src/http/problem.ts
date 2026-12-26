@@ -10,7 +10,10 @@ export const Problem = z
     requestId: z.string(),
     reason: z.string().optional().describe('Which sentence of the code fits, where it has several.'),
     triesLeft: z.int().optional().describe('With code_wrong: how often the person may still try.'),
-    waitsUntil: z.iso.datetime().optional().describe('With too_many_tries of the staff: nothing is looked at before.'),
+    waitsUntil: z.iso
+      .datetime()
+      .optional()
+      .describe('With too_many_tries of the staff: nothing is looked at before.'),
   })
   .meta({ id: 'Problem' });
 export type Problem = z.infer<typeof Problem>;

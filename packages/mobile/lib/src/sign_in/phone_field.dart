@@ -76,6 +76,11 @@ class _PhoneFieldState extends State<PhoneField> with SingleTickerProviderStateM
     super.dispose();
   }
 
+  /// What a number can be written with. A copied message brings words and pictures along.
+  static final _written = FilteringTextInputFormatter.allow(
+    RegExp(r'[0-9\u0660-\u0669\u06f0-\u06f9+\uff0b() ./-]'),
+  );
+
   static const _digits = [FontFeature.tabularFigures(), FontFeature.disable('kern')];
 
   @override
@@ -173,7 +178,7 @@ class _PhoneFieldState extends State<PhoneField> with SingleTickerProviderStateM
                           textDirection: TextDirection.ltr,
                           textAlign: TextAlign.left,
                           autofillHints: const [AutofillHints.telephoneNumber],
-                          inputFormatters: [LengthLimitingTextInputFormatter(22)],
+                          inputFormatters: [_written, LengthLimitingTextInputFormatter(22)],
                           // The digits that people see are drawn over it, one by one.
                           style: style.copyWith(color: Colors.transparent),
                           cursorColor: colours.ink,

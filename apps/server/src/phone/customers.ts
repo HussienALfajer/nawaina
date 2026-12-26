@@ -64,26 +64,31 @@ export class Customers {
         .select(sql<boolean>`sign_up_until > clock_timestamp()`.as('in_time'))
         .where('sign_up_hash', '=', hashOf(token))
         .executeTakeFirst();
-      const again = code?.signed_up_key === key;
-      if (!code || !(again || (code.in_time && !code.signed_up_key))) throw signedOut();
+      // In its time the form opens as often as it is sent, always with the same account and session: whoever
+      // lost the answer may have changed a word before trying again, which makes it another request.
+      if (!code || !(code.in_time || code.signed_up_key === key)) throw signedOut();
 
-      // Somebody who filled in the form on two phones has one account, as the first one said.
+      // Somebody who filled in the form twice has one account, as the first one said.
       let person = await this.#find(db, number, 'customer');
       if (!person) {
         const { firstName, lastName, gender, birthDate, consentVersion } = about;
         const { id } = await db
           .insertInto('customers')
-          .values({ number, first_name: firstName, last_name: lastName, gender, birth_date: birthDate ?? null })
+          .values({
+            number,
+            first_name: firstName,
+            last_name: lastName,
+            gender,
+            birth_date: birthDate ?? null,
+          })
           .returning('id')
           .executeTakeFirstOrThrow();
         await db.insertInto('consents').values({ customer_id: id, version: consentVersion }).execute();
         person = { id, app: 'customer', firstName, lastName, number };
       }
-      await db
-        .updateTable('sign_in_codes')
-        .set({ signed_up_key: key })
-        .where('id', '=', code.id)
-        .execute();
+      if (!code.signed_up_key) {
+        await db.updateTable('sign_in_codes').set({ signed_up_key: key }).where('id', '=', code.id).execute();
+      }
       return { token: await this.#sessions.open(db, person, code.id), person };
     });
   }

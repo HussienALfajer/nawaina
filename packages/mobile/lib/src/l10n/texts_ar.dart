@@ -259,6 +259,9 @@ class TextsAr extends Texts {
   String get yourBirthDate => 'تاريخ ميلادك';
 
   @override
+  String get withoutBirthDate => 'بلا تاريخ';
+
+  @override
   String get day => 'اليوم';
 
   @override
@@ -352,6 +355,12 @@ class TextsAr extends Texts {
 
   @override
   String get myAccount => 'حسابي';
+
+  @override
+  String get soonOrders => 'من هنا تطلب سيارتك قريبًا.';
+
+  @override
+  String get soonOrdersCaptain => 'هنا تصلك الطلبات قريبًا.';
 
   @override
   String get signOut => 'تسجيل الخروج';

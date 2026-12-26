@@ -11,7 +11,11 @@ process.env.SIGN_IN_CODES ??= 'off';
 const app = await createApp();
 const description = new DocumentBuilder().setTitle('Nawaina').setVersion('1').addBearerAuth().build();
 const document = SwaggerModule.createDocument(app, description);
-const contract = JSON.stringify(document, (key, value) => (isLimit(key, value) ? undefined : withType(value)), 2);
+const contract = JSON.stringify(
+  document,
+  (key, value) => (isLimit(key, value) ? undefined : withType(value)),
+  2,
+);
 await writeFile(file, `${contract}\n`);
 await app.close();
 

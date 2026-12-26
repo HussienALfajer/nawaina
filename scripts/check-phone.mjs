@@ -4,7 +4,7 @@
 //   --only captain, --only customer   the flow of that app
 //   --only installed                  both apps as they are installed
 // With --iphone, on a Mac with Xcode, the flow of the apps runs on a virtual iPhone instead.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
@@ -111,6 +111,14 @@ const problem = await dockerProblem();
 if (problem) stop(problem);
 const { serial } = iphone ? await chooseIphone(wanted).catch(({ message }) => stop(message)) : await choose();
 
+/** Where only one process can listen. A Mac has no such names, so there a port stands for the name. */
+function placeOf(name) {
+  if (process.platform === 'win32') return `\\\\.\\pipe\\${name}`;
+  if (process.platform === 'linux') return `\0${name}`;
+  const port = 20_000 + (createHash('sha256').update(name).digest().readUInt16BE() % 10_000);
+  return { host: '127.0.0.1', port };
+}
+
 /**
  * One check for each phone: a second one would replace the apps of the first and change its screen.
  * The system gives the name back when this process ends, also when it was killed.
@@ -121,7 +129,7 @@ await new Promise((done) => {
     .once('error', () =>
       stop(`Another \`pnpm check:phone\` is using ${serial}. Wait until it ends, or start a second one.`),
     )
-    .listen(process.platform === 'win32' ? `\\\\.\\pipe\\${name}` : `\0${name}`, done);
+    .listen(placeOf(name), done);
 });
 const {
   phone,

@@ -466,6 +466,12 @@ abstract class Texts {
   /// **'تاريخ ميلادك'**
   String get yourBirthDate;
 
+  /// No description provided for @withoutBirthDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا تاريخ'**
+  String get withoutBirthDate;
+
   /// No description provided for @day.
   ///
   /// In ar, this message translates to:
@@ -615,6 +621,18 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'حسابي'**
   String get myAccount;
+
+  /// No description provided for @soonOrders.
+  ///
+  /// In ar, this message translates to:
+  /// **'من هنا تطلب سيارتك قريبًا.'**
+  String get soonOrders;
+
+  /// No description provided for @soonOrdersCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'هنا تصلك الطلبات قريبًا.'**
+  String get soonOrdersCaptain;
 
   /// No description provided for @signOut.
   ///

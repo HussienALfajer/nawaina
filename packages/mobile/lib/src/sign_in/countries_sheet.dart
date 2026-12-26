@@ -56,7 +56,9 @@ class _CountriesState extends State<_Countries> {
 
   List<Country> _found() {
     final wanted = _plain(_search.text);
-    if (wanted.isEmpty) return [widget.chosen, ...countries.where((country) => country != widget.chosen)];
+    if (const ['', '+', '0', '00'].contains(wanted)) {
+      return [widget.chosen, ...countries.where((country) => country != widget.chosen)];
+    }
     final code = wanted.replaceFirst(RegExp(r'^(00|\+)'), '');
     return [
       for (final country in countries)
@@ -93,7 +95,10 @@ class _CountriesState extends State<_Countries> {
             final found = _found();
             return SizedBox(
               // It keeps its height while somebody searches, so that the field stays under the finger.
-              height: max(200, min(400, free * .5)),
+              height: max(
+                200,
+                min(440, free * (MediaQuery.textScalerOf(context).scale(1) > 1.3 ? .45 : .58)),
+              ),
               child: found.isEmpty
                   ? Semantics(
                       liveRegion: true,
@@ -101,10 +106,20 @@ class _CountriesState extends State<_Countries> {
                         child: Text(texts.noSuchCountry, style: LookType.text.copyWith(color: colours.soft)),
                       ),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: LookSpace.edge),
-                      itemCount: found.length,
-                      itemBuilder: (context, index) => _row(found[index], colours),
+                  : ShaderMask(
+                      // The list goes on below: its last line fades.
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (place) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.black, Colors.transparent],
+                        stops: [.86, 1],
+                      ).createShader(place),
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 2 * LookSpace.edge),
+                        itemCount: found.length,
+                        itemBuilder: (context, index) => _row(found[index], colours),
+                      ),
                     ),
             );
           },
@@ -117,7 +132,7 @@ class _CountriesState extends State<_Countries> {
     final isChosen = country == _chosen;
     return Pressable(
       key: ValueKey(country.id),
-      label: '${country.name}، \u2066+${country.code}\u2069',
+      label: '${country.name}${Texts.of(context).comma}\u2066+${country.code}\u2069',
       isChecked: isChosen,
       isWide: true,
       corners: const BorderRadius.all(LookCorner.field),

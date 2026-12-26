@@ -33,6 +33,7 @@ class CodePage extends StatelessWidget {
     required this.onErase,
     required this.onPaste,
     required this.onNewCode,
+    required this.onRetry,
     super.key,
   });
 
@@ -63,6 +64,9 @@ class CodePage extends StatelessWidget {
   final VoidCallback onErase;
   final VoidCallback onPaste;
   final VoidCallback onNewCode;
+
+  /// Sends the same code again, after nobody answered.
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +115,7 @@ class CodePage extends StatelessWidget {
     final colours = coloursOf(context);
     final failed = failure;
     final canAsk = isDead || secondsLeft == 0;
+    final isUnanswered = failed != null && code.length == codeLength;
     Widget line(String text) => ConstrainedBox(
       constraints: const BoxConstraints(minHeight: LookSize.touch),
       child: Center(
@@ -130,18 +135,22 @@ class CodePage extends StatelessWidget {
         if (failed != null)
           LineComes(
             key: ValueKey(wrongTimes),
-            child: Notice(kind: NoticeKind.error, text: _said(texts, failed)),
+            child: Notice(
+              kind: NoticeKind.error,
+              text: _said(texts, failed),
+              action: isUnanswered ? (text: texts.retry, onPress: onRetry) : null,
+            ),
           )
         else if (nothingPasted)
           LineComes(
             key: const ValueKey('nothing pasted'),
             child: Notice(kind: NoticeKind.information, text: texts.nothingToPaste),
           ),
-        if (canPaste && !isDead && failed == null && !nothingPasted)
+        if (canPaste && !isDead && !isSending && !isRight && failed == null && !nothingPasted)
           Center(
             child: UnderlinedAction(texts.pasteCode, colour: colours.link, onPress: onPaste),
           ),
-        if (canAsk && !isRight)
+        if (canAsk && !isRight && !isUnanswered)
           Button(text: texts.sendNewCode, kind: ButtonKind.quiet, busy: isSending, onPress: onNewCode)
         else if (failed == null && !isRight)
           line(texts.newCodeAfter(secondsLeft)),
@@ -231,18 +240,18 @@ class _BoxesState extends State<_Boxes> with SingleTickerProviderStateMixin {
     final colours = coloursOf(context);
     final isStill = MediaQuery.disableAnimationsOf(context);
     final _Boxes(:code, :isRight, :isWrong) = widget;
-    Widget box(Color frame, double width) => Container(
-      height: widget.height,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colours.card,
-        borderRadius: const BorderRadius.all(LookCorner.digit),
-        border: Border.all(color: frame, width: width),
-      ),
-      child: index >= code.length
-          ? null
-          : MediaQuery.withNoTextScaling(
-              child: TweenAnimationBuilder(
+    Widget box(Color frame, double width) => MediaQuery.withNoTextScaling(
+      child: Container(
+        height: widget.height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colours.card,
+          borderRadius: const BorderRadius.all(LookCorner.digit),
+          border: Border.all(color: frame, width: width),
+        ),
+        child: index >= code.length
+            ? null
+            : TweenAnimationBuilder(
                 key: ValueKey((index, code[index])),
                 tween: Tween(begin: 0.0, end: 1.0),
                 duration: isStill ? Duration.zero : LookMotion.digitComes,
@@ -256,7 +265,7 @@ class _BoxesState extends State<_Boxes> with SingleTickerProviderStateMixin {
                   style: LookType.cardTitle.copyWith(color: isRight ? colours.good : colours.ink),
                 ),
               ),
-            ),
+      ),
     );
     if (isRight) {
       final waits = LookMotion.rightApart * index;

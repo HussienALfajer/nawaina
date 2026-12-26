@@ -6,19 +6,21 @@ import '../l10n/texts.dart';
 import '../sheet.dart';
 import '../theme.dart';
 
-/// «15 آذار 1995», with the names of the months that people use in Syria.
+/// Day, month and year, with the names of the months that people use in Syria.
 String birthDateText(Texts texts, DateTime date) =>
     '${date.day} ${texts.month('m${date.month}')} ${date.year}';
 
-Future<DateTime?> showBirthDate(BuildContext context, DateTime? chosen) => showSheet<DateTime>(
+/// Null when it was closed. Its date is null when the person took it away again.
+Future<({DateTime? date})?> showBirthDate(BuildContext context, DateTime? chosen) => showSheet(
   context,
   title: Texts.of(context).yourBirthDate,
-  children: (context) => [_BirthDate(chosen ?? DateTime(1995, 3, 15))],
+  children: (context) => [_BirthDate(chosen ?? DateTime(1995, 3, 15), canClear: chosen != null)],
 );
 
 class _BirthDate extends StatefulWidget {
-  const _BirthDate(this.start);
+  const _BirthDate(this.start, {required this.canClear});
   final DateTime start;
+  final bool canClear;
 
   @override
   State<_BirthDate> createState() => _BirthDateState();
@@ -102,7 +104,13 @@ class _BirthDateState extends State<_BirthDate> {
             ),
           ),
         ),
-        Button(text: birthDateText(texts, _date), onPress: () => Navigator.of(context).pop(_date)),
+        Button(text: birthDateText(texts, _date), onPress: () => Navigator.of(context).pop((date: _date))),
+        if (widget.canClear)
+          Button(
+            text: texts.withoutBirthDate,
+            kind: ButtonKind.quiet,
+            onPress: () => Navigator.of(context).pop(const (date: null)),
+          ),
       ],
     );
   }

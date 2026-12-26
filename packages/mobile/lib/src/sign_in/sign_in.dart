@@ -51,9 +51,13 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
   final _scroll = ScrollController();
   final _world = PassingWorld();
   final _about = AboutYou();
-  final _messageIntention = Intention();
+  // Later than this the person wants another message, and not the answer about the lost one.
+  final _messageIntention = Intention(lasts: const Duration(minutes: 1));
   final _codeIntention = Intention();
   final _aboutIntention = Intention();
+
+  /// The same pages go on while the city grows over them.
+  final _pages = GlobalKey();
 
   _Page _page = _Page.number;
   Country _country = Country.of('SY');
@@ -191,9 +195,10 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
   // The code --------------------------------------------------------------------------------------------
 
   void _onDigit(String digit) {
-    if (_isChecking || _isRight || _code.length == codeLength) return;
+    if (_isChecking || _isRight) return;
     setState(() {
-      _code += digit;
+      // A whole one stands there only when nobody answered. Whoever types on begins again.
+      _code = _code.length == codeLength ? digit : _code + digit;
       _nothingPasted = false;
     });
     if (_code.length == codeLength) unawaited(_check());
@@ -216,7 +221,8 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
 
   Future<void> _paste() async {
     final copied = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
-    if (!mounted || _isChecking || _isRight || _isDead) return;
+    // While a new code is on its way, a copied one is the old one.
+    if (!mounted || _isChecking || _isRight || _isDead || _isSending) return;
     final digits = String.fromCharCodes([
       for (final rune in copied.runes)
         if (rune >= 0x660 && rune <= 0x669) rune - 0x660 + 0x30 else rune,
@@ -239,7 +245,10 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
     switch (answer) {
       case Got(:final value):
         _codeIntention.end();
+        // It worked once, so the same number needs a new message.
+        _countdown?.cancel();
         setState(() {
+          _secondsLeft = 0;
           _isChecking = false;
           _isRight = true;
           _codeFailure = null;
@@ -261,7 +270,8 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
         setState(() {
           _isChecking = false;
           _codeFailure = failed;
-          _code = '';
+          // Without an answer nobody knows whether it is right, so it stays for another try.
+          if (_isAnswered(failed)) _code = '';
           _wrongTimes++;
           _isDead = why == 'too_many_tries' || why == 'code_expired';
         });
@@ -384,9 +394,16 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
 
   static bool _isLow(BuildContext context) => MediaQuery.sizeOf(context).height <= 700;
 
+  /// The page of the code leaves room for a higher city, unless the bars of the phone or large text need it.
+  bool _hasRoom(BuildContext context) =>
+      _page == _Page.code &&
+      MediaQuery.sizeOf(context).height - MediaQuery.viewPaddingOf(context).vertical >= 640 &&
+      MediaQuery.textScalerOf(context).scale(1) <= 1.15;
+
   CityShape _shape(BuildContext context) {
     if (_page == _Page.number) return _numberFocus.hasFocus ? CityShape.writing : CityShape.large;
-    return _isLow(context) ? CityShape.low : CityShape.small;
+    if (!_isLow(context)) return CityShape.small;
+    return _hasRoom(context) ? CityShape.lowWithSky : CityShape.low;
   }
 
   Widget _paged(BuildContext context) {
@@ -467,6 +484,7 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
         (isLow ? 16 : 22) + MediaQuery.viewPaddingOf(context).bottom,
       ),
       child: Pages(
+        key: _pages,
         at: _page.index,
         child: switch (_page) {
           _Page.number => NumberPage(
@@ -474,7 +492,11 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
             controller: _number,
             focus: _numberFocus,
             country: _country,
-            onCountry: (country) => setState(() => _country = country),
+            onCountry: (country) => setState(() {
+              _country = country;
+              // It was about the number as the country before reads it.
+              _numberFailure = null;
+            }),
             isSending: _isSending,
             failure: _numberFailure,
             said: _said,
@@ -498,6 +520,7 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
             onErase: _onErase,
             onPaste: _paste,
             onNewCode: _newCode,
+            onRetry: _check,
           ),
           _Page.about => AboutPage(
             about: _about,

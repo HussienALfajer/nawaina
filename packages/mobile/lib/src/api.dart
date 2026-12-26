@@ -51,12 +51,23 @@ String ltr(String value) => '\u2066$value\u2069';
 /// INV-11: one key for one intention. A retry of the same thing carries the same key, because the lost
 /// request may have arrived.
 class Intention {
+  Intention({this.lasts});
+
+  /// After this a press means something new, even when nothing was answered.
+  final Duration? lasts;
+  final _since = Stopwatch();
   String? _key;
   String? _what;
 
   String keyFor(String what) {
-    if (what != _what) _key = null;
+    final isOver = lasts != null && _since.elapsed > lasts!;
+    if (what != _what || isOver) _key = null;
     _what = what;
+    if (_key == null) {
+      _since
+        ..reset()
+        ..start();
+    }
     return _key ??= const Uuid().v4();
   }
 

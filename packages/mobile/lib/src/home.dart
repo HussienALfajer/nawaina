@@ -54,9 +54,16 @@ class Home extends StatelessWidget {
                     ),
                     one(_Person(person)),
                     one(
+                      Text(
+                        app == MobileApp.captain ? texts.soonOrdersCaptain : texts.soonOrders,
+                        style: LookType.text.copyWith(color: colours.soft),
+                      ),
+                    ),
+                    one(
                       Button(
                         text: texts.signOut,
-                        kind: ButtonKind.danger,
+                        // The red one is in the sheet that asks.
+                        kind: ButtonKind.secondary,
                         onPress: () => _ask(context, texts),
                       ),
                     ),
@@ -102,15 +109,15 @@ class _Person extends StatelessWidget {
           spacing: 14,
           children: [
             ExcludeSemantics(
-              child: Container(
-                width: 72,
-                height: 72,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: colours.brand),
-                // The size of a picture of the person, which comes later.
-                child: MediaQuery.withNoTextScaling(
+              // The size of a picture of the person, which comes later.
+              child: MediaQuery.withNoTextScaling(
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: colours.brand),
                   child: Text(
-                    person.firstName.characters.firstOrNull ?? '؟',
+                    person.firstName.characters.firstOrNull ?? '',
                     style: LookType.screenTitle.copyWith(color: colours.onBrand),
                   ),
                 ),
@@ -121,7 +128,14 @@ class _Person extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(person.name, style: LookType.strong.copyWith(color: colours.ink)),
-                  Text(ltr(shownNumber(person.number)), style: LookType.small.copyWith(color: colours.soft)),
+                  // On one line, however large the text is: a number that is cut in two is hard to check.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      ltr(shownNumber(person.number)),
+                      style: LookType.small.copyWith(color: colours.soft),
+                    ),
+                  ),
                 ],
               ),
             ),

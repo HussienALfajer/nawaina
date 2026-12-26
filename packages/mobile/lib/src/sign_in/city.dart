@@ -70,10 +70,22 @@ class CityShape {
     isOpen: 0,
   );
 
+  /// The same, where the page below it leaves more room.
+  static const lowWithSky = CityShape(
+    height: 170,
+    road: 44,
+    passenger: 56,
+    place: .34,
+    name: 78,
+    top: 12,
+    sun: 84,
+    isOpen: 0,
+  );
+
   /// Over the whole screen, when somebody enters.
   static CityShape whole(CityShape from, double height) => CityShape(
     height: height,
-    road: from.road,
+    road: large.road,
     passenger: from.passenger,
     place: from.place,
     name: from.name,

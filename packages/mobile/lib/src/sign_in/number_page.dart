@@ -69,7 +69,9 @@ class NumberPage extends StatelessWidget {
       final failed = failure;
       final isNoCaptain = failed is Refused && failed.problem.code == 'not_a_captain';
 
-      final gap = SizedBox(height: isLow ? LookSpace.tight : LookSpace.close);
+      // Large letters reach further below and above their line.
+      final isLarge = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+      final gap = SizedBox(height: isLarge ? LookSpace.near : (isLow ? LookSpace.tight : LookSpace.close));
       return Arriving(
         after: const Duration(milliseconds: 120),
         builder: (context, one) => Column(
@@ -113,7 +115,8 @@ class NumberPage extends StatelessWidget {
                 ),
               ),
             ),
-            if (app == MobileApp.captain)
+            if (app == MobileApp.captain) ...[
+              if (!isEmpty) SizedBox(height: isLarge ? LookSpace.near : LookSpace.hair),
               one(
                 Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -124,6 +127,7 @@ class NumberPage extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
             gap,
             const Spacer(),
             one(
@@ -186,7 +190,7 @@ class NumberPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _WithStrongEnd(texts.sendTo(''), ltr(read.shown!)),
+                    _WithNumber(texts.sendTo(''), ltr(read.shown!)),
                     Text(texts.isItYours(now.name), style: LookType.small.copyWith(color: colours.soft)),
                   ],
                 ),
@@ -196,7 +200,15 @@ class NumberPage extends StatelessWidget {
         ),
       ),
       NumberState.long => notice(NoticeKind.warning, texts.tooLong(now.name, -read.missing)),
-      NumberState.ask ||
+      // It may be right all the same, so it is shown complete before it is sent (D-050).
+      NumberState.ask => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LookSpace.tight,
+        children: [
+          notice(NoticeKind.warning, texts.unknownRange(now.name, ltr(read.begins))),
+          _WithNumber(texts.sendTo(''), ltr(read.shown!)),
+        ],
+      ),
       NumberState.impossible => notice(NoticeKind.warning, texts.unknownRange(now.name, ltr(read.begins))),
       NumberState.short when now.id == 'SY' && read.missing > 0 => line(texts.digitsMissing(read.missing)),
       NumberState.short => line(now.trunk == '0' ? texts.completeNumberZero : texts.completeNumber),
@@ -235,21 +247,42 @@ class NumberPage extends StatelessWidget {
   }
 }
 
-class _WithStrongEnd extends StatelessWidget {
-  const _WithStrongEnd(this.start, this.end);
+/// The sentence that ends with the number. Where the two do not fit beside each other, the number has a
+/// line of its own and is as large as that line allows: cut in two it is hard to check.
+class _WithNumber extends StatelessWidget {
+  const _WithNumber(this.start, this.number);
   final String start;
-  final String end;
+  final String number;
+
+  /// What the icon beside it takes.
+  static const _icon = 22 + LookSpace.tight;
 
   @override
   Widget build(BuildContext context) {
     final style = LookType.text.copyWith(color: coloursOf(context).ink);
+    final strong = style.copyWith(fontWeight: LookType.strong.fontWeight);
+    final first = start.replaceAll('\u2066\u2069', '');
+    double wide(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.rtl,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final room = MediaQuery.sizeOf(context).width - 2 * PageHead.edge - _icon - 1;
+    final number = wide(this.number, strong);
+    final isApart = wide(first, style) + number > room;
     return Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: start.replaceAll('\u2066\u2069', '')),
+          TextSpan(text: isApart ? '${first.trimRight()}\n' : first),
           TextSpan(
-            text: end,
-            style: style.copyWith(fontWeight: LookType.strong.fontWeight),
+            text: this.number,
+            style: number > room ? strong.copyWith(fontSize: strong.fontSize! * .97 * room / number) : strong,
           ),
         ],
       ),

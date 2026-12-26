@@ -1,23 +1,25 @@
 // S-007: the page of pieces on a phone of 360 × 640. The web has the same page and the same tests in
 // packages/web/acceptance; coaches.json and amounts.json are shared by both.
+// The analyzer knows tests only by the folder `test`.
+// ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:nawaina_mobile/pieces.dart';
 import 'package:nawaina_mobile/src/amount.dart';
 import 'package:nawaina_mobile/src/app.dart';
 import 'package:nawaina_mobile/src/look_choice.dart';
 import 'package:nawaina_mobile/src/seat_look.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../test/pieces/main.dart' show PiecesApp;
 
 // The colours of the approved spec, by hand.
 const _yellow = Color(0xFFFFCF19);

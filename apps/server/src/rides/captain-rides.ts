@@ -50,6 +50,8 @@ type When = Required<Moment> & { isLate: boolean };
 const CONTACT_SECONDS = 10;
 /** What was heard longer before that moment proves nothing: the connection may just have gone. */
 const HEARD_BEFORE_SECONDS = 2;
+/** So long may a phone that is back take to send what waited: one try that fails, and the next. */
+const CATCHING_UP_SECONDS = 30;
 /** So that many tries at once cost one code and not ten. */
 const CODE_WAITS_SECONDS = 5;
 /** How often the way of a car to its customer is worked out again. */
@@ -268,7 +270,7 @@ export class CaptainRides {
         needs('accepted');
         const marks = await closeEnough(trx, ride, 'from_place', when);
         const set = { start_code: ride.start_code, marks, arrival_seconds: null };
-        const details = { isTimeBelieved: await wasSilentSince(trx, ride, when.happenedAt) };
+        const details = { isTimeBelieved: when.isLate || (await wasSilentSince(trx, ride, when.happenedAt)) };
         await move(trx, ride, 'arrived', { ...line, kind: 'arrived', details, set });
         break;
       }
@@ -508,12 +510,14 @@ async function lockOffer(trx: Trx, offerId: string, captainId: string) {
 }
 
 /**
- * Whether the time of an arrival is believed for the wait that begins with it (RIDE-22). A phone that was
- * heard since then would have told us, so the wait counts from when it did. Just after the arrival the
- * connection may have been about to go, and just before now it has come back.
+ * Whether the time of an arrival is believed although the phone was heard around it, for the wait that
+ * begins with it (RIDE-22). Heard since then too, it would have told us, so the wait counts from when it
+ * did. Just after the arrival the connection may have been about to go, and just before now it has come back.
  */
 async function wasSilentSince(trx: Trx, ride: Ride, arrivedAt: Date): Promise<boolean> {
-  const [from, until] = [later(arrivedAt, CONTACT_SECONDS), later(await clockOf(trx), -CONTACT_SECONDS)];
+  const [from, until] = [later(arrivedAt, CONTACT_SECONDS), later(await clockOf(trx), -CATCHING_UP_SECONDS)];
+  // Too short ago for its silence to say anything.
+  if (until <= from) return false;
   const { rows } = await sql<{ was_heard: boolean }>`select
     exists (select from ride_track where ride_id = ${ride.id} and captain_id = ${ride.captain_id}
       and received_at > ${from} and received_at < ${until})

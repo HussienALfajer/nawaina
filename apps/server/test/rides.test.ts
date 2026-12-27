@@ -182,6 +182,30 @@ test('RIDE-22 a phone that was heard cannot say that it arrived long ago, to rep
   }
 });
 
+test('RIDE-22 a phone that is heard all the time gains nothing by saying that it arrived 25 seconds ago', async () => {
+  const { nawaina } = world;
+  await clearStreets(nawaina);
+  const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
+  for (let contact = 0; contact < 12; contact += 1) {
+    await letTimePass(nawaina, id, 3);
+    good(await sendPosition(nawaina, captain, HERE));
+  }
+  const arrived = good(await act(nawaina, captain, id, 'arrive', { ago: 25 }));
+  expect(Date.parse(String(arrived.noShowAt)) - Date.now()).toBeGreaterThan(4.9 * MINUTE * 1_000);
+});
+
+test('RIDE-13 with less than five seconds left of the search nobody is asked any more', async () => {
+  const { nawaina } = world;
+  await clearStreets(nawaina);
+  const { id } = await orderNow(nawaina, customer);
+  await letTimePass(nawaina, id, 86);
+  await works(nawaina, captain, HERE);
+  await expect
+    .poll(async () => good(await rideOf(nawaina, customer, id)).state, { timeout: 10_000 })
+    .toBe('no_car');
+  expect(await nawaina.query('select from ride_offers where ride_id = $1', [id])).toEqual([]);
+});
+
 test('AC-16 the connection goes right after a contact: everything that waited keeps its time and its meaning', async () => {
   const { nawaina } = world;
   await clearStreets(nawaina);
@@ -205,20 +229,24 @@ test('AC-16 the connection goes right after a contact: everything that waited ke
   expect(minutesAgo.slice(-3)).toEqual([60, 57, 45]);
 });
 
-for (const { minutes, waited } of [
+for (const { minutes, waited, last = 1, slow = 0 } of [
   { minutes: 8, waited: 6 * MINUTE },
   // The connection comes back right after «لم يأتِ».
   { minutes: 5.1, waited: 5 * MINUTE + 1 },
+  // It is heard again, and what waited arrives only with the second try.
+  { minutes: 5.1, waited: 5 * MINUTE + 1, slow: 20 },
+  { minutes: 5.1, waited: 5 * MINUTE + 1, last: 4, slow: 60 },
 ]) {
-  test(`RIDE-22 no customer while the phone was silent for ${minutes} minutes: the wait counts from the arrival`, async () => {
+  test(`RIDE-22 no customer while the phone was silent for ${minutes} minutes, and ${slow} seconds to catch up: the wait counts from the arrival`, async () => {
     const { nawaina } = world;
     await clearStreets(nawaina);
     const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
-    // The connection goes one second after this contact.
+    // The connection goes after this contact, and then the car arrives.
     good(await sendPosition(nawaina, captain, HERE));
     await letTimePass(nawaina, id, minutes * MINUTE);
     good(await sendPosition(nawaina, captain, HERE));
-    const ago = minutes * MINUTE - 1;
+    await letTimePass(nawaina, id, slow);
+    const ago = minutes * MINUTE + slow - last;
     good(await act(nawaina, captain, id, 'arrive', { ago }));
     expect(good(await act(nawaina, captain, id, 'no-show', { ago: ago - waited })).state).toBe('no_show');
     expect(await marksOf(nawaina, id)).toEqual([]);

@@ -9,7 +9,6 @@ import {
   type Captain,
   type Customer,
   changeSetting,
-  eventsOf,
   FURTHER,
   good,
   HERE,
@@ -257,14 +256,25 @@ async function perform(lane: Lane, what: One): Promise<Answer | undefined> {
 async function check({ customer, rides, agreed }: Lane): Promise<void> {
   const { nawaina } = world;
   for (const id of rides) {
-    const [ride] = await nawaina.query<{ state: string; received: string | null; captain: string | null }>(
-      'select state, received, captain_id as captain from rides where id = $1',
+    // In one question: the server may end a search at any moment, also between two of them.
+    const [ride] = await nawaina.query<{
+      state: string;
+      received: string | null;
+      moves: { from: string | null; to: string }[];
+      prices: { price: number; quote: string | null }[];
+    }>(
+      `select state, received,
+        (select json_agg(json_build_object('from', from_state, 'to', to_state) order by id)
+          from ride_events where ride_id = r.id and to_state is not null) as moves,
+        (select json_agg(json_build_object('price', price, 'quote', quote_id) order by id)
+          from ride_prices where ride_id = r.id) as prices
+      from rides r where id = $1`,
       [id],
     );
     if (!ride) throw new Error('A ride is gone');
     seenStates.add(ride.state);
     // Every transition is one of the spec and has its line, from the first to the present one.
-    const moves = (await eventsOf(nawaina, id)).filter(({ to }) => to !== null);
+    const { moves, prices } = ride;
     expect(moves[0]).toMatchObject({ from: null, to: 'searching' });
     for (const [index, { from, to }] of moves.slice(1).entries()) {
       expect(from).toBe(moves[index]?.to);
@@ -274,17 +284,13 @@ async function check({ customer, rides, agreed }: Lane): Promise<void> {
     expect(moves.at(-1)?.to).toBe(ride.state);
 
     // INV-2: each price is one that the customer agreed to, or lower than the one before it.
-    const prices = await nawaina.query<{ price: string; quote: string | null }>(
-      'select price, quote_id as quote from ride_prices where ride_id = $1 order by id',
-      [id],
-    );
     expect(prices[0]?.quote).toBeTruthy();
     for (const [index, { price, quote }] of prices.entries()) {
-      if (quote) expect(agreed.get(quote)).toBe(Number(price));
-      else expect(Number(price)).toBeLessThanOrEqual(Number(prices[index - 1]?.price));
+      if (quote) expect(agreed.get(quote)).toBe(price);
+      else expect(price).toBeLessThanOrEqual(prices[index - 1]?.price ?? 0);
     }
     const shown = good(await rideOf(nawaina, customer, id));
-    expect(shown.price).toBe(Number(prices.at(-1)?.price));
+    expect(shown.price).toBe(prices.at(-1)?.price);
     expect(ride.received !== null).toBe(ride.state === 'completed');
     expect(shown.receipt).toEqual(
       ride.state === 'completed'
@@ -326,7 +332,9 @@ test(`AC-19 ${SEQUENCES} random sequences: only transitions of the spec, one act
           } else if (['searching', 'accepted', 'arrived'].includes(state)) {
             const body = {};
             const { token } = customer;
-            good(await ask(nawaina, 'POST', `rides/${lane.ride}/cancel`, { token, body }));
+            await ask(nawaina, 'POST', `rides/${lane.ride}/cancel`, { token, body });
+            // The search may have ended by itself in between.
+            expect(['cancelled', 'no_car']).toContain((await present(lane)).state);
           }
         }),
         { numRuns: SEQUENCES / customers.length, endOnFailure: true },

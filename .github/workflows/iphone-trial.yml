@@ -1,0 +1,72 @@
+# Only for a trial on this branch, removed before the pull request: does the flow on the virtual iPhone
+# survive a computer that is slow right after the start of the app?
+name: iphone-trial
+on:
+  push:
+    branches: [claude/relaxed-mccarthy-4auy8b]
+permissions:
+  contents: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: customer-1-at-once, ref: "", app: customer, late: 15 }
+          - { name: customer-2-at-once, ref: "", app: customer, late: 15 }
+          - { name: customer-3, ref: "", app: customer, late: 0 }
+          - { name: captain-1-at-once, ref: "", app: captain, late: 15 }
+          - { name: captain-2, ref: "", app: captain, late: 0 }
+    name: ${{ matrix.name }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      NAWAINA_POSTGRES: /opt/homebrew/opt/postgresql@18/bin
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - run: |
+          cat > "$RUNNER_TEMP/database.sh" <<'END'
+          brew install postgresql@18 postgis
+          echo $? > "$RUNNER_TEMP/database.ended"
+          END
+          nohup bash "$RUNNER_TEMP/database.sh" > "$RUNNER_TEMP/database.log" 2>&1 &
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm bootstrap --only mobile
+      - timeout-minutes: 15
+        run: until [ -e "$RUNNER_TEMP/database.ended" ]; do sleep 2; done
+      - name: Start the app late, so that Flutter always sees it
+        if: matrix.late > 0
+        run: |
+          mkdir "$RUNNER_TEMP/late"
+          cat > "$RUNNER_TEMP/late/xcrun" <<END
+          #!/bin/sh
+          case "\$*" in
+            *"log stream"*) echo "\$(date -u +%T) log stream" >> "$RUNNER_TEMP/late.txt" ;;
+            *"simctl launch"*) sleep ${{ matrix.late }}; echo "\$(date -u +%T) launch" >> "$RUNNER_TEMP/late.txt" ;;
+          esac
+          exec /usr/bin/xcrun "\$@"
+          END
+          chmod +x "$RUNNER_TEMP/late/xcrun"
+          echo "$RUNNER_TEMP/late" >> "$GITHUB_PATH"
+      - timeout-minutes: 24
+        run: pnpm check:phone --iphone --only ${{ matrix.app }}
+      - if: always()
+        run: |
+          cat "$RUNNER_TEMP/late.txt" || true
+          ps -axo etime,command | grep -E 'simctl|Runner.app' | grep -v grep | cut -c1-200 || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trial-${{ matrix.name }}
+          path: build/check-*/screenshots
+          retention-days: 2
+          if-no-files-found: ignore

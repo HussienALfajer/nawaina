@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { PhoneModule } from '../phone/sign-in.ts';
 import { Secrets } from '../staff/secrets.ts';
 import { StaffModule } from '../staff/staff.ts';
+import { RideAdminController } from './admin.ts';
 import { CaptainRideController } from './captain.controller.ts';
 import { CaptainRides } from './captain-rides.ts';
 import { CustomerRideController } from './customer.controller.ts';
@@ -12,7 +13,7 @@ import { Search } from './search.ts';
 /** From the order to the cash (S-012). */
 @Module({
   imports: [PhoneModule, StaffModule],
-  controllers: [CustomerRideController, CaptainRideController],
+  controllers: [CustomerRideController, CaptainRideController, RideAdminController],
   providers: [Secrets, CustomerRides, CaptainRides, Live, Search],
 })
 export class RidesModule {}

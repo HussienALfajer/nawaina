@@ -408,6 +408,32 @@ insert into setting_changes (name, value, effective_at, reason) values
   ('quoteMinutes', '5', '-infinity', 'Starting value: 5 minutes (D-055)'),
   ('resendOrderMinutes', '2', '-infinity', 'Starting value: 2 minutes (D-055)');
 
+alter table audit_log drop constraint audit_log_what, add constraint audit_log_what check (
+  case action
+    when 'signed_in' then kind = 'access' and staff_id is not null
+    when 'signed_out' then kind = 'access' and staff_id is not null
+    when 'link_made' then kind = 'access' and subject is not null
+    when 'refused' then kind = 'access' and staff_id is not null and subject is not null
+    -- On the page the owner sees both values and says no reason. A command asks for one.
+    when 'setting_changed' then kind = 'settings' and staff_id is not null and subject is not null
+      and old is not null and new is not null and (channel = 'panel' or coalesce(reason ~ '\S', false))
+    when 'landmark_added' then kind = 'city' and staff_id is not null and subject is not null and new is not null
+    when 'landmark_confirmed' then
+      kind = 'city' and staff_id is not null and subject is not null and old is not null and new is not null
+    when 'landmark_renamed' then
+      kind = 'city' and staff_id is not null and subject is not null and old is not null and new is not null
+    when 'landmark_changed' then
+      kind = 'city' and staff_id is not null and subject is not null and old is not null and new is not null
+    when 'landmark_hidden' then
+      kind = 'city' and staff_id is not null and subject is not null and old is not null and new is not null
+    when 'tariff_approved' then kind = 'city' and staff_id is not null and subject is not null and new is not null
+    when 'area_approved' then kind = 'city' and staff_id is not null and subject is not null and new is not null
+    -- Whose number, and on which ride. Never the number, and no name that would outlive the account.
+    when 'number_shown' then kind = 'people' and staff_id is not null and subject is not null and new is not null
+    else false
+  end
+);
+
 -- Without the clocks and the numbers: when something was saved is the time of the database.
 grant insert (vehicle_type, model, colour, plate) on captains to nawaina_server;
 grant select, insert on photos to nawaina_server;

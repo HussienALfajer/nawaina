@@ -97,7 +97,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changePlaces'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changePlaces' | 'readRides'>;
 };
 
 export type StaffLink = {
@@ -177,6 +177,14 @@ export type LogPage = {
          */
         startsAt?: string;
         reason?: string;
+        /**
+         * With number_shown: N-1041.
+         */
+        ride?: string;
+        /**
+         * With number_shown: customer or captain.
+         */
+        whose?: string;
     }>;
     /**
      * For `before`, to read on. Null at the end.
@@ -999,6 +1007,211 @@ export type FinishStep = {
     received: number;
 };
 
+export type AdminRides = {
+    /**
+     * Newest first.
+     */
+    rides: Array<AdminRideRow>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+    /**
+     * How many of this period are under way now, whatever state was chosen.
+     */
+    running: number;
+};
+
+export type AdminRideRow = {
+    id: string;
+    number: string;
+    /**
+     * For `before`. Falls from one row to the next.
+     */
+    order: string;
+    createdAt: string;
+    customer: string;
+    captain: string | null;
+    from: RidePlace;
+    to: RidePlace;
+    /**
+     * In minor units.
+     */
+    price: number;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    stopReason: 'customer_wants_out' | 'car_broken' | null;
+    /**
+     * Something about it should be looked at.
+     */
+    isMarked: boolean;
+};
+
+export type AdminRide = {
+    id: string;
+    number: string;
+    version: number;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    createdAt: string;
+    vehicleType: 'taxi' | 'private';
+    from: RidePlace;
+    to: RidePlace;
+    note: string | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * In minor units.
+     */
+    received: number | null;
+    endedBy: 'customer' | 'captain' | 'system' | null;
+    stopReason: 'customer_wants_out' | 'car_broken' | null;
+    isStopDisputed: boolean;
+    /**
+     * What should be looked at. More are added later.
+     */
+    marks: Array<string>;
+    customer: AdminRideCustomer;
+    captain: AdminRideCaptain | null;
+    /**
+     * The way of the last price.
+     */
+    line: Array<CityPlace>;
+    /**
+     * Where the car was from the start on.
+     */
+    track: Array<CityPlace>;
+    tariff: AdminRideTariff;
+    /**
+     * The first is the order. The last one counts.
+     */
+    prices: Array<AdminRidePrice>;
+    /**
+     * In the order in which we heard of them.
+     */
+    events: Array<AdminRideEvent>;
+    /**
+     * Each time that captains were asked.
+     */
+    rounds: Array<AdminRideRound>;
+};
+
+export type AdminRideCustomer = {
+    name: string;
+    /**
+     * Only its last three digits: «+963 ••• ••• 123».
+     */
+    hiddenNumber: string;
+};
+
+export type AdminRideCaptain = {
+    name: string;
+    /**
+     * Only its last three digits: «+963 ••• ••• 123».
+     */
+    hiddenNumber: string;
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
+    /**
+     * While the ride is on.
+     */
+    position: CityPlace | null;
+};
+
+export type AdminRideTariff = {
+    /**
+     * In minor units.
+     */
+    opening: number;
+    inside: {
+        metres: number;
+        /**
+         * In minor units.
+         */
+        amount: number;
+    };
+    outside: {
+        metres: number;
+        /**
+         * In minor units.
+         */
+        amount: number;
+    };
+    minutes: number;
+    /**
+     * In minor units.
+     */
+    minutesAmount: number;
+    /**
+     * In minor units.
+     */
+    minimum: number;
+    /**
+     * Rounded to 10 SYP, and at least the minimum.
+     */
+    price: number;
+    /**
+     * Since when this tariff counts.
+     */
+    startsAt: string;
+    period: string;
+};
+
+export type AdminRidePrice = {
+    why: 'order' | 'destination' | 'stopped';
+    /**
+     * In minor units.
+     */
+    price: number;
+    at: string;
+};
+
+export type AdminRideEvent = {
+    id: string;
+    /**
+     * Show an unknown one as it is: more are added later.
+     */
+    kind: string;
+    by: 'customer' | 'captain' | 'system';
+    /**
+     * When it happened.
+     */
+    at: string;
+    /**
+     * When we heard of it: later, when the phone was without internet.
+     */
+    receivedAt: string;
+    captain: string | null;
+    /**
+     * From the place where the captain had to be.
+     */
+    metresAway: number | null;
+    reason: string | null;
+    /**
+     * In minor units.
+     */
+    amount: number | null;
+};
+
+export type AdminRideRound = {
+    at: string;
+    captains: number;
+    /**
+     * In seconds, when one of them accepted.
+     */
+    acceptedAfter: number | null;
+};
+
+export type WhoseNumber = {
+    whose: 'customer' | 'captain';
+};
+
+export type ShownNumber = {
+    number: string;
+};
+
 export type CreateSignInCodeData = {
     body: NewSignInCode;
     headers: {
@@ -1295,7 +1508,7 @@ export type ReadLogData = {
     body?: never;
     path?: never;
     query?: {
-        kind?: 'access' | 'settings' | 'city';
+        kind?: 'access' | 'settings' | 'city' | 'people';
         who?: string;
         /**
          * `next` of the page before
@@ -2380,3 +2593,104 @@ export type FinishRideResponses = {
 };
 
 export type FinishRideResponse = FinishRideResponses[keyof FinishRideResponses];
+
+export type ReadRidesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        state?: 'all' | 'running' | 'completed' | 'cancelled' | 'no_car';
+        period?: 'today' | 'yesterday' | 'week' | 'month';
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/rides';
+};
+
+export type ReadRidesErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadRidesError = ReadRidesErrors[keyof ReadRidesErrors];
+
+export type ReadRidesResponses = {
+    /**
+     * Newest first
+     */
+    200: AdminRides;
+};
+
+export type ReadRidesResponse = ReadRidesResponses[keyof ReadRidesResponses];
+
+export type ReadRideData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/rides/{id}';
+};
+
+export type ReadRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadRideError = ReadRideErrors[keyof ReadRideErrors];
+
+export type ReadRideResponses = {
+    /**
+     * One ride with all that happened
+     */
+    200: AdminRide;
+};
+
+export type ReadRideResponse = ReadRideResponses[keyof ReadRideResponses];
+
+export type ShowNumberData = {
+    body: WhoseNumber;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/rides/{id}/numbers';
+};
+
+export type ShowNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowNumberError = ShowNumberErrors[keyof ShowNumberErrors];
+
+export type ShowNumberResponses = {
+    /**
+     * The whole number
+     */
+    200: ShownNumber;
+};
+
+export type ShowNumberResponse = ShowNumberResponses[keyof ShowNumberResponses];

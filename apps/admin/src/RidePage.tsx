@@ -1,0 +1,415 @@
+import { type AdminRide, readLandmarks, readRide, showNumber } from '@nawaina/api-client';
+import {
+  amount,
+  Button,
+  CURRENCY,
+  digits,
+  Icon,
+  Nothing,
+  Notice,
+  syrianDay,
+  syrianTime,
+  useOnline,
+} from '@nawaina/web';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { goTo } from './address.ts';
+import { CityMap, type NamedPoint, type Point } from './CityMap.tsx';
+import type { OnePageProps } from './pages.ts';
+import { Avatar, LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
+import { ask, failureText, hasFailed } from './request.tsx';
+import { AGAIN_AFTER, inPounds, isRunning, placeName, RideState } from './rides.tsx';
+import { isText, Text, type TextId, textOf } from './texts.ts';
+import { useLastAnswer } from './use-last-answer.ts';
+import { useSend } from './use-send.ts';
+
+/** One ride: where it stands, on the map, how its price came about, and everything that happened (AC-20). */
+export function RidePage({ id, onTitle, onEnded }: OnePageProps) {
+  const send = useCallback(
+    (signal: AbortSignal, byItself: boolean) =>
+      readRide({ path: { id }, query: byItself ? { byItself: 'true' } : {}, signal }),
+    [id],
+  );
+  const { data, at, failure, again } = useLastAnswer<AdminRide>(send, onEnded, AGAIN_AFTER);
+  const online = useOnline();
+  const number = data?.number;
+  useEffect(() => {
+    if (number) onTitle(textOf('rideNumbered', { number }));
+  }, [number, onTitle]);
+
+  return (
+    <>
+      <OfflineBar at={at} />
+      {data ? (
+        <>
+          <NotRefreshed failure={failure} onRetry={again} />
+          <Ride ride={data} onEnded={onEnded} />
+        </>
+      ) : failure?.problem?.code === 'not_found' ? (
+        <div className="card">
+          <Nothing
+            picture={<Icon name="rides" />}
+            title={<Text id="noSuchRide" />}
+            text={<Text id="noSuchRideWhat" />}
+          >
+            <Button kind="secondary" onPress={() => goTo('/rides')}>
+              <Text id="toRides" />
+            </Button>
+          </Nothing>
+        </div>
+      ) : failure ? (
+        <NotOpened failure={failure} onRetry={again} />
+      ) : (
+        online && <LoadingCards />
+      )}
+    </>
+  );
+}
+
+/** The approved names, which everybody may read. Without them the map still shows the way. */
+function useNames() {
+  const [names, setNames] = useState<NamedPoint[]>();
+  useEffect(() => {
+    ask((signal) => readLandmarks({ signal })).then((answer) => {
+      if (!hasFailed(answer)) setNames(answer.landmarks);
+    });
+  }, []);
+  return names;
+}
+
+function Ride({ ride, onEnded }: { ride: AdminRide; onEnded: () => void }) {
+  const names = useNames();
+  const { say, toast } = useToast();
+  const { line, from, to } = ride;
+  // The car may drive away from the way, and the view must not follow it each time.
+  const view = useMemo((): Point[] => [from, ...line, to], [line, from, to]);
+  const created = new Date(ride.createdAt);
+  return (
+    <>
+      <div className="ride-head">
+        <RideState ride={ride} />
+        <b>
+          {placeName(from)} <span aria-hidden="true">←</span>
+          <span className="only-heard">{textOf('destination')}</span> {placeName(to)}
+        </b>
+        <span className="quiet">
+          <bdi>{syrianDay(created)}</bdi> <bdi>{syrianTime(created)}</bdi>
+        </span>
+      </div>
+      {ride.marks.map((mark) => {
+        const text = `mark_${mark}`;
+        return (
+          <Notice key={mark} kind="warning">
+            {isText(text) ? <Text id={text} /> : mark}
+          </Notice>
+        );
+      })}
+      <div className="ride-parts">
+        <CityMap
+          view={view}
+          names={names}
+          route={line}
+          driven={ride.track}
+          chosen={to}
+          car={ride.captain?.position ?? undefined}
+        />
+        <div className="ride-side">
+          <Price ride={ride} />
+          <div className="card people">
+            <Person ride={ride} whose="customer" onShown={say} onEnded={onEnded} />
+            {ride.captain && (
+              <Person key={ride.captain.plate} ride={ride} whose="captain" onShown={say} onEnded={onEnded} />
+            )}
+          </div>
+          {ride.note && (
+            <Notice kind="information">
+              <Text id="noteForCaptain" />: <bdi>{ride.note}</bdi>
+            </Notice>
+          )}
+        </div>
+      </div>
+      <Happened ride={ride} />
+      {toast}
+    </>
+  );
+}
+
+function Section({ title, children }: { title: TextId; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section className="ride-section" aria-labelledby={id}>
+      <h2 id={id}>
+        <Text id={title} />
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+const Pair = ({ label, value }: { label: ReactNode; value: ReactNode }) => (
+  <p className="pair">
+    <span>{label}</span> <b>{value}</b>
+  </p>
+);
+
+/** Its lines add up to the price, because somebody may calculate them again on the phone with a customer. */
+function Price({ ride: { tariff, prices, price, received, vehicleType } }: { ride: AdminRide }) {
+  const { opening, inside, outside, minutes, minutesAmount, minimum } = tariff;
+  const km = (metres: number) => Math.round(metres / 100) / 10;
+  const whole = (minor: number) => Math.round(minor / 100) * 100;
+  const sum = [opening, inside.amount, outside.amount, minutesAmount].map(whole).reduce((a, b) => a + b);
+  const isMinimum = tariff.price === minimum && sum < minimum;
+  const rounding = isMinimum ? 0 : tariff.price - sum;
+  const last = prices.at(-1);
+  const first = prices[0];
+  // From left to right inside the sentence, or the sign goes behind its number.
+  const sign = (minor: number) => (
+    <>
+      <bdi dir="ltr">
+        {minor > 0 ? '+' : '−'}
+        {digits(Math.abs(minor))}
+      </bdi>{' '}
+      {CURRENCY}
+    </>
+  );
+  return (
+    <Section title="howPrice">
+      <div className="card roomy">
+        <Pair label={<Text id="opening" />} value={inPounds(opening)} />
+        {(inside.metres > 0 || outside.metres === 0) && (
+          <Pair
+            label={<Text id="kmInsideCity" values={{ km: km(inside.metres) }} />}
+            value={inPounds(inside.amount)}
+          />
+        )}
+        {outside.metres > 0 && (
+          <Pair
+            label={<Text id="kmOutsideCity" values={{ km: km(outside.metres) }} />}
+            value={inPounds(outside.amount)}
+          />
+        )}
+        <Pair label={<Text id="aboutMinutes" values={{ minutes }} />} value={inPounds(minutesAmount)} />
+        {rounding !== 0 && <Pair label={<Text id="rounding" />} value={sign(rounding)} />}
+        {isMinimum ? (
+          <Pair label={<Text id="lowerThanMinimum" />} value={amount(minimum)} />
+        ) : (
+          <small className="quiet">
+            <Text id="minimumNotNeeded" values={{ amount: amount(minimum) }} />
+          </small>
+        )}
+        {first && first.price !== tariff.price && (
+          <Pair label={<Text id="firstPrice" />} value={amount(first.price)} />
+        )}
+        <Pair
+          label={<Text id="lockedPrice" />}
+          value={<span className="large">{amount(tariff.price)}</span>}
+        />
+        {last?.why === 'stopped' && (
+          <Pair label={<Text id="stoppedPrice" />} value={<span className="large">{amount(price)}</span>} />
+        )}
+        {received !== null && <Pair label={<Text id="receivedCash" />} value={amount(received)} />}
+        <small className="quiet">
+          <Text
+            id="byTariff"
+            values={{
+              ...{ date: syrianDay(new Date(tariff.startsAt)), period: tariff.period },
+              vehicle: textOf(vehicleType),
+            }}
+          />
+        </small>
+      </div>
+    </Section>
+  );
+}
+
+type PersonProps = {
+  ride: AdminRide;
+  whose: 'customer' | 'captain';
+  onShown: (words: ReactNode) => void;
+  onEnded: () => void;
+};
+
+/** Whose number is shown is written in the log, so it is shown only when somebody asks. */
+function Person({ ride, whose, onShown, onEnded }: PersonProps) {
+  const { send, isBusy, failure } = useSend(onEnded);
+  const [number, setNumber] = useState<string>();
+  const online = useOnline();
+  const person = ride[whose];
+  if (!person) return null;
+  const { captain } = ride;
+  const show = async () => {
+    const answer = await send(whose, (options) =>
+      showNumber({ path: { id: ride.id }, body: { whose }, ...options }),
+    );
+    if (!answer) return;
+    setNumber(answer.number);
+    onShown(<Text id="numberShown" />);
+  };
+  return (
+    <div className="ride-person">
+      <Avatar name={person.name} />
+      <span>
+        <b>{person.name}</b>
+        <small>
+          {whose === 'captain' && captain ? (
+            <>
+              <Text id="captainWith" values={{ model: captain.model, colour: captain.colour }} />{' '}
+              <bdi className="plate">{captain.plate}</bdi>
+            </>
+          ) : (
+            <Text id="passenger" />
+          )}
+        </small>
+      </span>
+      {number ? (
+        <a className="shown-number" dir="ltr" href={`tel:${number}`}>
+          {number.replace(/^(\+963)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}
+        </a>
+      ) : (
+        <button
+          type="button"
+          className="hidden-number"
+          aria-busy={isBusy}
+          disabled={!online}
+          aria-label={textOf(whose === 'captain' ? 'showCaptainNumber' : 'showCustomerNumber', {
+            number: person.hiddenNumber,
+          })}
+          onClick={show}
+        >
+          <bdi dir="ltr">{person.hiddenNumber}</bdi>
+          <Icon name="show" />
+        </button>
+      )}
+      {failure && (
+        <p className="wrong" role="alert">
+          {failureText(failure)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+type Step = { id: string; at?: string | undefined; title: ReactNode; more?: ReactNode };
+/** From how late on it is said that the news came later than the thing itself. */
+const LATE_MS = 60_000;
+
+function Happened({ ride }: { ride: AdminRide }) {
+  const steps = [...stepsOf(ride), ...comingOf(ride)];
+  const started = syrianDay(new Date(ride.createdAt));
+  const timeOf = (at: string) => {
+    const moment = new Date(at);
+    const day = syrianDay(moment);
+    return day === started ? syrianTime(moment) : `${day.slice(0, 5)} ${syrianTime(moment)}`;
+  };
+  return (
+    <Section title="whatHappened">
+      <ol className="card happened">
+        {steps.map(({ id, at, title, more }) => (
+          <li key={id} data-on={at !== undefined}>
+            <b>{title}</b>{' '}
+            <small>
+              {at ? (
+                <>
+                  <time dateTime={at} dir="ltr">
+                    {timeOf(at)}
+                  </time>
+                  {more && <>، {more}</>}
+                </>
+              ) : (
+                <Text id="notYet" />
+              )}
+            </small>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
+const roundText = (count: number): TextId =>
+  count === 1
+    ? 'ev_round_one'
+    : count === 2
+      ? 'ev_round_two'
+      : count <= 10
+        ? 'ev_round_few'
+        : 'ev_round_many';
+
+function stepsOf(ride: AdminRide): Step[] {
+  const { events, rounds, customer, state } = ride;
+  const wrongCodes = events.filter(({ kind }) => kind === 'code_wrong').length;
+  const isStartedOffline = events.some(({ kind }) => kind === 'code_wrong_offline');
+
+  const moreOf = (event: AdminRide['events'][number]): ReactNode => {
+    const sum = event.amount === null ? '' : amount(event.amount);
+    switch (event.kind) {
+      case 'arrived':
+        return event.metresAway === null ? null : (
+          <Text id="ev_arrived_more" values={{ metres: event.metresAway }} />
+        );
+      case 'started':
+        if (isStartedOffline) return null;
+        return wrongCodes > 0 ? (
+          <Text id="ev_started_more" values={{ count: wrongCodes }} />
+        ) : (
+          <Text id="ev_started_first" />
+        );
+      case 'destination_changed':
+        return <Text id="ev_new_price" values={{ amount: sum }} />;
+      case 'stopped':
+        return <Text id="ev_reason_customer_wants_out" values={{ amount: sum }} />;
+      case 'late_finish':
+      case 'finished':
+        return <Text id="ev_finished_more" values={{ amount: sum }} />;
+      default: {
+        const id = `ev_${event.kind}_more`;
+        return isText(id) ? <Text id={id} /> : null;
+      }
+    }
+  };
+  const ofEvents = events.map((event): Step => {
+    const id = event.kind === 'started' && isStartedOffline ? 'ev_started_offline' : `ev_${event.kind}`;
+    const isLate = Date.parse(event.receivedAt) - Date.parse(event.at) > LATE_MS;
+    const more = moreOf(event);
+    const values = { customer: customer.name, captain: event.captain ?? '' };
+    return {
+      ...{ id: event.id, at: event.at, title: isText(id) ? <Text id={id} values={values} /> : event.kind },
+      more: isLate ? (
+        <>
+          {more && <>{more}، </>}
+          <Text id="heardLater" values={{ time: syrianTime(new Date(event.receivedAt)) }} />
+        </>
+      ) : (
+        more
+      ),
+    };
+  });
+  const ofRounds = rounds.map(({ at, captains, acceptedAfter }, index): Step => {
+    const isOpen = state === 'searching' && index === rounds.length - 1;
+    return {
+      ...{ id: `round ${at}`, at },
+      title: <Text id={roundText(captains)} values={{ count: captains }} />,
+      more:
+        acceptedAfter !== null ? (
+          <Text id="ev_round_accepted" values={{ seconds: acceptedAfter }} />
+        ) : (
+          !isOpen && <Text id="ev_round_nobody" />
+        ),
+    };
+  });
+  // By what happened first. Two at the same moment stay as they were heard of.
+  return [...ofEvents, ...ofRounds].sort(
+    (one, other) => Date.parse(one.at ?? '') - Date.parse(other.at ?? ''),
+  );
+}
+
+/** What a ride that is under way still has before it. */
+function comingOf({ state }: AdminRide): Step[] {
+  if (!isRunning(state)) return [];
+  const all: [AdminRide['state'], TextId][] = [
+    ['arrived', 'ev_arrived'],
+    ['in_progress', 'ev_started'],
+    ['completed', 'ev_finished'],
+  ];
+  const reached = all.findIndex(([one]) => one === state);
+  return all.slice(reached + 1).map(([one, title]) => ({ id: `coming ${one}`, title: <Text id={title} /> }));
+}

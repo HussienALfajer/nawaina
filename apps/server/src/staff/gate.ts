@@ -57,7 +57,9 @@ class StaffGate implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<StaffRequest>();
-    const person = await this.#sessions.use(tokenIn(request));
+    const person = await this.#sessions.use(tokenIn(request), {
+      isByItself: request.query.byItself === 'true',
+    });
     const permission = this.#reflector.get<Permission | undefined>(PERMISSION, context.getHandler());
     if (permission && !may(person.role, permission)) {
       await writeLog(this.#database, { action: 'refused', permission, staffId: person.id, channel: 'panel' });

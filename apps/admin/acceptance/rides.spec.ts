@@ -1,4 +1,5 @@
 // S-012, AC-20 and AC-21: the page «الرحلات» and the page of one ride.
+import { startTestEnvironment, type TestEnvironment } from '@nawaina/test-environment';
 import {
   accept,
   act,
@@ -24,7 +25,17 @@ import type { Locator, Page } from '@playwright/test';
 import { fits, test as inCity, mapIsReady } from './city.ts';
 import { button, expect, PC, PHONE, title } from './panel.ts';
 
-const test = inCity.extend<{ khaled: Customer; ahmad: Captain }>({
+const test = inCity.extend<{ khaled: Customer; ahmad: Captain }, { environment: TestEnvironment }>({
+  // Phones sign in here too, with codes that only a server in development shows.
+  environment: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names of the first argument
+    async ({}, use) => {
+      const environment = await startTestEnvironment({ admin: true, city: true, development: true });
+      await use(environment);
+      await environment.close();
+    },
+    { scope: 'worker', timeout: 120_000 },
+  ],
   // The prices and borders again, because every test begins with an empty city.
   khaled: async ({ nawaina, empty: _ }, use) => {
     await clearStreets(nawaina);
@@ -209,7 +220,8 @@ test('AC-20 a phone number is hidden until somebody asks for it, and that is in 
 
   await page.context().clearCookies();
   await inside('owner', '/log');
-  await expect(page.getByText('ريم المجرّبة').first()).toBeVisible();
+  const written = page.getByRole('row').filter({ hasText: 'ريم المجرّبة' }).filter({ hasText: 'رقم الزبون' });
+  await expect(written).toHaveCount(1);
 });
 
 test('AC-20 support, phone agent and accountant see the rides, a reviewer of captains does not', async ({

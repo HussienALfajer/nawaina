@@ -21,12 +21,17 @@ export type LogLine =
       new: LoggedLandmark;
     } & By)
   | ({ action: 'tariff_approved'; subject: string; new: { number: number; startsAt: string } } & By)
-  | ({ action: 'area_approved'; subject: string; new: { kind: string; startsAt: string } } & By);
+  | ({ action: 'area_approved'; subject: string; new: { kind: string; startsAt: string } } & By)
+  /** Which ride and whose, never the number itself. */
+  | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string } } & By);
 
 type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: string };
 
-const kindOf = (action: LogLine['action']) =>
-  /^(landmark|tariff|area)_/.test(action) ? 'city' : action === 'setting_changed' ? 'settings' : 'access';
+const kindOf = (action: LogLine['action']) => {
+  if (/^(landmark|tariff|area)_/.test(action)) return 'city';
+  if (action === 'setting_changed') return 'settings';
+  return action === 'number_shown' ? 'people' : 'access';
+};
 
 /** Adds one line. In the transaction of what it is about, so that neither exists without the other. */
 export async function writeLog(db: Kysely<DB>, line: LogLine): Promise<void> {

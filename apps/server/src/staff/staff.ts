@@ -169,7 +169,7 @@ export class StaffController {
 }
 
 const Named = z.object({ id: z.uuid(), name: z.string() });
-const LogKind = z.enum(['access', 'settings', 'city']);
+const LogKind = z.enum(['access', 'settings', 'city', 'people']);
 const LogQuery = z.object({
   kind: LogKind.optional(),
   who: z.uuid().optional(),
@@ -199,6 +199,8 @@ const LogPage = z
         area: z.string().optional().describe('With area_approved: cityBorder or serviceArea.'),
         startsAt: z.iso.datetime().optional().describe('From when the new prices or borders count.'),
         reason: z.string().optional(),
+        ride: z.string().optional().describe('With number_shown: N-1041.'),
+        whose: z.string().optional().describe('With number_shown: customer or captain.'),
       }),
     ),
     next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
@@ -259,6 +261,7 @@ export class LogController {
       }),
       ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
       ...(row.kind === 'city' && valuesOf(row.new)),
+      ...(row.kind === 'people' && (row.new as { ride: string; whose: string })),
     }));
     return { lines, next, people };
   }

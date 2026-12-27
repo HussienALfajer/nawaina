@@ -25,7 +25,7 @@ export const Words = (most: number) =>
 export const NamedPlace = CityPlace.extend({
   name: Words(80).nullish().describe('What the customer chose, when it has a name.'),
 }).meta({ id: 'NamedPlace' });
-const RidePlace = CityPlace.extend({ name: z.string().nullable() }).meta({ id: 'RidePlace' });
+export const RidePlace = CityPlace.extend({ name: z.string().nullable() }).meta({ id: 'RidePlace' });
 
 export const Quote = z
   .object({

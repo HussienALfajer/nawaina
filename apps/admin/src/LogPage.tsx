@@ -13,7 +13,7 @@ import { momentOf } from './versions.tsx';
 type Line = Lines['lines'][number];
 
 /** Only the kinds that are written today. Each slice that writes another one adds it here. */
-const KINDS = ['access', 'settings', 'city'] as const;
+const KINDS = ['access', 'people', 'settings', 'city'] as const;
 type Kind = (typeof KINDS)[number];
 const isKind = (kind: string | null): kind is Kind => KINDS.includes(kind as Kind);
 
@@ -154,12 +154,18 @@ const shownValue = (setting: string | undefined, value: number | undefined, text
 
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
-  const { oldText, newText, area, startsAt } = line;
+  const { oldText, newText, area, startsAt, ride, whose } = line;
   return (
     <>
       {isText(action) ? (
         <Text
-          id={action === 'setting_changed' && !reason ? 'setting_changed_here' : action}
+          id={
+            action === 'setting_changed' && !reason
+              ? 'setting_changed_here'
+              : action === 'number_shown' && whose === 'captain'
+                ? 'number_shown_captain'
+                : action
+          }
           values={{
             permission: named(permission),
             name: subject?.name,
@@ -168,6 +174,7 @@ function What({ line }: { line: Line }) {
             new: shownValue(setting, now, newText),
             reason,
             area: named(area),
+            ride,
             startsAt: startsAt && momentOf(startsAt),
           }}
         />

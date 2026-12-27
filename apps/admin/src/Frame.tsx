@@ -10,7 +10,7 @@ import {
   Sheet,
   textOf as sharedTextOf,
 } from '@nawaina/web';
-import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { goTo, useAddress } from './address.ts';
 import { type Page, pagesOf } from './pages.ts';
@@ -32,18 +32,27 @@ type Props = {
 };
 
 export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
-  const { pathname } = useAddress();
+  const { pathname, search } = useAddress();
   const [isMenuOpen, setMenuOpen] = useState(false);
   const pages = pagesOf(person);
-  const page = pages.find(({ path }) => path === pathname) ?? pages[0];
+  const page =
+    pages.find(({ path, One }) => path === pathname || (One && pathname.startsWith(`${path}/`))) ?? pages[0];
+  const One = page && pathname !== page.path && pathname.startsWith(`${page.path}/`) ? page.One : undefined;
+  /** What is on the screen: a page, or one thing of it. */
+  const place = One ? pathname : page?.path;
+  const [named, setNamed] = useState<{ place: string; title: string }>();
+  const onTitle = useCallback((title: string) => setNamed({ place: pathname, title }), [pathname]);
+  /** The page as it was left, with what was chosen on it. */
+  const left = useRef('');
+  if (page && !One) left.current = page.path === pathname ? pathname + search : page.path;
   const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     // The first page has no address of its own that somebody could type.
-    if (page && page.path !== pathname) goTo(page.path, { instead: true });
-  }, [page, pathname]);
+    if (page && !One && page.path !== pathname) goTo(page.path, { instead: true });
+  }, [page, One, pathname]);
   // Whoever hears the page or uses the keyboard begins at its title.
-  useEffect(() => title.current?.focus(), [page?.path]);
+  useEffect(() => title.current?.focus(), [place]);
 
   // The reason stands on the page, which the sheet of a phone covers.
   useEffect(() => {
@@ -101,15 +110,33 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
       </aside>
       <div className="frame-main">
         <header>
-          <h1 ref={title} key={page?.path} tabIndex={-1}>
-            {page ? <Text id={page.name} /> : sharedTextOf('admin')}
+          {One && page && (
+            <button
+              type="button"
+              className="back"
+              aria-label={textOf('back')}
+              onClick={() => goTo(left.current || page.path)}
+            >
+              <Icon name="forward" />
+            </button>
+          )}
+          <h1 ref={title} key={place} tabIndex={-1}>
+            {One && named?.place === place ? (
+              named?.title
+            ) : page ? (
+              <Text id={One?.name ?? page.name} />
+            ) : (
+              sharedTextOf('admin')
+            )}
           </h1>
           <DayAndNight />
           {who}
         </header>
-        <main key={page?.path}>
+        <main key={place}>
           {problem && <Notice kind="error">{problem}</Notice>}
-          {page ? (
+          {One && page ? (
+            <One.Content id={pathname.slice(page.path.length + 1)} onTitle={onTitle} onEnded={onEnded} />
+          ) : page ? (
             <page.Content onEnded={onEnded} />
           ) : (
             <>

@@ -12,6 +12,7 @@ import 'exports.dart'
         LandmarkReviewClient,
         LogClient,
         PhoneSignInClient,
+        RideAdminClient,
         SettingsClient,
         StaffClient,
         TariffClient;
@@ -67,6 +68,11 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.PhoneSignInClient phoneSignIn = clients.PhoneSignInClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.RideAdminClient rideAdmin = clients.RideAdminClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

@@ -78,34 +78,48 @@ export async function virtualIphone(id, pictures) {
  */
 export function watchStart({ startAgain, patience = REACHED }) {
   let timer;
-  const stop = () => clearInterval(timer);
+  /** Changes with every stop, so that an attempt that ends after it is not followed by another. */
+  let turn = 0;
+  const stop = () => {
+    turn += 1;
+    clearTimeout(timer);
+  };
+  const waitFor = (command, mine) => {
+    timer = setTimeout(async () => {
+      console.log('  Flutter missed the start of the app. Starting the app again.');
+      await startAgain(command).catch(({ message }) => console.error(`  That failed: ${message}`));
+      if (mine === turn) waitFor(command, mine);
+    }, patience);
+  };
   /** @param {string} line of `flutter --verbose` */
   const read = (line) => {
     const command = /\bexecuting: (.*\bsimctl launch .+)$/.exec(line)?.[1].split(' ');
     if (command) {
       stop();
       command.splice(command.indexOf('launch') + 1, 0, '--terminate-running-process');
-      timer = setInterval(() => {
-        console.log('  Flutter missed the start of the app. Starting the app again.');
-        startAgain(command).catch(({ message }) => console.error(`  That failed: ${message}`));
-      }, patience);
+      waitFor(command, turn);
     } else if (line.includes('VM Service URL on device')) stop();
   };
   return { read, stop };
 }
 
-/** What `flutter --verbose` printed, without what it tells about itself. */
-export function withoutTrace(text) {
+/**
+ * What a person wants to read of `flutter --verbose`: everything but what it tells about itself. It writes
+ * its errors in the same form, but to the other stream, so those are always kept.
+ */
+export function withoutTrace() {
+  const kept = [];
   let inTrace = false;
-  return text
-    .split('\n')
-    .filter((line) => {
+  return {
+    /** @type {(line: string, isError: boolean) => void} */
+    read(line, isError) {
+      if (isError) return void kept.push(line);
       // Further lines of one message are moved in as far as its first one.
-      inTrace = /^\[[ +\d,]*(ms)?\s*\] /.test(line) || (inTrace && line.startsWith(' '.repeat(11)));
-      return !inTrace;
-    })
-    .join('\n')
-    .trim();
+      inTrace = /^\[[ +\d]*(ms)?\] /.test(line) || (inTrace && line.startsWith(' '.repeat(11)));
+      if (!inTrace) kept.push(line);
+    },
+    text: () => kept.join('\n').trim(),
+  };
 }
 
 /** `flutter test` on the virtual iPhone. Everything that it said is kept in the file `log`. */
@@ -114,20 +128,21 @@ export async function flutterOnIphone(args, { cwd, log }) {
   const start = watchStart({
     startAgain: ([command, ...rest]) => output(command, rest, { longest: 3 * MINUTE }),
   });
-  let said = '';
+  const readable = withoutTrace();
   try {
-    return await flutter(['--verbose', ...args], {
+    await flutter(['--verbose', ...args], {
       cwd,
       longest: FLOW,
-      onLine: (line) => {
-        said += `${line}\n`;
+      onLine: (line, isError) => {
         file.write(`${line}\n`);
         start.read(line);
+        readable.read(line, isError);
       },
     });
+    return readable.text();
   } catch (error) {
     if (error.message.startsWith('Stopped after')) throw error;
-    throw new Error(withoutTrace(said) || error.message);
+    throw new Error(readable.text() || error.message);
   } finally {
     start.stop();
     await new Promise((done) => file.end(done));

@@ -45,17 +45,54 @@ test('an app that Flutter reached, or a flow that has ended, is left alone', asy
   assert.deepEqual([...reached.started, ...ended.started, ...never.started], []);
 });
 
-test('a flow that failed is told without what Flutter says about itself', () => {
-  const said = [
-    LAUNCH,
-    '[        ] Waiting for VM Service port to be available...',
-    '           and a second line of the same message',
+test('the app is not started again while an attempt is running, nor after Flutter reached it meanwhile', async () => {
+  let attempts = 0;
+  let finish;
+  const watch = watchStart({
+    patience: 10,
+    startAgain: () => {
+      attempts += 1;
+      return new Promise((done) => {
+        finish = done;
+      });
+    },
+  });
+  watch.read(LAUNCH);
+  while (!finish) await sleep(5);
+  await sleep(100);
+  assert.equal(attempts, 1);
+  watch.read(REACHED);
+  finish();
+  await sleep(100);
+  assert.equal(attempts, 1);
+});
+
+test('a flow that failed is told without what Flutter says about itself, and with every error', () => {
+  const { read, text } = withoutTrace();
+  read(LAUNCH, false);
+  read('[        ] Waiting for VM Service port to be available...', false);
+  read('           and a second line of the same message', false);
+  read('00:35 +3: AC-7 after a sign-in on a second phone', false);
+  read("            'خالد الحسن'", false);
+  read('[+1204 ms] executing: xcrun simctl terminate', false);
+  read('[   +5 ms] Could not build the application for the simulator.', true);
+  read('           Its second line.', true);
+  read('Some tests failed.', false);
+  assert.deepEqual(text().split('\n'), [
     '00:35 +3: AC-7 after a sign-in on a second phone',
     "            'خالد الحسن'",
-    '[+1,204 ms] executing: xcrun simctl terminate',
+    '[   +5 ms] Could not build the application for the simulator.',
+    '           Its second line.',
     'Some tests failed.',
-  ];
-  assert.equal(withoutTrace(said.join('\n')), [said[3], said[4], said[6]].join('\n'));
+  ]);
+});
+
+test('whoever listens hears every line, also the last one without an end', async () => {
+  const lines = [];
+  await output(process.execPath, ['-e', "process.stdout.write('one\\ntwo')"], {
+    onLine: (line) => lines.push(line),
+  });
+  assert.deepEqual(lines, ['one', 'two']);
 });
 
 test('a program that never ends is stopped, and its last lines are shown, also when it left another behind', async () => {

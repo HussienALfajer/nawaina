@@ -56,6 +56,8 @@ const newNumber = () => `+963944${String(randomInt(1_000_000)).padStart(6, '0')}
 const QUICK = 1_000;
 /** Well below the number of codes that one address may ask for in an hour. */
 const TRIES = 8;
+/** As long as the app waits. A server that never answers must not keep the tests from saying so. */
+const LONGEST = 15_000;
 
 export async function startPhoneLine(environment: TestEnvironment, phone: Phone): Promise<PhoneLine> {
   let isCut = false;
@@ -105,11 +107,12 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
     if (!last) throw new Error(`no code was sent to ${number}`);
     return last.slice(start.length);
   };
-  const post = async (path: string, body: object) => {
+  const post = async (path: string, body: object, signal?: AbortSignal) => {
     const answer = await fetch(`${environment.apiUrl}/v1/${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
       body: JSON.stringify(body),
+      signal,
     });
     if (!answer.ok) throw new Error(`${path}: ${await answer.text()}`);
   };
@@ -122,7 +125,8 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
   const settle = async () => {
     for (let tries = 0; tries < TRIES; tries += 1) {
       const asked = Date.now();
-      const problem = await post('sign-in/codes', { number: newNumber(), app: 'customer' }).then(
+      const code = { number: newNumber(), app: 'customer' };
+      const problem = await post('sign-in/codes', code, AbortSignal.timeout(LONGEST)).then(
         () => '',
         (error) => ` with ${error}`,
       );

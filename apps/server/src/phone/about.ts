@@ -42,13 +42,21 @@ const About = z
   .meta({ id: 'AboutMe' });
 type About = z.infer<typeof About>;
 
+/** What a picture says about itself, whatever the phone calls it. */
+const typeOf = (picture: Buffer): 'image/jpeg' | 'image/webp' | undefined =>
+  picture.toString('latin1', 0, 3) === '\xff\xd8\xff'
+    ? 'image/jpeg'
+    : picture.toString('latin1', 0, 4) === 'RIFF' && picture.toString('latin1', 8, 12) === 'WEBP'
+      ? 'image/webp'
+      : undefined;
+
 const ChangedCustomer = z
   .object({ firstName: Name, lastName: Name, gender: Gender, birthDate: BirthDate.nullable() })
   .meta({ id: 'ChangedCustomer' });
 type ChangedCustomer = z.infer<typeof ChangedCustomer>;
 const NewPhoto = z
   .object({ picture: z.base64().max(Math.ceil(MOST_BYTES / 3) * 4) })
-  .describe('WebP of at most 64 KB, in Base64.')
+  .describe('JPEG or WebP of at most 64 KB, in Base64.')
   .meta({ id: 'NewPhoto' });
 type NewPhoto = z.infer<typeof NewPhoto>;
 const NewNumber = z
@@ -146,7 +154,10 @@ export class AboutController {
   @ApiOperation({ operationId: 'getMyPhoto' })
   @ApiResponse({
     ...{ status: 200, description: 'The photo of this customer' },
-    content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+    content: {
+      'image/jpeg': { schema: { type: 'string', format: 'binary' } },
+      'image/webp': { schema: { type: 'string', format: 'binary' } },
+    },
   })
   async photo(@Bearer() token: string | undefined, @Res() response: Response): Promise<void> {
     const id = await personIn(this.#sessions, token, 'customer');
@@ -156,7 +167,7 @@ export class AboutController {
       .where('customer_id', '=', id)
       .executeTakeFirst();
     if (!photo) throw notFound();
-    response.type('image/webp').setHeader('Cache-Control', 'private, no-cache');
+    response.type(typeOf(photo.picture) ?? 'image/webp').setHeader('Cache-Control', 'private, no-cache');
     response.send(photo.picture);
   }
 
@@ -170,10 +181,8 @@ export class AboutController {
     @Body({ schema: NewPhoto }) { picture: written }: NewPhoto,
   ): Promise<About> {
     const picture = Buffer.from(written, 'base64');
-    const isWebp =
-      picture.toString('latin1', 0, 4) === 'RIFF' && picture.toString('latin1', 8, 12) === 'WEBP';
-    if (!isWebp || picture.length > MOST_BYTES) {
-      throw new ProblemError(400, 'validation_failed', 'This is not a small WebP picture');
+    if (!typeOf(picture) || picture.length > MOST_BYTES) {
+      throw new ProblemError(400, 'validation_failed', 'This is not a small JPEG or WebP picture');
     }
     return this.#once(token, key, ['change my photo', written], (db, customer_id) =>
       db

@@ -3,10 +3,11 @@ create table customer_photos (
   customer_id uuid primary key references customers,
   -- Changes with every photo, so that a phone knows whether it has this one.
   version uuid not null default uuidv7(),
-  -- WebP. The app makes it small enough for a slow connection.
+  -- WebP or JPEG. The app makes it small enough for a slow connection.
   picture bytea not null check (
     octet_length(picture) between 13 and 64 * 1024
-    and substring(picture from 1 for 4) = 'RIFF' and substring(picture from 9 for 4) = 'WEBP'
+    and (substring(picture from 1 for 3) = '\xffd8ff'
+      or substring(picture from 1 for 4) = 'RIFF' and substring(picture from 9 for 4) = 'WEBP')
   )
 );
 

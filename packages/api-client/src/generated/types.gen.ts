@@ -623,7 +623,7 @@ export type ChangedCustomer = {
 };
 
 /**
- * WebP of at most 64 KB, in Base64.
+ * JPEG or WebP of at most 64 KB, in Base64.
  */
 export type NewPhoto = {
     picture: string;

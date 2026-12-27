@@ -1165,6 +1165,12 @@
           "200": {
             "description": "The photo of this customer",
             "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
               "image/webp": {
                 "schema": {
                   "type": "string",
@@ -4914,7 +4920,7 @@
         "required": [
           "picture"
         ],
-        "description": "WebP of at most 64 KB, in Base64."
+        "description": "JPEG or WebP of at most 64 KB, in Base64."
       },
       "NewNumber": {
         "type": "object",

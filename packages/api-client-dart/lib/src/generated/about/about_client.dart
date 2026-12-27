@@ -157,7 +157,7 @@ class AboutClient {
     request.headers.addAll(
       <String, Object?>{
         ...?options?.headers,
-        'Accept': "image/webp, application/json",
+        'Accept': "image/jpeg, application/json",
       }.map((key, value) => MapEntry(key, value.toString())),
     );
     if (options?.followRedirects case final value?)

@@ -88,6 +88,13 @@ Future<void> _type(WidgetTester tester, String text, {int field = 0}) async {
   await _wait(tester, 600);
 }
 
+/// Who is in stands on the page of the account. For a customer it is behind a tab (S-013).
+Future<void> _account(WidgetTester tester, [MobileApp app = MobileApp.customer]) async {
+  if (app == MobileApp.captain) return;
+  await _press(tester, 'حسابي');
+  await _wait(tester, 700);
+}
+
 /// On the keys of the app itself.
 Future<void> _code(WidgetTester tester, String code) async {
   for (final digit in code.split('')) {
@@ -492,6 +499,7 @@ void main() {
         'gender': 'man',
         'consentVersion': '2026-12-26',
       });
+      await _account(tester);
       expect(_screen(tester), contains('خالد الحسن'));
       expect((await kept()).values.join(), contains('a-token-of-a-session'));
     });
@@ -525,6 +533,7 @@ void main() {
       ) async {
         final before = await entered(tester, app);
         await open(tester, app: app, kept: before);
+        await _account(tester, app);
         expect(_screen(tester), contains('خالد الحسن'));
         expect(_shows('اكتب رقمك أولًا'), findsNothing);
         expect(await kept(), before);
@@ -541,6 +550,7 @@ void main() {
         },
       );
       await _wait(tester, 500);
+      await _account(tester);
       expect(_screen(tester), contains('خالد الحسن'));
       expect(await kept(), before);
     });
@@ -570,6 +580,7 @@ void main() {
         expect(_screen(tester), contains(greeting));
         await _wait(tester, 400);
         expect(_screen(tester), isNot(contains(greeting)));
+        await _account(tester, app);
         expect(_screen(tester), contains('خالد الحسن'));
       });
     }
@@ -580,6 +591,7 @@ void main() {
       await _code(tester, '123456');
       await _wait(tester, 100);
       expect(_screen(tester), isNot(contains('أهلًا يا خالد')));
+      await _account(tester);
       expect(_screen(tester), contains('خالد الحسن'));
     });
   });

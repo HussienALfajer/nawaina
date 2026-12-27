@@ -2,9 +2,10 @@
 library;
 
 export 'src/amount.dart' show amount, currency, digits;
-export 'src/app.dart' show MobileApp, runNawaina;
+export 'src/app.dart' show MobileApp, nawaina, runNawaina;
 export 'src/button.dart' show Button, ButtonKind, WaitingButton;
 export 'src/choices.dart' show Choice, Choices, LoadingChoices;
+export 'src/customer/map_scene.dart' show MapEngine, MapScene, Spot, mapEngine;
 export 'src/field.dart' show Field, FieldKind;
 export 'src/look_choice.dart' show LookChoice;
 export 'src/look_icon.dart' show ChosenIcon, LookIcon;

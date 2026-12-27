@@ -1,6 +1,6 @@
 # S-013: A customer orders a car and gets a receipt
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.1
 - **Features:** F002, F003, F004, F006, F007, F014, F017, F019; the customer's part of F008 and F012
 - **Rules:** INV-2, INV-11, RIDE-1 to RIDE-6, RIDE-14, RIDE-20, RIDE-23, D-051, D-052

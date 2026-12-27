@@ -15,6 +15,7 @@ import {
 } from './phones.ts';
 import { command, type Staff } from './staff.ts';
 
+export type { Point };
 export type VehicleType = 'taxi' | 'private';
 export type State =
   'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';

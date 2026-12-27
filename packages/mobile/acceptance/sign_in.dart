@@ -87,6 +87,14 @@ void signInOn(void Function() main, {required String app}) {
   /// Nobody else has it. The number of a captain is known to Nawaina.
   Future<String> somebody() async => (await _ask(captain ? 'new-captain' : 'new-number'))['number'] as String;
 
+  /// The page with the name of whoever is in and the way out. For a customer it is behind a tab (S-013).
+  Future<void> account(WidgetTester tester) async {
+    if (!captain) await _press(tester, 'حسابي');
+    await _until(tester, 'the account', () => _text(_signOut).evaluate().isNotEmpty);
+  }
+
+  bool isIn() => _text(captain ? _signOut : 'حسابي').evaluate().isNotEmpty;
+
   /// Opens the app as after a restart, with whatever it kept.
   Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
@@ -94,9 +102,10 @@ void signInOn(void Function() main, {required String app}) {
     await _until(
       tester,
       'the first page',
-      () => _text('اكتب رقمك أولًا').evaluate().isNotEmpty || _text(_signOut).evaluate().isNotEmpty,
+      () => _text('اكتب رقمك أولًا').evaluate().isNotEmpty || isIn(),
       seconds: 30,
     );
+    if (isIn()) await account(tester);
   }
 
   /// Every test begins with nobody signed in.
@@ -145,7 +154,8 @@ void signInOn(void Function() main, {required String app}) {
       await tester.pump(const Duration(milliseconds: 500));
       await _press(tester, 'ابدأ');
     }
-    await _until(tester, 'the home page', () => _text(_signOut).evaluate().isNotEmpty);
+    await _until(tester, 'the home page', isIn);
+    await account(tester);
     await _shows(tester, 'خالد الحسن');
     return number;
   }

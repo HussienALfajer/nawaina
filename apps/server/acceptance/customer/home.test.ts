@@ -1,0 +1,129 @@
+// S-013, AC-4 and AC-8: what the home page of the customer says before anybody orders, and AC-11: how much a
+// ride costs the customer in data.
+import { request } from 'node:http';
+import { createGunzip } from 'node:zlib';
+import { approveTariff, periods, RATES } from '@nawaina/test-environment/city';
+import { ask, changeSetting } from '@nawaina/test-environment/phones';
+import {
+  accept,
+  around,
+  HERE,
+  newCaptain,
+  newCustomer,
+  orderNow,
+  ring,
+  sendPosition,
+  sleep,
+  until,
+  works,
+} from '@nawaina/test-environment/rides';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { type Rides, startRides } from '../rides/world.ts';
+
+let world: Rides;
+beforeAll(async () => {
+  world = await startRides();
+});
+afterAll(() => world?.close());
+
+const home = async () => (await ask(world.nawaina, 'GET', 'home')).body;
+const say = (name: string, value: unknown) =>
+  world.nawaina.query(
+    `insert into setting_changes (name, value, made_by, reason) values ($1, $2::jsonb, gen_random_uuid(), 'a test')`,
+    [name, JSON.stringify(value)],
+  );
+
+test('AC-4, AC-8 without news the home page has none, and what the owner sets is there at once', async () => {
+  expect(await home()).toMatchObject({
+    ...{ supportPhone: null, announcement: null, ordersPaused: null, pricesRiseAt: null },
+    ...{ resendOrderMinutes: 2 },
+  });
+  const until = new Date(Date.now() + 3_600_000).toISOString();
+  await say('announcement', { text: 'الطريق إلى مارع مغلق اليوم.', until });
+  await say('ordersPaused', { reason: 'storm' });
+  await say('supportPhone', '+963944000999');
+  await changeSetting(world.nawaina, 'resendOrderMinutes', 3);
+  expect(await home()).toMatchObject({
+    announcement: { text: 'الطريق إلى مارع مغلق اليوم.' },
+    ordersPaused: { reason: 'storm' },
+    ...{ supportPhone: '+963944000999', resendOrderMinutes: 3 },
+  });
+  // It says itself until when, and is gone then.
+  await say('announcement', { text: 'قديم', until: new Date(Date.now() - 1_000).toISOString() });
+  await say('ordersPaused', null);
+  expect(await home()).toMatchObject({ announcement: null, ordersPaused: null });
+});
+
+test('INV-8 a tariff that rises is announced from its approval, one that only falls is not', async () => {
+  const { nawaina, owner } = world;
+  const cheaper = { ...RATES, kmInside: RATES.kmInside - 10_00 };
+  expect((await approveTariff(nawaina, owner, periods(cheaper), 'midnight')).status).toBe(201);
+  expect(await home()).toMatchObject({ pricesRiseAt: null });
+
+  const dearer = { ...RATES, minute: RATES.minute + 1_00 };
+  const approved = (await (await approveTariff(nawaina, owner, periods(dearer), 'sunday')).json()) as {
+    tariff: { startsAt: string };
+  };
+  expect(await home()).toMatchObject({ pricesRiseAt: approved.tariff.startsAt });
+});
+
+test('AC-11 fifteen minutes of a ride with a place every 3 seconds stay far below 300 KB', async () => {
+  const { nawaina } = world;
+  const customer = await newCustomer(nawaina);
+  const captain = await newCaptain(nawaina);
+  await works(nawaina, captain, around(0));
+  let bytes = 0;
+  let text = '';
+  const line = request(`${nawaina.apiUrl}/v1/live`, {
+    headers: { Authorization: `Bearer ${customer.token}`, 'Accept-Encoding': 'gzip' },
+  });
+  line.once('response', (answer) => {
+    answer.on('data', (part: Buffer) => {
+      bytes += part.length;
+    });
+    const open = answer.headers['content-encoding'] === 'gzip' ? answer.pipe(createGunzip()) : answer;
+    open.on('data', (part: Buffer) => {
+      text += part;
+    });
+    open.on('error', () => {});
+  });
+  line.on('error', () => {}).end();
+  await orderNow(nawaina, customer);
+  await accept(nawaina, captain, (await ring(nawaina, captain)).id);
+
+  const states = () => text.split('event: state').length - 1;
+  const [bytesBefore, statesBefore] = [bytes, states()];
+  const places = 30;
+  for (let index = 0; index < places; index += 1) {
+    const share = index / places;
+    const place = {
+      longitude: around(0).longitude + (HERE.longitude - around(0).longitude) * share,
+      latitude: around(0).latitude + (HERE.latitude - around(0).latitude) * share,
+    };
+    await sendPosition(nawaina, captain, place);
+    // Each arrives on its own, or this would measure one message.
+    await until('the next place', async () => states() > statesBefore + index);
+    await sleep(20);
+  }
+  line.destroy();
+  const inFifteenMinutes = ((bytes - bytesBefore) / places) * (15 * 20) + bytesBefore;
+  console.log(`Fifteen minutes of a ride: ${Math.round(inFifteenMinutes / 1_000)} KB`);
+  expect(inFifteenMinutes).toBeLessThan(150_000);
+});
+
+test('AC-5 while the captain comes, the customer gets their way for the map', async () => {
+  const { nawaina } = world;
+  const customer = await newCustomer(nawaina);
+  const captain = await newCaptain(nawaina, { name: 'سامر الأحمد' });
+  await works(nawaina, captain, around(3));
+  const ride = await orderNow(nawaina, customer);
+  await accept(nawaina, captain, (await ring(nawaina, captain)).id);
+  const line = await until('the way of the captain', async () => {
+    await sendPosition(nawaina, captain, around(3));
+    const { captain: comes } = (await ask(nawaina, 'GET', `rides/${ride.id}`, { token: customer.token }))
+      .body as { captain: { line: { longitude: number; latitude: number }[] | null } };
+    return comes.line;
+  });
+  expect(line.length).toBeGreaterThan(1);
+  expect(line.at(-1)?.latitude).toBeCloseTo(HERE.latitude, 3);
+});

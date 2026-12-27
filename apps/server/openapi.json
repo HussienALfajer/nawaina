@@ -5227,9 +5227,16 @@
             },
             "description": "What a stop costs along the way, for a phone without internet: take the nearest point."
           },
-          "isCodeWrong": {
-            "type": "boolean",
-            "description": "The code typed without internet was wrong, and the customer is asked (RIDE-28)."
+          "wrongCode": {
+            "nullable": true,
+            "description": "The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).",
+            "type": "string",
+            "enum": [
+              "asked",
+              "in_his_car",
+              "not_in_his_car",
+              null
+            ]
           },
           "noShowAt": {
             "nullable": true,
@@ -5261,7 +5268,7 @@
           "line",
           "turns",
           "priceAlong",
-          "isCodeWrong",
+          "wrongCode",
           "noShowAt"
         ]
       },

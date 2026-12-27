@@ -874,9 +874,9 @@ export type CaptainRide = {
      */
     priceAlong: Array<PriceHere>;
     /**
-     * The code typed without internet was wrong, and the customer is asked (RIDE-28).
+     * The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).
      */
-    isCodeWrong: boolean;
+    wrongCode: 'asked' | 'in_his_car' | 'not_in_his_car' | null;
     /**
      * From when «لم يأتِ» is possible, after the arrival.
      */

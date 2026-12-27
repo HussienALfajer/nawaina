@@ -215,6 +215,11 @@ function textOf(value: unknown): string {
   const { name, text, reason } = value as Record<string, unknown>;
   return String(name ?? text ?? reason ?? '');
 }
+/** Of a phone number that was shown. Whose ID is kept too, and nobody needs it on the page. */
+function shownNumberOf(value: unknown): { ride: string; whose: string } {
+  const { ride, whose } = value as { ride: string; whose: string };
+  return { ride, whose };
+}
 /** Of approved prices and borders: from when they count, and which border it is. */
 function valuesOf(value: unknown): { startsAt?: string; area?: string } {
   const { startsAt, kind } = (value ?? {}) as { startsAt?: string; kind?: string };
@@ -261,7 +266,7 @@ export class LogController {
       }),
       ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
       ...(row.kind === 'city' && valuesOf(row.new)),
-      ...(row.kind === 'people' && (row.new as { ride: string; whose: string })),
+      ...(row.kind === 'people' && shownNumberOf(row.new)),
     }));
     return { lines, next, people };
   }

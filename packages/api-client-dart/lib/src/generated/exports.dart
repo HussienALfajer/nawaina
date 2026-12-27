@@ -56,6 +56,7 @@ export 'captain_ride/models/work_ride_receipt.dart';
 export 'captain_ride/models/work_ride_state.dart';
 export 'captain_ride/models/work_ride_stop.dart';
 export 'captain_ride/models/work_ride_vehicle_type.dart';
+export 'captain_ride/models/work_ride_wrong_code.dart';
 export 'customer_ride/customer_ride_client.dart';
 export 'customer_ride/customer_ride_client_results.dart';
 export 'customer_ride/models/current_ride.dart';

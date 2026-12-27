@@ -8,7 +8,7 @@ import { VEHICLE_TYPES } from '../prices/price.ts';
 import type { Point, Turn } from '../routes/routes.ts';
 import type { Secrets } from '../staff/secrets.ts';
 import type { QuoteRow } from './quotes.ts';
-import { DRIVEN, notFound, placeOf, STATES, type State } from './ride.ts';
+import { DRIVEN, IS_LATE, notFound, placeOf, STATES, type State } from './ride.ts';
 
 export const VehicleType = z.enum(VEHICLE_TYPES);
 const Moment = z.iso.datetime();
@@ -130,9 +130,12 @@ export const CaptainRide = z
     priceAlong: z
       .array(CityPlace.extend({ price: Money }).meta({ id: 'PriceHere' }))
       .describe('What a stop costs along the way, for a phone without internet: take the nearest point.'),
-    isCodeWrong: z
-      .boolean()
-      .describe('The code typed without internet was wrong, and the customer is asked (RIDE-28).'),
+    wrongCode: z
+      .enum(['asked', 'in_his_car', 'not_in_his_car'])
+      .nullable()
+      .describe(
+        'The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).',
+      ),
     noShowAt: Moment.nullable().describe('From when «لم يأتِ» is possible, after the arrival.'),
   })
   .meta({ id: 'CaptainRide' });
@@ -287,6 +290,11 @@ const rideRows = (db: Kysely<DB>) =>
         'customer_rides',
       ),
       sql<number>`setting_at('noShowMinutes')::int`.as('no_show_minutes'),
+      // As `waitingSince` counts it for a phone that is heard.
+      sql<Date | null>`(select case when ${IS_LATE} then happened_at else received_at end from ride_events
+        where ride_id = r.id and kind = 'arrived' order by id desc limit 1)`.as('waiting_since'),
+      sql<string | null>`(select kind from ride_events
+        where ride_id = r.id and kind in ('in_his_car', 'not_in_his_car') limit 1)`.as('said_about_car'),
       sql<{ state: State; at: string }[]>`(
         select json_agg(json_build_object('state', to_state, 'at', happened_at) order by id)
         from ride_events where ride_id = r.id and to_state is not null)`.as('steps'),
@@ -357,10 +365,14 @@ const forCaptain = (row: Row): CaptainRide => ({
   line: lineIn(row.line),
   turns: row.turns as unknown as Turn[],
   priceAlong: row.price_along as unknown as CaptainRide['priceAlong'],
-  isCodeWrong: row.marks.includes('code_wrong_offline'),
+  wrongCode: row.marks.includes('code_wrong_offline')
+    ? ((row.said_about_car ?? 'asked') as CaptainRide['wrongCode'])
+    : null,
   noShowAt:
     row.state === 'arrived'
-      ? new Date(row.state_since.getTime() + row.no_show_minutes * 60_000).toISOString()
+      ? new Date(
+          (row.waiting_since ?? row.state_since).getTime() + row.no_show_minutes * 60_000,
+        ).toISOString()
       : null,
 });
 

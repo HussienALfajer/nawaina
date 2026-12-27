@@ -114,6 +114,9 @@ export async function move(
   await writeEvent(trx, ride.id, { captainId: ride.captain_id, ...line, from: ride.state, to });
 }
 
+/** Of the line of an arrival: the phone was without internet when it happened. */
+export const IS_LATE = sql<boolean>`coalesce((details->>'isLate')::boolean, false)`;
+
 /** Something for the staff to look at, once. */
 export const withMark = (ride: Pick<Ride, 'marks'>, ...marks: string[]) => [
   ...new Set([...ride.marks, ...marks]),

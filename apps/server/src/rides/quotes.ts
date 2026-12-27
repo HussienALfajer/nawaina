@@ -161,9 +161,16 @@ export function nearestPrice(along: PriceHere[], here: Point, locked: number): n
   return Math.min(locked, price);
 }
 
+/**
+ * RIDE-3: the price of a new destination is worked out from where the car is. It drives on while the
+ * customer thinks, so such a price holds only this long. Otherwise a long way back would cost nothing.
+ */
+const WHILE_DRIVING_SECONDS = 60;
+
 export async function saveQuote(db: Kysely<DB>, customerId: string, worked: Worked): Promise<string> {
   const { vehicleType, from, to, rates, whole, driven, route, along, price, ride } = worked;
   const { quoteMinutes } = await numbersNow(db, 'quoteMinutes');
+  const holds = ride?.hasStarted ? Math.min(WHILE_DRIVING_SECONDS, quoteMinutes * 60) : quoteMinutes * 60;
   const coordinates = route.line.map(({ longitude, latitude }) => [longitude, latitude]);
   const { id } = await db
     .insertInto('ride_quotes')
@@ -181,7 +188,7 @@ export async function saveQuote(db: Kysely<DB>, customerId: string, worked: Work
       line: sql`st_setsrid(st_geomfromgeojson(${JSON.stringify({ type: 'LineString', coordinates })}), 4326)::geography`,
       ...{ turns: JSON.stringify(route.turns), price_along: JSON.stringify(along) },
       ...(ride && { ride_id: ride.id, after_price_id: ride.priceId, after_start: ride.hasStarted }),
-      ends_at: sql`clock_timestamp() + make_interval(mins => ${quoteMinutes})`,
+      ends_at: sql`clock_timestamp() + make_interval(secs => ${holds})`,
     })
     .returning('id')
     .executeTakeFirstOrThrow();

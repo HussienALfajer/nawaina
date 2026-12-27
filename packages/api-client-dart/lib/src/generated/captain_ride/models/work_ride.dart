@@ -12,6 +12,7 @@ import 'work_ride_receipt.dart';
 import 'work_ride_state.dart';
 import 'work_ride_stop.dart';
 import 'work_ride_vehicle_type.dart';
+import 'work_ride_wrong_code.dart';
 
 /// The present one, or the last one for ten minutes after its end.
 class WorkRide {
@@ -50,8 +51,8 @@ class WorkRide {
     /// What a stop costs along the way, for a phone without internet: take the nearest point.
     required this.priceAlong,
 
-    /// The code typed without internet was wrong, and the customer is asked (RIDE-28).
-    required this.isCodeWrong,
+    /// The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).
+    required this.wrongCode,
 
     /// From when «لم يأتِ» is possible, after the arrival.
     required this.noShowAt,
@@ -70,6 +71,9 @@ class WorkRide {
     }
     if (!json.containsKey("receipt")) {
       throw ArgumentError("Missing required property: receipt");
+    }
+    if (!json.containsKey("wrongCode")) {
+      throw ArgumentError("Missing required property: wrongCode");
     }
     if (!json.containsKey("noShowAt")) {
       throw ArgumentError("Missing required property: noShowAt");
@@ -110,7 +114,9 @@ class WorkRide {
       priceAlong: (json["priceAlong"] as List<Object?>)
           .map((item) => PriceHere.fromJson(item as Map<String, Object?>))
           .toList(),
-      isCodeWrong: json["isCodeWrong"] as bool,
+      wrongCode: json["wrongCode"] == null
+          ? null
+          : WorkRideWrongCode.fromJson(json["wrongCode"]),
       noShowAt: json["noShowAt"] == null
           ? null
           : DateTime.parse(json["noShowAt"] as String).toUtc(),
@@ -169,8 +175,8 @@ class WorkRide {
   /// What a stop costs along the way, for a phone without internet: take the nearest point.
   final List<PriceHere> priceAlong;
 
-  /// The code typed without internet was wrong, and the customer is asked (RIDE-28).
-  final bool isCodeWrong;
+  /// The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).
+  final WorkRideWrongCode? wrongCode;
 
   /// From when «لم يأتِ» is possible, after the arrival.
   final DateTime? noShowAt;
@@ -197,7 +203,7 @@ class WorkRide {
     "line",
     "turns",
     "priceAlong",
-    "isCodeWrong",
+    "wrongCode",
     "noShowAt",
   };
 
@@ -227,7 +233,7 @@ class WorkRide {
     "line": this.line.map((item) => item.toJson()).toList(),
     "turns": this.turns.map((item) => item.toJson()).toList(),
     "priceAlong": this.priceAlong.map((item) => item.toJson()).toList(),
-    "isCodeWrong": this.isCodeWrong,
+    "wrongCode": this.wrongCode?.toJson(),
     "noShowAt": this.noShowAt?.toUtc().toIso8601String(),
   };
 }

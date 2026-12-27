@@ -136,7 +136,13 @@ function Ride({ ride, onEnded }: { ride: AdminRide; onEnded: () => void }) {
           <div className="card people">
             <Person ride={ride} whose="customer" onShown={say} onEnded={onEnded} />
             {ride.captain && (
-              <Person key={ride.captain.plate} ride={ride} whose="captain" onShown={say} onEnded={onEnded} />
+              <Person
+                key={`${ride.captain.name} ${ride.captain.hiddenNumber}`}
+                ride={ride}
+                whose="captain"
+                onShown={say}
+                onEnded={onEnded}
+              />
             )}
           </div>
           {ride.note && (

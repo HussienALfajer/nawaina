@@ -168,26 +168,65 @@ test('RIDE-22 a phone that was heard cannot say that it arrived long ago, to rep
   good(await act(nawaina, captain, id, 'no-show'));
 });
 
-test('RIDE-3 a new destination counts from where the car is when the customer agrees, and only when the captain can hear of it', async () => {
+test('AC-16 the connection goes right after a contact: everything that waited keeps its time and its meaning', async () => {
+  const { nawaina } = world;
+  await clearStreets(nawaina);
+  const { id, price } = await rideIn(nawaina, 'accepted', { customer, captain });
+  // Heard one second before the arrival, and then no more for an hour.
+  good(await sendPosition(nawaina, captain, HERE));
+  await letTimePass(nawaina, id, 60 * MINUTE);
+  const { code } = good(await rideOf(nawaina, customer, id));
+  // The phone is back, and says where it is before it sends what waited.
+  good(await sendPosition(nawaina, captain, FAR));
+  good(await act(nawaina, captain, id, 'arrive', { ago: 60 * MINUTE - 1 }));
+  const wrong = code === '1234' ? '4321' : '1234';
+  const started = good(await act(nawaina, captain, id, 'start', { ago: 57 * MINUTE, code: wrong }));
+  expect(started).toMatchObject({ state: 'in_progress', wrongCode: 'asked' });
+  const end = { ago: 45 * MINUTE, place: FAR, received: price };
+  const ended = good(await act(nawaina, captain, id, 'finish', end));
+  expect(ended).toMatchObject({ state: 'completed', receipt: { received: price } });
+  const minutesAgo = (ended.steps as { at: string }[]).map(({ at }) =>
+    Math.round((Date.now() - Date.parse(at)) / 60_000),
+  );
+  expect(minutesAgo.slice(-3)).toEqual([60, 57, 45]);
+});
+
+test('RIDE-22 a customer who did not come while the phone was silent: the wait counts from what the phone says', async () => {
+  const { nawaina } = world;
+  await clearStreets(nawaina);
+  const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
+  good(await sendPosition(nawaina, captain, HERE));
+  await letTimePass(nawaina, id, 8 * MINUTE);
+  good(await act(nawaina, captain, id, 'arrive', { ago: 8 * MINUTE - 1 }));
+  expect(good(await act(nawaina, captain, id, 'no-show', { ago: 2 * MINUTE })).state).toBe('no_show');
+  expect(await marksOf(nawaina, id)).toEqual([]);
+});
+
+test('RIDE-3 the price of a new destination holds a minute while the car drives on, and only when the captain can hear of it', async () => {
   const { nawaina } = world;
   await clearStreets(nawaina);
   const { id, price } = await rideIn(nawaina, 'in_progress', { customer, captain }, { to: FAR });
   good(await sendPosition(nawaina, captain, HERE));
   const near = await propose(id, THERE);
-  // The car went on, past the place that was so cheap.
-  good(await sendPosition(nawaina, captain, FAR));
+  const holds = (Date.parse(String(near.endsAt)) - Date.now()) / 1_000;
+  expect(holds).toBeGreaterThan(50);
+  expect(holds).toBeLessThanOrEqual(61);
+  await nawaina.query(
+    `begin; set local session_replication_role = replica;
+     update ride_quotes set ends_at = ends_at - interval '61 seconds' where id = '${near.id}'; commit;`,
+  );
   expect(await agree(id, near.id)).toMatchObject({ status: 409, body: { code: 'quote_expired' } });
 
-  good(await sendPosition(nawaina, captain, HERE));
-  const far = await propose(id, FAR);
+  const far = await propose(id, THERE);
   await letTimePass(nawaina, id, 31);
   expect(await agree(id, far.id)).toMatchObject({ status: 409, body: { code: 'captain_unreachable' } });
   expect(good(await rideOf(nawaina, customer, id))).toMatchObject({ price, to: FAR });
-  // On the way there it does not matter how far the car has come.
+  // The car drives while the customer reads, and what they were shown is what they pay.
   good(await sendPosition(nawaina, captain, HERE));
-  const again = await propose(id, FAR);
+  const again = await propose(id, THERE);
   good(await sendPosition(nawaina, captain, MIDWAY));
   good(await agree(id, again.id));
+  expect(good(await rideOf(nawaina, customer, id))).toMatchObject({ price: again.price, to: THERE });
   good(await act(nawaina, captain, id, 'stop', { place: FAR, reason: 'car_broken' }));
 });
 
@@ -221,7 +260,7 @@ test('RIDE-28 a wrong code and the end arrive together: both are told, and the c
   await letTimePass(nawaina, id, 30 * MINUTE);
   const wrong = code === '1234' ? '4321' : '1234';
   const started = good(await act(nawaina, captain, id, 'start', { ago: 20 * MINUTE, code: wrong }));
-  expect(started).toMatchObject({ state: 'in_progress', isCodeWrong: true });
+  expect(started).toMatchObject({ state: 'in_progress', wrongCode: 'asked' });
   expect(JSON.stringify(started)).not.toContain(`"${code}"`);
   good(await act(nawaina, captain, id, 'finish', { ago: 10 * MINUTE, place: THERE, received: price }));
   expect(good(await rideOf(nawaina, customer, id))).toMatchObject({
@@ -230,6 +269,8 @@ test('RIDE-28 a wrong code and the end arrive together: both are told, and the c
   });
 
   good(await answerOf(nawaina, customer, id, { question: 'in_his_car', answer: 'no' }));
+  const { ride: theirs } = good(await workOf(nawaina, captain)) as { ride: Json };
+  expect(theirs.wrongCode).toBe('not_in_his_car');
   // A ride that has ended stays as it ended. The staff see what the customer said.
   expect(good(await rideOf(nawaina, customer, id))).toMatchObject({
     state: 'completed',

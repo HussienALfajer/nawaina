@@ -169,11 +169,11 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
     async 'new-captain'() {
       askedApp = 'captain';
       const number = newNumber();
-      await environment.query('insert into captains (number, first_name, last_name) values ($1, $2, $3)', [
-        number,
-        'خالد',
-        'الحسن',
-      ]);
+      await environment.query(
+        `insert into captains (number, first_name, last_name, vehicle_type, model, colour, plate)
+         values ($1, 'خالد', 'الحسن', 'taxi', 'كيا ريو', 'أصفر', 'حلب 000000')`,
+        [number],
+      );
       return { number };
     },
     code: ({ number }: { number: string }) => ({ code: codeFor(number, askedApp) }),

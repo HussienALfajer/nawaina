@@ -15,12 +15,12 @@ const fits = async (page: Page) => {
 };
 const menu = (page: Page) => page.getByRole('navigation', { name: 'الصفحات' });
 
-for (const { role, sees } of [
+for (const { role, pages, sees } of [
   // Since S-012 both see the rides, and only these. Nobody has ordered one here.
-  { role: 'support', sees: 'لا رحلات بهذا الاختيار.' },
-  { role: 'accountant', sees: 'لا رحلات بهذا الاختيار.' },
-  { role: 'captainReviewer', sees: 'لا شيء لك هنا بعد.' },
-] as const) {
+  { role: 'support', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'accountant', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'captainReviewer', pages: [], sees: 'لا شيء لك هنا بعد.' },
+]) {
   test(`AC-5 ${role}: the menu does not show the log, and its address shows nothing`, async ({
     page,
     inside,
@@ -30,6 +30,7 @@ for (const { role, sees } of [
     for (const path of ['/', '/log']) {
       await page.goto(new URL(path, page.url()).href);
       await expect(page.getByText(sees)).toBeVisible();
+      await expect(menu(page).getByRole('button')).toHaveText(pages);
       await expect(page.getByText('السجل', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('table')).toHaveCount(0);
     }

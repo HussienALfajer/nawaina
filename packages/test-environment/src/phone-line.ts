@@ -3,6 +3,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, request, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { TestEnvironment } from './index.ts';
 
 export type Phone = {
@@ -50,6 +51,11 @@ async function pass(url: string, incoming: IncomingMessage, body: Buffer) {
 
 /** Invented, and nobody else has it: every test begins with a number of its own. */
 const newNumber = () => `+963944${String(randomInt(1_000_000)).padStart(6, '0')}`;
+
+/** What the app waits for is 15 seconds, so this leaves it plenty. */
+const QUICK = 1_000;
+/** Well below the number of codes that one address may ask for in an hour. */
+const TRIES = 8;
 
 export async function startPhoneLine(environment: TestEnvironment, phone: Phone): Promise<PhoneLine> {
   let isCut = false;
@@ -107,11 +113,36 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
     });
     if (!answer.ok) throw new Error(`${path}: ${await answer.text()}`);
   };
+  /**
+   * Right after the start of an app, GitHub's Mac has needed 11 seconds for the first request to the server,
+   * and the app gave up before the answer came. The tests are about the app and not about that computer, so
+   * they begin when the server answers quickly. When it never does, they begin all the same, and what
+   * they then say is about something real.
+   */
+  const settle = async () => {
+    for (let tries = 0; tries < TRIES; tries += 1) {
+      const asked = Date.now();
+      const problem = await post('sign-in/codes', { number: newNumber(), app: 'customer' }).then(
+        () => '',
+        (error) => ` with ${error}`,
+      );
+      const took = Date.now() - asked;
+      requests.push(
+        `${((asked - started) / 1000).toFixed(1)} s: before the tests, the server answered after ${took} ms${problem}`,
+      );
+      if (took < QUICK && !problem) return;
+      await sleep(500);
+    }
+  };
+  let settled: Promise<void> | undefined;
+
   let askedApp = 'customer';
 
   const orders: Record<string, (how: never) => unknown> = {
-    /** The line works again. The screen stays as it is. */
+    /** The line works again. The screen stays as it is. Every test asks for this first. */
     async reset() {
+      settled ??= settle();
+      await settled;
       isCut = false;
       loseNext = false;
       line.closeAllConnections();

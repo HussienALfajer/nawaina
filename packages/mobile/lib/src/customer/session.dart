@@ -57,7 +57,14 @@ class CustomerSession extends ChangeNotifier {
   };
 
   /// The same, for somebody who has just been driven somewhere else.
-  Spot? get pickupOfNow => _isOlderThan(const Duration(minutes: 2)) ? null : pickup;
+  Spot? get pickupOfNow => isPlaceOld ? null : pickup;
+
+  /// They may have gone somewhere else since the phone found itself.
+  bool get isPlaceOld => _isOlderThan(const Duration(minutes: 2));
+
+  /// The phone looks for itself, which takes seconds.
+  bool get isLooking => _looks > 0;
+  int _looks = 0;
 
   bool _isOlderThan(Duration age) => _foundAt == null || clock.now().difference(_foundAt!) > age;
 
@@ -132,10 +139,19 @@ class CustomerSession extends ChangeNotifier {
   }
 
   Future<void> locate() async {
-    final found = await PhoneLocation.find();
+    _looks += 1;
+    final Whereabouts found;
+    try {
+      found = await PhoneLocation.find();
+    } finally {
+      _looks -= 1;
+    }
     if (_isOver) return;
     // A place that was found a moment ago is better than none.
-    if (found is LocationOff && whereabouts is Here && !_isOlderThan(const Duration(minutes: 5))) return;
+    if (found is LocationOff && whereabouts is Here && !_isOlderThan(const Duration(minutes: 5))) {
+      _tell();
+      return;
+    }
     final old = whereabouts;
     if (found is Here) _foundAt = clock.now();
     // A phone that lies still says every time something a little different. The prices of here stay.
@@ -151,6 +167,7 @@ class CustomerSession extends ChangeNotifier {
 
   /// Before somebody orders: the place of an hour ago may be on the other side of the city.
   void locateAgain() {
+    if (isLooking) return;
     if (whereabouts is! Here || _isOlderThan(const Duration(seconds: 30))) unawaited(locate());
   }
 
@@ -322,8 +339,9 @@ class CustomerSession extends ChangeNotifier {
     }
   }
 
-  void _change(CustomerRide now) {
+  void _change(CustomerRide news) {
     final old = ride;
+    final now = news.withWayOf(old);
     if (now.wasGivenUp) {
       // They did it themselves, so there is nothing to tell.
       kept
@@ -345,6 +363,8 @@ class CustomerSession extends ChangeNotifier {
     _keepBeating();
     if (!now.stage.isOn) {
       unawaited(askRides());
+      // They were driven, so where they were found before is over.
+      if (old?.stage == RideStage.inProgress || now.stage == RideStage.completed) _foundAt = null;
       unawaited(locate());
     }
     _tell();
@@ -601,7 +621,10 @@ class CustomerSession extends ChangeNotifier {
   /// A price that still holds for a while, or a new one.
   Future<Answer<HeldPrice>> offer(Place from, Place to, CarType type) async {
     final what = (type, from.spot, to.spot);
-    if (offerFor(from, to, type) case final offer?) return Got(offer);
+    // The ride carries the name of its price, and the name of a street comes a little later than the place.
+    if (offerFor(from, to, type) case final offer? when offer.from.name != null || from.name == null) {
+      return Got(offer);
+    }
     final answer = _heard(await api.quote(from, to, type));
     if (answer case Got(:final value)) _offers[what] = value;
     if (answer case Refused(:final problem) when problem.code == 'orders_paused' && !_isPaused) {

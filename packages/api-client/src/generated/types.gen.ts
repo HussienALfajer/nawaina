@@ -797,7 +797,7 @@ export type RideCaptain = {
      */
     minutes: number | null;
     /**
-     * The way to the pickup point, while the captain is coming.
+     * The way to the pickup point while the captain is coming, then the way to the destination. The open connection leaves it out while it is the one it sent before.
      */
     line?: Array<CityPlace> | null;
 };

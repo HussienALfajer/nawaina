@@ -17,6 +17,7 @@ import '../theme.dart';
 import 'pieces.dart';
 import 'places.dart';
 import 'ride.dart';
+import 'rolling.dart';
 import 'session.dart';
 
 /// Another place on the way (RIDE-7): the server says what it costs, and nothing changes before the customer
@@ -160,7 +161,10 @@ class _DestinationState extends State<_Destination> {
     final offer = _offer;
     final failure = _failure;
     return [
-      Text(placeText(texts, to), style: LookType.cardTitle.copyWith(color: coloursOf(context).ink)),
+      Text(
+        texts.toPlace(placeText(texts, to)),
+        style: LookType.cardTitle.copyWith(color: coloursOf(context).ink),
+      ),
       if (failure != null)
         LineComes(
           child: Notice(
@@ -177,7 +181,23 @@ class _DestinationState extends State<_Destination> {
           ),
         )
       else if (offer != null)
-        LineComes(child: Say(texts.insteadOf(amount(session.ride?.price ?? offer.price))))
+        LineComes(
+          child: Column(
+            spacing: LookSpace.tight,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Rolling(
+                  offer.price,
+                  style: LookType.price.copyWith(color: coloursOf(context).ink),
+                  end: currency,
+                  endStyle: LookType.cardTitle.copyWith(color: coloursOf(context).soft),
+                ),
+              ),
+              Say(texts.insteadOf(amount(session.ride?.price ?? offer.price)), isCentred: true),
+            ],
+          ),
+        )
       else
         Loading(texts.countingPrice),
       if (offer != null)

@@ -27,12 +27,21 @@ SavedPlace? savedPlace(CustomerSession session, String kind) =>
 
 /// Why nobody can order now, on every page that would lead to an order.
 class PausedNotice extends StatelessWidget {
-  const PausedNotice(this.paused, {super.key});
+  const PausedNotice(this.paused, {this.hasRide = false, super.key});
   final HomeOrdersPaused paused;
 
+  /// Then the customer hears that it goes on.
+  final bool hasRide;
+
   @override
-  Widget build(BuildContext context) =>
-      Notice(kind: NoticeKind.warning, text: Texts.of(context).ordersPaused(paused.reason.toJson()));
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final reason = paused.reason.toJson();
+    return Notice(
+      kind: NoticeKind.warning,
+      text: hasRide ? texts.stoppedButRide(reason) : texts.stopped(reason),
+    );
+  }
 }
 
 /// Says why the phone does not know where it is, and leads to its settings.
@@ -153,11 +162,20 @@ class _HomePageState extends State<HomePage> {
     final view = here == null
         ? [for (final place in session.places.all.take(8)) Place.landmark(place).spot]
         : [here];
+    final hasNotice =
+        home?.ordersPaused != null ||
+        session.isGivingUp && session.isOffline ||
+        session.whereabouts != null && session.whereabouts is! Here;
     final isLate = home?.pricesRiseAt?.isAfter(session.now) ?? false;
     return Arriving(
       after: widget.after > Duration.zero ? widget.after : waitOf(context),
       builder: (context, one) => MapPage(
-        share: isLowScreen(context) ? .32 : .37,
+        // What has to be read must not push the search below the bar.
+        share: !isLowScreen(context)
+            ? .37
+            : hasNotice
+            ? .19
+            : .32,
         isTab: true,
         hasBanner: widget.hasBanner,
         map: CityMap(MapScene(view: view, me: here, names: _names(session, here)), creditAbove: 29),
@@ -179,7 +197,7 @@ class _HomePageState extends State<HomePage> {
         ],
         children: [
           one(PageTitle(texts.whereTo(widget.name))),
-          if (home?.ordersPaused case final paused?) one(PausedNotice(paused)),
+          if (home?.ordersPaused case final paused?) one(PausedNotice(paused, hasRide: widget.hasBanner)),
           if (session.isGivingUp && session.isOffline)
             one(Notice(kind: NoticeKind.offline, text: texts.givingUpOffline)),
           if (home?.announcement case final news? when news.until.isAfter(session.now))

@@ -95,7 +95,9 @@ export const Ride = z
         line: z
           .array(CityPlace)
           .nullish()
-          .describe('The way to the pickup point, while the captain is coming.'),
+          .describe(
+            'The way to the pickup point while the captain is coming, then the way to the destination. The open connection leaves it out while it is the one it sent before.',
+          ),
       })
       .meta({ id: 'RideCaptain' })
       .nullable(),
@@ -362,7 +364,12 @@ function forCustomer(row: Row, secrets: Secrets): Ride {
             position: isOn ? row.position : null,
             positionAt: isOn ? (row.place_at?.toISOString() ?? null) : null,
             minutes: isOn && row.arrival_seconds !== null ? minutesOf(row.arrival_seconds) : null,
-            line: row.state === 'accepted' && row.arrival_line ? lineIn(row.arrival_line) : null,
+            line:
+              row.state === 'in_progress'
+                ? lineIn(row.line)
+                : row.state === 'accepted' && row.arrival_line
+                  ? lineIn(row.arrival_line)
+                  : null,
           },
     code: startCodeOf(secrets, row),
     question: row.question as Ride['question'],

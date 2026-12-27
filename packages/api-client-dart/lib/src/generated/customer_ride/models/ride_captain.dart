@@ -21,7 +21,7 @@ class RideCaptain {
     /// Until the pickup point, and then until the destination.
     required this.minutes,
 
-    /// The way to the pickup point, while the captain is coming.
+    /// The way to the pickup point while the captain is coming, then the way to the destination. The open connection leaves it out while it is the one it sent before.
     this.line,
     this.additionalProperties = const {},
   });
@@ -92,7 +92,7 @@ class RideCaptain {
   /// Until the pickup point, and then until the destination.
   final int? minutes;
 
-  /// The way to the pickup point, while the captain is coming.
+  /// The way to the pickup point while the captain is coming, then the way to the destination. The open connection leaves it out while it is the one it sent before.
   final List<CityPlace>? line;
 
   static const _knownKeys = <String>{

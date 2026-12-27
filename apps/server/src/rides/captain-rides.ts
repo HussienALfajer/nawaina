@@ -437,7 +437,7 @@ export class CaptainRides {
       .updateTable('rides')
       .set({
         arrival_seconds: way.seconds,
-        // During the ride the customer sees the way of the price.
+        // During the ride the customer sees the way of the price, which the ride has already.
         ...(ride.state === 'accepted' && { arrival_line: line }),
         version: sql`version + 1`,
       })

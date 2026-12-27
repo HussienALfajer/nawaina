@@ -141,6 +141,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
 
   Place? _from;
   OrderDraft? _draft;
+
+  /// The order begins where the phone is, and nobody chose another place.
+  bool _isFromPhone = false;
+  bool _wasLooking = false;
   String? _said;
   String? _saidOnRide;
 
@@ -236,7 +240,31 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       }
     }
     _tellPerson(_session.kept.about);
+    _followPhone();
     setState(() {});
+  }
+
+  /// The place that the phone knew when somebody chose where to go may be an old one.
+  void _followPhone() {
+    final hasLooked = _wasLooking && !_session.isLooking;
+    _wasLooking = _session.isLooking;
+    final draft = _draft;
+    if (draft == null || !_isFromPhone || !_hasOrder) return;
+    final texts = Texts.of(context);
+    final spot = hasLooked ? _session.pickupOfNow : draft.from.spot;
+    if (spot != null) {
+      final from = _session.nameOf(spot, texts.nearPlace);
+      if (from.spot != draft.from.spot || draft.from.name == null && from.name != null) {
+        _draft = draft.but(from: from);
+      }
+    } else {
+      // It does not know. Then the customer shows it on the map.
+      _forgetDraft();
+      _goal = (from) => draft.but(from: from);
+      _stack
+        ..removeLast()
+        ..add(_Pin(PinFor.meeting));
+    }
   }
 
   bool get _hasOrder => _stack.lastOrNull is _Order;
@@ -287,6 +315,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _from = null;
     _draft = null;
     _goal = null;
+    _isFromPhone = false;
   }
 
   /// Where the captain would meet the customer now.
@@ -296,13 +325,15 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   /// To this place, with everything else as it was chosen before.
   void _go(Place to) {
     final from = _draft?.from ?? _meeting(Texts.of(context));
+    if (_draft == null) _isFromPhone = _from == null;
+    _session.locateAgain();
+    _wasLooking = _session.isLooking;
     setState(() {
       FocusManager.instance.primaryFocus?.unfocus();
       _after = Duration.zero;
       _isBack = false;
       _goal = (from) => OrderDraft(from: from, to: to);
       if (from == null) {
-        _session.locateAgain();
         _stack.add(_Pin(PinFor.meeting));
         return;
       }
@@ -325,6 +356,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   void _meetAt(Place place) => setState(() {
     _isBack = false;
     _from = place;
+    _isFromPhone = false;
     if (_draft case final draft?) {
       _showOrder(draft.but(from: place));
     } else if (_goal case final goal?) {
@@ -419,6 +451,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       _goal = again;
       _stack.add(_Pin(PinFor.meeting));
     } else {
+      _isFromPhone = here != null;
       _showOrder(again(from));
     }
     _session.closeRide();
@@ -572,6 +605,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _Order() => OrderPage(
       session: _session,
       draft: _draft!,
+      isFinding: _isFromPhone && _session.isLooking && _session.isPlaceOld,
       onChange: (draft) => setState(() => _draft = draft),
       onFrom: () => _open(_Pin(PinFor.meeting)),
       onTo: () => _open(const _Search()),

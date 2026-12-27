@@ -9,7 +9,14 @@ import '../press_motion.dart';
 /// Digits that turn like a meter when the number changes, the last one first. A screen reader hears one
 /// number.
 class Rolling extends StatefulWidget {
-  const Rolling(this.minor, {required this.style, this.end, this.endStyle, super.key});
+  const Rolling(
+    this.minor, {
+    required this.style,
+    this.end,
+    this.endStyle,
+    this.isEndBelow = false,
+    super.key,
+  });
 
   /// An amount in minor units.
   final int minor;
@@ -18,6 +25,9 @@ class Rolling extends StatefulWidget {
   /// What stands after it, such as the currency.
   final String? end;
   final TextStyle? endStyle;
+
+  /// Where the width is needed for something else.
+  final bool isEndBelow;
 
   @override
   State<Rolling> createState() => _RollingState();
@@ -53,11 +63,12 @@ class _RollingState extends State<Rolling> {
       container: true,
       label: [text, ?widget.end].join('\u00a0'),
       excludeSemantics: true,
-      child: Row(
+      child: Flex(
+        direction: widget.isEndBelow ? Axis.vertical : Axis.horizontal,
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
+        crossAxisAlignment: widget.isEndBelow ? CrossAxisAlignment.center : CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
-        spacing: LookSpace.hair,
+        spacing: widget.isEndBelow ? 0 : LookSpace.hair,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,

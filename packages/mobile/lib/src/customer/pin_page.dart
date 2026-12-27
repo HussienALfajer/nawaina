@@ -59,6 +59,9 @@ class _PinPageState extends State<PinPage> {
   static const _most = 40;
   late List<Spot> _view = viewAround(widget.session, widget.start);
 
+  /// The pin stands where the customer is now, or where they meant before.
+  late bool _isKnown = widget.start != null || _view.length == 1 && !widget.session.isPlaceOld;
+
   /// Where the finger left the map.
   Spot? _moved;
 
@@ -82,8 +85,13 @@ class _PinPageState extends State<PinPage> {
   void didUpdateWidget(PinPage old) {
     super.didUpdateWidget(old);
     // The phone knows only now where it is. Nobody's own choice is moved away.
-    if (_moved == null && widget.start == null && _view.length != 1 && widget.session.here != null) {
-      _view = [widget.session.here!];
+    final here = widget.session.here;
+    if (_moved == null && widget.start == null && here != null) {
+      if (_view.length != 1 || _view.single != here) {
+        _view = [here];
+        unawaited(widget.session.findStreet(here));
+      }
+      _isKnown = _isKnown || !widget.session.isPlaceOld;
     }
   }
 
@@ -184,8 +192,8 @@ class _PinPageState extends State<PinPage> {
               builder: (context, _) => Button(
                 text: button,
                 busy: widget.isBusy,
-                // The middle of the city is nobody's door.
-                missing: spot == null || _moved == null && _view.length != 1
+                // The middle of the city is nobody's door, and neither is where they were an hour ago.
+                missing: spot == null || _moved == null && !_isKnown
                     ? texts.movePin
                     : widget.what == PinFor.other && writtenWords(_name.text, _most).isEmpty
                     ? texts.placeNameFirst

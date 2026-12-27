@@ -754,7 +754,7 @@ class TextsAr extends Texts {
   String get priceChanged => 'تغيّر السعر. راجعه ثم اسحب من جديد.';
 
   @override
-  String ordersPaused(String reason) {
+  String stoppedButRide(String reason) {
     String _temp0 = intl.Intl.selectLogic(reason, {
       'repair': 'نصلح عطلًا عندنا',
       'roads_unsafe': 'الطرق غير آمنة الآن',
@@ -763,6 +763,20 @@ class TextsAr extends Texts {
     });
     return 'أوقفنا الطلبات مؤقتًا: $_temp0. رحلتك الجارية مستمرة.';
   }
+
+  @override
+  String stopped(String reason) {
+    String _temp0 = intl.Intl.selectLogic(reason, {
+      'repair': 'نصلح عطلًا عندنا',
+      'roads_unsafe': 'الطرق غير آمنة الآن',
+      'storm': 'العاصفة شديدة',
+      'other': 'نعود قريبًا',
+    });
+    return 'أوقفنا الطلبات مؤقتًا: $_temp0. جرّب لاحقًا.';
+  }
+
+  @override
+  String get findingYou => 'نحدّد مكانك';
 
   @override
   String pricesRise(String day, String time) {

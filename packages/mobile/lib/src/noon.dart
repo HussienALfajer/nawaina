@@ -248,23 +248,32 @@ class Loading extends StatelessWidget {
 
 /// A captain is looked for or is on the way.
 class Waiting extends StatelessWidget {
-  const Waiting(this.text, {super.key});
+  const Waiting(this.text, {this.more, super.key});
 
   final String text;
 
+  /// How long it takes.
+  final String? more;
+
   @override
-  Widget build(BuildContext context) => _WithSentence(picture: const OnTheRoad.large(), text: text);
+  Widget build(BuildContext context) =>
+      _WithSentence(picture: const OnTheRoad.large(), text: text, more: more);
 }
 
 class _WithSentence extends StatelessWidget {
-  const _WithSentence({required this.picture, required this.text});
+  const _WithSentence({required this.picture, required this.text, this.more});
 
   final Widget picture;
   final String text;
+  final String? more;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: LookSpace.edge, horizontal: LookSpace.near),
+    padding: EdgeInsets.symmetric(
+      // A short phone needs the room for what follows.
+      vertical: MediaQuery.sizeOf(context).height <= 700 ? 0 : LookSpace.edge,
+      horizontal: LookSpace.near,
+    ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -278,6 +287,12 @@ class _WithSentence extends StatelessWidget {
             style: LookType.text.copyWith(color: coloursOf(context).ink),
           ),
         ),
+        if (more case final more?)
+          Text(
+            more,
+            textAlign: TextAlign.center,
+            style: LookType.small.copyWith(color: coloursOf(context).soft),
+          ),
       ],
     ),
   );

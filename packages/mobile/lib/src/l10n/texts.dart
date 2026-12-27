@@ -1324,11 +1324,23 @@ abstract class Texts {
   /// **'تغيّر السعر. راجعه ثم اسحب من جديد.'**
   String get priceChanged;
 
-  /// No description provided for @ordersPaused.
+  /// No description provided for @stoppedButRide.
   ///
   /// In ar, this message translates to:
   /// **'أوقفنا الطلبات مؤقتًا: {reason, select, repair{نصلح عطلًا عندنا} roads_unsafe{الطرق غير آمنة الآن} storm{العاصفة شديدة} other{نعود قريبًا}}. رحلتك الجارية مستمرة.'**
-  String ordersPaused(String reason);
+  String stoppedButRide(String reason);
+
+  /// No description provided for @stopped.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقفنا الطلبات مؤقتًا: {reason, select, repair{نصلح عطلًا عندنا} roads_unsafe{الطرق غير آمنة الآن} storm{العاصفة شديدة} other{نعود قريبًا}}. جرّب لاحقًا.'**
+  String stopped(String reason);
+
+  /// No description provided for @findingYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحدّد مكانك'**
+  String get findingYou;
 
   /// No description provided for @pricesRise.
   ///

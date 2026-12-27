@@ -1,6 +1,7 @@
 // S-013: what the tests of the customer app share: a phone of 360 × 640, and a small Nawaina that answers
 // like the real one, whose line can be cut. The real server and a real phone are in customer_ride.dart.
 // ignore_for_file: invalid_use_of_visible_for_testing_member
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -423,7 +424,7 @@ Future<Customer> open(
   double textSize = 1,
   bool still = false,
   bool again = false,
-  Json Function()? phoneSays,
+  FutureOr<Json> Function()? phoneSays,
 }) async {
   tester.view
     ..physicalSize = const Size(360, 640)

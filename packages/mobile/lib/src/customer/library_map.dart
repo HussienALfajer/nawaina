@@ -102,6 +102,8 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
       } else {
         _drives.forward(from: 0);
       }
+    } else if (was.isStale != now.isStale) {
+      _showCar();
     }
     if (!listEquals(was.names, now.names)) unawaited(_showNames());
   }

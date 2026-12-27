@@ -36,11 +36,13 @@ TextStyle _soft(BuildContext context, TextStyle style) => style.copyWith(color: 
 
 /// What helps to understand, below or between the important things.
 class Say extends StatelessWidget {
-  const Say(this.text, {super.key});
+  const Say(this.text, {this.isCentred = false, super.key});
   final String text;
+  final bool isCentred;
 
   @override
-  Widget build(BuildContext context) => Text(text, style: _soft(context, LookType.text));
+  Widget build(BuildContext context) =>
+      Text(text, textAlign: isCentred ? TextAlign.center : null, style: _soft(context, LookType.text));
 }
 
 /// The question or the name of a page.
@@ -836,12 +838,12 @@ class Pill extends StatelessWidget {
       child: AnimatedContainer(
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.press,
         constraints: const BoxConstraints(minHeight: LookSize.touch),
-        padding: EdgeInsets.symmetric(horizontal: isTight ? 9 : LookSpace.close, vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: isTight ? 7 : LookSpace.close, vertical: 4),
         decoration: BoxDecoration(color: isOn ? colours.ink : colours.card, borderRadius: corners),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 7,
+          spacing: isTight ? 5 : 7,
           children: [
             if (icon case final icon?) LookIcon(icon, colour: words, size: 21),
             Flexible(

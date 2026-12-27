@@ -165,6 +165,44 @@ void main() {
       expect(from(world)['longitude'], closeTo(37.047307, 1e-6));
     });
 
+    testWidgets('AC-2 nobody orders to the place of before while the phone still looks', (tester) async {
+      var phone = at(herePlace.longitude, herePlace.latitude);
+      var takes = Duration.zero;
+      final Customer(:world) = await open(
+        tester,
+        world: beenBefore(),
+        phoneSays: () async {
+          await Future<void>.delayed(takes);
+          return phone;
+        },
+      );
+      await wait(tester, 180_000);
+      phone = at(37.047307, 36.590766);
+      takes = const Duration(seconds: 5);
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      expect(screen(tester), contains('نحدّد مكانك'));
+      expect(shows('اسحب لتطلب'), findsNothing);
+      await wait(tester, 5000);
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(from(world)['longitude'], closeTo(37.047307, 1e-6));
+    });
+
+    testWidgets('AC-2 a phone that does not find itself again asks with the map', (tester) async {
+      var phone = at(herePlace.longitude, herePlace.latitude);
+      final Customer(:world, :map) = await open(tester, world: beenBefore(), phoneSays: () => phone);
+      await wait(tester, 180_000);
+      phone = {'state': 'off'};
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      expect(screen(tester), contains('أين يلتقيك الكابتن؟'));
+      await map.moveTo(tester, 37.0423, 36.5856);
+      await press(tester, 'يلتقيني هنا');
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(from(world)['longitude'], closeTo(37.0423, 1e-6));
+      expect((world.ride!['to'] as Map)['name'], hospital['name']);
+    });
+
     testWidgets('AC-2 the middle of the city is nobody\'s pickup point', (tester) async {
       final Customer(:world, :map) = await open(tester, world: beenBefore(), location: Location.off);
       await press(tester, 'مستشفى الحكمة التخصصي');
@@ -254,6 +292,7 @@ void main() {
       await press(tester, 'اطلب سيارة من هنا');
       // The phone does not know, so the start of the last ride is not taken for it.
       expect(screen(tester), contains('أين يلتقيك الكابتن؟'));
+      expect(shows('يلتقيني هنا'), findsNothing);
       await map.moveTo(tester, 37.047307, 36.590766);
       await press(tester, 'يلتقيني هنا');
       await pull(tester);
@@ -1016,6 +1055,20 @@ void main() {
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: page);
       });
       handle.dispose();
+    });
+
+    testWidgets('AC-12 with the largest text the start code is seen without scrolling', (tester) async {
+      final Customer(:world) = await open(tester, world: beenBefore(), textSize: 1.3);
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await pull(tester);
+      await wait(tester, 1000);
+      world
+        ..accept()
+        ..arrive();
+      await wait(tester, 4500);
+      final code = find.text(world.ride!['code'] as String);
+      expect(tester.getRect(code).bottom, lessThan(640));
+      expect(code.hitTestable(), findsOneWidget);
     });
 
     testWidgets('AC-12 a page comes once: it is not built anew when the page change ends', (tester) async {

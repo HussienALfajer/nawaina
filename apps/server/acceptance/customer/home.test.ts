@@ -15,12 +15,17 @@ import {
   accept,
   around,
   HERE,
+  listen,
   newCaptain,
   newCustomer,
+  north,
   orderNow,
+  rideIn,
+  rideOf,
   ring,
   sendPosition,
   sleep,
+  THERE,
   until,
   works,
 } from '@nawaina/test-environment/rides';
@@ -175,4 +180,23 @@ test('AC-5 while the captain comes, the customer gets their way for the map', as
   });
   expect(line.length).toBeGreaterThan(1);
   expect(line.at(-1)?.latitude).toBeCloseTo(HERE.latitude, 3);
+});
+
+test('AC-5 and AC-11 during the ride the way to the destination comes once, and not with every place', async () => {
+  const { nawaina } = world;
+  const customer = await newCustomer(nawaina);
+  const captain = await newCaptain(nawaina);
+  const { id } = await rideIn(nawaina, 'in_progress', { customer, captain });
+  const way = (ride: unknown) =>
+    (ride as { captain: { line?: { longitude: number; latitude: number }[] | null } }).captain.line;
+
+  expect(way((await rideOf(nawaina, customer, id)).body)?.at(-1)?.latitude).toBeCloseTo(THERE.latitude, 3);
+  const phone = await listen(nawaina, customer);
+  await until('the ride', async () => phone.messages.length > 0);
+  expect(way(phone.messages[0]?.data.ride)?.length).toBeGreaterThan(1);
+  const before = phone.messages.length;
+  await sendPosition(nawaina, captain, north(HERE, 60));
+  await until('the next place', async () => phone.messages.length > before);
+  expect(way(phone.messages.at(-1)?.data.ride)).toBeUndefined();
+  await phone.close();
 });

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,11 +56,15 @@ class OrderPage extends StatefulWidget {
     required this.onFrom,
     required this.onTo,
     required this.onBack,
+    this.isFinding = false,
     super.key,
   });
 
   final CustomerSession session;
   final OrderDraft draft;
+
+  /// The phone still looks where it is now. Nobody orders to where it was before.
+  final bool isFinding;
   final ValueChanged<OrderDraft> onChange;
   final VoidCallback onFrom;
   final VoidCallback onTo;
@@ -107,6 +112,8 @@ class _OrderPageState extends State<OrderPage> {
     if (old.draft.from.spot != widget.draft.from.spot || old.draft.to.spot != widget.draft.to.spot) {
       _offers = {};
       _said = null;
+      unawaited(_ask());
+    } else if (old.draft.from.name != widget.draft.from.name) {
       unawaited(_ask());
     } else if ((_wasOffline && !isOffline || _wasPaused && !_isPaused) && _offers.length < 2) {
       unawaited(_ask());
@@ -221,7 +228,12 @@ class _OrderPageState extends State<OrderPage> {
             view: [draft.from.spot, draft.to.spot, ...line],
             // On a low map the way stands between the way back and how long it is.
             room: isLowScreen(context)
-                ? EdgeInsets.fromLTRB(76, 34 + MediaQuery.paddingOf(context).top, 200, 36)
+                ? EdgeInsets.fromLTRB(
+                    76,
+                    34 + MediaQuery.paddingOf(context).top,
+                    _labelWidth(texts, offer) + 34,
+                    46,
+                  )
                 : EdgeInsets.fromLTRB(44, 60 + MediaQuery.paddingOf(context).top, 44, 60),
             start: draft.from.spot,
             end: draft.to.spot,
@@ -246,7 +258,7 @@ class _OrderPageState extends State<OrderPage> {
                     borderRadius: const BorderRadius.all(LookCorner.full),
                   ),
                   child: Text(
-                    texts.farAndLong(farText(texts, offer.metres), texts.minutes(offer.minutes)),
+                    _howFar(texts, offer),
                     style: LookType.label.copyWith(color: LookColours.day.onDark),
                   ),
                 ),
@@ -260,6 +272,8 @@ class _OrderPageState extends State<OrderPage> {
             offline: session.isOffline && offer == null,
             missing: paused != null
                 ? texts.ordersStand
+                : widget.isFinding
+                ? texts.findingYou
                 : missing ?? (offer == null ? texts.countingPrice : null),
             onOrder: _order,
           ),
@@ -275,7 +289,7 @@ class _OrderPageState extends State<OrderPage> {
             ),
           ),
           if (paused != null)
-            one(Notice(kind: NoticeKind.warning, text: texts.ordersPaused(paused.reason.toJson()))),
+            one(Notice(kind: NoticeKind.warning, text: texts.stopped(paused.reason.toJson()))),
           if (_said case final said?)
             LineComes(
               key: ValueKey(said),
@@ -329,6 +343,23 @@ class _OrderPageState extends State<OrderPage> {
     );
   }
 
+  String _howFar(Texts texts, HeldPrice offer) =>
+      texts.farAndLong(farText(texts, offer.metres), texts.minutes(offer.minutes));
+
+  /// How much of a low map the words about the way cover. The way is drawn beside them.
+  double _labelWidth(Texts texts, HeldPrice? offer) {
+    if (offer == null) return 166;
+    final words = TextPainter(
+      text: TextSpan(text: _howFar(texts, offer), style: LookType.label),
+      textDirection: TextDirection.rtl,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final width = words.width + 28;
+    words.dispose();
+    // Some room is left for the way itself.
+    return min(width, MediaQuery.sizeOf(context).width - 76 - 34 - 60);
+  }
+
   /// In place of the cars, with what helps, and what the pull says meanwhile.
   (Widget?, String?) _problem(Texts texts, Failed<HeldPrice>? failed) {
     Notice notice(NoticeKind kind, String text, String action, VoidCallback onPress) =>
@@ -344,7 +375,7 @@ class _OrderPageState extends State<OrderPage> {
         texts.chooseNearer,
       ),
       Refused(:final problem) when problem.code == 'orders_paused' => (
-        Notice(kind: NoticeKind.warning, text: texts.ordersPaused(problem.reason ?? '')),
+        Notice(kind: NoticeKind.warning, text: texts.stopped(problem.reason ?? '')),
         texts.ordersStand,
       ),
       _ => (
@@ -495,7 +526,7 @@ class _Cars extends StatelessWidget {
                           scale: type == chosen ? 1.18 : .82,
                           duration: isStill ? Duration.zero : LookMotion.pressEnds,
                           curve: spring,
-                          child: _price(offer.price, colours, isChosen: type == chosen),
+                          child: _price(offer.price, colours, isChosen: type == chosen, isEndBelow: true),
                         ),
                     ],
                   ),
@@ -506,10 +537,12 @@ class _Cars extends StatelessWidget {
     );
   }
 
-  static Widget _price(int price, LookColours colours, {required bool isChosen}) => Rolling(
-    price,
-    style: LookType.cardTitle.copyWith(color: isChosen ? colours.ink : colours.soft, height: 1.2),
-    end: currency,
-    endStyle: LookType.small.copyWith(color: colours.soft),
-  );
+  static Widget _price(int price, LookColours colours, {required bool isChosen, bool isEndBelow = false}) =>
+      Rolling(
+        price,
+        style: LookType.cardTitle.copyWith(color: isChosen ? colours.ink : colours.soft, height: 1.2),
+        end: currency,
+        isEndBelow: isEndBelow,
+        endStyle: LookType.small.copyWith(color: colours.soft),
+      );
 }

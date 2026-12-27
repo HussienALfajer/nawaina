@@ -146,6 +146,26 @@ class CustomerRide {
     _ => null,
   };
 
+  /// The open connection sends the way once. Until it says another one, this is the way.
+  CustomerRide withWayOf(CustomerRide? old) {
+    final captain = json['captain'] as Map<String, dynamic>?;
+    final before = old?.json['captain'] as Map<String, dynamic>?;
+    final isSame =
+        captain != null &&
+        captain['line'] == null &&
+        before?['line'] != null &&
+        old!.id == id &&
+        old.stage == stage &&
+        old.quoteId == quoteId &&
+        before!['plate'] == captain['plate'];
+    return isSame
+        ? CustomerRide({
+            ...json,
+            'captain': {...captain, 'line': before['line']},
+          })
+        : this;
+  }
+
   RideCaptain? get captain {
     final captain = json['captain'] as Map<String, dynamic>?;
     if (captain == null) return null;

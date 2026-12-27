@@ -150,6 +150,7 @@ class _RidesPageState extends State<RidesPage> {
                   return _RideRow(
                     key: ValueKey('ride ${line.id}'),
                     ride: line,
+                    type: session.places.near(endOf(line).spot)?.place.type,
                     now: session.now,
                     isFirst: at == 0 || lines[at - 1] is! RideSummary,
                     isLast: at == lines.length - 1 || lines[at + 1] is! RideSummary,
@@ -195,6 +196,7 @@ class _RidesPageState extends State<RidesPage> {
 class _RideRow extends StatelessWidget {
   const _RideRow({
     required this.ride,
+    required this.type,
     required this.now,
     required this.isFirst,
     required this.isLast,
@@ -203,6 +205,9 @@ class _RideRow extends StatelessWidget {
   });
 
   final RideSummary ride;
+
+  /// Of the place that it went to, when it is one that we know.
+  final String? type;
   final DateTime now;
   final bool isFirst;
   final bool isLast;
@@ -234,7 +239,7 @@ class _RideRow extends StatelessWidget {
           border: isFirst ? null : Border(top: BorderSide(color: colours.line)),
         ),
         child: ListRow(
-          place: to.type,
+          place: type ?? to.type,
           title: placeText(texts, to),
           text: _isOn(ride)
               ? texts.rideOnNow(when)
@@ -273,7 +278,7 @@ class RideOfBefore extends StatelessWidget {
     final received = ride.received;
     final isPaid = _isPaid(ride);
     return PaperPage(
-      top: PageTop(title: texts.rideOf(syrianDay(texts, ride.createdAt, session.now)), onBack: onBack),
+      top: PageTop(title: texts.rideOf(_when(texts, ride, session.now)), onBack: onBack),
       foot: [Button(text: texts.orderAgain, onPress: onAgain)],
       children: [
         if (session.isOffline && isPaid) Notice(kind: NoticeKind.offline, text: texts.receiptOffline),

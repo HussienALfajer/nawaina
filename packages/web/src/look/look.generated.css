@@ -181,6 +181,8 @@
   --map-water: #CBE0F4;
   --map-road: #FFFFFF;
   --map-main-road: #FFF1C0;
+  --route: #1A63D8;
+  --route-driven: #6B7180;
   --zone-edge: #1A1920;
   --zone: #FFCF1947;
 }
@@ -222,6 +224,8 @@
     --map-water: #1B2C4A;
     --map-road: #45444F;
     --map-main-road: #5A5966;
+    --route: #FFCF19;
+    --route-driven: #A9A8B5;
     --zone-edge: #FFCF19;
   }
 }
@@ -261,6 +265,8 @@
   --map-water: #1B2C4A;
   --map-road: #45444F;
   --map-main-road: #5A5966;
+  --route: #FFCF19;
+  --route-driven: #A9A8B5;
   --zone-edge: #FFCF19;
 }
 

@@ -467,7 +467,8 @@
               "enum": [
                 "access",
                 "settings",
-                "city"
+                "city",
+                "people"
               ],
               "type": "string"
             }
@@ -1030,6 +1031,1526 @@
           "Settings"
         ]
       }
+    },
+    "/v1/quotes": {
+      "post": {
+        "operationId": "createQuote",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewQuote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "A price that holds for a few minutes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/quotes/{id}": {
+      "get": {
+        "operationId": "getQuote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The same price, whatever changed since",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides": {
+      "post": {
+        "operationId": "createRide",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRide"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Looking for a captain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      },
+      "get": {
+        "operationId": "getRides",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The last 50, the newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides/current": {
+      "get": {
+        "description": "What `GET /v1/live` sends to a customer, for a phone that cannot hold a connection.",
+        "operationId": "getCurrentRide",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The present ride, or none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides/give-up": {
+      "post": {
+        "description": "For an order without an answer. It may be kept until there is a connection.",
+        "operationId": "giveUpOrder",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GivenUpOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "No car comes for this order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GivenUp"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides/{id}": {
+      "get": {
+        "operationId": "getRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One ride of this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides/{id}/captain-photo": {
+      "get": {
+        "operationId": "getCaptainPhoto",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The captain of this ride",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides/{id}/cancel": {
+      "post": {
+        "operationId": "cancelRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides/{id}/destination": {
+      "post": {
+        "description": "Only the price of it. The ride changes when the customer says yes with `answers`.",
+        "operationId": "proposeDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDestination"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "What the ride would cost",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/rides/{id}/answers": {
+      "post": {
+        "operationId": "answerRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ride after the answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/captain/work": {
+      "get": {
+        "description": "What `GET /v1/live` sends to a captain, for a phone that cannot hold a connection.",
+        "operationId": "getWork",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Everything this app shows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      },
+      "post": {
+        "description": "Also the answer to «هل ما زلت هنا؟».",
+        "operationId": "setWork",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWork"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everything this app shows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/position": {
+      "post": {
+        "operationId": "sendPosition",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPosition"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Heard. Outside the work it is thrown away."
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/offers/{id}/accept": {
+      "post": {
+        "operationId": "acceptOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ride belongs to this captain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/offers/{id}/refuse": {
+      "post": {
+        "operationId": "refuseOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Everything this app shows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides": {
+      "get": {
+        "operationId": "getCaptainRides",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The last 50, the newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides/{id}": {
+      "get": {
+        "operationId": "getCaptainRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ride as it is now. One that had ended meanwhile stays as it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawFromRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Everything this app shows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides/{id}/arrive": {
+      "post": {
+        "operationId": "arrive",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptainStep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ride as it is now. One that had ended meanwhile stays as it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides/{id}/start": {
+      "post": {
+        "operationId": "startRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartStep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ride as it is now. One that had ended meanwhile stays as it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides/{id}/no-show": {
+      "post": {
+        "operationId": "reportNoShow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptainStep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ride as it is now. One that had ended meanwhile stays as it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides/{id}/stop": {
+      "post": {
+        "description": "With `customer_wants_out` the ride waits for `finish` with the amount.",
+        "operationId": "stopRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopStep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ride as it is now. One that had ended meanwhile stays as it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/captain/rides/{id}/finish": {
+      "post": {
+        "operationId": "finishRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishStep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The ride as it is now. One that had ended meanwhile stays as it ended.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
+    "/v1/admin/rides": {
+      "get": {
+        "operationId": "readRides",
+        "parameters": [
+          {
+            "name": "state",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "all",
+                "running",
+                "completed",
+                "cancelled",
+                "no_car"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "today",
+                "yesterday",
+                "week",
+                "month"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            },
+            "description": "`next` of the page before"
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRides"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "RideAdmin"
+        ]
+      }
+    },
+    "/v1/admin/rides/{id}": {
+      "get": {
+        "operationId": "readRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One ride with all that happened",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "RideAdmin"
+        ]
+      }
+    },
+    "/v1/admin/rides/{id}/numbers": {
+      "post": {
+        "description": "Writes a line in the log.",
+        "operationId": "showNumber",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhoseNumber"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The whole number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShownNumber"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "RideAdmin"
+        ]
+      }
     }
   },
   "info": {
@@ -1119,10 +2640,16 @@
             "maximum": 9007199254740991
           },
           "waitsUntil": {
-            "description": "With too_many_tries of the staff: nothing is looked at before.",
+            "description": "With too_many_tries of the staff and of a start code: nothing is looked at before.",
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "rideId": {
+            "description": "With ride_active: the ride that the customer has already.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -1293,7 +2820,8 @@
                 "changeSettings",
                 "changePrices",
                 "changeAreas",
-                "changePlaces"
+                "changePlaces",
+                "readRides"
               ]
             },
             "description": "The panel hides what is not in here. The server refuses it."
@@ -1489,6 +3017,14 @@
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                 },
                 "reason": {
+                  "type": "string"
+                },
+                "ride": {
+                  "description": "With number_shown: N-1041.",
+                  "type": "string"
+                },
+                "whose": {
+                  "description": "With number_shown: customer or captain.",
                   "type": "string"
                 }
               },
@@ -2702,6 +4238,1924 @@
           }
         },
         "description": "Only what changes. All of it is saved, or nothing."
+      },
+      "NewQuote": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/NamedPlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/NamedPlace"
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "vehicleType"
+        ]
+      },
+      "NamedPlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "name": {
+            "description": "What the customer chose, when it has a name.",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude"
+        ]
+      },
+      "Quote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "The way, for the map."
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "An order with it is refused from then on."
+          }
+        },
+        "required": [
+          "id",
+          "vehicleType",
+          "from",
+          "to",
+          "price",
+          "metres",
+          "minutes",
+          "line",
+          "endsAt"
+        ]
+      },
+      "RidePlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "name"
+        ]
+      },
+      "NewRide": {
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "note": {
+            "description": "For the captain.",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          }
+        },
+        "required": [
+          "quoteId"
+        ]
+      },
+      "Ride": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "For people, such as N-1041."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Rises with every change. Ignore a ride with a lower one than you have."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
+          },
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RideStep"
+            },
+            "description": "Every state of the ride and when it began, the first one first."
+          },
+          "endedBy": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain",
+              "system",
+              null
+            ]
+          },
+          "stop": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideStop"
+              }
+            ]
+          },
+          "receipt": {
+            "type": "object",
+            "nullable": true,
+            "description": "Only of a ride that was completed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideReceipt"
+              }
+            ]
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "The clock of the server, for the rings and the minutes."
+          },
+          "quoteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Whose way the ride follows now."
+          },
+          "searchEndsAt": {
+            "nullable": true,
+            "description": "While a captain is looked for.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "captain": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCaptain"
+              }
+            ]
+          },
+          "code": {
+            "nullable": true,
+            "description": "The start code, from the acceptance to the start.",
+            "type": "string"
+          },
+          "question": {
+            "nullable": true,
+            "description": "What the customer is asked, also when the ride has ended before the answer.",
+            "type": "string",
+            "enum": [
+              "in_his_car",
+              null
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "version",
+          "state",
+          "vehicleType",
+          "from",
+          "to",
+          "note",
+          "price",
+          "metres",
+          "minutes",
+          "createdAt",
+          "steps",
+          "endedBy",
+          "stop",
+          "receipt",
+          "now",
+          "quoteId",
+          "searchEndsAt",
+          "captain",
+          "code",
+          "question"
+        ]
+      },
+      "RideStep": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "state",
+          "at"
+        ]
+      },
+      "RideStop": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "customer_wants_out",
+              "car_broken"
+            ]
+          },
+          "isDisputed": {
+            "type": "boolean",
+            "description": "The customer said «هذا غير صحيح»."
+          }
+        },
+        "required": [
+          "reason",
+          "isDisputed"
+        ]
+      },
+      "RideReceipt": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "received": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the captain entered."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "price",
+          "received",
+          "at"
+        ]
+      },
+      "RideCaptain": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "hasPhoto": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "object",
+            "nullable": true,
+            "description": "While the ride is on.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "positionAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "minutes": {
+            "nullable": true,
+            "description": "Until the pickup point, and then until the destination.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "vehicleType",
+          "model",
+          "colour",
+          "plate",
+          "hasPhoto",
+          "position",
+          "positionAt",
+          "minutes"
+        ]
+      },
+      "RideList": {
+        "type": "object",
+        "properties": {
+          "rides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RideSummary"
+            }
+          }
+        },
+        "required": [
+          "rides"
+        ]
+      },
+      "RideSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "received": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "state",
+          "vehicleType",
+          "from",
+          "to",
+          "price",
+          "received",
+          "createdAt"
+        ]
+      },
+      "CurrentRide": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "ride": {
+            "type": "object",
+            "nullable": true,
+            "description": "The present one, or the last one for ten minutes after its end.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Ride"
+              }
+            ]
+          }
+        },
+        "required": [
+          "now",
+          "ride"
+        ]
+      },
+      "GivenUpOrder": {
+        "type": "object",
+        "properties": {
+          "orderKey": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The Idempotency-Key of the order."
+          }
+        },
+        "required": [
+          "orderKey"
+        ]
+      },
+      "GivenUp": {
+        "type": "object",
+        "properties": {
+          "ride": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null when the order had not arrived. It is refused if it does.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Ride"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ride"
+        ]
+      },
+      "NewDestination": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "$ref": "#/components/schemas/NamedPlace"
+          }
+        },
+        "required": [
+          "to"
+        ]
+      },
+      "RideAnswer": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "enum": [
+              "new_destination",
+              "in_his_car",
+              "stop_reason"
+            ]
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "yes",
+              "no"
+            ],
+            "description": "To `stop_reason`, no means «هذا غير صحيح»."
+          },
+          "quoteId": {
+            "description": "With `new_destination`: the price that the customer saw.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ]
+      },
+      "Work": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "The clock of the server, for the ring."
+          },
+          "atWork": {
+            "type": "boolean"
+          },
+          "asksIfHere": {
+            "type": "object",
+            "nullable": true,
+            "description": "«هل ما زلت هنا؟». Without an answer the work ends then.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AsksIfHere"
+              }
+            ]
+          },
+          "offer": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Offer"
+              }
+            ]
+          },
+          "lastOffer": {
+            "type": "object",
+            "nullable": true,
+            "description": "How the last one ended, for a minute.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastOffer"
+              }
+            ]
+          },
+          "ride": {
+            "type": "object",
+            "nullable": true,
+            "description": "The present one, or the last one for ten minutes after its end.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptainRide"
+              }
+            ]
+          }
+        },
+        "required": [
+          "now",
+          "atWork",
+          "asksIfHere",
+          "offer",
+          "lastOffer",
+          "ride"
+        ]
+      },
+      "AsksIfHere": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "until"
+        ]
+      },
+      "Offer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the ring is empty."
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "payment": {
+            "type": "string",
+            "enum": [
+              "cash"
+            ]
+          },
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "metresToPickup": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutesToPickup": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "customer": {
+            "$ref": "#/components/schemas/RideCustomer"
+          }
+        },
+        "required": [
+          "id",
+          "sentAt",
+          "endsAt",
+          "vehicleType",
+          "from",
+          "to",
+          "note",
+          "price",
+          "payment",
+          "metres",
+          "minutes",
+          "metresToPickup",
+          "minutesToPickup",
+          "customer"
+        ]
+      },
+      "RideCustomer": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "rides": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many rides they completed."
+          }
+        },
+        "required": [
+          "firstName",
+          "rides"
+        ]
+      },
+      "LastOffer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "refused",
+              "expired",
+              "taken",
+              "cancelled"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "answer"
+        ]
+      },
+      "CaptainRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "For people, such as N-1041."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Rises with every change. Ignore a ride with a lower one than you have."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
+          },
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RideStep"
+            },
+            "description": "Every state of the ride and when it began, the first one first."
+          },
+          "endedBy": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain",
+              "system",
+              null
+            ]
+          },
+          "stop": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideStop"
+              }
+            ]
+          },
+          "receipt": {
+            "type": "object",
+            "nullable": true,
+            "description": "Only of a ride that was completed.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideReceipt"
+              }
+            ]
+          },
+          "payment": {
+            "type": "string",
+            "enum": [
+              "cash"
+            ]
+          },
+          "customer": {
+            "$ref": "#/components/schemas/RideCustomer"
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RideTurn"
+            }
+          },
+          "priceAlong": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PriceHere"
+            },
+            "description": "What a stop costs along the way, for a phone without internet: take the nearest point."
+          },
+          "wrongCode": {
+            "nullable": true,
+            "description": "The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).",
+            "type": "string",
+            "enum": [
+              "asked",
+              "in_his_car",
+              "not_in_his_car",
+              null
+            ]
+          },
+          "noShowAt": {
+            "nullable": true,
+            "description": "From when «لم يأتِ» is possible, after the arrival.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "version",
+          "state",
+          "vehicleType",
+          "from",
+          "to",
+          "note",
+          "price",
+          "metres",
+          "minutes",
+          "createdAt",
+          "steps",
+          "endedBy",
+          "stop",
+          "receipt",
+          "payment",
+          "customer",
+          "line",
+          "turns",
+          "priceAlong",
+          "wrongCode",
+          "noShowAt"
+        ]
+      },
+      "RideTurn": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "$ref": "#/components/schemas/CityPlace"
+          },
+          "type": {
+            "type": "string"
+          },
+          "modifier": {
+            "nullable": true,
+            "type": "string"
+          },
+          "exit": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "street": {
+            "nullable": true,
+            "type": "string"
+          },
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "at",
+          "type",
+          "modifier",
+          "exit",
+          "street",
+          "metres",
+          "seconds"
+        ],
+        "description": "In the words of OSRM."
+      },
+      "PriceHere": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "price"
+        ]
+      },
+      "SetWork": {
+        "type": "object",
+        "properties": {
+          "atWork": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "atWork"
+        ]
+      },
+      "NewPosition": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "$ref": "#/components/schemas/CityPlace"
+          },
+          "accuracy": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "In metres."
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "By the clock of the phone."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the phone sends this, by its own clock, which may be wrong."
+          }
+        },
+        "required": [
+          "place",
+          "accuracy",
+          "takenAt",
+          "sentAt"
+        ]
+      },
+      "CaptainStep": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null when the phone does not know.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "accuracy": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "In metres."
+          },
+          "happenedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the captain did it, by the clock of the phone."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the phone sends this, by its own clock, which may be wrong."
+          }
+        },
+        "required": [
+          "place",
+          "accuracy",
+          "happenedAt",
+          "sentAt"
+        ]
+      },
+      "StartStep": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null when the phone does not know.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "accuracy": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "In metres."
+          },
+          "happenedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the captain did it, by the clock of the phone."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the phone sends this, by its own clock, which may be wrong."
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{4}$"
+          }
+        },
+        "required": [
+          "place",
+          "accuracy",
+          "happenedAt",
+          "sentAt",
+          "code"
+        ]
+      },
+      "StopStep": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null when the phone does not know.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "accuracy": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "In metres."
+          },
+          "happenedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the captain did it, by the clock of the phone."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the phone sends this, by its own clock, which may be wrong."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "customer_wants_out",
+              "car_broken"
+            ]
+          },
+          "shownPrice": {
+            "description": "Without internet: what the phone took from `priceAlong` and showed.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000
+          }
+        },
+        "required": [
+          "place",
+          "accuracy",
+          "happenedAt",
+          "sentAt",
+          "reason"
+        ]
+      },
+      "FinishStep": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null when the phone does not know.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "accuracy": {
+            "nullable": true,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "In metres."
+          },
+          "happenedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the captain did it, by the clock of the phone."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the phone sends this, by its own clock, which may be wrong."
+          },
+          "received": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "The cash, in minor units."
+          }
+        },
+        "required": [
+          "place",
+          "accuracy",
+          "happenedAt",
+          "sentAt",
+          "received"
+        ]
+      },
+      "AdminRides": {
+        "type": "object",
+        "properties": {
+          "rides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRideRow"
+            },
+            "description": "Newest first."
+          },
+          "next": {
+            "nullable": true,
+            "description": "For `before`, to read on. Null at the end.",
+            "type": "string"
+          },
+          "running": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many of this period are under way now, whatever state was chosen."
+          }
+        },
+        "required": [
+          "rides",
+          "next",
+          "running"
+        ]
+      },
+      "AdminRideRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "order": {
+            "type": "string",
+            "description": "For `before`. Falls from one row to the next."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "customer": {
+            "type": "string"
+          },
+          "captain": {
+            "nullable": true,
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "stopReason": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "customer_wants_out",
+              "car_broken",
+              null
+            ]
+          },
+          "isMarked": {
+            "type": "boolean",
+            "description": "Something about it should be looked at."
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "order",
+          "createdAt",
+          "customer",
+          "captain",
+          "from",
+          "to",
+          "price",
+          "state",
+          "stopReason",
+          "isMarked"
+        ]
+      },
+      "AdminRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "received": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "endedBy": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain",
+              "system",
+              null
+            ]
+          },
+          "stopReason": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "customer_wants_out",
+              "car_broken",
+              null
+            ]
+          },
+          "isStopDisputed": {
+            "type": "boolean"
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What should be looked at. More are added later."
+          },
+          "customer": {
+            "$ref": "#/components/schemas/AdminRideCustomer"
+          },
+          "captain": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRideCaptain"
+              }
+            ]
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "The way of the last price."
+          },
+          "track": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "Where the car was from the start on."
+          },
+          "tariff": {
+            "$ref": "#/components/schemas/AdminRideTariff"
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRidePrice"
+            },
+            "description": "The first is the order. The last one counts."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRideEvent"
+            },
+            "description": "In the order in which we heard of them."
+          },
+          "rounds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminRideRound"
+            },
+            "description": "Each time that captains were asked."
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "version",
+          "state",
+          "createdAt",
+          "vehicleType",
+          "from",
+          "to",
+          "note",
+          "price",
+          "received",
+          "endedBy",
+          "stopReason",
+          "isStopDisputed",
+          "marks",
+          "customer",
+          "captain",
+          "line",
+          "track",
+          "tariff",
+          "prices",
+          "events",
+          "rounds"
+        ]
+      },
+      "AdminRideCustomer": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "hiddenNumber": {
+            "type": "string",
+            "description": "Only its last three digits: «+963 ••• ••• 123»."
+          }
+        },
+        "required": [
+          "name",
+          "hiddenNumber"
+        ]
+      },
+      "AdminRideCaptain": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "hiddenNumber": {
+            "type": "string",
+            "description": "Only its last three digits: «+963 ••• ••• 123»."
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "position": {
+            "type": "object",
+            "nullable": true,
+            "description": "While the ride is on.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "hiddenNumber",
+          "vehicleType",
+          "model",
+          "colour",
+          "plate",
+          "position"
+        ]
+      },
+      "AdminRideTariff": {
+        "type": "object",
+        "properties": {
+          "opening": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "inside": {
+            "type": "object",
+            "properties": {
+              "metres": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "amount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "In minor units."
+              }
+            },
+            "required": [
+              "metres",
+              "amount"
+            ]
+          },
+          "outside": {
+            "type": "object",
+            "properties": {
+              "metres": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "amount": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "In minor units."
+              }
+            },
+            "required": [
+              "metres",
+              "amount"
+            ]
+          },
+          "minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "minutesAmount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "minimum": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Rounded to 10 SYP, and at least the minimum."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Since when this tariff counts."
+          },
+          "period": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "opening",
+          "inside",
+          "outside",
+          "minutes",
+          "minutesAmount",
+          "minimum",
+          "price",
+          "startsAt",
+          "period"
+        ]
+      },
+      "AdminRidePrice": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "type": "string",
+            "enum": [
+              "order",
+              "destination",
+              "stopped"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "why",
+          "price",
+          "at"
+        ]
+      },
+      "AdminRideEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "Show an unknown one as it is: more are added later."
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain",
+              "system"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When it happened."
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When we heard of it: later, when the phone was without internet."
+          },
+          "captain": {
+            "nullable": true,
+            "type": "string"
+          },
+          "metresAway": {
+            "nullable": true,
+            "description": "From the place where the captain had to be.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "amount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "by",
+          "at",
+          "receivedAt",
+          "captain",
+          "metresAway",
+          "reason",
+          "amount"
+        ]
+      },
+      "AdminRideRound": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "captains": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "acceptedAfter": {
+            "nullable": true,
+            "description": "In seconds, when one of them accepted.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "at",
+          "captains",
+          "acceptedAfter"
+        ]
+      },
+      "WhoseNumber": {
+        "type": "object",
+        "properties": {
+          "whose": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          }
+        },
+        "required": [
+          "whose"
+        ]
+      },
+      "ShownNumber": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ]
       }
     }
   }

@@ -1,0 +1,262 @@
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
+import { ApiExcludeEndpoint, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { Database } from '../database/database.ts';
+import { IdempotencyKey } from '../http/idempotency-key.ts';
+import { PhoneSessions } from '../phone/sessions.ts';
+import { Secrets } from '../staff/secrets.ts';
+import { CustomerRides } from './customer-rides.ts';
+import { Live } from './live.ts';
+import { Bearer, ForPhones, personAtRide, personIn } from './person.ts';
+import { readQuote } from './quotes.ts';
+import { notFound } from './ride.ts';
+import {
+  CurrentRide,
+  currentRide,
+  listRides,
+  NamedPlace,
+  Quote,
+  quoteShape,
+  Ride,
+  RideList,
+  rideForCustomer,
+  VehicleType,
+  Words,
+} from './shapes.ts';
+
+const NewQuote = z
+  .object({ from: NamedPlace, to: NamedPlace, vehicleType: VehicleType })
+  .meta({ id: 'NewQuote' });
+type NewQuote = z.infer<typeof NewQuote>;
+const NewRide = z
+  .object({ quoteId: z.uuid(), note: Words(200).nullish().describe('For the captain.') })
+  .meta({ id: 'NewRide' });
+type NewRide = z.infer<typeof NewRide>;
+const NewDestination = z.object({ to: NamedPlace }).meta({ id: 'NewDestination' });
+type NewDestination = z.infer<typeof NewDestination>;
+const RideAnswer = z
+  .object({
+    question: z.enum(['new_destination', 'in_his_car', 'stop_reason']),
+    answer: z.enum(['yes', 'no']).describe('To `stop_reason`, no means «هذا غير صحيح».'),
+    quoteId: z.uuid().optional().describe('With `new_destination`: the price that the customer saw.'),
+  })
+  .refine(({ question, quoteId }) => question !== 'new_destination' || quoteId, 'Which price?')
+  .meta({ id: 'RideAnswer' });
+type RideAnswer = z.infer<typeof RideAnswer>;
+const GivenUpOrder = z
+  .object({ orderKey: z.uuid().describe('The Idempotency-Key of the order.') })
+  .meta({ id: 'GivenUpOrder' });
+type GivenUpOrder = z.infer<typeof GivenUpOrder>;
+const GivenUp = z
+  .object({
+    ride: Ride.nullable().describe('Null when the order had not arrived. It is refused if it does.'),
+  })
+  .meta({ id: 'GivenUp' });
+type GivenUp = z.infer<typeof GivenUp>;
+
+export const Id = z.uuid();
+/** An ID that is none belongs to nobody, like one that does not exist. */
+export const idIn = (id: string): string => {
+  if (!Id.safeParse(id).success) throw notFound();
+  return id;
+};
+export const OneRide = () => ApiParam({ name: 'id', schema: { type: 'string', format: 'uuid' } });
+
+/** What the customer app asks about rides (F002 to F008). */
+@Controller('v1')
+export class CustomerRideController {
+  readonly #database: Database;
+  readonly #sessions: PhoneSessions;
+  readonly #secrets: Secrets;
+  readonly #rides: CustomerRides;
+  readonly #live: Live;
+
+  constructor(
+    @Inject(Database) database: Database,
+    @Inject(PhoneSessions) sessions: PhoneSessions,
+    @Inject(Secrets) secrets: Secrets,
+    @Inject(CustomerRides) rides: CustomerRides,
+    @Inject(Live) live: Live,
+  ) {
+    this.#database = database;
+    this.#sessions = sessions;
+    this.#secrets = secrets;
+    this.#rides = rides;
+    this.#live = live;
+  }
+
+  @Post('quotes')
+  @ForPhones()
+  @ApiOperation({ operationId: 'createQuote' })
+  @ApiResponse({ status: 201, description: 'A price that holds for a few minutes', standardSchema: Quote })
+  async quote(
+    @IdempotencyKey() key: string,
+    @Bearer() token: string | undefined,
+    @Body({ schema: NewQuote }) asked: NewQuote,
+  ): Promise<Quote> {
+    const customerId = await personIn(this.#sessions, token, 'customer');
+    const id = await this.#rides.quote({ customerId, key }, asked);
+    return quoteShape(await readQuote(this.#database, id, customerId));
+  }
+
+  @Get('quotes/:id')
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({ operationId: 'getQuote' })
+  @ApiResponse({ status: 200, description: 'The same price, whatever changed since', standardSchema: Quote })
+  async oneQuote(@Bearer() token: string | undefined, @Param('id') id: string): Promise<Quote> {
+    const customerId = await personAtRide(this.#sessions, token, 'customer');
+    return quoteShape(await readQuote(this.#database, idIn(id), customerId));
+  }
+
+  @Post('rides')
+  @ForPhones()
+  @ApiOperation({ operationId: 'createRide' })
+  @ApiResponse({ status: 201, description: 'Looking for a captain', standardSchema: Ride })
+  async order(
+    @IdempotencyKey() key: string,
+    @Bearer() token: string | undefined,
+    @Body({ schema: NewRide }) asked: NewRide,
+  ): Promise<Ride> {
+    const customerId = await personIn(this.#sessions, token, 'customer');
+    return this.#show(await this.#rides.order({ customerId, key }, asked), customerId);
+  }
+
+  @Get('rides')
+  @ForPhones()
+  @ApiOperation({ operationId: 'getRides' })
+  @ApiResponse({ status: 200, description: 'The last 50, the newest first', standardSchema: RideList })
+  async list(@Bearer() token: string | undefined): Promise<RideList> {
+    const customerId = await personIn(this.#sessions, token, 'customer');
+    return listRides(this.#database, 'r.customer_id', customerId);
+  }
+
+  @Get('rides/current')
+  @ForPhones()
+  @ApiOperation({
+    operationId: 'getCurrentRide',
+    description: 'What `GET /v1/live` sends to a customer, for a phone that cannot hold a connection.',
+  })
+  @ApiResponse({ status: 200, description: 'The present ride, or none', standardSchema: CurrentRide })
+  async current(@Bearer() token: string | undefined): Promise<CurrentRide> {
+    const customerId = await personIn(this.#sessions, token, 'customer');
+    return currentRide(this.#database, this.#secrets, customerId);
+  }
+
+  @Post('rides/give-up')
+  @HttpCode(200)
+  @ForPhones()
+  @ApiOperation({
+    operationId: 'giveUpOrder',
+    description: 'For an order without an answer. It may be kept until there is a connection.',
+  })
+  @ApiResponse({ status: 200, description: 'No car comes for this order', standardSchema: GivenUp })
+  async giveUp(
+    @IdempotencyKey() key: string,
+    @Bearer() token: string | undefined,
+    @Body({ schema: GivenUpOrder }) { orderKey }: GivenUpOrder,
+  ): Promise<GivenUp> {
+    const customerId = await personIn(this.#sessions, token, 'customer');
+    const id = await this.#rides.giveUp({ customerId, key }, orderKey);
+    return { ride: id ? await this.#show(id, customerId) : null };
+  }
+
+  @Get('rides/:id')
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({ operationId: 'getRide' })
+  @ApiResponse({ status: 200, description: 'One ride of this customer', standardSchema: Ride })
+  async one(@Bearer() token: string | undefined, @Param('id') id: string): Promise<Ride> {
+    return this.#show(idIn(id), await personAtRide(this.#sessions, token, 'customer'));
+  }
+
+  @Get('rides/:id/captain-photo')
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({ operationId: 'getCaptainPhoto' })
+  @ApiResponse({
+    ...{ status: 200, description: 'The captain of this ride' },
+    content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+  })
+  async photo(
+    @Bearer() token: string | undefined,
+    @Param('id') id: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const customerId = await personAtRide(this.#sessions, token, 'customer');
+    const photo = await this.#database
+      .selectFrom('rides as r')
+      .innerJoin('photos as p', 'p.captain_id', 'r.captain_id')
+      .select('p.picture')
+      .where('r.id', '=', idIn(id))
+      .where('r.customer_id', '=', customerId)
+      .executeTakeFirst();
+    if (!photo) throw notFound();
+    response.type('image/webp').setHeader('Cache-Control', 'private, max-age=3600');
+    response.send(photo.picture);
+  }
+
+  @Post('rides/:id/cancel')
+  @HttpCode(200)
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({ operationId: 'cancelRide' })
+  @ApiResponse({ status: 200, description: 'Cancelled', standardSchema: Ride })
+  async cancel(
+    @IdempotencyKey() key: string,
+    @Bearer() token: string | undefined,
+    @Param('id') id: string,
+  ): Promise<Ride> {
+    const customerId = await personAtRide(this.#sessions, token, 'customer');
+    await this.#rides.cancel({ customerId, key }, idIn(id));
+    return this.#show(id, customerId);
+  }
+
+  @Post('rides/:id/destination')
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({
+    operationId: 'proposeDestination',
+    description: 'Only the price of it. The ride changes when the customer says yes with `answers`.',
+  })
+  @ApiResponse({ status: 201, description: 'What the ride would cost', standardSchema: Quote })
+  async destination(
+    @IdempotencyKey() key: string,
+    @Bearer() token: string | undefined,
+    @Param('id') id: string,
+    @Body({ schema: NewDestination }) { to }: NewDestination,
+  ): Promise<Quote> {
+    const customerId = await personAtRide(this.#sessions, token, 'customer');
+    const quoteId = await this.#rides.destination({ customerId, key }, idIn(id), to);
+    return quoteShape(await readQuote(this.#database, quoteId, customerId));
+  }
+
+  @Post('rides/:id/answers')
+  @HttpCode(200)
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({ operationId: 'answerRide' })
+  @ApiResponse({ status: 200, description: 'The ride after the answer', standardSchema: Ride })
+  async answer(
+    @IdempotencyKey() key: string,
+    @Bearer() token: string | undefined,
+    @Param('id') id: string,
+    @Body({ schema: RideAnswer }) answered: RideAnswer,
+  ): Promise<Ride> {
+    const customerId = await personAtRide(this.#sessions, token, 'customer');
+    await this.#rides.answer({ customerId, key }, idIn(id), answered);
+    return this.#show(id, customerId);
+  }
+
+  /** For both apps. Not in the contract, whose clients know no answer without an end. */
+  @Get('live')
+  @ApiExcludeEndpoint()
+  live(@Req() request: Request, @Res() response: Response): Promise<void> {
+    return this.#live.open(request, response);
+  }
+
+  #show(id: string, customerId: string): Promise<Ride> {
+    return rideForCustomer(this.#database, this.#secrets, id, customerId);
+  }
+}

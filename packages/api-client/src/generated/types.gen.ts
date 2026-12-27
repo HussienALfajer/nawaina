@@ -35,9 +35,13 @@ export type Problem = {
      */
     triesLeft?: number;
     /**
-     * With too_many_tries of the staff: nothing is looked at before.
+     * With too_many_tries of the staff and of a start code: nothing is looked at before.
      */
     waitsUntil?: string;
+    /**
+     * With ride_active: the ride that the customer has already.
+     */
+    rideId?: string;
 };
 
 export type NewPhoneSession = {
@@ -93,7 +97,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changePlaces'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changePlaces' | 'readRides'>;
 };
 
 export type StaffLink = {
@@ -173,6 +177,14 @@ export type LogPage = {
          */
         startsAt?: string;
         reason?: string;
+        /**
+         * With number_shown: N-1041.
+         */
+        ride?: string;
+        /**
+         * With number_shown: customer or captain.
+         */
+        whose?: string;
     }>;
     /**
      * For `before`, to read on. Null at the end.
@@ -551,6 +563,659 @@ export type CitySettingsChange = {
     ordersPaused?: 'repair' | 'roads_unsafe' | 'storm' | null;
 };
 
+export type NewQuote = {
+    from: NamedPlace;
+    to: NamedPlace;
+    vehicleType: 'taxi' | 'private';
+};
+
+export type NamedPlace = {
+    longitude: number;
+    latitude: number;
+    /**
+     * What the customer chose, when it has a name.
+     */
+    name?: string | null;
+};
+
+export type Quote = {
+    id: string;
+    vehicleType: 'taxi' | 'private';
+    from: RidePlace;
+    to: RidePlace;
+    /**
+     * In minor units.
+     */
+    price: number;
+    metres: number;
+    minutes: number;
+    /**
+     * The way, for the map.
+     */
+    line: Array<CityPlace>;
+    /**
+     * An order with it is refused from then on.
+     */
+    endsAt: string;
+};
+
+export type RidePlace = {
+    longitude: number;
+    latitude: number;
+    name: string | null;
+};
+
+export type NewRide = {
+    quoteId: string;
+    /**
+     * For the captain.
+     */
+    note?: string | null;
+};
+
+export type Ride = {
+    id: string;
+    /**
+     * For people, such as N-1041.
+     */
+    number: string;
+    /**
+     * Rises with every change. Ignore a ride with a lower one than you have.
+     */
+    version: number;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    vehicleType: 'taxi' | 'private';
+    from: RidePlace;
+    to: RidePlace;
+    note: string | null;
+    /**
+     * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+     */
+    price: number;
+    metres: number;
+    minutes: number;
+    createdAt: string;
+    /**
+     * Every state of the ride and when it began, the first one first.
+     */
+    steps: Array<RideStep>;
+    endedBy: 'customer' | 'captain' | 'system' | null;
+    stop: RideStop | null;
+    /**
+     * Only of a ride that was completed.
+     */
+    receipt: RideReceipt | null;
+    /**
+     * The clock of the server, for the rings and the minutes.
+     */
+    now: string;
+    /**
+     * Whose way the ride follows now.
+     */
+    quoteId: string;
+    /**
+     * While a captain is looked for.
+     */
+    searchEndsAt: string | null;
+    captain: RideCaptain | null;
+    /**
+     * The start code, from the acceptance to the start.
+     */
+    code: string | null;
+    /**
+     * What the customer is asked, also when the ride has ended before the answer.
+     */
+    question: 'in_his_car' | null;
+};
+
+export type RideStep = {
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    at: string;
+};
+
+export type RideStop = {
+    reason: 'customer_wants_out' | 'car_broken';
+    /**
+     * The customer said «هذا غير صحيح».
+     */
+    isDisputed: boolean;
+};
+
+export type RideReceipt = {
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * What the captain entered.
+     */
+    received: number;
+    at: string;
+};
+
+export type RideCaptain = {
+    firstName: string;
+    lastName: string;
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
+    hasPhoto: boolean;
+    /**
+     * While the ride is on.
+     */
+    position: CityPlace | null;
+    positionAt: string | null;
+    /**
+     * Until the pickup point, and then until the destination.
+     */
+    minutes: number | null;
+};
+
+export type RideList = {
+    rides: Array<RideSummary>;
+};
+
+export type RideSummary = {
+    id: string;
+    number: string;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    vehicleType: 'taxi' | 'private';
+    from: RidePlace;
+    to: RidePlace;
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * In minor units.
+     */
+    received: number | null;
+    createdAt: string;
+};
+
+export type CurrentRide = {
+    now: string;
+    /**
+     * The present one, or the last one for ten minutes after its end.
+     */
+    ride: Ride | null;
+};
+
+export type GivenUpOrder = {
+    /**
+     * The Idempotency-Key of the order.
+     */
+    orderKey: string;
+};
+
+export type GivenUp = {
+    /**
+     * Null when the order had not arrived. It is refused if it does.
+     */
+    ride: Ride | null;
+};
+
+export type NewDestination = {
+    to: NamedPlace;
+};
+
+export type RideAnswer = {
+    question: 'new_destination' | 'in_his_car' | 'stop_reason';
+    /**
+     * To `stop_reason`, no means «هذا غير صحيح».
+     */
+    answer: 'yes' | 'no';
+    /**
+     * With `new_destination`: the price that the customer saw.
+     */
+    quoteId?: string;
+};
+
+export type Work = {
+    /**
+     * The clock of the server, for the ring.
+     */
+    now: string;
+    atWork: boolean;
+    /**
+     * «هل ما زلت هنا؟». Without an answer the work ends then.
+     */
+    asksIfHere: AsksIfHere | null;
+    offer: Offer | null;
+    /**
+     * How the last one ended, for a minute.
+     */
+    lastOffer: LastOffer | null;
+    /**
+     * The present one, or the last one for ten minutes after its end.
+     */
+    ride: CaptainRide | null;
+};
+
+export type AsksIfHere = {
+    until: string;
+};
+
+export type Offer = {
+    id: string;
+    sentAt: string;
+    /**
+     * When the ring is empty.
+     */
+    endsAt: string;
+    vehicleType: 'taxi' | 'private';
+    from: RidePlace;
+    to: RidePlace;
+    note: string | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+    payment: 'cash';
+    metres: number;
+    minutes: number;
+    metresToPickup: number;
+    minutesToPickup: number;
+    customer: RideCustomer;
+};
+
+export type RideCustomer = {
+    firstName: string;
+    /**
+     * How many rides they completed.
+     */
+    rides: number;
+};
+
+export type LastOffer = {
+    id: string;
+    answer: 'accepted' | 'refused' | 'expired' | 'taken' | 'cancelled';
+};
+
+export type CaptainRide = {
+    id: string;
+    /**
+     * For people, such as N-1041.
+     */
+    number: string;
+    /**
+     * Rises with every change. Ignore a ride with a lower one than you have.
+     */
+    version: number;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    vehicleType: 'taxi' | 'private';
+    from: RidePlace;
+    to: RidePlace;
+    note: string | null;
+    /**
+     * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+     */
+    price: number;
+    metres: number;
+    minutes: number;
+    createdAt: string;
+    /**
+     * Every state of the ride and when it began, the first one first.
+     */
+    steps: Array<RideStep>;
+    endedBy: 'customer' | 'captain' | 'system' | null;
+    stop: RideStop | null;
+    /**
+     * Only of a ride that was completed.
+     */
+    receipt: RideReceipt | null;
+    payment: 'cash';
+    customer: RideCustomer;
+    line: Array<CityPlace>;
+    turns: Array<RideTurn>;
+    /**
+     * What a stop costs along the way, for a phone without internet: take the nearest point.
+     */
+    priceAlong: Array<PriceHere>;
+    /**
+     * The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).
+     */
+    wrongCode: 'asked' | 'in_his_car' | 'not_in_his_car' | null;
+    /**
+     * From when «لم يأتِ» is possible, after the arrival.
+     */
+    noShowAt: string | null;
+};
+
+/**
+ * In the words of OSRM.
+ */
+export type RideTurn = {
+    at: CityPlace;
+    type: string;
+    modifier: string | null;
+    exit: number | null;
+    street: string | null;
+    metres: number;
+    seconds: number;
+};
+
+export type PriceHere = {
+    longitude: number;
+    latitude: number;
+    /**
+     * In minor units.
+     */
+    price: number;
+};
+
+export type SetWork = {
+    atWork: boolean;
+};
+
+export type NewPosition = {
+    place: CityPlace;
+    /**
+     * In metres.
+     */
+    accuracy: number | null;
+    /**
+     * By the clock of the phone.
+     */
+    takenAt: string;
+    /**
+     * When the phone sends this, by its own clock, which may be wrong.
+     */
+    sentAt: string;
+};
+
+export type CaptainStep = {
+    /**
+     * Null when the phone does not know.
+     */
+    place: CityPlace | null;
+    /**
+     * In metres.
+     */
+    accuracy: number | null;
+    /**
+     * When the captain did it, by the clock of the phone.
+     */
+    happenedAt: string;
+    /**
+     * When the phone sends this, by its own clock, which may be wrong.
+     */
+    sentAt: string;
+};
+
+export type StartStep = {
+    /**
+     * Null when the phone does not know.
+     */
+    place: CityPlace | null;
+    /**
+     * In metres.
+     */
+    accuracy: number | null;
+    /**
+     * When the captain did it, by the clock of the phone.
+     */
+    happenedAt: string;
+    /**
+     * When the phone sends this, by its own clock, which may be wrong.
+     */
+    sentAt: string;
+    code: string;
+};
+
+export type StopStep = {
+    /**
+     * Null when the phone does not know.
+     */
+    place: CityPlace | null;
+    /**
+     * In metres.
+     */
+    accuracy: number | null;
+    /**
+     * When the captain did it, by the clock of the phone.
+     */
+    happenedAt: string;
+    /**
+     * When the phone sends this, by its own clock, which may be wrong.
+     */
+    sentAt: string;
+    reason: 'customer_wants_out' | 'car_broken';
+    /**
+     * Without internet: what the phone took from `priceAlong` and showed.
+     */
+    shownPrice?: number | null;
+};
+
+export type FinishStep = {
+    /**
+     * Null when the phone does not know.
+     */
+    place: CityPlace | null;
+    /**
+     * In metres.
+     */
+    accuracy: number | null;
+    /**
+     * When the captain did it, by the clock of the phone.
+     */
+    happenedAt: string;
+    /**
+     * When the phone sends this, by its own clock, which may be wrong.
+     */
+    sentAt: string;
+    /**
+     * The cash, in minor units.
+     */
+    received: number;
+};
+
+export type AdminRides = {
+    /**
+     * Newest first.
+     */
+    rides: Array<AdminRideRow>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+    /**
+     * How many of this period are under way now, whatever state was chosen.
+     */
+    running: number;
+};
+
+export type AdminRideRow = {
+    id: string;
+    number: string;
+    /**
+     * For `before`. Falls from one row to the next.
+     */
+    order: string;
+    createdAt: string;
+    customer: string;
+    captain: string | null;
+    from: RidePlace;
+    to: RidePlace;
+    /**
+     * In minor units.
+     */
+    price: number;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    stopReason: 'customer_wants_out' | 'car_broken' | null;
+    /**
+     * Something about it should be looked at.
+     */
+    isMarked: boolean;
+};
+
+export type AdminRide = {
+    id: string;
+    number: string;
+    version: number;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    createdAt: string;
+    vehicleType: 'taxi' | 'private';
+    from: RidePlace;
+    to: RidePlace;
+    note: string | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * In minor units.
+     */
+    received: number | null;
+    endedBy: 'customer' | 'captain' | 'system' | null;
+    stopReason: 'customer_wants_out' | 'car_broken' | null;
+    isStopDisputed: boolean;
+    /**
+     * What should be looked at. More are added later.
+     */
+    marks: Array<string>;
+    customer: AdminRideCustomer;
+    captain: AdminRideCaptain | null;
+    /**
+     * The way of the last price.
+     */
+    line: Array<CityPlace>;
+    /**
+     * Where the car was from the start on.
+     */
+    track: Array<CityPlace>;
+    tariff: AdminRideTariff;
+    /**
+     * The first is the order. The last one counts.
+     */
+    prices: Array<AdminRidePrice>;
+    /**
+     * In the order in which we heard of them.
+     */
+    events: Array<AdminRideEvent>;
+    /**
+     * Each time that captains were asked.
+     */
+    rounds: Array<AdminRideRound>;
+};
+
+export type AdminRideCustomer = {
+    name: string;
+    /**
+     * Only its last three digits: «+963 ••• ••• 123».
+     */
+    hiddenNumber: string;
+};
+
+export type AdminRideCaptain = {
+    name: string;
+    /**
+     * Only its last three digits: «+963 ••• ••• 123».
+     */
+    hiddenNumber: string;
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
+    /**
+     * While the ride is on.
+     */
+    position: CityPlace | null;
+};
+
+export type AdminRideTariff = {
+    /**
+     * In minor units.
+     */
+    opening: number;
+    inside: {
+        metres: number;
+        /**
+         * In minor units.
+         */
+        amount: number;
+    };
+    outside: {
+        metres: number;
+        /**
+         * In minor units.
+         */
+        amount: number;
+    };
+    minutes: number;
+    /**
+     * In minor units.
+     */
+    minutesAmount: number;
+    /**
+     * In minor units.
+     */
+    minimum: number;
+    /**
+     * Rounded to 10 SYP, and at least the minimum.
+     */
+    price: number;
+    /**
+     * Since when this tariff counts.
+     */
+    startsAt: string;
+    period: string;
+};
+
+export type AdminRidePrice = {
+    why: 'order' | 'destination' | 'stopped';
+    /**
+     * In minor units.
+     */
+    price: number;
+    at: string;
+};
+
+export type AdminRideEvent = {
+    id: string;
+    /**
+     * Show an unknown one as it is: more are added later.
+     */
+    kind: string;
+    by: 'customer' | 'captain' | 'system';
+    /**
+     * When it happened.
+     */
+    at: string;
+    /**
+     * When we heard of it: later, when the phone was without internet.
+     */
+    receivedAt: string;
+    captain: string | null;
+    /**
+     * From the place where the captain had to be.
+     */
+    metresAway: number | null;
+    reason: string | null;
+    /**
+     * In minor units.
+     */
+    amount: number | null;
+};
+
+export type AdminRideRound = {
+    at: string;
+    captains: number;
+    /**
+     * In seconds, when one of them accepted.
+     */
+    acceptedAfter: number | null;
+};
+
+export type WhoseNumber = {
+    whose: 'customer' | 'captain';
+};
+
+export type ShownNumber = {
+    number: string;
+};
+
 export type CreateSignInCodeData = {
     body: NewSignInCode;
     headers: {
@@ -847,7 +1512,7 @@ export type ReadLogData = {
     body?: never;
     path?: never;
     query?: {
-        kind?: 'access' | 'settings' | 'city';
+        kind?: 'access' | 'settings' | 'city' | 'people';
         who?: string;
         /**
          * `next` of the page before
@@ -1206,3 +1871,830 @@ export type ChangeCitySettingsResponses = {
 };
 
 export type ChangeCitySettingsResponse = ChangeCitySettingsResponses[keyof ChangeCitySettingsResponses];
+
+export type CreateQuoteData = {
+    body: NewQuote;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/quotes';
+};
+
+export type CreateQuoteErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CreateQuoteError = CreateQuoteErrors[keyof CreateQuoteErrors];
+
+export type CreateQuoteResponses = {
+    /**
+     * A price that holds for a few minutes
+     */
+    201: Quote;
+};
+
+export type CreateQuoteResponse = CreateQuoteResponses[keyof CreateQuoteResponses];
+
+export type GetQuoteData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/quotes/{id}';
+};
+
+export type GetQuoteErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetQuoteError = GetQuoteErrors[keyof GetQuoteErrors];
+
+export type GetQuoteResponses = {
+    /**
+     * The same price, whatever changed since
+     */
+    200: Quote;
+};
+
+export type GetQuoteResponse = GetQuoteResponses[keyof GetQuoteResponses];
+
+export type GetRidesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/rides';
+};
+
+export type GetRidesErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetRidesError = GetRidesErrors[keyof GetRidesErrors];
+
+export type GetRidesResponses = {
+    /**
+     * The last 50, the newest first
+     */
+    200: RideList;
+};
+
+export type GetRidesResponse = GetRidesResponses[keyof GetRidesResponses];
+
+export type CreateRideData = {
+    body: NewRide;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/rides';
+};
+
+export type CreateRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CreateRideError = CreateRideErrors[keyof CreateRideErrors];
+
+export type CreateRideResponses = {
+    /**
+     * Looking for a captain
+     */
+    201: Ride;
+};
+
+export type CreateRideResponse = CreateRideResponses[keyof CreateRideResponses];
+
+export type GetCurrentRideData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/rides/current';
+};
+
+export type GetCurrentRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetCurrentRideError = GetCurrentRideErrors[keyof GetCurrentRideErrors];
+
+export type GetCurrentRideResponses = {
+    /**
+     * The present ride, or none
+     */
+    200: CurrentRide;
+};
+
+export type GetCurrentRideResponse = GetCurrentRideResponses[keyof GetCurrentRideResponses];
+
+export type GiveUpOrderData = {
+    body: GivenUpOrder;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/rides/give-up';
+};
+
+export type GiveUpOrderErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GiveUpOrderError = GiveUpOrderErrors[keyof GiveUpOrderErrors];
+
+export type GiveUpOrderResponses = {
+    /**
+     * No car comes for this order
+     */
+    200: GivenUp;
+};
+
+export type GiveUpOrderResponse = GiveUpOrderResponses[keyof GiveUpOrderResponses];
+
+export type GetRideData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}';
+};
+
+export type GetRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetRideError = GetRideErrors[keyof GetRideErrors];
+
+export type GetRideResponses = {
+    /**
+     * One ride of this customer
+     */
+    200: Ride;
+};
+
+export type GetRideResponse = GetRideResponses[keyof GetRideResponses];
+
+export type GetCaptainPhotoData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/captain-photo';
+};
+
+export type GetCaptainPhotoErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetCaptainPhotoError = GetCaptainPhotoErrors[keyof GetCaptainPhotoErrors];
+
+export type GetCaptainPhotoResponses = {
+    /**
+     * The captain of this ride
+     */
+    200: Blob | File;
+};
+
+export type GetCaptainPhotoResponse = GetCaptainPhotoResponses[keyof GetCaptainPhotoResponses];
+
+export type CancelRideData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/cancel';
+};
+
+export type CancelRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CancelRideError = CancelRideErrors[keyof CancelRideErrors];
+
+export type CancelRideResponses = {
+    /**
+     * Cancelled
+     */
+    200: Ride;
+};
+
+export type CancelRideResponse = CancelRideResponses[keyof CancelRideResponses];
+
+export type ProposeDestinationData = {
+    body: NewDestination;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/destination';
+};
+
+export type ProposeDestinationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ProposeDestinationError = ProposeDestinationErrors[keyof ProposeDestinationErrors];
+
+export type ProposeDestinationResponses = {
+    /**
+     * What the ride would cost
+     */
+    201: Quote;
+};
+
+export type ProposeDestinationResponse = ProposeDestinationResponses[keyof ProposeDestinationResponses];
+
+export type AnswerRideData = {
+    body: RideAnswer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/answers';
+};
+
+export type AnswerRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerRideError = AnswerRideErrors[keyof AnswerRideErrors];
+
+export type AnswerRideResponses = {
+    /**
+     * The ride after the answer
+     */
+    200: Ride;
+};
+
+export type AnswerRideResponse = AnswerRideResponses[keyof AnswerRideResponses];
+
+export type GetWorkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/captain/work';
+};
+
+export type GetWorkErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetWorkError = GetWorkErrors[keyof GetWorkErrors];
+
+export type GetWorkResponses = {
+    /**
+     * Everything this app shows
+     */
+    200: Work;
+};
+
+export type GetWorkResponse = GetWorkResponses[keyof GetWorkResponses];
+
+export type SetWorkData = {
+    body: SetWork;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/captain/work';
+};
+
+export type SetWorkErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SetWorkError = SetWorkErrors[keyof SetWorkErrors];
+
+export type SetWorkResponses = {
+    /**
+     * Everything this app shows
+     */
+    200: Work;
+};
+
+export type SetWorkResponse = SetWorkResponses[keyof SetWorkResponses];
+
+export type SendPositionData = {
+    body: NewPosition;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/captain/position';
+};
+
+export type SendPositionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendPositionError = SendPositionErrors[keyof SendPositionErrors];
+
+export type SendPositionResponses = {
+    /**
+     * Heard. Outside the work it is thrown away.
+     */
+    204: void;
+};
+
+export type SendPositionResponse = SendPositionResponses[keyof SendPositionResponses];
+
+export type AcceptOfferData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/offers/{id}/accept';
+};
+
+export type AcceptOfferErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AcceptOfferError = AcceptOfferErrors[keyof AcceptOfferErrors];
+
+export type AcceptOfferResponses = {
+    /**
+     * The ride belongs to this captain
+     */
+    200: CaptainRide;
+};
+
+export type AcceptOfferResponse = AcceptOfferResponses[keyof AcceptOfferResponses];
+
+export type RefuseOfferData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/offers/{id}/refuse';
+};
+
+export type RefuseOfferErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RefuseOfferError = RefuseOfferErrors[keyof RefuseOfferErrors];
+
+export type RefuseOfferResponses = {
+    /**
+     * Everything this app shows
+     */
+    200: Work;
+};
+
+export type RefuseOfferResponse = RefuseOfferResponses[keyof RefuseOfferResponses];
+
+export type GetCaptainRidesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/captain/rides';
+};
+
+export type GetCaptainRidesErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetCaptainRidesError = GetCaptainRidesErrors[keyof GetCaptainRidesErrors];
+
+export type GetCaptainRidesResponses = {
+    /**
+     * The last 50, the newest first
+     */
+    200: RideList;
+};
+
+export type GetCaptainRidesResponse = GetCaptainRidesResponses[keyof GetCaptainRidesResponses];
+
+export type GetCaptainRideData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}';
+};
+
+export type GetCaptainRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetCaptainRideError = GetCaptainRideErrors[keyof GetCaptainRideErrors];
+
+export type GetCaptainRideResponses = {
+    /**
+     * The ride as it is now. One that had ended meanwhile stays as it ended.
+     */
+    200: CaptainRide;
+};
+
+export type GetCaptainRideResponse = GetCaptainRideResponses[keyof GetCaptainRideResponses];
+
+export type WithdrawFromRideData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}/withdraw';
+};
+
+export type WithdrawFromRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WithdrawFromRideError = WithdrawFromRideErrors[keyof WithdrawFromRideErrors];
+
+export type WithdrawFromRideResponses = {
+    /**
+     * Everything this app shows
+     */
+    200: Work;
+};
+
+export type WithdrawFromRideResponse = WithdrawFromRideResponses[keyof WithdrawFromRideResponses];
+
+export type ArriveData = {
+    body: CaptainStep;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}/arrive';
+};
+
+export type ArriveErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ArriveError = ArriveErrors[keyof ArriveErrors];
+
+export type ArriveResponses = {
+    /**
+     * The ride as it is now. One that had ended meanwhile stays as it ended.
+     */
+    200: CaptainRide;
+};
+
+export type ArriveResponse = ArriveResponses[keyof ArriveResponses];
+
+export type StartRideData = {
+    body: StartStep;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}/start';
+};
+
+export type StartRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type StartRideError = StartRideErrors[keyof StartRideErrors];
+
+export type StartRideResponses = {
+    /**
+     * The ride as it is now. One that had ended meanwhile stays as it ended.
+     */
+    200: CaptainRide;
+};
+
+export type StartRideResponse = StartRideResponses[keyof StartRideResponses];
+
+export type ReportNoShowData = {
+    body: CaptainStep;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}/no-show';
+};
+
+export type ReportNoShowErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReportNoShowError = ReportNoShowErrors[keyof ReportNoShowErrors];
+
+export type ReportNoShowResponses = {
+    /**
+     * The ride as it is now. One that had ended meanwhile stays as it ended.
+     */
+    200: CaptainRide;
+};
+
+export type ReportNoShowResponse = ReportNoShowResponses[keyof ReportNoShowResponses];
+
+export type StopRideData = {
+    body: StopStep;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}/stop';
+};
+
+export type StopRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type StopRideError = StopRideErrors[keyof StopRideErrors];
+
+export type StopRideResponses = {
+    /**
+     * The ride as it is now. One that had ended meanwhile stays as it ended.
+     */
+    200: CaptainRide;
+};
+
+export type StopRideResponse = StopRideResponses[keyof StopRideResponses];
+
+export type FinishRideData = {
+    body: FinishStep;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}/finish';
+};
+
+export type FinishRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type FinishRideError = FinishRideErrors[keyof FinishRideErrors];
+
+export type FinishRideResponses = {
+    /**
+     * The ride as it is now. One that had ended meanwhile stays as it ended.
+     */
+    200: CaptainRide;
+};
+
+export type FinishRideResponse = FinishRideResponses[keyof FinishRideResponses];
+
+export type ReadRidesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        state?: 'all' | 'running' | 'completed' | 'cancelled' | 'no_car';
+        period?: 'today' | 'yesterday' | 'week' | 'month';
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/rides';
+};
+
+export type ReadRidesErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadRidesError = ReadRidesErrors[keyof ReadRidesErrors];
+
+export type ReadRidesResponses = {
+    /**
+     * Newest first
+     */
+    200: AdminRides;
+};
+
+export type ReadRidesResponse = ReadRidesResponses[keyof ReadRidesResponses];
+
+export type ReadRideData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/rides/{id}';
+};
+
+export type ReadRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadRideError = ReadRideErrors[keyof ReadRideErrors];
+
+export type ReadRideResponses = {
+    /**
+     * One ride with all that happened
+     */
+    200: AdminRide;
+};
+
+export type ReadRideResponse = ReadRideResponses[keyof ReadRideResponses];
+
+export type ShowNumberData = {
+    body: WhoseNumber;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/rides/{id}/numbers';
+};
+
+export type ShowNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowNumberError = ShowNumberErrors[keyof ShowNumberErrors];
+
+export type ShowNumberResponses = {
+    /**
+     * The whole number
+     */
+    200: ShownNumber;
+};
+
+export type ShowNumberResponse = ShowNumberResponses[keyof ShowNumberResponses];

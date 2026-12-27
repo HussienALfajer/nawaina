@@ -59,6 +59,7 @@ Solar has none that is right for Syria. They keep its square of 24 and its line 
 | `woman.svg` | The mark on a seat taken by a woman (D-023) |
 | `log.svg`, `more.svg` | Admin panel: the log, and all pages on a phone (D-054) |
 | `price.svg`, `zone.svg`, `settings.svg` | Admin panel: prices, the border of the city, settings (D-054) |
+| `rides.svg`, `show.svg` | Admin panel: the rides, and showing a hidden phone number (D-054) |
 | `plus.svg`, `minus.svg` | A map: closer and further away |
 | `day.svg`, `night.svg` | Admin panel: turn it light or dark (D-054) |
 | `calendar.svg`, `onward.svg` | Apps: the date of birth, and a line that opens something (D-052) |

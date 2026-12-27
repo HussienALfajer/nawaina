@@ -1,0 +1,479 @@
+// What the staff see of the rides: the page «الرحلات» and one ride. Phone numbers are hidden here and not
+// only in the panel, and showing one writes a line in the log.
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { type Kysely, sql } from 'kysely';
+import { z } from 'zod';
+import { CityPlace } from '../city/place.ts';
+import { Database } from '../database/database.ts';
+import type { DB } from '../database/schema.generated.ts';
+import { IdempotencyKey } from '../http/idempotency-key.ts';
+import { once } from '../http/once.ts';
+import { Problem } from '../http/problem.ts';
+import { writeLog } from '../staff/audit-log.ts';
+import { Staff, StaffOnly } from '../staff/gate.ts';
+import type { Person } from '../staff/sessions.ts';
+import { idIn, OneRide } from './customer.controller.ts';
+import { DRIVEN, notFound, placeOf, STATES, type State } from './ride.ts';
+import { numberOf, RidePlace, VehicleType } from './shapes.ts';
+
+const Moment = z.iso.datetime();
+const Money = z.int().describe('In minor units.');
+
+const Choice = z.enum(['all', 'running', 'completed', 'cancelled', 'no_car']);
+const Period = z.enum(['today', 'yesterday', 'week', 'month']);
+const ByItself = z
+  .enum(['true'])
+  .optional()
+  .describe('The page asks by itself, which is no use of the session.');
+const RidesQuery = z.object({
+  state: Choice.default('all'),
+  period: Period.default('today'),
+  before: z
+    .string()
+    .regex(/^\d{1,15}$/)
+    .optional(),
+  byItself: ByItself,
+});
+type RidesQuery = z.infer<typeof RidesQuery>;
+const OneQuery = z.object({ byItself: ByItself });
+
+const Stopped = z.enum(['customer_wants_out', 'car_broken']).nullable();
+const AdminRideRow = z
+  .object({
+    id: z.uuid(),
+    number: z.string(),
+    order: z.string().describe('For `before`. Falls from one row to the next.'),
+    createdAt: Moment,
+    customer: z.string(),
+    captain: z.string().nullable(),
+    from: RidePlace,
+    to: RidePlace,
+    price: Money,
+    state: z.enum(STATES),
+    stopReason: Stopped,
+    isMarked: z.boolean().describe('Something about it should be looked at.'),
+  })
+  .meta({ id: 'AdminRideRow' });
+const AdminRides = z
+  .object({
+    rides: z.array(AdminRideRow).describe('Newest first.'),
+    next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
+    running: z.int().describe('How many of this period are under way now, whatever state was chosen.'),
+  })
+  .meta({ id: 'AdminRides' });
+type AdminRides = z.infer<typeof AdminRides>;
+
+const AdminPerson = z.object({
+  name: z.string(),
+  hiddenNumber: z.string().describe('Only its last three digits: «+963 ••• ••• 123».'),
+});
+const Way = z.object({ metres: z.int(), amount: Money });
+const AdminRide = z
+  .object({
+    id: z.uuid(),
+    number: z.string(),
+    version: z.int(),
+    state: z.enum(STATES),
+    createdAt: Moment,
+    vehicleType: VehicleType,
+    from: RidePlace,
+    to: RidePlace,
+    note: z.string().nullable(),
+    price: Money,
+    received: Money.nullable(),
+    endedBy: z.enum(['customer', 'captain', 'system']).nullable(),
+    stopReason: Stopped,
+    isStopDisputed: z.boolean(),
+    marks: z.array(z.string()).describe('What should be looked at. More are added later.'),
+    customer: AdminPerson.meta({ id: 'AdminRideCustomer' }),
+    captain: AdminPerson.extend({
+      vehicleType: VehicleType,
+      model: z.string(),
+      colour: z.string(),
+      plate: z.string(),
+      position: CityPlace.nullable().describe('While the ride is on.'),
+    })
+      .meta({ id: 'AdminRideCaptain' })
+      .nullable(),
+    line: z.array(CityPlace).describe('The way of the last price.'),
+    track: z.array(CityPlace).describe('Where the car was from the start on.'),
+    tariff: z
+      .object({
+        opening: Money,
+        inside: Way,
+        outside: Way,
+        minutes: z.int(),
+        minutesAmount: Money,
+        minimum: Money,
+        price: Money.describe('Rounded to 10 SYP, and at least the minimum.'),
+        startsAt: Moment.describe('Since when this tariff counts.'),
+        period: z.string(),
+      })
+      .meta({ id: 'AdminRideTariff' }),
+    prices: z
+      .array(
+        z
+          .object({ why: z.enum(['order', 'destination', 'stopped']), price: Money, at: Moment })
+          .meta({ id: 'AdminRidePrice' }),
+      )
+      .describe('The first is the order. The last one counts.'),
+    events: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            kind: z.string().describe('Show an unknown one as it is: more are added later.'),
+            by: z.enum(['customer', 'captain', 'system']),
+            at: Moment.describe('When it happened.'),
+            receivedAt: Moment.describe('When we heard of it: later, when the phone was without internet.'),
+            captain: z.string().nullable(),
+            metresAway: z.int().nullable().describe('From the place where the captain had to be.'),
+            reason: z.string().nullable(),
+            amount: Money.nullable(),
+          })
+          .meta({ id: 'AdminRideEvent' }),
+      )
+      .describe('In the order in which we heard of them.'),
+    rounds: z
+      .array(
+        z
+          .object({
+            at: Moment,
+            captains: z.int(),
+            acceptedAfter: z.int().nullable().describe('In seconds, when one of them accepted.'),
+          })
+          .meta({ id: 'AdminRideRound' }),
+      )
+      .describe('Each time that captains were asked.'),
+  })
+  .meta({ id: 'AdminRide' });
+type AdminRide = z.infer<typeof AdminRide>;
+
+const Whose = z.object({ whose: z.enum(['customer', 'captain']) }).meta({ id: 'WhoseNumber' });
+type Whose = z.infer<typeof Whose>;
+const ShownNumber = z.object({ number: z.string() }).meta({ id: 'ShownNumber' });
+type ShownNumber = z.infer<typeof ShownNumber>;
+
+const Failure = () =>
+  ApiResponse({ status: 'default', description: 'Refused or failed', standardSchema: Problem });
+
+const PAGE = 100;
+/** «أُلغيت» is everything that ended before the start, but for the rides without a car. */
+const STATES_OF: Record<Exclude<RidesQuery['state'], 'all'>, State[]> = {
+  running: ['searching', ...DRIVEN],
+  completed: ['completed'],
+  cancelled: ['cancelled', 'no_show'],
+  no_car: ['no_car'],
+};
+/** In Syria. The week begins on Sunday, like the prices of a week (S-010). */
+const START = {
+  today: sql`date_trunc('day', now() at time zone 'Asia/Damascus')`,
+  yesterday: sql`date_trunc('day', now() at time zone 'Asia/Damascus') - interval '1 day'`,
+  week: sql`date_trunc('week', now() at time zone 'Asia/Damascus' + interval '1 day') - interval '1 day'`,
+  month: sql`date_trunc('month', now() at time zone 'Asia/Damascus')`,
+};
+const within = (period: RidesQuery['period']) => {
+  const since = sql`r.created_at >= (${START[period]}) at time zone 'Asia/Damascus'`;
+  if (period === 'yesterday') {
+    return sql<boolean>`(${since} and r.created_at < (${START.today}) at time zone 'Asia/Damascus')`;
+  }
+  // A ride that is on belongs to today, also after midnight.
+  return sql<boolean>`(${since} or r.ended_by is null)`;
+};
+const fullName = (first: string | null, last: string | null) => `${first ?? ''} ${last ?? ''}`.trim();
+const hidden = (number: string) => `+963 ••• ••• ${number.slice(-3)}`;
+
+async function readRides(db: Kysely<DB>, { state, period, before }: RidesQuery): Promise<AdminRides> {
+  const [rows, { running }] = await Promise.all([
+    db
+      .selectFrom('rides as r')
+      .innerJoin('customers as c', 'c.id', 'r.customer_id')
+      .leftJoin('captains as k', 'k.id', 'r.captain_id')
+      .select(['r.id', 'r.number', 'r.created_at', 'r.state', 'r.stop_reason', 'r.marks'])
+      .select(['r.from_name', 'r.to_name', 'c.first_name', 'c.last_name'])
+      .select(['r.captain_id', 'k.first_name as captain_first', 'k.last_name as captain_last'])
+      .select([
+        placeOf('r.from_place').$notNull().as('from'),
+        placeOf('r.to_place').$notNull().as('to'),
+        sql<string>`(select price from ride_prices where ride_id = r.id order by id desc limit 1)`.as(
+          'price',
+        ),
+      ])
+      .$if(state !== 'all', (query) =>
+        query.where('r.state', 'in', STATES_OF[state as keyof typeof STATES_OF]),
+      )
+      .where(within(period))
+      .$if(before !== undefined, (query) => query.where('r.number', '<', before as string))
+      .orderBy('r.number', 'desc')
+      .limit(PAGE + 1)
+      .execute(),
+    db
+      .selectFrom('rides as r')
+      .select(sql<number>`count(*)::int`.as('running'))
+      .where('r.state', 'in', STATES_OF.running)
+      .where(within(period))
+      .executeTakeFirstOrThrow(),
+  ]);
+  const page = rows.slice(0, PAGE);
+  return {
+    rides: page.map((row) => ({
+      id: row.id,
+      number: numberOf(row.number),
+      order: row.number,
+      createdAt: row.created_at.toISOString(),
+      customer: fullName(row.first_name, row.last_name),
+      captain: row.captain_id && fullName(row.captain_first, row.captain_last),
+      from: { ...row.from, name: row.from_name },
+      to: { ...row.to, name: row.to_name },
+      price: Number(row.price),
+      state: row.state as State,
+      stopReason: row.stop_reason as AdminRide['stopReason'],
+      isMarked: row.marks.length > 0,
+    })),
+    next: rows.length > PAGE ? (page.at(-1)?.number ?? null) : null,
+    running,
+  };
+}
+
+const metresTo = (place: 'r.from_place' | 'r.to_place') =>
+  sql`round(st_distance(e.place, ${sql.ref(place)}))::int`;
+
+/** One statement after the other in one picture of the database, so that they tell of the same moment. */
+const readRide = (database: Kysely<DB>, id: string): Promise<AdminRide> =>
+  database
+    .transaction()
+    .setIsolationLevel('repeatable read')
+    .setAccessMode('read only')
+    .execute(async (db) => {
+      const ride = await db
+        .selectFrom('rides as r')
+        .innerJoin('customers as c', 'c.id', 'r.customer_id')
+        .leftJoin('captains as k', 'k.id', 'r.captain_id')
+        .leftJoin('captain_work as w', 'w.captain_id', 'r.captain_id')
+        .select(['r.id', 'r.number', 'r.version', 'r.state', 'r.created_at', 'r.vehicle_type', 'r.note'])
+        .select(['r.from_name', 'r.to_name', 'r.received', 'r.ended_by', 'r.stop_reason'])
+        .select(['r.is_stop_disputed', 'r.marks', 'r.captain_id'])
+        .select(['c.first_name', 'c.last_name', 'c.number as customer_number'])
+        .select(['k.first_name as captain_first', 'k.last_name as captain_last'])
+        .select(['k.number as captain_number', 'k.vehicle_type as car', 'k.model', 'k.colour', 'k.plate'])
+        .select([
+          placeOf('r.from_place').$notNull().as('from'),
+          placeOf('r.to_place').$notNull().as('to'),
+          placeOf('w.place').as('position'),
+        ])
+        .where('r.id', '=', id)
+        .executeTakeFirst();
+      if (!ride) throw notFound();
+      const prices = await db
+        .selectFrom('ride_prices')
+        .select(['why', 'price', 'created_at'])
+        .where('ride_id', '=', id)
+        .orderBy('id')
+        .execute();
+      const quote = await db
+        .selectFrom('ride_quotes as q')
+        .innerJoin('ride_prices as p', 'p.quote_id', 'q.id')
+        .innerJoin('tariffs as t', 't.id', 'q.tariff_id')
+        .innerJoin('tariff_periods as d', 'd.id', 'q.period_id')
+        .select(['q.opening', 'q.km_inside', 'q.km_outside', 'q.minute', 'q.minimum', 'q.price'])
+        .select(['q.metres_inside', 'q.metres_outside', 'q.seconds', 't.starts_at', 'd.name as period'])
+        .select(sql<{ coordinates: [number, number][] }>`st_asgeojson(q.line)::json`.as('line'))
+        .where('p.ride_id', '=', id)
+        .orderBy('p.id', 'desc')
+        .limit(1)
+        .executeTakeFirstOrThrow();
+      const events = await db
+        .selectFrom('ride_events as e')
+        .innerJoin('rides as r', 'r.id', 'e.ride_id')
+        .leftJoin('captains as k', 'k.id', 'e.captain_id')
+        .select(['e.id', 'e.kind', 'e.made_by', 'e.happened_at', 'e.received_at', 'e.details'])
+        .select(['e.captain_id', 'k.first_name', 'k.last_name'])
+        .select(
+          sql<number | null>`case
+            when e.kind = 'arrived' then ${metresTo('r.from_place')}
+            when e.kind = 'finished' then ${metresTo('r.to_place')} end`.as('metres_away'),
+        )
+        .where('e.ride_id', '=', id)
+        .orderBy('e.id')
+        .execute();
+      const rounds = await db
+        .selectFrom('ride_offers')
+        .select([
+          sql<Date>`min(sent_at)`.as('at'),
+          sql<number>`count(*)::int`.as('captains'),
+          sql<
+            number | null
+          >`max(extract(epoch from answered_at - sent_at)::int) filter (where answer = 'accepted')`.as(
+            'accepted_after',
+          ),
+        ])
+        .where('ride_id', '=', id)
+        .groupBy(['search', 'round'])
+        .orderBy('search')
+        .orderBy('round')
+        .execute();
+      const track = await db
+        .selectFrom('ride_track as t')
+        .select(placeOf('t.place').$notNull().as('place'))
+        .where('t.ride_id', '=', id)
+        .where('t.place', 'is not', null)
+        .where(
+          't.happened_at',
+          '>=',
+          sql<Date>`(select happened_at from ride_events where ride_id = ${id} and to_state = 'in_progress')`,
+        )
+        .orderBy('t.happened_at')
+        .orderBy('t.id')
+        .execute();
+      const isOn = (DRIVEN as string[]).includes(ride.state);
+      const part = (rate: string, metres: number) => ({
+        metres,
+        amount: Math.round((Number(rate) * metres) / 1_000),
+      });
+      return {
+        id: ride.id,
+        number: numberOf(ride.number),
+        version: ride.version,
+        state: ride.state as State,
+        createdAt: ride.created_at.toISOString(),
+        vehicleType: ride.vehicle_type as AdminRide['vehicleType'],
+        from: { ...ride.from, name: ride.from_name },
+        to: { ...ride.to, name: ride.to_name },
+        note: ride.note,
+        price: Number(prices.at(-1)?.price),
+        received: ride.received === null ? null : Number(ride.received),
+        endedBy: ride.ended_by as AdminRide['endedBy'],
+        stopReason: ride.stop_reason as AdminRide['stopReason'],
+        isStopDisputed: ride.is_stop_disputed,
+        marks: ride.marks,
+        customer: {
+          name: fullName(ride.first_name, ride.last_name),
+          hiddenNumber: hidden(ride.customer_number),
+        },
+        captain: ride.captain_id
+          ? {
+              name: fullName(ride.captain_first, ride.captain_last),
+              hiddenNumber: hidden(ride.captain_number ?? ''),
+              vehicleType: ride.car as AdminRide['vehicleType'],
+              model: ride.model ?? '',
+              colour: ride.colour ?? '',
+              plate: ride.plate ?? '',
+              position: isOn ? ride.position : null,
+            }
+          : null,
+        line: quote.line.coordinates.map(([longitude, latitude]) => ({ longitude, latitude })),
+        track: track.map(({ place }) => place),
+        tariff: {
+          opening: Number(quote.opening),
+          inside: part(quote.km_inside, quote.metres_inside),
+          outside: part(quote.km_outside, quote.metres_outside),
+          minutes: Math.ceil(quote.seconds / 60),
+          minutesAmount: Math.round((Number(quote.minute) * quote.seconds) / 60),
+          minimum: Number(quote.minimum),
+          price: Number(quote.price),
+          startsAt: quote.starts_at.toISOString(),
+          period: quote.period,
+        },
+        prices: prices.map(({ why, price, created_at }) => ({
+          why: why as 'order',
+          price: Number(price),
+          at: created_at.toISOString(),
+        })),
+        events: events.map((event) => {
+          const { reason, price, received } = event.details as {
+            reason?: string;
+            price?: number;
+            received?: number;
+          };
+          return {
+            id: event.id,
+            kind: event.kind,
+            by: event.made_by as 'system',
+            at: event.happened_at.toISOString(),
+            receivedAt: event.received_at.toISOString(),
+            captain: event.captain_id && fullName(event.first_name, event.last_name),
+            metresAway: event.metres_away,
+            reason: reason ?? null,
+            amount: price ?? received ?? null,
+          };
+        }),
+        rounds: rounds.map(({ at, captains, accepted_after }) => ({
+          at: at.toISOString(),
+          captains,
+          acceptedAfter: accepted_after,
+        })),
+      };
+    });
+
+@Controller('v1/admin/rides')
+export class RideAdminController {
+  readonly #database: Database;
+
+  constructor(@Inject(Database) database: Database) {
+    this.#database = database;
+  }
+
+  @Get()
+  @StaffOnly('readRides')
+  @ApiOperation({ operationId: 'readRides' })
+  @ApiQuery({ name: 'state', required: false, enum: Choice.options })
+  @ApiQuery({ name: 'period', required: false, enum: Period.options })
+  @ApiQuery({ name: 'before', required: false, type: String, description: '`next` of the page before' })
+  @ApiQuery({ name: 'byItself', required: false, enum: ['true'], description: ByItself.description ?? '' })
+  @ApiResponse({ status: 200, description: 'Newest first', standardSchema: AdminRides })
+  @Failure()
+  list(@Query({ schema: RidesQuery }) query: RidesQuery): Promise<AdminRides> {
+    return readRides(this.#database, query);
+  }
+
+  @Get(':id')
+  @StaffOnly('readRides')
+  @OneRide()
+  @ApiOperation({ operationId: 'readRide' })
+  @ApiQuery({ name: 'byItself', required: false, enum: ['true'], description: ByItself.description ?? '' })
+  @ApiResponse({ status: 200, description: 'One ride with all that happened', standardSchema: AdminRide })
+  @Failure()
+  one(@Param('id') id: string, @Query({ schema: OneQuery }) _query: object): Promise<AdminRide> {
+    return readRide(this.#database, idIn(id));
+  }
+
+  @Post(':id/numbers')
+  @HttpCode(200)
+  @StaffOnly('readRides')
+  @OneRide()
+  @ApiOperation({ operationId: 'showNumber', description: 'Writes a line in the log.' })
+  @ApiResponse({ status: 200, description: 'The whole number', standardSchema: ShownNumber })
+  @Failure()
+  async number(
+    @IdempotencyKey() key: string,
+    @Staff() person: Person,
+    @Param('id') id: string,
+    @Body({ schema: Whose }) { whose }: Whose,
+  ): Promise<ShownNumber> {
+    const row = await this.#database
+      .selectFrom('rides as r')
+      .innerJoin('customers as c', 'c.id', 'r.customer_id')
+      .leftJoin('captains as k', 'k.id', 'r.captain_id')
+      .select(['r.number as ride', 'c.number as customer', 'k.number as captain'])
+      .select(['r.customer_id', 'r.captain_id'])
+      .where('r.id', '=', idIn(id))
+      .executeTakeFirst();
+    const number = row?.[whose];
+    if (!number) throw notFound();
+    // A ride may get another captain, and a key counts for the person whose number was shown.
+    const of = whose === 'customer' ? row.customer_id : (row.captain_id as string);
+    // Without the number in the answer that is saved, or it would stay there for ever.
+    await once(
+      this.#database,
+      { key, staffId: person.id, asked: { ride: id, whose, person: of } },
+      async (trx) => {
+        const by = { staffId: person.id, channel: 'panel' } as const;
+        const shown = { ride: numberOf(row.ride), whose, person: of };
+        await writeLog(trx, { action: 'number_shown', subject: id, new: shown, ...by });
+        return {};
+      },
+    );
+    return { number };
+  }
+}

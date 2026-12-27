@@ -79,7 +79,8 @@ test('AC-9 AC-19 without the permission no page is in the menu, and no address s
 }) => {
   await page.setViewportSize(PC);
   await importPlaces(nawaina, await placesOfAzaz(nawaina));
-  await inside('support');
+  // The one role that has no page of its own yet.
+  await inside('captainReviewer');
   for (const { path, name } of PAGES) {
     await page.goto(new URL(path, page.url()).href);
     await expect(page.getByText('لا شيء لك هنا بعد.')).toBeVisible();

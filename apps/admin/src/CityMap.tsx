@@ -31,6 +31,10 @@ type Props = {
   around?: Point[] | undefined;
   /** Where the line is wrong. */
   mistake?: Point | undefined;
+  /** The way of a ride, from its first point to its last, what of it was driven, and where the car is. */
+  route?: Point[] | undefined;
+  driven?: Point[] | undefined;
+  car?: Point | undefined;
 };
 
 /** How far one press of an arrow key moves a corner, in pixels. With Shift it is a long step. */
@@ -54,6 +58,9 @@ export function CityMap({
   onCorner,
   around,
   mistake,
+  route,
+  driven,
+  car,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -114,6 +121,8 @@ export function CityMap({
   useEffect(() => map?.setNames(names ?? []), [map, names]);
   useEffect(() => map?.setZone(zone), [map, zone]);
   useEffect(() => map?.setAround(around), [map, around]);
+  useEffect(() => map?.setRoute(route), [map, route]);
+  useEffect(() => map?.setDriven(driven), [map, driven]);
   const worn = useRef(isDark);
   useEffect(() => {
     if (worn.current !== isDark) map?.wearLook();
@@ -154,6 +163,18 @@ export function CityMap({
               <At point={chosen}>
                 <span className="map-pin">
                   <Icon name="place" />
+                </span>
+              </At>
+            )}
+            {route?.[0] && (
+              <At point={route[0]}>
+                <span className="map-start" />
+              </At>
+            )}
+            {car && (
+              <At point={car}>
+                <span className="map-car" role="img" aria-label={textOf('carHere')}>
+                  <Icon name="taxi" />
                 </span>
               </At>
             )}

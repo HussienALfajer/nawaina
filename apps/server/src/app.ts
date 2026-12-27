@@ -10,11 +10,21 @@ import { ProblemError } from './http/problem.ts';
 import { requestId } from './http/request-id.ts';
 import { LedgerModule } from './ledger/daily-check.ts';
 import { PhoneModule } from './phone/sign-in.ts';
+import { RidesModule } from './rides/rides.module.ts';
 import { SettingsModule } from './settings/settings.module.ts';
 import { StaffModule } from './staff/staff.ts';
 
 @Module({
-  imports: [DatabaseModule, HealthModule, LedgerModule, PhoneModule, StaffModule, CityModule, SettingsModule],
+  imports: [
+    DatabaseModule,
+    HealthModule,
+    LedgerModule,
+    PhoneModule,
+    StaffModule,
+    CityModule,
+    SettingsModule,
+    RidesModule,
+  ],
 })
 class AppModule {}
 

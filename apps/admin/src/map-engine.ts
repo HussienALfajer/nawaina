@@ -26,8 +26,10 @@ const ALL: [number, number, number, number] = [35.9, 34.9, 39.1, 37.4];
 const AROUND = 56;
 /** The buttons to enlarge stand at the left, and no corner of an area may begin below them. */
 const BESIDE_BUTTONS = 80;
+/** The pin stands above its point. */
+const ABOVE_PIN = 72;
 const roomFor = (points: Point[]) =>
-  points.length > 1 ? { top: AROUND, right: AROUND, bottom: AROUND, left: BESIDE_BUTTONS } : AROUND;
+  points.length > 1 ? { top: ABOVE_PIN, right: AROUND, bottom: AROUND, left: BESIDE_BUTTONS } : AROUND;
 
 /** What a colour of the look is at this moment, by day or by night, in a form that WebGL reads. */
 function reader() {
@@ -92,6 +94,20 @@ const layers = (colour: (name: string) => string): LayerSpecification[] => {
       layout: { 'line-join': 'round' },
       paint: { 'line-color': colour('zone-edge'), 'line-width': 3 },
     },
+    // The way of a ride with an edge, so that it is seen on every road, and what was driven. That is narrower, so that
+    // nobody needs the colours.
+    ...[
+      ['route', 'map-ground', 13],
+      ['route', 'route', 8],
+      ['driven', 'route-driven', 3],
+    ].map(
+      ([source, name, width]) =>
+        ({
+          ...{ id: `${source}-${name}`, type: 'line', source },
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': colour(name as string), 'line-width': width },
+        }) as LayerSpecification,
+    ),
     {
       ...{ id: 'names', type: 'symbol', source: 'names' },
       layout: {
@@ -144,6 +160,13 @@ const areaOf = (points: Point[] | undefined) => {
   const ring = [...points, first].map(({ longitude, latitude }) => [longitude, latitude]);
   return { type: 'Polygon' as const, coordinates: [ring] };
 };
+const lineOf = (points: Point[] | undefined) =>
+  points && points.length > 1
+    ? {
+        type: 'LineString' as const,
+        coordinates: points.map(({ longitude, latitude }) => [longitude, latitude]),
+      }
+    : NOTHING;
 const boundsOf = (points: Point[]): [number, number, number, number] => {
   const [x, y] = [points.map(({ longitude }) => longitude), points.map(({ latitude }) => latitude)];
   return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
@@ -172,6 +195,8 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
         names: { type: 'geojson', data: NOTHING },
         zone: { type: 'geojson', data: NOTHING },
         around: { type: 'geojson', data: NOTHING },
+        route: { type: 'geojson', data: NOTHING },
+        driven: { type: 'geojson', data: NOTHING },
       },
       layers: layers(look.colour),
     },
@@ -270,6 +295,8 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
     },
     setZone: (points: Point[] | undefined) => setData('zone', areaOf(points)),
     setAround: (points: Point[] | undefined) => setData('around', areaOf(points)),
+    setRoute: (points: Point[] | undefined) => setData('route', lineOf(points)),
+    setDriven: (points: Point[] | undefined) => setData('driven', lineOf(points)),
     /** After somebody turned the page dark or light. */
     wearLook() {
       look.done();

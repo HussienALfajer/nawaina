@@ -136,6 +136,8 @@ test('INV-8 a border that rises because of a colleague offers a later start', as
   await button(page, REVIEW).click();
   await expect(button(page, 'نعم، اعتمدها الآن')).toBeVisible();
   await expect(button(page, 'منتصف الليل')).toHaveCount(0);
+  // The price of the known ride stays, and is still told.
+  await expect(page.locator('.pair').filter({ hasText: 'مثال: ' }).locator('b')).toHaveText(/^\d+ ل\.س$/);
   const wider = BORDER.map(({ longitude, latitude }) => ({
     longitude: longitude > 37.05 ? 37.12 : longitude,
     latitude,

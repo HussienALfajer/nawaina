@@ -169,7 +169,7 @@ export class StaffController {
 }
 
 const Named = z.object({ id: z.uuid(), name: z.string() });
-const LogKind = z.enum(['access', 'settings', 'city']);
+const LogKind = z.enum(['access', 'settings', 'city', 'people']);
 const LogQuery = z.object({
   kind: LogKind.optional(),
   who: z.uuid().optional(),
@@ -199,6 +199,8 @@ const LogPage = z
         area: z.string().optional().describe('With area_approved: cityBorder or serviceArea.'),
         startsAt: z.iso.datetime().optional().describe('From when the new prices or borders count.'),
         reason: z.string().optional(),
+        ride: z.string().optional().describe('With number_shown: N-1041.'),
+        whose: z.string().optional().describe('With number_shown: customer or captain.'),
       }),
     ),
     next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
@@ -212,6 +214,11 @@ function textOf(value: unknown): string {
   if (typeof value !== 'object' || value === null) return String(value ?? '');
   const { name, text, reason } = value as Record<string, unknown>;
   return String(name ?? text ?? reason ?? '');
+}
+/** Of a phone number that was shown. Whose ID is kept too, and nobody needs it on the page. */
+function shownNumberOf(value: unknown): { ride: string; whose: string } {
+  const { ride, whose } = value as { ride: string; whose: string };
+  return { ride, whose };
 }
 /** Of approved prices and borders: from when they count, and which border it is. */
 function valuesOf(value: unknown): { startsAt?: string; area?: string } {
@@ -259,6 +266,7 @@ export class LogController {
       }),
       ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
       ...(row.kind === 'city' && valuesOf(row.new)),
+      ...(row.kind === 'people' && shownNumberOf(row.new)),
     }));
     return { lines, next, people };
   }

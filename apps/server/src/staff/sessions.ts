@@ -62,15 +62,18 @@ export class Sessions {
     return session && { ...session, token: this.#tokenOf(session.id) };
   }
 
-  /** Who sends this request. Every use starts the hours of the session again. */
-  async use(token: string | undefined): Promise<Person> {
+  /**
+   * Who sends this request. Every use starts the hours of the session again, but not a page that asks
+   * by itself: an open page on an empty desk must not keep somebody inside.
+   */
+  async use(token: string | undefined, { isByItself = false } = {}): Promise<Person> {
     if (!token) throw signedOut();
     const hours = await settingAt(this.#database, 'staffIdleHours');
     const awake = sql<boolean>`s.last_used_at > clock_timestamp() - make_interval(hours => ${hours})`;
     const person = await this.#database
       .updateTable('staff_sessions as s')
       .from('staff as p')
-      .set({ last_used_at: sql`clock_timestamp()` })
+      .set({ last_used_at: isByItself ? sql.ref('s.last_used_at') : sql`clock_timestamp()` })
       .whereRef('p.id', '=', 's.staff_id')
       .where('s.token_hash', '=', hashOf(token))
       .where('s.ended_at', 'is', null)

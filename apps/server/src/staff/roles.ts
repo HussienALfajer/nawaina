@@ -11,6 +11,7 @@ const ALLOWED = {
   changePrices: ['owner'],
   changeAreas: ['owner'],
   changePlaces: ['owner'],
+  readRides: ['owner', 'support', 'phoneAgent', 'accountant'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export const Permission = z.enum(Object.keys(ALLOWED) as [keyof typeof ALLOWED, ...(keyof typeof ALLOWED)[]]);

@@ -65,19 +65,21 @@ type Table = {
   icon: IconName;
   nothing: ReactNode;
   isLoading: boolean;
+  /** For a table with other columns than time, person and words: its own look. */
+  look?: string;
 };
 
 /**
  * On a phone each row becomes a small card. That takes its meaning as a table away from a screen
  * reader, so the roles are written out.
  */
-export const TableOf = ({ label, columns, rows, icon, nothing, isLoading }: Table) =>
+export const TableOf = ({ label, columns, rows, icon, nothing, isLoading, look }: Table) =>
   rows.length === 0 ? (
     <div className="card" aria-busy={isLoading}>
       <Nothing picture={<Icon name={icon} />} title={nothing} text="" />
     </div>
   ) : (
-    <div className="card table-card" aria-busy={isLoading}>
+    <div className={`card table-card ${look ?? ''}`.trim()} aria-busy={isLoading}>
       {/* biome-ignore-start lint/a11y/noRedundantRoles: lost where the rows are cards */}
       <table role="table" aria-label={label}>
         <thead role="rowgroup">

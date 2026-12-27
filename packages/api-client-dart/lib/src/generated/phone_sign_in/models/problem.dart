@@ -16,8 +16,11 @@ class Problem {
     /// With code_wrong: how often the person may still try.
     this.triesLeft,
 
-    /// With too_many_tries of the staff: nothing is looked at before.
+    /// With too_many_tries of the staff and of a start code: nothing is looked at before.
     this.waitsUntil,
+
+    /// With ride_active: the ride that the customer has already.
+    this.rideId,
     this.additionalProperties = const {},
   });
 
@@ -32,6 +35,7 @@ class Problem {
     waitsUntil: json.containsKey("waitsUntil")
         ? DateTime.parse(json["waitsUntil"] as String).toUtc()
         : null,
+    rideId: json.containsKey("rideId") ? json["rideId"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -55,8 +59,11 @@ class Problem {
   /// With code_wrong: how often the person may still try.
   final int? triesLeft;
 
-  /// With too_many_tries of the staff: nothing is looked at before.
+  /// With too_many_tries of the staff and of a start code: nothing is looked at before.
   final DateTime? waitsUntil;
+
+  /// With ride_active: the ride that the customer has already.
+  final String? rideId;
 
   static const _knownKeys = <String>{
     "type",
@@ -67,6 +74,7 @@ class Problem {
     "reason",
     "triesLeft",
     "waitsUntil",
+    "rideId",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -83,5 +91,6 @@ class Problem {
     if (this.triesLeft != null) "triesLeft": this.triesLeft,
     if (this.waitsUntil != null)
       "waitsUntil": this.waitsUntil?.toUtc().toIso8601String(),
+    if (this.rideId != null) "rideId": this.rideId,
   };
 }

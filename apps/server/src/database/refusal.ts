@@ -23,6 +23,12 @@ const STATUS: Record<RefusalCode, number> = {
   not_allowed: 403,
   outside_service_area: 409,
   no_route: 409,
+  quote_expired: 409,
+  ride_active: 409,
+  offer_gone: 409,
+  too_far: 409,
+  captain_unreachable: 409,
+  orders_paused: 409,
 };
 
 /**

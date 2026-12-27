@@ -9,6 +9,7 @@
   "scripts": {
     "bootstrap": "node scripts/bootstrap.mjs",
     "start": "node scripts/start.mjs",
+    "play": "node scripts/play.mjs",
     "phone": "node scripts/phone.mjs",
     "check": "node scripts/check-all.mjs",
     "check:phone": "node scripts/check-phone.mjs",

@@ -17,8 +17,12 @@ const PURPOSES = [
   'code',
   'signUp',
   'address',
+  // Of a ride.
+  'startCode',
 ] as const;
 type Purpose = (typeof PURPOSES)[number];
+/** What is read again later. Everything else is only compared. */
+type Hidden = 'totp' | 'startCode';
 
 /**
  * What is derived from the one key of the server, SECRETS_KEY. A copy of the database alone opens no
@@ -43,20 +47,20 @@ export class Secrets {
   }
 
   /** The same for the same words, and nobody without the key can calculate it. */
-  keyed(purpose: Exclude<Purpose, 'totp'>, ...words: string[]): Buffer {
+  keyed(purpose: Exclude<Purpose, Hidden>, ...words: string[]): Buffer {
     return createHmac('sha256', this.#keys[purpose]).update(JSON.stringify(words)).digest();
   }
 
   /** AES-256-GCM. `owner` is bound to it, so that a secret moved to another row cannot be read there. */
-  encrypt(secret: Buffer, owner: string): Buffer {
+  encrypt(secret: Buffer, owner: string, purpose: Hidden = 'totp'): Buffer {
     const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', this.#keys.totp, iv).setAAD(Buffer.from(owner));
+    const cipher = createCipheriv('aes-256-gcm', this.#keys[purpose], iv).setAAD(Buffer.from(owner));
     const hidden = Buffer.concat([cipher.update(secret), cipher.final()]);
     return Buffer.concat([iv, cipher.getAuthTag(), hidden]);
   }
 
-  decrypt(stored: Buffer, owner: string): Buffer {
-    const decipher = createDecipheriv('aes-256-gcm', this.#keys.totp, stored.subarray(0, 12))
+  decrypt(stored: Buffer, owner: string, purpose: Hidden = 'totp'): Buffer {
+    const decipher = createDecipheriv('aes-256-gcm', this.#keys[purpose], stored.subarray(0, 12))
       .setAAD(Buffer.from(owner))
       .setAuthTag(stored.subarray(12, 28));
     return Buffer.concat([decipher.update(stored.subarray(28)), decipher.final()]);

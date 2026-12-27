@@ -4,7 +4,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./phone-line": "./src/phone-line.ts",
     "./phones": "./acceptance/phones.ts",
+    "./rides": "./acceptance/rides.ts",
     "./soon": "./acceptance/soon.ts",
     "./staff": "./acceptance/staff.ts",
     "./city": "./acceptance/city.ts",

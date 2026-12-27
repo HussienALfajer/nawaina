@@ -33,6 +33,12 @@ class LogPageLinesItem {
     /// From when the new prices or borders count.
     this.startsAt,
     this.reason,
+
+    /// With number_shown: N-1041.
+    this.ride,
+
+    /// With number_shown: customer or captain.
+    this.whose,
     this.additionalProperties = const {},
   });
 
@@ -67,6 +73,8 @@ class LogPageLinesItem {
           ? DateTime.parse(json["startsAt"] as String).toUtc()
           : null,
       reason: json.containsKey("reason") ? json["reason"] as String : null,
+      ride: json.containsKey("ride") ? json["ride"] as String : null,
+      whose: json.containsKey("whose") ? json["whose"] as String : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -112,6 +120,12 @@ class LogPageLinesItem {
 
   final String? reason;
 
+  /// With number_shown: N-1041.
+  final String? ride;
+
+  /// With number_shown: customer or captain.
+  final String? whose;
+
   static const _knownKeys = <String>{
     "id",
     "at",
@@ -129,6 +143,8 @@ class LogPageLinesItem {
     "area",
     "startsAt",
     "reason",
+    "ride",
+    "whose",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -153,5 +169,7 @@ class LogPageLinesItem {
     if (this.startsAt != null)
       "startsAt": this.startsAt?.toUtc().toIso8601String(),
     if (this.reason != null) "reason": this.reason,
+    if (this.ride != null) "ride": this.ride,
+    if (this.whose != null) "whose": this.whose,
   };
 }

@@ -31,7 +31,7 @@ test('INV-11 the answer to a sign-in is lost: the next press opens the panel wit
   await button(page, 'ادخل').click();
   await expect(page.getByRole('status')).toHaveText(NOT_REACHABLE);
   await button(page, 'ادخل').click();
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBe(keys[1]);
 });
@@ -150,7 +150,7 @@ test('leaving says that it is under way, and on a phone why it failed', async ({
   answer();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText(NOT_REACHABLE)).toBeInViewport();
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
 });
 
 test('a log longer than one page goes on below, and a filter begins at its top', async ({

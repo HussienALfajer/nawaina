@@ -15,7 +15,12 @@ const fits = async (page: Page) => {
 };
 const menu = (page: Page) => page.getByRole('navigation', { name: 'الصفحات' });
 
-for (const role of ['support', 'accountant'] as const) {
+for (const { role, pages, sees } of [
+  // Since S-012 both see the rides, and only these. Nobody has ordered one here.
+  { role: 'support', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'accountant', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'captainReviewer', pages: [], sees: 'لا شيء لك هنا بعد.' },
+] as const) {
   test(`AC-5 ${role}: the menu does not show the log, and its address shows nothing`, async ({
     page,
     inside,
@@ -24,7 +29,8 @@ for (const role of ['support', 'accountant'] as const) {
     await inside(role);
     for (const path of ['/', '/log']) {
       await page.goto(new URL(path, page.url()).href);
-      await expect(page.getByText('لا شيء لك هنا بعد.')).toBeVisible();
+      await expect(page.getByText(sees)).toBeVisible();
+      await expect(menu(page).getByRole('button')).toHaveText(pages);
       await expect(page.getByText('السجل', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('table')).toHaveCount(0);
     }
@@ -228,7 +234,7 @@ test('AC-9 the keyboard alone enters, filters, opens every page on a phone and l
   await expect(code(page)).toBeFocused();
   await page.keyboard.type(changingCode(owner.secret));
   await page.keyboard.press('Enter');
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
 
   await reach('المزيد');
   await page.keyboard.press('Enter');
@@ -273,7 +279,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       Object.assign(window, { widths });
     });
     await button(page, 'ادخل').click();
-    await expect(title(page, 'الأسعار')).toBeVisible();
+    await expect(title(page, 'الرحلات')).toBeVisible();
     const widths = await page.evaluate(() => [...(window as unknown as { widths: Set<number> }).widths]);
     if (reducedMotion === 'reduce') expect(widths).toHaveLength(1);
     else expect(Math.max(...widths)).toBeGreaterThan(PC.width * 0.8);

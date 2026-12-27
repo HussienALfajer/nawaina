@@ -65,6 +65,8 @@ class LookColours {
     required this.mapWater,
     required this.mapRoad,
     required this.mapMainRoad,
+    required this.route,
+    required this.routeDriven,
     required this.zoneEdge,
     required this.zone,
   });
@@ -131,6 +133,8 @@ class LookColours {
     mapWater: Color(0xFFCBE0F4),
     mapRoad: Color(0xFFFFFFFF),
     mapMainRoad: Color(0xFFFFF1C0),
+    route: Color(0xFF1A63D8),
+    routeDriven: Color(0xFF6B7180),
     zoneEdge: Color(0xFF1A1920),
     zone: Color(0x47FFCF19),
   );
@@ -197,6 +201,8 @@ class LookColours {
     mapWater: Color(0xFF1B2C4A),
     mapRoad: Color(0xFF45444F),
     mapMainRoad: Color(0xFF5A5966),
+    route: Color(0xFFFFCF19),
+    routeDriven: Color(0xFFA9A8B5),
     zoneEdge: Color(0xFFFFCF19),
     zone: Color(0x47FFCF19),
   );
@@ -262,6 +268,8 @@ class LookColours {
   final Color mapWater;
   final Color mapRoad;
   final Color mapMainRoad;
+  final Color route;
+  final Color routeDriven;
   final Color zoneEdge;
   final Color zone;
 
@@ -304,6 +312,8 @@ class LookColours {
     (ink, bone, isText: false),
     (ink, mapGround, isText: true),
     (zoneEdge, mapGround, isText: false),
+    (route, mapGround, isText: false),
+    (routeDriven, mapGround, isText: false),
     (onBrand, brand, isText: true),
     (onBrandSoft, brand, isText: true),
     (onBrand, brand, isText: false),
@@ -1726,6 +1736,22 @@ abstract final class LookIcons {
     ..moveTo(5, 18)
     ..lineTo(19, 18));
 
+  static final rides = LookShape(line: Path()
+    ..moveTo(3.5, 16.5)
+    ..arcToPoint(const Offset(8.5, 16.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
+    ..arcToPoint(const Offset(3.5, 16.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
+    ..close()
+    ..moveTo(15.5, 7.5)
+    ..arcToPoint(const Offset(20.5, 7.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
+    ..arcToPoint(const Offset(15.5, 7.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
+    ..close()
+    ..moveTo(8.5, 16.5)
+    ..lineTo(15, 16.5)
+    ..arcToPoint(const Offset(15, 10.5), radius: const Radius.elliptical(3, 3), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(9.5, 10.5)
+    ..arcToPoint(const Offset(9.5, 4.5), radius: const Radius.elliptical(3, 3), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(13, 4.5));
+
   static final school = LookShape(line: Path()
     ..moveTo(7.7942, 4.9346)
     ..cubicTo(7.8779, 4.916, 7.9197, 4.9067, 7.9611, 4.8977)
@@ -1810,6 +1836,18 @@ abstract final class LookIcons {
     ..moveTo(9, 19.5)
     ..arcToPoint(const Offset(9, 14.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: false)
     ..arcToPoint(const Offset(9, 19.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: false)
+    ..close());
+
+  static final show = LookShape(line: Path()
+    ..moveTo(2.5, 12)
+    ..cubicTo(2.5, 12, 6, 5.5, 12, 5.5)
+    ..cubicTo(18, 5.5, 21.5, 12, 21.5, 12)
+    ..cubicTo(21.5, 12, 18, 18.5, 12, 18.5)
+    ..cubicTo(6, 18.5, 2.5, 12, 2.5, 12)
+    ..close()
+    ..moveTo(9.5, 12)
+    ..arcToPoint(const Offset(14.5, 12), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
+    ..arcToPoint(const Offset(9.5, 12), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
     ..close());
 
   static final street = LookShape(line: Path()

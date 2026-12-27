@@ -1,4 +1,5 @@
 import { startTestEnvironment, type TestEnvironment } from '@nawaina/test-environment';
+import { startPhoneLine } from '@nawaina/test-environment/phone-line';
 import { ask, codeFor, enter, inventedNumber, KHALED } from '@nawaina/test-environment/phones';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
@@ -19,4 +20,29 @@ test('INV-11 whoever lost the answer about themselves and corrected a word comes
   expect(await nawaina.query('select from customers where number = $1', [number])).toHaveLength(1);
   const session = String(second.body.token);
   expect((await ask(nawaina, 'GET', 'me', { token: session })).status).toBe(200);
+});
+
+test('what `pnpm check:phone` prepares in the database still fits it, also without a phone', async () => {
+  const nothing = async () => {};
+  const phone = {
+    ...{ connect: nothing, disconnect: nothing, makeSmall: nothing, setNight: nothing },
+    ...{ restoreScreen: nothing, screenshot: nothing },
+  };
+  const line = await startPhoneLine(nawaina, phone);
+  try {
+    const order = async (name: string, how: object = {}) => {
+      const answer = await fetch(`http://127.0.0.1:${line.controlPort}/${name}`, {
+        method: 'POST',
+        body: JSON.stringify(how),
+      });
+      const text = await answer.text();
+      expect(answer.status, text).toBe(200);
+      return JSON.parse(text);
+    };
+    const { number } = await order('new-captain');
+    await order('enter-elsewhere', { number, app: 'captain' });
+    expect(await order('person', { number, app: 'captain' })).toEqual({ sessions: 1 });
+  } finally {
+    await line.close();
+  }
 });

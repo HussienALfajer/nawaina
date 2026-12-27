@@ -17,7 +17,14 @@ export type Turn = {
   metres: number;
   seconds: number;
 };
-export type Route = { line: Point[]; metres: number; seconds: number; turns: Turn[] };
+export type Route = {
+  line: Point[];
+  metres: number;
+  seconds: number;
+  turns: Turn[];
+  /** From each point of the line to the next one. Nothing when the server did not say it for every one. */
+  secondsBetween: number[] | null;
+};
 /** Where the prices and ways of a city come from. */
 export type City = { db: Kysely<DB>; routingUrl: string };
 
@@ -29,6 +36,7 @@ type Answer = {
     duration: number;
     geometry: { coordinates: [number, number][] };
     legs: {
+      annotation?: { duration?: number[] };
       steps: {
         distance: number;
         duration: number;
@@ -47,26 +55,29 @@ const pointOf = ([longitude, latitude]: [number, number]): Point => ({ longitude
 /** AC-8: never a straight line in its place, and no number. */
 const noRoute = () => new ProblemError(409, 'no_route', 'There is no way by road between these places');
 
-/** The way by road from one point to another. Refuses with `no_route` when nobody knows one. */
-export async function routeBetween({ db, routingUrl }: City, from: Point, to: Point): Promise<Route> {
-  const within = await settingAt(db, 'roadWithinMetres');
-  const places = [from, to].map(({ longitude, latitude }) => `${longitude},${latitude}`).join(';');
-  const query = `overview=full&geometries=geojson&steps=true&radiuses=${within};${within}`;
-  let answer: Answer;
+async function question<Told>(address: string): Promise<Told> {
   try {
-    const response = await fetch(`${routingUrl}/route/v1/driving/${places}?${query}`, {
-      signal: AbortSignal.timeout(GIVE_UP_AFTER_MS),
-    });
-    answer = (await response.json()) as Answer;
+    const response = await fetch(address, { signal: AbortSignal.timeout(GIVE_UP_AFTER_MS) });
+    return (await response.json()) as Told;
   } catch (error) {
     // Without the places, which nobody may read in a log.
     logger.error(`The routing server does not answer: ${error instanceof Error ? error.name : 'unknown'}`);
     throw noRoute();
   }
+}
+
+/** The way by road from one point to another. Refuses with `no_route` when nobody knows one. */
+export async function routeBetween({ db, routingUrl }: City, from: Point, to: Point): Promise<Route> {
+  const within = await settingAt(db, 'roadWithinMetres');
+  const places = [from, to].map(({ longitude, latitude }) => `${longitude},${latitude}`).join(';');
+  const query = `overview=full&geometries=geojson&steps=true&annotations=duration&radiuses=${within};${within}`;
+  const answer = await question<Answer>(`${routingUrl}/route/v1/driving/${places}?${query}`);
   const [route] = answer.routes ?? [];
   if (answer.code !== 'Ok' || !route) throw noRoute();
+  const between = route.legs.flatMap(({ annotation }) => annotation?.duration ?? []);
   return {
     line: route.geometry.coordinates.map(pointOf),
+    secondsBetween: between.length === route.geometry.coordinates.length - 1 ? between : null,
     metres: Math.round(route.distance),
     seconds: Math.round(route.duration),
     turns: route.legs
@@ -81,4 +92,35 @@ export async function routeBetween({ db, routingUrl }: City, from: Point, to: Po
         seconds: Math.round(duration),
       })),
   };
+}
+
+/**
+ * How far each of these cars is from one place, by road and in the order given; nothing for one that has no
+ * way there. A car may stand beside the road, in a yard: the metres to the road count too, so that no way
+ * is shorter than the straight line.
+ */
+export async function waysTo(
+  { db, routingUrl }: City,
+  cars: Point[],
+  to: Point,
+): Promise<({ metres: number; seconds: number } | null)[]> {
+  if (cars.length === 0) return [];
+  const within = await settingAt(db, 'roadWithinMetres');
+  const places = [to, ...cars].map(({ longitude, latitude }) => `${longitude},${latitude}`).join(';');
+  const radiuses = [within, ...cars.map(() => 'unlimited')].join(';');
+  const query = `destinations=0&annotations=duration,distance&radiuses=${radiuses}`;
+  const answer = await question<{
+    code: string;
+    distances?: (number | null)[][];
+    durations?: (number | null)[][];
+    sources?: { distance: number }[];
+  }>(`${routingUrl}/table/v1/driving/${places}?${query}`);
+  if (answer.code !== 'Ok') throw noRoute();
+  return cars.map((_, index) => {
+    const metres = answer.distances?.[index + 1]?.[0];
+    const seconds = answer.durations?.[index + 1]?.[0];
+    if (typeof metres !== 'number' || typeof seconds !== 'number') return null;
+    const toTheRoad = answer.sources?.[index + 1]?.distance ?? 0;
+    return { metres: Math.round(metres + toTheRoad), seconds: Math.round(seconds) };
+  });
 }

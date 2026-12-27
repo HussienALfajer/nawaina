@@ -35,6 +35,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-25 | Signing in: how long does a code live, how many wrong tries, how many messages, and what happens on a new or a lost phone? | **Closed** by D-055 on 2026-12-26: 5 minutes, 5 tries, 5 messages per number and day as settings; a new phone ends the old session. That support ends the session of a lost phone comes with M1.4 | — |
 | Q-26 | How do Nawaina's own staff sign in, and who may give a permission? | **Closed** by D-049 on 2026-12-26 | — |
 | Q-27 | How many wrong start codes may a captain enter (RIDE-21)? | **Closed** by D-053 on 2026-12-26: five, then the customer sees a new code | — |
+| Q-28 | A captain typed a wrong start code without internet, and the end of the ride arrives together with it. The customer now says «لا، لست معه». Do they still pay? | They owe nothing, and the staff look at the ride. Until this is decided the ride stays as it ended, with a mark in the panel: two approved sentences meet here (18 and 19 of M1.1) | Phase 1, before the test rides |
 
 ## For a lawyer
 

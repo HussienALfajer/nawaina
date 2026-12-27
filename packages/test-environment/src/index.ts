@@ -263,7 +263,9 @@ async function startOwnDatabase(programs: string): Promise<TestDatabase> {
   );
   const killNow = () => child.kill('SIGQUIT');
   process.once('exit', killNow);
-  const query = askAt(ownerUrl);
+  // GitHub's Mac has been seen to need more than 2 seconds for a connection while an app was starting on
+  // its virtual iPhone. Nothing stops or freezes this database, so there is nothing to notice sooner.
+  const query = askAt(ownerUrl, 30_000);
   const create = askAt(ownerUrl.replace(/nawaina$/, 'postgres'));
   const close = async () => {
     const closed = new Promise((done) => child.once('close', done));
@@ -299,9 +301,9 @@ async function startOwnDatabase(programs: string): Promise<TestDatabase> {
 
 /** Asks with a connection of its own each time, because a test may stop the database in between. */
 const askAt =
-  (connectionString: string): TestDatabase['query'] =>
+  (connectionString: string, connectionTimeoutMillis = 2_000): TestDatabase['query'] =>
   async (sql, values) => {
-    const client = new pg.Client({ connectionString, connectionTimeoutMillis: 2_000 });
+    const client = new pg.Client({ connectionString, connectionTimeoutMillis });
     client.on('error', () => {});
     await client.connect();
     try {

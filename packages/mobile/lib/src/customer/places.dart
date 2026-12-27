@@ -95,8 +95,19 @@ String plainWord(String text) => text
 class PlaceList {
   PlaceList(this.all)
     : _words = [
-        for (final place in all) [plainWord(place.name), for (final name in place.nicknames) plainWord(name)],
+        for (final place in all)
+          [
+            for (final name in [place.name, ...place.nicknames]) ..._spellings(plainWord(name)),
+          ],
       ];
+
+  /// A hospital has two names in Syria, and the map has now one, now the other: whoever writes either finds it.
+  static const _hospitals = ('\u0645\u0633\u062a\u0634\u0641\u064a', '\u0645\u0634\u0641\u064a');
+  static List<String> _spellings(String name) => [
+    name,
+    if (name.contains(_hospitals.$1)) name.replaceAll(_hospitals.$1, _hospitals.$2),
+    if (name.contains(_hospitals.$2)) name.replaceAll(_hospitals.$2, _hospitals.$1),
+  ];
 
   final List<Landmark> all;
   final List<List<String>> _words;

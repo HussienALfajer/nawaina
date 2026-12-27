@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../amount.dart';
@@ -102,7 +104,7 @@ class _EndPageState extends State<EndPage> {
         context,
         picture: attention,
         title: texts.noShow,
-        text: texts.noShowWhat,
+        text: texts.noShowWhat(texts.minutes(max(1, ride.waited.inMinutes))),
         buttons: [
           Button(text: texts.orderNew, onPress: () => widget.onOrder(isFromHere: false)),
           ?call,

@@ -1049,7 +1049,9 @@ class TextsAr extends Texts {
   String get noShow => 'انتظرك الكابتن ثم ذهب';
 
   @override
-  String get noShowWhat => 'انتظر 5 دقائق عند مكان الالتقاء. لا تدفع شيئًا.';
+  String noShowWhat(String minutes) {
+    return 'انتظر $minutes عند مكان الالتقاء. لا تدفع شيئًا.';
+  }
 
   @override
   String get orderNew => 'اطلب من جديد';
@@ -1374,7 +1376,7 @@ class TextsAr extends Texts {
   String get icons => 'الأيقونات';
 
   @override
-  String get solar => 'Solar من 480 Design';
+  String get solar => 'Solar من ⁦480 Design⁩';
 
   @override
   String get fontAndSoftware => 'الخط والبرامج';

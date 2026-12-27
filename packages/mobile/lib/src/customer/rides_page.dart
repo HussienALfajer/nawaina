@@ -93,96 +93,99 @@ class _RidesPageState extends State<RidesPage> {
     final phone = MediaQuery.paddingOf(context);
     return Arriving(
       after: waitOf(context),
-      builder: (context, one) => CustomScrollView(
-        key: const PageStorageKey('rides'),
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(pageEdge, 22 + phone.top, pageEdge, 14),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 14,
-                children: [
-                  one(PageTitle(texts.tabRides)),
-                  if (session.isOffline && rides.isNotEmpty)
-                    one(Notice(kind: NoticeKind.offline, text: texts.ridesOffline)),
-                  if (rides.isEmpty && session.hasRides)
-                    one(
-                      Padding(
-                        padding: const EdgeInsets.only(top: 40),
-                        child: Nothing(
-                          picture: const CarSide(CarType.taxi, width: 150, isGrey: true),
-                          title: texts.noRides,
-                          text: texts.noRidesWhat,
-                          button: Button(text: texts.firstRide, onPress: widget.onFirst),
+      builder: (context, one) => ClearOfStatusBar(
+        from: 8,
+        child: CustomScrollView(
+          key: const PageStorageKey('rides'),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(pageEdge, 22 + phone.top, pageEdge, 14),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 14,
+                  children: [
+                    one(PageTitle(texts.tabRides)),
+                    if (session.isOffline && rides.isNotEmpty)
+                      one(Notice(kind: NoticeKind.offline, text: texts.ridesOffline)),
+                    if (rides.isEmpty && session.hasRides)
+                      one(
+                        Padding(
+                          padding: const EdgeInsets.only(top: 40),
+                          child: Nothing(
+                            picture: const CarSide(CarType.taxi, width: 150, isGrey: true),
+                            title: texts.noRides,
+                            text: texts.noRidesWhat,
+                            button: Button(text: texts.firstRide, onPress: widget.onFirst),
+                          ),
                         ),
-                      ),
-                    )
-                  else if (rides.isEmpty && session.isOffline)
-                    one(
-                      Notice(
-                        kind: NoticeKind.offline,
-                        text: texts.ridesFailed,
-                        action: (text: texts.retry, onPress: () => unawaited(_again())),
-                      ),
-                    )
-                  else if (rides.isEmpty)
-                    one(const LoadingRows(count: 5, hasEnd: true)),
-                ],
+                      )
+                    else if (rides.isEmpty && session.isOffline)
+                      one(
+                        Notice(
+                          kind: NoticeKind.offline,
+                          text: texts.ridesFailed,
+                          action: (text: texts.retry, onPress: () => unawaited(_again())),
+                        ),
+                      )
+                    else if (rides.isEmpty)
+                      one(const LoadingRows(count: 5, hasEnd: true)),
+                  ],
+                ),
               ),
             ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: pageEdge),
-            sliver: SliverList.builder(
-              itemCount: lines.length,
-              itemBuilder: (context, at) {
-                final line = lines[at];
-                if (line is! RideSummary) {
-                  final its = line as ({int month, int year});
-                  return Padding(
-                    padding: EdgeInsets.only(top: at == 0 ? 0 : LookSpace.near, bottom: LookSpace.tight),
-                    child: SmallTitle('${texts.month('m${its.month}')} ${its.year}'),
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: pageEdge),
+              sliver: SliverList.builder(
+                itemCount: lines.length,
+                itemBuilder: (context, at) {
+                  final line = lines[at];
+                  if (line is! RideSummary) {
+                    final its = line as ({int month, int year});
+                    return Padding(
+                      padding: EdgeInsets.only(top: at == 0 ? 0 : LookSpace.near, bottom: LookSpace.tight),
+                      child: SmallTitle('${texts.month('m${its.month}')} ${its.year}'),
+                    );
+                  }
+                  return _RideRow(
+                    key: ValueKey('ride ${line.id}'),
+                    ride: line,
+                    now: session.now,
+                    isFirst: at == 0 || lines[at - 1] is! RideSummary,
+                    isLast: at == lines.length - 1 || lines[at + 1] is! RideSummary,
+                    onPress: () => widget.onRide(line),
                   );
-                }
-                return _RideRow(
-                  key: ValueKey('ride ${line.id}'),
-                  ride: line,
-                  now: session.now,
-                  isFirst: at == 0 || lines[at - 1] is! RideSummary,
-                  isLast: at == lines.length - 1 || lines[at + 1] is! RideSummary,
-                  onPress: () => widget.onRide(line),
-                );
-              },
+                },
+              ),
             ),
-          ),
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              pageEdge,
-              LookSpace.near,
-              pageEdge,
-              (widget.hasBanner ? 190 : 124) + phone.bottom,
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                pageEdge,
+                LookSpace.near,
+                pageEdge,
+                (widget.hasBanner ? 190 : 124) + phone.bottom,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: !hasMore
+                    ? const SizedBox.shrink()
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: LookSpace.close,
+                        children: [
+                          if (_failure case final failure?)
+                            Notice(kind: NoticeKind.error, text: failureText(texts, failure)),
+                          Button(
+                            text: texts.olderRides,
+                            kind: ButtonKind.secondary,
+                            busy: _isAsking,
+                            onPress: () => unawaited(_older()),
+                          ),
+                        ],
+                      ),
+              ),
             ),
-            sliver: SliverToBoxAdapter(
-              child: !hasMore
-                  ? const SizedBox.shrink()
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: LookSpace.close,
-                      children: [
-                        if (_failure case final failure?)
-                          Notice(kind: NoticeKind.error, text: failureText(texts, failure)),
-                        Button(
-                          text: texts.olderRides,
-                          kind: ButtonKind.secondary,
-                          busy: _isAsking,
-                          onPress: () => unawaited(_older()),
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -210,27 +213,39 @@ class _RideRow extends StatelessWidget {
     final texts = Texts.of(context);
     final when = _when(texts, ride, now);
     final to = endOf(ride);
+    final colours = coloursOf(context);
     return Container(
-      clipBehavior: Clip.antiAlias,
+      padding: EdgeInsets.fromLTRB(
+        LookSpace.near,
+        isFirst ? LookSpace.tight : 0,
+        LookSpace.near,
+        isLast ? LookSpace.tight : 0,
+      ),
       decoration: BoxDecoration(
-        color: Theme.brightnessOf(context) == Brightness.dark ? LookColours.night.card : LookColours.day.card,
+        color: colours.card,
         borderRadius: BorderRadius.vertical(
           top: isFirst ? LookCorner.card : Radius.zero,
           bottom: isLast ? LookCorner.card : Radius.zero,
         ),
       ),
-      child: ListRow(
-        place: to.type,
-        title: placeText(texts, to),
-        text: _isOn(ride)
-            ? texts.rideOnNow(when)
-            : !_isPaid(ride)
-            ? texts.cancelledRide(when)
-            : ride.stopReason != null
-            ? texts.stoppedRide(when)
-            : when,
-        end: _isPaid(ride) ? amount(ride.price) : null,
-        onPress: onPress,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: isFirst ? null : Border(top: BorderSide(color: colours.line)),
+        ),
+        child: ListRow(
+          place: to.type,
+          title: placeText(texts, to),
+          text: _isOn(ride)
+              ? texts.rideOnNow(when)
+              : !_isPaid(ride)
+              ? texts.cancelledRide(when)
+              : ride.stopReason != null
+              ? texts.stoppedRide(when)
+              : when,
+          end: _isPaid(ride) ? amount(ride.price) : null,
+          onPress: onPress,
+        ),
       ),
     );
   }

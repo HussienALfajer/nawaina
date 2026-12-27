@@ -41,10 +41,14 @@ class CityMap extends StatelessWidget {
             left: 6,
             bottom: creditAbove,
             child: MediaQuery.withNoTextScaling(
-              child: Text(
-                '© OpenStreetMap',
-                textDirection: TextDirection.ltr,
-                style: LookType.small.copyWith(fontSize: 11, color: coloursOf(context).ink),
+              // The name of a place may lie behind it.
+              child: ColoredBox(
+                color: coloursOf(context).mapGround.withValues(alpha: .8),
+                child: Text(
+                  '© OpenStreetMap',
+                  textDirection: TextDirection.ltr,
+                  style: LookType.small.copyWith(fontSize: 11, color: coloursOf(context).ink),
+                ),
               ),
             ),
           ),

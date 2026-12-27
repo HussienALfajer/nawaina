@@ -88,7 +88,9 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final _asked = <Spot>{};
+  /// When each price was asked for last.
+  final _asked = <Spot, DateTime>{};
+  static const _asksAgainAfter = Duration(minutes: 1);
 
   /// Where the customer went before, the last one first, and when.
   static List<({Place place, DateTime at})> _before(CustomerSession session) {
@@ -119,7 +121,11 @@ class _HomePageState extends State<HomePage> {
     if (here == null || session.isOffline || session.kept.home?.ordersPaused != null) return;
     final from = session.nameOf(here, Texts.of(context).nearPlace);
     for (final place in places) {
-      if (!_asked.add(place.spot)) continue;
+      // It ran out, or a ride used it up.
+      if (session.offerFor(from, place, CarType.taxi) != null) continue;
+      final last = _asked[place.spot];
+      if (last != null && session.now.difference(last) < _asksAgainAfter) continue;
+      _asked[place.spot] = session.now;
       session.offer(from, place, CarType.taxi).then((answer) {
         if (mounted && answer is Got) setState(() {});
       }).ignore();
@@ -220,13 +226,19 @@ class _HomePageState extends State<HomePage> {
               spacing: LookSpace.tight,
               runSpacing: LookSpace.tight,
               children: [
-                Pill(text: texts.homePlace, icon: LookIcons.home, onPress: () => widget.onSaved('home')),
+                Pill(
+                  text: texts.homePlace,
+                  icon: LookIcons.home,
+                  isTight: true,
+                  onPress: () => widget.onSaved('home'),
+                ),
                 Pill(
                   text: texts.workPlace,
                   icon: LookIcons.publicOffice,
+                  isTight: true,
                   onPress: () => widget.onSaved('work'),
                 ),
-                Pill(text: texts.onTheMap, icon: LookIcons.place, onPress: widget.onPin),
+                Pill(text: texts.onTheMap, icon: LookIcons.place, isTight: true, onPress: widget.onPin),
               ],
             ),
           ),

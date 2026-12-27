@@ -368,6 +368,8 @@ class CustomerSession extends ChangeNotifier {
       if (sent.giveUpKey != null) await _sendGiveUp(sent);
       if (order != null) return const NotReachable();
     }
+    // One price is one ride: the next order of the same way needs another.
+    _offers.removeWhere((_, held) => held.id == offer.id);
     final sent = SentOrder({
       'key': const Uuid().v4(),
       'quoteId': offer.id,

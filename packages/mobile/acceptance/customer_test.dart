@@ -191,6 +191,24 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('AC-1 the same place once more within minutes: the first pull orders', (tester) async {
+      final Customer(:world) = await ordered(tester);
+      world
+        ..accept()
+        ..arrive()
+        ..start()
+        ..finish();
+      await wait(tester, 3600);
+      await press(tester, 'تمام');
+      await wait(tester, 1000);
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await wait(tester, 1000);
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(screen(tester), isNot(contains('تغيّر السعر')));
+      expect(world.ride!['state'], 'searching');
+    });
+
     testWidgets('AC-4 on the page of stopped orders the reason stands before anybody searches', (
       tester,
     ) async {
@@ -281,6 +299,22 @@ void main() {
       await wait(tester, 1000);
       expect(world.ride!['price'], 210_00);
       expect(screen(tester), contains('سوق الخضار'));
+    });
+
+    testWidgets('AC-8 a ride that ends while another destination is looked for shows its end', (
+      tester,
+    ) async {
+      final Customer(:world) = await ordered(tester);
+      world.accept();
+      await wait(tester, 3300);
+      world.start();
+      await wait(tester, 3300);
+      await press(tester, 'غيّر الوجهة');
+      expect(screen(tester), contains('إلى أين الآن؟'));
+      world.finish();
+      await wait(tester, 3600);
+      expect(screen(tester), isNot(contains('إلى أين الآن؟')));
+      expect(screen(tester), contains('ووصلنا'));
     });
 
     testWidgets('AC-5 a captain who cannot be reached is no new destination', (tester) async {
@@ -448,9 +482,12 @@ void main() {
       final Customer(:world) = await ordered(tester);
       world.accept();
       await wait(tester, 3300);
+      world.arrive();
+      world.clock = () => DateTime.now().add(const Duration(minutes: 7));
       world.change({'state': 'no_show', 'endedBy': 'captain', 'code': null});
       await wait(tester, 3500);
       expect(screen(tester), contains('انتظرك الكابتن ثم ذهب'));
+      expect(screen(tester), contains('انتظر 7 دقائق'));
       expect(screen(tester), contains('لا تدفع شيئًا'));
     });
 

@@ -110,6 +110,44 @@ class PageTop extends StatelessWidget {
   );
 }
 
+/// What scrolls does not run through the time and the battery.
+class ClearOfStatusBar extends StatefulWidget {
+  const ClearOfStatusBar({required this.child, this.from = 0, super.key});
+  final Widget child;
+
+  /// How far the page scrolls before its words reach the bar.
+  final double from;
+
+  @override
+  State<ClearOfStatusBar> createState() => _ClearOfStatusBarState();
+}
+
+class _ClearOfStatusBarState extends State<ClearOfStatusBar> {
+  bool _isUnder = false;
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollUpdateNotification>(
+    onNotification: (moved) {
+      final isUnder = moved.metrics.axis == Axis.vertical && moved.metrics.pixels > widget.from;
+      if (moved.metrics.axis == Axis.vertical && isUnder != _isUnder) setState(() => _isUnder = isUnder);
+      return false;
+    },
+    child: Stack(
+      children: [
+        widget.child,
+        if (_isUnder)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top,
+            child: ColoredBox(color: coloursOf(context).ground),
+          ),
+      ],
+    ),
+  );
+}
+
 /// A page of paper: what stands on it scrolls, and what is to be done stays below.
 class PaperPage extends StatelessWidget {
   const PaperPage({
@@ -145,20 +183,23 @@ class PaperPage extends StatelessWidget {
         ?top,
         Expanded(
           child: LayoutBuilder(
-            builder: (context, space) => SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                pageEdge,
-                top == null ? 22 + phone.top : LookSpace.tight,
-                pageEdge,
-                isTab ? (hasBanner ? _underBanner : _underBar) + phone.bottom : LookSpace.near,
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: isMiddle ? max(0, space.maxHeight - 40) : 0),
-                child: Column(
-                  mainAxisAlignment: isMiddle ? MainAxisAlignment.center : MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: gap ?? 14,
-                  children: children,
+            builder: (context, space) => ClearOfStatusBar(
+              from: top == null ? 8 : double.infinity,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  pageEdge,
+                  top == null ? 22 + phone.top : LookSpace.tight,
+                  pageEdge,
+                  isTab ? (hasBanner ? _underBanner : _underBar) + phone.bottom : LookSpace.near,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: isMiddle ? max(0, space.maxHeight - 40) : 0),
+                  child: Column(
+                    mainAxisAlignment: isMiddle ? MainAxisAlignment.center : MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: gap ?? 14,
+                    children: children,
+                  ),
                 ),
               ),
             ),
@@ -222,38 +263,41 @@ class MapPage extends StatelessWidget {
             builder: (context, space) {
               final height = space.maxHeight;
               final mapLeast = max(least, height * (share ?? 0));
-              return SingleChildScrollView(
-                physics: const ClampingScrollPhysics(),
-                child: _MapAndPaper(
-                  height: height,
-                  least: mapLeast,
-                  children: [
-                    Stack(fit: StackFit.expand, children: [map, ...onMap]),
-                    Container(
-                      constraints: BoxConstraints(
-                        minHeight: share == null ? 0 : max(0, height - mapLeast + _overlap),
+              return ClearOfStatusBar(
+                from: mapLeast - _overlap - MediaQuery.paddingOf(context).top,
+                child: SingleChildScrollView(
+                  physics: const ClampingScrollPhysics(),
+                  child: _MapAndPaper(
+                    height: height,
+                    least: mapLeast,
+                    children: [
+                      Stack(fit: StackFit.expand, children: [map, ...onMap]),
+                      Container(
+                        constraints: BoxConstraints(
+                          minHeight: share == null ? 0 : max(0, height - mapLeast + _overlap),
+                        ),
+                        padding: EdgeInsets.fromLTRB(
+                          pageEdge,
+                          20,
+                          pageEdge,
+                          isTab
+                              ? (hasBanner ? _underBanner : _underBar) + bottom
+                              : foot.isEmpty
+                              ? 22 + bottom
+                              : 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: coloursOf(context).ground,
+                          borderRadius: const BorderRadius.vertical(top: LookCorner.card),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: isLowScreen(context) ? LookSpace.tight : 14,
+                          children: children,
+                        ),
                       ),
-                      padding: EdgeInsets.fromLTRB(
-                        pageEdge,
-                        20,
-                        pageEdge,
-                        isTab
-                            ? (hasBanner ? _underBanner : _underBar) + bottom
-                            : foot.isEmpty
-                            ? 22 + bottom
-                            : 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: coloursOf(context).ground,
-                        borderRadius: const BorderRadius.vertical(top: LookCorner.card),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: isLowScreen(context) ? LookSpace.tight : 14,
-                        children: children,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
@@ -761,10 +805,20 @@ class Face extends StatelessWidget {
 
 /// A small choice or a shortcut, as wide as its words.
 class Pill extends StatelessWidget {
-  const Pill({required this.text, required this.onPress, this.icon, this.isChosen, super.key});
+  const Pill({
+    required this.text,
+    required this.onPress,
+    this.icon,
+    this.isChosen,
+    this.isTight = false,
+    super.key,
+  });
   final String text;
   final LookShape? icon;
   final bool? isChosen;
+
+  /// Three of them stand side by side on a small phone.
+  final bool isTight;
   final VoidCallback onPress;
 
   @override
@@ -781,7 +835,7 @@ class Pill extends StatelessWidget {
       child: AnimatedContainer(
         duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.press,
         constraints: const BoxConstraints(minHeight: LookSize.touch),
-        padding: const EdgeInsets.symmetric(horizontal: LookSpace.close, vertical: 4),
+        padding: EdgeInsets.symmetric(horizontal: isTight ? 9 : LookSpace.close, vertical: 4),
         decoration: BoxDecoration(color: isOn ? colours.ink : colours.card, borderRadius: corners),
         child: Row(
           mainAxisSize: MainAxisSize.min,

@@ -125,6 +125,18 @@ class CustomerRide {
     ),
     _ => null,
   };
+
+  /// How long the captain stood there before the ride ended.
+  Duration get waited {
+    DateTime? at(RideStage stage) => (json['steps'] as List)
+        .cast<Map<Object?, Object?>>()
+        .where((step) => step['state'] == stage.word)
+        .map((step) => DateTime.parse(step['at']! as String))
+        .lastOrNull;
+    final (from, to) = (at(RideStage.arrived), at(RideStage.noShow));
+    return from == null || to == null ? Duration.zero : to.difference(from);
+  }
+
   ({int price, int received, DateTime at})? get receipt => switch (json['receipt']) {
     {'price': final int price, 'received': final int received, 'at': final String at} => (
       price: price,

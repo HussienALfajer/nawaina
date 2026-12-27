@@ -1831,8 +1831,8 @@ abstract class Texts {
   /// No description provided for @noShowWhat.
   ///
   /// In ar, this message translates to:
-  /// **'انتظر 5 دقائق عند مكان الالتقاء. لا تدفع شيئًا.'**
-  String get noShowWhat;
+  /// **'انتظر {minutes} عند مكان الالتقاء. لا تدفع شيئًا.'**
+  String noShowWhat(String minutes);
 
   /// No description provided for @orderNew.
   ///
@@ -2401,7 +2401,7 @@ abstract class Texts {
   /// No description provided for @solar.
   ///
   /// In ar, this message translates to:
-  /// **'Solar من 480 Design'**
+  /// **'Solar من ⁦480 Design⁩'**
   String get solar;
 
   /// No description provided for @fontAndSoftware.

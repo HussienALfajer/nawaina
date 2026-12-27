@@ -212,7 +212,10 @@ class _OrderPageState extends State<OrderPage> {
         map: CityMap(
           MapScene(
             view: [draft.from.spot, draft.to.spot, ...line],
-            room: EdgeInsets.fromLTRB(44, 60 + MediaQuery.paddingOf(context).top, 44, 60),
+            // On a low map the way stands between the way back and how long it is.
+            room: isLowScreen(context)
+                ? EdgeInsets.fromLTRB(76, 34 + MediaQuery.paddingOf(context).top, 200, 36)
+                : EdgeInsets.fromLTRB(44, 60 + MediaQuery.paddingOf(context).top, 44, 60),
             start: draft.from.spot,
             end: draft.to.spot,
             route: line,
@@ -220,6 +223,8 @@ class _OrderPageState extends State<OrderPage> {
           ),
           creditAbove: 29,
         ),
+        // The credit of the map stands free below the way back.
+        least: isLowScreen(context) ? 132 : 120,
         onBack: widget.onBack,
         onMap: [
           if (offer != null)

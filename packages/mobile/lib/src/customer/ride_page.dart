@@ -30,8 +30,12 @@ class YellowPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion(
-    value: systemBarsOf(context)
-        .copyWith(statusBarIconBrightness: Brightness.dark, statusBarBrightness: Brightness.light),
+    value: systemBarsOf(context).copyWith(
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+      systemNavigationBarColor: LookColours.day.brand,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
     child: ColoredBox(color: LookColours.day.brand, child: child),
   );
 }
@@ -410,7 +414,7 @@ class _RidePageState extends State<RidePage> {
                                   from: ride.from.name ?? texts.placeOnMap,
                                   to: placeText(texts, ride.to),
                                 ),
-                              if (ride.note case final note? when !isRiding)
+                              if (ride.note case final note? when !isRiding && !isHere)
                                 NameAndValue(texts.noteForCaptain, note),
                               NameAndValue(texts.lockedPrice, texts.inCash(amount(ride.price))),
                             ],
@@ -435,11 +439,23 @@ class _RidePageState extends State<RidePage> {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(captain.firstName, style: LookType.strong.copyWith(color: colours.ink, fontSize: 22)),
-        Text(
-          texts.carWords(carWord(texts, widget.ride.type), captain.colour, captain.model),
-          style: LookType.office.copyWith(color: colours.soft),
+        Row(
+          spacing: LookSpace.tight,
+          children: [
+            Expanded(
+              child: Text(
+                captain.firstName,
+                style: LookType.strong.copyWith(color: colours.ink, fontSize: 22),
+              ),
+            ),
+            if (hasPlate && !hasLargeText(context)) plate,
+          ],
         ),
+        Text(switch (widget.ride.type) {
+          // The word says its colour already.
+          CarType.taxi => '${texts.taxi}${texts.comma}${captain.model}',
+          CarType.private => texts.carWords(texts.privateCar, captain.model, captain.colour),
+        }, style: LookType.office.copyWith(color: colours.soft)),
         if (hasPlate && hasLargeText(context)) plate,
       ],
     );
@@ -449,7 +465,6 @@ class _RidePageState extends State<RidePage> {
         children: [
           Face(name: captain.firstName, photo: _photo),
           Expanded(child: words),
-          if (hasPlate && !hasLargeText(context)) plate,
         ],
       ),
     );
@@ -696,8 +711,9 @@ class _CancelState extends State<_Cancel> {
   /// The ride began or ended meanwhile, so there is nothing to ask any more.
   void _onChange() {
     final stage = widget.session.ride?.stage;
-    if (_isSending || const {RideStage.searching, RideStage.accepted, RideStage.arrived}.contains(stage))
+    if (_isSending || const {RideStage.searching, RideStage.accepted, RideStage.arrived}.contains(stage)) {
       return;
+    }
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
   }
 

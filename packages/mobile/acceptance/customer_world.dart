@@ -67,6 +67,9 @@ class World {
   /// The present ride, as `GET /v1/rides/current` shows it.
   Json? ride;
   final _quotes = <String, Json>{};
+
+  /// Of every order that became a ride: its key, and the price it used up.
+  final _ordered = <String, String>{};
   var _count = 100;
 
   /// Minor units of a taxi. A private car costs 10 SYP less.
@@ -163,7 +166,20 @@ class World {
       case 'POST rides':
         final quote = _quotes[body['quoteId']]!;
         // INV-11: the same order again is the same ride.
-        return _json(201, ride ??= newRide(quote, note: body['note'] as String?));
+        final key = request.headers.entries
+            .firstWhere((header) => header.key.toLowerCase() == 'idempotency-key')
+            .value;
+        // One price is one ride, as on the server.
+        if (!_ordered.containsKey(key) && _ordered.containsValue(quote['id'])) {
+          return _problem(409, {'code': 'quote_expired'});
+        }
+        if (!_ordered.containsKey(key)) {
+          _ordered[key] = quote['id'] as String;
+          if (ride == null || ride!['endedBy'] != null || ride!['state'] == 'completed') {
+            ride = newRide(quote, note: body['note'] as String?);
+          }
+        }
+        return _json(201, ride!);
       case 'GET rides/current':
         return _json(200, {
           'now': _now,

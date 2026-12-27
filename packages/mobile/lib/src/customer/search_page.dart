@@ -59,6 +59,12 @@ class _SearchPageState extends State<SearchPage> {
     super.dispose();
   }
 
+  static Set<String> _typesOf(String kind) => switch (kind) {
+    'landmark' => const {'landmark', 'public_office'},
+    'school' => const {'school', 'university'},
+    _ => {kind},
+  };
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
@@ -67,12 +73,7 @@ class _SearchPageState extends State<SearchPage> {
     final found = session.places.find(
       _typed.text,
       from: near,
-      types: switch (_kind) {
-        null => null,
-        'landmark' => const {'landmark', 'public_office'},
-        'school' => const {'school', 'university'},
-        final kind => {kind},
-      },
+      types: _kind == null ? null : _typesOf(_kind!),
     );
     final isFirst = plainWord(_typed.text).isEmpty && _kind == null;
     final kinds = [
@@ -81,7 +82,7 @@ class _SearchPageState extends State<SearchPage> {
       ('mosque', texts.kindMosques, LookIcons.mosque),
       ('landmark', texts.kindLandmarks, LookIcons.landmark),
       ('school', texts.kindSchools, LookIcons.school),
-    ];
+    ].where((kind) => session.places.all.any((place) => _typesOf(kind.$1).contains(place.type))).toList();
     return Column(
       children: [
         PageTop(title: texts.whereToShort, onBack: widget.onBack),
@@ -97,25 +98,26 @@ class _SearchPageState extends State<SearchPage> {
                   child: JourneyFrame(hasEdge: true, from: _from(texts), to: _to(texts)),
                 ),
                 const SizedBox(height: 10),
-                one(
-                  // The kinds that do not fit are beside it.
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    clipBehavior: Clip.none,
-                    child: Row(
-                      spacing: LookSpace.tight,
-                      children: [
-                        for (final (kind, word, icon) in kinds)
-                          Pill(
-                            text: word,
-                            icon: icon,
-                            isChosen: _kind == kind,
-                            onPress: () => setState(() => _kind = _kind == kind ? null : kind),
-                          ),
-                      ],
+                if (kinds.isNotEmpty)
+                  one(
+                    // Only kinds that lead somewhere. Those that do not fit are beside it.
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      child: Row(
+                        spacing: LookSpace.tight,
+                        children: [
+                          for (final (kind, word, icon) in kinds)
+                            Pill(
+                              text: word,
+                              icon: icon,
+                              isChosen: _kind == kind,
+                              onPress: () => setState(() => _kind = _kind == kind ? null : kind),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(height: 14),
                 if (session.kept.home?.ordersPaused case final paused?) ...[
                   one(PausedNotice(paused)),

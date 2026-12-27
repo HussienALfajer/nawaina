@@ -47,13 +47,21 @@ class _DestinationState extends State<_Destination> {
   @override
   void initState() {
     super.initState();
+    widget.session.addListener(_onChange);
     if (_to case final to?) unawaited(_ask(to));
   }
 
   @override
   void dispose() {
+    widget.session.removeListener(_onChange);
     _typed.dispose();
     super.dispose();
+  }
+
+  /// The ride ended meanwhile, so it goes nowhere else.
+  void _onChange() {
+    if (widget.session.ride?.stage == RideStage.inProgress) return;
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
   }
 
   Future<void> _ask(Place to) async {
@@ -115,6 +123,8 @@ class _DestinationState extends State<_Destination> {
   List<Widget> _search(Texts texts, CustomerSession session) {
     final found = session.places
         .find(_typed.text, from: session.ride?.captain?.position ?? session.here)
+        // It goes there already.
+        .where((place) => !(session.ride?.to.isAt(Place.landmark(place)) ?? false))
         .take(5);
     return [
       Field(

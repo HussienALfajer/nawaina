@@ -3,7 +3,6 @@
 import 'dart:convert';
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,7 +63,7 @@ void main() {
     });
 
     testWidgets('AC-1 somebody new finds the nearest places, home and work', (tester) async {
-      final Customer(:world) = await open(tester);
+      await open(tester);
       expect(screen(tester), contains('الأقرب إليك'));
       expect(shows('سوق الخضار'), findsOneWidget);
       // Nothing is saved for home yet, so it is asked for and kept.
@@ -581,7 +580,9 @@ void main() {
       await open(tester, world: world);
       world.price = 190_00;
       await press(tester, 'رحلاتي');
-      await press(tester, 'مستشفى الحكمة التخصصي');
+      // The first of them: a long list builds more rows while it scrolls to its last one.
+      await tester.tap(shows('مستشفى الحكمة التخصصي').hitTestable().first);
+      await wait(tester, 1100);
       await press(tester, 'اطلبها مرة ثانية');
       await wait(tester, 1000);
       expect(says(tester, '190'), isTrue);

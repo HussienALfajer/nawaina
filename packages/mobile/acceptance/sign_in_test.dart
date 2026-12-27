@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nawaina_mobile/src/app.dart';
+import 'package:nawaina_mobile/src/customer/map_scene.dart' show mapEngine;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _requestId = '01981111-2222-7333-8444-555555555555';
@@ -163,6 +164,8 @@ Future<void> _complete(WidgetTester tester, String state) async {
 
 void main() {
   setUpAll(() async {
+    // The home of a customer shows a map (S-013), and a test has no graphics for a real one.
+    mapEngine = (_, _) => const SizedBox.expand();
     final font = File('fonts/Alexandria.ttf').readAsBytes().then(ByteData.sublistView);
     await (FontLoader('packages/nawaina_mobile/Alexandria')..addFont(font)).load();
   });

@@ -1,10 +1,20 @@
 // The virtual iPhone that `pnpm check:phone --iphone` uses, on a Mac with Xcode: what a test may change
 // on it, and how it gets back what it had. It shares the network of the computer, so there is no line
 // to put up or to cut: packages/test-environment refuses its connections instead.
+import { createWriteStream } from 'node:fs';
 import { join } from 'node:path';
+import { flutter } from './mobile.mjs';
 import { output } from './run.mjs';
 
-const simctl = (...args) => output('xcrun', ['simctl', ...args]);
+const MINUTE = 60_000;
+/** Every step ends, so that a stuck one says where it was before GitHub stops the job (40 minutes). */
+const simctl = (...args) => output('xcrun', ['simctl', ...args], { longest: 3 * MINUTE });
+/** Took up to 3 minutes at GitHub. */
+const START = 10 * MINUTE;
+/** Took 9 minutes at GitHub, the build included. */
+const FLOW = 20 * MINUTE;
+/** From the start of the app until Flutter reaches it. */
+const REACHED = 90_000;
 
 /** The iPhone that is named or running, or else the smallest one, which is started. */
 export async function chooseIphone(wanted) {
@@ -30,7 +40,7 @@ export async function chooseIphone(wanted) {
     );
   }
   // Starts it when it is not running, and waits until it is ready.
-  await simctl('bootstatus', found.udid, '-b');
+  await output('xcrun', ['simctl', 'bootstatus', found.udid, '-b'], { longest: START });
   console.log(`Using the virtual ${found.name}.`);
   return { serial: found.udid };
 }
@@ -56,4 +66,70 @@ export async function virtualIphone(id, pictures) {
     screenshot: async (name) => void (await simctl('io', id, 'screenshot', join(pictures, `${name}.png`))),
   };
   return { phone, async prepare() {}, restore: [() => phone.restoreScreen()] };
+}
+
+/**
+ * Flutter learns the address of the app from one line of the log, and starts the app without waiting until
+ * it reads that log. On a slow computer the line is gone by then, and Flutter waits for it for ever
+ * (https://github.com/flutter/flutter/issues/181771). Started again, the app prints it again. No test has
+ * begun then, because the tests wait for Flutter: nothing that failed is repeated.
+ * The betas after 3.50 wait for the log. This goes when the version in .fvmrc does (docs/backlog.md).
+ * @param {{ startAgain: (command: string[]) => Promise<unknown>, patience?: number }} how
+ */
+export function watchStart({ startAgain, patience = REACHED }) {
+  let timer;
+  const stop = () => clearInterval(timer);
+  /** @param {string} line of `flutter --verbose` */
+  const read = (line) => {
+    const command = /\bexecuting: (.*\bsimctl launch .+)$/.exec(line)?.[1].split(' ');
+    if (command) {
+      stop();
+      command.splice(command.indexOf('launch') + 1, 0, '--terminate-running-process');
+      timer = setInterval(() => {
+        console.log('  Flutter missed the start of the app. Starting the app again.');
+        startAgain(command).catch(({ message }) => console.error(`  That failed: ${message}`));
+      }, patience);
+    } else if (line.includes('VM Service URL on device')) stop();
+  };
+  return { read, stop };
+}
+
+/** What `flutter --verbose` printed, without what it tells about itself. */
+export function withoutTrace(text) {
+  let inTrace = false;
+  return text
+    .split('\n')
+    .filter((line) => {
+      // Further lines of one message are moved in as far as its first one.
+      inTrace = /^\[[ +\d,]*(ms)?\s*\] /.test(line) || (inTrace && line.startsWith(' '.repeat(11)));
+      return !inTrace;
+    })
+    .join('\n')
+    .trim();
+}
+
+/** `flutter test` on the virtual iPhone. Everything that it said is kept in the file `log`. */
+export async function flutterOnIphone(args, { cwd, log }) {
+  const file = createWriteStream(log);
+  const start = watchStart({
+    startAgain: ([command, ...rest]) => output(command, rest, { longest: 3 * MINUTE }),
+  });
+  let said = '';
+  try {
+    return await flutter(['--verbose', ...args], {
+      cwd,
+      longest: FLOW,
+      onLine: (line) => {
+        said += `${line}\n`;
+        file.write(`${line}\n`);
+        start.read(line);
+      },
+    });
+  } catch (error) {
+    if (error.message.startsWith('Stopped after')) throw error;
+    throw new Error(withoutTrace(said) || error.message);
+  } finally {
+    start.stop();
+    await new Promise((done) => file.end(done));
+  }
 }

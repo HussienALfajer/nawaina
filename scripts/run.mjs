@@ -43,8 +43,19 @@ export function onlyOne(command, parts) {
   return (part) => only === undefined || only === part;
 }
 
-/** Runs a program to its end, without a shell, and returns what it printed. Fails with that output. */
-export async function output(command, args, { cwd = '.', env = {}, encoding = 'utf8' } = {}) {
+/**
+ * Runs a program to its end, without a shell, and returns what it printed. Fails with that output.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {{ cwd?: string, env?: Record<string, string | undefined>, encoding?: BufferEncoding,
+ *   onLine?: (line: string) => void, longest?: number }} [options] `onLine` hears every line at once;
+ *   after `longest` milliseconds the program is stopped, and that is a failure
+ */
+export async function output(
+  command,
+  args,
+  { cwd = '.', env = {}, encoding = 'utf8', onLine, longest } = {},
+) {
   const child = spawn(command, args, {
     cwd: resolve(root, cwd),
     env: { ...process.env, ...env },
@@ -53,14 +64,32 @@ export async function output(command, args, { cwd = '.', env = {}, encoding = 'u
   });
   let output = '';
   for (const stream of [child.stdout, child.stderr]) {
+    let begun = '';
     stream.setEncoding(encoding).on('data', (text) => {
       output += text;
+      if (!onLine) return;
+      const lines = (begun + text).split(/\r?\n/);
+      begun = lines.pop() ?? '';
+      for (const line of lines) onLine(line);
     });
   }
-  const code = await new Promise((done, fail) => child.once('error', fail).once('close', done));
+  let timer;
+  const code = await new Promise((done, fail) => {
+    child.once('error', fail).once('close', done);
+    if (!longest) return;
+    timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      // Without waiting for `close`: what the program started may hold on to its output.
+      const last = output.trimEnd().split('\n').slice(-LAST_LINES).join('\n');
+      const name = [command.split(/[\\/]/).at(-1), ...args].join(' ').slice(0, 200);
+      fail(new Error(`Stopped after ${longest / 1000} s without an end: ${name}\nIts last lines:\n${last}`));
+    }, longest);
+  }).finally(() => clearTimeout(timer));
   if (code !== 0) throw new Error(output.trim() || `${args[0] ?? command} ended with ${code}`);
   return output;
 }
+/** Of a program that was stopped. */
+const LAST_LINES = 40;
 
 /** Runs a Node program to its end and returns what it printed. Fails with that output. */
 export const node = ([program, ...rest], options = {}) =>

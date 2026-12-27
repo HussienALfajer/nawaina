@@ -10,7 +10,7 @@ import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { androidPhone } from './android-phone.mjs';
-import { chooseIphone, virtualIphone } from './iphone.mjs';
+import { chooseIphone, flutterOnIphone, virtualIphone } from './iphone.mjs';
 import {
   androidSdk,
   buildApp,
@@ -182,14 +182,15 @@ try {
         // on a computer can take that long together.
         environment = await startTestEnvironment({ development: true });
         line = await startPhoneLine(environment, phone);
-        return flutter(
-          [
-            ...['test', 'integration_test', '--device-id', serial, '--reporter', 'expanded'],
-            `--dart-define=API_URL=http://127.0.0.1:${line.appPort}`,
-            `--dart-define=CONTROL_URL=http://127.0.0.1:${line.controlPort}`,
-          ],
-          { cwd: join(copy, app.path) },
-        );
+        const args = [
+          ...['test', 'integration_test', '--device-id', serial, '--reporter', 'expanded'],
+          `--dart-define=API_URL=http://127.0.0.1:${line.appPort}`,
+          `--dart-define=CONTROL_URL=http://127.0.0.1:${line.controlPort}`,
+        ];
+        const cwd = join(copy, app.path);
+        return iphone
+          ? flutterOnIphone(args, { cwd, log: join(pictures, `flutter-${app.name}.log`) })
+          : flutter(args, { cwd });
       });
       if (!passed && line) {
         console.error(

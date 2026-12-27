@@ -6,6 +6,8 @@ import 'exports.dart'
     as clients
     show
         AreaClient,
+        CaptainRideClient,
+        CustomerRideClient,
         LandmarkClient,
         LandmarkReviewClient,
         LogClient,
@@ -37,6 +39,17 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.CaptainRideClient captainRide = clients.CaptainRideClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.CustomerRideClient customerRide =
+      clients.CustomerRideClient(
+        _client,
+        baseUrl: baseUrl,
+        prepareRequest: prepareRequest,
+      );
   late final clients.LandmarkClient landmark = clients.LandmarkClient(
     _client,
     baseUrl: baseUrl,

@@ -1,7 +1,7 @@
 import { type RawBuilder, sql } from 'kysely';
 import { ProblemError } from '../http/problem.ts';
 import { type City, type Point, type Route, routeBetween } from '../routes/routes.ts';
-import { fare, type Rates } from './fare.ts';
+import { fare, type Rates, type Way } from './fare.ts';
 
 export const CITY = 'azaz';
 export const VEHICLE_TYPES = ['taxi', 'private'] as const;
@@ -15,6 +15,8 @@ export type Price = {
   seconds: number;
   /** In minor units. */
   price: number;
+  /** Of the period, for this type of vehicle. */
+  rates: Rates;
   tariffId: string;
   periodId: string;
   cityBorderId: string;
@@ -29,7 +31,7 @@ type Asked = {
   at?: Date;
 };
 
-const pointIn = ({ longitude, latitude }: Point) =>
+export const pointIn = ({ longitude, latitude }: Point) =>
   sql`st_setsrid(st_makepoint(${longitude}, ${latitude}), 4326)`;
 
 /**
@@ -97,11 +99,7 @@ async function workOut(
   if (!tariffId || !periodId || !(cityBorderId || border)) throw noPrice();
 
   const route = await routeBetween(city, from, to);
-  const metresInside = await metresIn(
-    city,
-    route,
-    border ?? sql`(select area::geometry from city_areas where id = ${cityBorderId})`,
-  );
+  const metresInside = await metresIn(city, route, border ?? borderOf(cityBorderId));
   const rates: Rates = {
     opening: Number(found.opening),
     kmInside: Number(found.km_inside),
@@ -115,6 +113,7 @@ async function workOut(
     route,
     ...way,
     price: fare(rates, way),
+    rates,
     tariffId,
     periodId,
     cityBorderId,
@@ -122,12 +121,97 @@ async function workOut(
   };
 }
 
+const borderOf = (id: string | null) => sql`(select area::geometry from city_areas where id = ${id})`;
+
+/** RIDE-3, RIDE-37: a part of a ride under way. It keeps the border and the rates of its quote. */
+export async function measured(city: City, route: Route, cityBorderId: string): Promise<Way> {
+  const metresInside = await metresIn(city, route, borderOf(cityBorderId));
+  return { metresInside, metresOutside: route.metres - metresInside, seconds: route.seconds };
+}
+
+/** The present service area. The places of a ride lie inside it, also a destination that is chosen later. */
+export async function refuseOutside({ db }: City, place: Point): Promise<void> {
+  const { rows } = await sql<{ is_inside: boolean }>`
+    select st_covers(area::geometry, ${pointIn(place)}) as is_inside from city_areas
+    where id = area_at(${CITY}, 'serviceArea', clock_timestamp())`.execute(db);
+  if (!rows[0]?.is_inside) {
+    throw new ProblemError(409, 'outside_service_area', 'This place is outside the service area');
+  }
+}
+
+export type PriceHere = Point & { price: number };
+/** RIDE-37: a point at least every so many metres, for a phone that looks for the nearest one. */
+const POINT_EVERY = 50;
+
+/**
+ * What a stop costs along the way, for a phone without internet: the tariff over the driven part, at
+ * least the minimum, never above the locked price. `before` was driven before this line begins.
+ */
+export async function priceAlong(
+  { db }: City,
+  {
+    route,
+    before,
+    whole,
+    rates,
+    locked,
+    cityBorderId,
+  }: {
+    route: Route;
+    before: Way;
+    whole: Way;
+    rates: Rates;
+    locked: number;
+    cityBorderId: string;
+  },
+): Promise<PriceHere[]> {
+  const { line, secondsBetween, seconds } = route;
+  const { rows } = await sql<{ metres: number; inside: number }>`
+    select st_length(piece.geom::geography) as metres,
+      coalesce(st_length(st_intersection(piece.geom, ${borderOf(cityBorderId)})::geography), 0) as inside
+    from st_dumpsegments(${lineOf(line)}) piece order by piece.path`.execute(db);
+  const sum = (of: (row: { metres: number; inside: number }) => number) =>
+    rows.reduce((all, row) => all + of(row), 0);
+  // Our own measure of the line, stretched to the metres that the price was made of.
+  const drawn = { inside: sum(({ inside }) => inside), all: sum(({ metres }) => metres) };
+  const stretch = (wanted: number, is: number) => (is > 0 ? wanted / is : 0);
+  const insideBy = stretch(whole.metresInside - before.metresInside, drawn.inside);
+  const outsideBy = stretch(whole.metresOutside - before.metresOutside, drawn.all - drawn.inside);
+  const secondsBy = stretch(seconds, secondsBetween?.reduce((all, one) => all + one, 0) ?? drawn.all);
+
+  const points: PriceHere[] = [];
+  const driven = { ...before };
+  const add = (at: Point) => {
+    const way = {
+      metresInside: Math.round(driven.metresInside),
+      metresOutside: Math.round(driven.metresOutside),
+      seconds: Math.round(driven.seconds),
+    };
+    points.push({ ...at, price: Math.min(locked, fare(rates, way)) });
+  };
+  for (const [index, { metres, inside }] of rows.entries()) {
+    const [from, to] = [line[index], line[index + 1]];
+    if (!from || !to) break;
+    const parts = Math.max(1, Math.ceil(metres / POINT_EVERY));
+    for (let part = 0; part < parts; part += 1) {
+      const share = (start: number, end: number) => start + ((end - start) * part) / parts;
+      add({ longitude: share(from.longitude, to.longitude), latitude: share(from.latitude, to.latitude) });
+      driven.metresInside += (inside * insideBy) / parts;
+      driven.metresOutside += ((metres - inside) * outsideBy) / parts;
+      driven.seconds += ((secondsBetween?.[index] ?? metres) * secondsBy) / parts;
+    }
+  }
+  const last = line.at(-1);
+  return last ? [...points, { ...last, price: locked }] : points;
+}
+
+const lineOf = (line: Point[]) => {
+  const coordinates = line.map(({ longitude, latitude }) => [longitude, latitude]);
+  return sql`st_setsrid(st_geomfromgeojson(${JSON.stringify({ type: 'LineString', coordinates })}), 4326)`;
+};
+
 /** The share of the line inside the border, of the metres that the routing server measured. */
 async function metresIn({ db }: City, { line, metres }: Route, border: RawBuilder<unknown>): Promise<number> {
-  const way = {
-    type: 'LineString',
-    coordinates: line.map(({ longitude, latitude }) => [longitude, latitude]),
-  };
   const { rows } = await sql<{ metres: number }>`
     select round(${metres}::int * least(1, coalesce(
       -- Piece by piece: cut as a whole, a road that is driven there and back would count once.
@@ -136,7 +220,7 @@ async function metresIn({ db }: City, { line, metres }: Route, border: RawBuilde
       -- A way of no length is where it is.
       st_intersects(way, border)::int
     )))::int as metres
-    from (select st_setsrid(st_geomfromgeojson(${JSON.stringify(way)}), 4326) as way, ${border} as border) as measured
+    from (select ${lineOf(line)} as way, ${border} as border) as measured
   `.execute(db);
   return rows[0]?.metres ?? 0;
 }

@@ -13,7 +13,8 @@ export const Problem = z
     waitsUntil: z.iso
       .datetime()
       .optional()
-      .describe('With too_many_tries of the staff: nothing is looked at before.'),
+      .describe('With too_many_tries of the staff and of a start code: nothing is looked at before.'),
+    rideId: z.uuid().optional().describe('With ride_active: the ride that the customer has already.'),
   })
   .meta({ id: 'Problem' });
 export type Problem = z.infer<typeof Problem>;
@@ -37,10 +38,16 @@ export type RefusalCode =
   | 'signed_out'
   | 'not_allowed'
   | 'outside_service_area'
-  | 'no_route';
+  | 'no_route'
+  | 'quote_expired'
+  | 'ride_active'
+  | 'offer_gone'
+  | 'too_far'
+  | 'captain_unreachable'
+  | 'orders_paused';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
-export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil'>;
+export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;
 
 /** A refusal the applications can act on. Anything else that is thrown becomes `internal_error`. */
 export class ProblemError extends Error {

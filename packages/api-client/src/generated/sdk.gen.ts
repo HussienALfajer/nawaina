@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, GetMeData, GetMeErrors, GetMeResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses } from './types.gen.js';
+import type { AcceptOfferData, AcceptOfferErrors, AcceptOfferResponses, AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, AnswerRideData, AnswerRideErrors, AnswerRideResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ArriveData, ArriveErrors, ArriveResponses, CancelRideData, CancelRideErrors, CancelRideResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateRideData, CreateRideErrors, CreateRideResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, FinishRideData, FinishRideErrors, FinishRideResponses, GetCaptainPhotoData, GetCaptainPhotoErrors, GetCaptainPhotoResponses, GetCaptainRideData, GetCaptainRideErrors, GetCaptainRideResponses, GetCaptainRidesData, GetCaptainRidesErrors, GetCaptainRidesResponses, GetCurrentRideData, GetCurrentRideErrors, GetCurrentRideResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetRideData, GetRideErrors, GetRideResponses, GetRidesData, GetRidesErrors, GetRidesResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, GetWorkData, GetWorkErrors, GetWorkResponses, GiveUpOrderData, GiveUpOrderErrors, GiveUpOrderResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ProposeDestinationData, ProposeDestinationErrors, ProposeDestinationResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, RefuseOfferData, RefuseOfferErrors, RefuseOfferResponses, ReportNoShowData, ReportNoShowErrors, ReportNoShowResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses, SendPositionData, SendPositionErrors, SendPositionResponses, SetWorkData, SetWorkErrors, SetWorkResponses, StartRideData, StartRideErrors, StartRideResponses, StopRideData, StopRideErrors, StopRideResponses, WithdrawFromRideData, WithdrawFromRideErrors, WithdrawFromRideResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -157,6 +157,216 @@ export const readCitySettings = <ThrowOnError extends boolean = false>(options?:
 
 export const changeCitySettings = <ThrowOnError extends boolean = false>(options: Options<ChangeCitySettingsData, ThrowOnError>): RequestResult<ChangeCitySettingsResponses, ChangeCitySettingsErrors, ThrowOnError> => (options.client ?? client).post<ChangeCitySettingsResponses, ChangeCitySettingsErrors, ThrowOnError>({
     url: '/v1/admin/settings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const createQuote = <ThrowOnError extends boolean = false>(options: Options<CreateQuoteData, ThrowOnError>): RequestResult<CreateQuoteResponses, CreateQuoteErrors, ThrowOnError> => (options.client ?? client).post<CreateQuoteResponses, CreateQuoteErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/quotes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getQuote = <ThrowOnError extends boolean = false>(options: Options<GetQuoteData, ThrowOnError>): RequestResult<GetQuoteResponses, GetQuoteErrors, ThrowOnError> => (options.client ?? client).get<GetQuoteResponses, GetQuoteErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/quotes/{id}',
+    ...options
+});
+
+export const getRides = <ThrowOnError extends boolean = false>(options?: Options<GetRidesData, ThrowOnError>): RequestResult<GetRidesResponses, GetRidesErrors, ThrowOnError> => (options?.client ?? client).get<GetRidesResponses, GetRidesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides',
+    ...options
+});
+
+export const createRide = <ThrowOnError extends boolean = false>(options: Options<CreateRideData, ThrowOnError>): RequestResult<CreateRideResponses, CreateRideErrors, ThrowOnError> => (options.client ?? client).post<CreateRideResponses, CreateRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What `GET /v1/live` sends to a customer, for a phone that cannot hold a connection.
+ */
+export const getCurrentRide = <ThrowOnError extends boolean = false>(options?: Options<GetCurrentRideData, ThrowOnError>): RequestResult<GetCurrentRideResponses, GetCurrentRideErrors, ThrowOnError> => (options?.client ?? client).get<GetCurrentRideResponses, GetCurrentRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides/current',
+    ...options
+});
+
+/**
+ * For an order without an answer. It may be kept until there is a connection.
+ */
+export const giveUpOrder = <ThrowOnError extends boolean = false>(options: Options<GiveUpOrderData, ThrowOnError>): RequestResult<GiveUpOrderResponses, GiveUpOrderErrors, ThrowOnError> => (options.client ?? client).post<GiveUpOrderResponses, GiveUpOrderErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides/give-up',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const getRide = <ThrowOnError extends boolean = false>(options: Options<GetRideData, ThrowOnError>): RequestResult<GetRideResponses, GetRideErrors, ThrowOnError> => (options.client ?? client).get<GetRideResponses, GetRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides/{id}',
+    ...options
+});
+
+export const getCaptainPhoto = <ThrowOnError extends boolean = false>(options: Options<GetCaptainPhotoData, ThrowOnError>): RequestResult<GetCaptainPhotoResponses, GetCaptainPhotoErrors, ThrowOnError> => (options.client ?? client).get<GetCaptainPhotoResponses, GetCaptainPhotoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides/{id}/captain-photo',
+    ...options
+});
+
+export const cancelRide = <ThrowOnError extends boolean = false>(options: Options<CancelRideData, ThrowOnError>): RequestResult<CancelRideResponses, CancelRideErrors, ThrowOnError> => (options.client ?? client).post<CancelRideResponses, CancelRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides/{id}/cancel',
+    ...options
+});
+
+/**
+ * Only the price of it. The ride changes when the customer says yes with `answers`.
+ */
+export const proposeDestination = <ThrowOnError extends boolean = false>(options: Options<ProposeDestinationData, ThrowOnError>): RequestResult<ProposeDestinationResponses, ProposeDestinationErrors, ThrowOnError> => (options.client ?? client).post<ProposeDestinationResponses, ProposeDestinationErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides/{id}/destination',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const answerRide = <ThrowOnError extends boolean = false>(options: Options<AnswerRideData, ThrowOnError>): RequestResult<AnswerRideResponses, AnswerRideErrors, ThrowOnError> => (options.client ?? client).post<AnswerRideResponses, AnswerRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/rides/{id}/answers',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What `GET /v1/live` sends to a captain, for a phone that cannot hold a connection.
+ */
+export const getWork = <ThrowOnError extends boolean = false>(options?: Options<GetWorkData, ThrowOnError>): RequestResult<GetWorkResponses, GetWorkErrors, ThrowOnError> => (options?.client ?? client).get<GetWorkResponses, GetWorkErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/work',
+    ...options
+});
+
+/**
+ * Also the answer to «هل ما زلت هنا؟».
+ */
+export const setWork = <ThrowOnError extends boolean = false>(options: Options<SetWorkData, ThrowOnError>): RequestResult<SetWorkResponses, SetWorkErrors, ThrowOnError> => (options.client ?? client).post<SetWorkResponses, SetWorkErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/work',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const sendPosition = <ThrowOnError extends boolean = false>(options: Options<SendPositionData, ThrowOnError>): RequestResult<SendPositionResponses, SendPositionErrors, ThrowOnError> => (options.client ?? client).post<SendPositionResponses, SendPositionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/position',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const acceptOffer = <ThrowOnError extends boolean = false>(options: Options<AcceptOfferData, ThrowOnError>): RequestResult<AcceptOfferResponses, AcceptOfferErrors, ThrowOnError> => (options.client ?? client).post<AcceptOfferResponses, AcceptOfferErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/offers/{id}/accept',
+    ...options
+});
+
+export const refuseOffer = <ThrowOnError extends boolean = false>(options: Options<RefuseOfferData, ThrowOnError>): RequestResult<RefuseOfferResponses, RefuseOfferErrors, ThrowOnError> => (options.client ?? client).post<RefuseOfferResponses, RefuseOfferErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/offers/{id}/refuse',
+    ...options
+});
+
+export const getCaptainRides = <ThrowOnError extends boolean = false>(options?: Options<GetCaptainRidesData, ThrowOnError>): RequestResult<GetCaptainRidesResponses, GetCaptainRidesErrors, ThrowOnError> => (options?.client ?? client).get<GetCaptainRidesResponses, GetCaptainRidesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides',
+    ...options
+});
+
+export const getCaptainRide = <ThrowOnError extends boolean = false>(options: Options<GetCaptainRideData, ThrowOnError>): RequestResult<GetCaptainRideResponses, GetCaptainRideErrors, ThrowOnError> => (options.client ?? client).get<GetCaptainRideResponses, GetCaptainRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides/{id}',
+    ...options
+});
+
+export const withdrawFromRide = <ThrowOnError extends boolean = false>(options: Options<WithdrawFromRideData, ThrowOnError>): RequestResult<WithdrawFromRideResponses, WithdrawFromRideErrors, ThrowOnError> => (options.client ?? client).post<WithdrawFromRideResponses, WithdrawFromRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides/{id}/withdraw',
+    ...options
+});
+
+export const arrive = <ThrowOnError extends boolean = false>(options: Options<ArriveData, ThrowOnError>): RequestResult<ArriveResponses, ArriveErrors, ThrowOnError> => (options.client ?? client).post<ArriveResponses, ArriveErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides/{id}/arrive',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const startRide = <ThrowOnError extends boolean = false>(options: Options<StartRideData, ThrowOnError>): RequestResult<StartRideResponses, StartRideErrors, ThrowOnError> => (options.client ?? client).post<StartRideResponses, StartRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides/{id}/start',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const reportNoShow = <ThrowOnError extends boolean = false>(options: Options<ReportNoShowData, ThrowOnError>): RequestResult<ReportNoShowResponses, ReportNoShowErrors, ThrowOnError> => (options.client ?? client).post<ReportNoShowResponses, ReportNoShowErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides/{id}/no-show',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * With `customer_wants_out` the ride waits for `finish` with the amount.
+ */
+export const stopRide = <ThrowOnError extends boolean = false>(options: Options<StopRideData, ThrowOnError>): RequestResult<StopRideResponses, StopRideErrors, ThrowOnError> => (options.client ?? client).post<StopRideResponses, StopRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides/{id}/stop',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const finishRide = <ThrowOnError extends boolean = false>(options: Options<FinishRideData, ThrowOnError>): RequestResult<FinishRideResponses, FinishRideErrors, ThrowOnError> => (options.client ?? client).post<FinishRideResponses, FinishRideErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/rides/{id}/finish',
     ...options,
     headers: {
         'Content-Type': 'application/json',

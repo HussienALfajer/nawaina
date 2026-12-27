@@ -47,11 +47,27 @@ export interface AuditLog {
 }
 
 export interface Captains {
+  colour: string;
   created_at: Generated<Timestamp>;
   first_name: string;
   id: Generated<string>;
+  is_active: Generated<boolean>;
   last_name: string;
+  model: string;
   number: string;
+  plate: string;
+  vehicle_type: string;
+}
+
+export interface CaptainWork {
+  accuracy: number | null;
+  asked_at: Timestamp | null;
+  at_work_since: Timestamp | null;
+  captain_id: string;
+  heard_at: Generated<Timestamp>;
+  missed: Generated<number>;
+  place: string | null;
+  place_at: Timestamp | null;
 }
 
 export interface CityAreas {
@@ -151,6 +167,14 @@ export interface LedgerLines {
   number: Generated<Int8>;
 }
 
+export interface PhoneRequests {
+  asked_hash: Buffer | null;
+  key: string;
+  outcome: Json;
+  person_id: string;
+  saved_at: Generated<Timestamp>;
+}
+
 export interface PhoneSessions {
   captain_id: string | null;
   created_at: Generated<Timestamp>;
@@ -159,6 +183,128 @@ export interface PhoneSessions {
   ended_why: string | null;
   id: string;
   token_hash: Buffer;
+}
+
+export interface Photos {
+  captain_id: string;
+  picture: Buffer;
+}
+
+export interface RideEvents {
+  accuracy: number | null;
+  captain_id: string | null;
+  details: Generated<Json>;
+  from_state: string | null;
+  happened_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  kind: string;
+  made_by: string;
+  place: string | null;
+  received_at: Generated<Timestamp>;
+  ride_id: string;
+  to_state: string | null;
+}
+
+export interface RideOffers {
+  answer: string | null;
+  answered_at: Timestamp | null;
+  captain_id: string;
+  ends_at: Timestamp;
+  id: Generated<string>;
+  metres: number;
+  ride_id: string;
+  round: number;
+  search: number;
+  seconds: number;
+  sent_at: Generated<Timestamp>;
+  withdrew: Generated<boolean>;
+}
+
+export interface RidePrices {
+  created_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  price: Int8;
+  quote_id: string | null;
+  ride_id: string;
+  why: string;
+}
+
+export interface RideQuotes {
+  after_price_id: Int8 | null;
+  after_start: boolean | null;
+  city_border_id: string;
+  created_at: Generated<Timestamp>;
+  customer_id: string;
+  declined_at: Timestamp | null;
+  driven_inside: Generated<number>;
+  driven_outside: Generated<number>;
+  driven_seconds: Generated<number>;
+  ends_at: Timestamp;
+  from_name: string | null;
+  from_place: string;
+  id: Generated<string>;
+  km_inside: Int8;
+  km_outside: Int8;
+  line: string;
+  metres_inside: number;
+  metres_outside: number;
+  minimum: Int8;
+  minute: Int8;
+  opening: Int8;
+  period_id: string;
+  price: Int8;
+  price_along: Json;
+  ride_id: string | null;
+  seconds: number;
+  service_area_id: string;
+  tariff_id: string;
+  to_name: string | null;
+  to_place: string;
+  turns: Json;
+  vehicle_type: string;
+}
+
+export interface Rides {
+  arrival_asked_at: Timestamp | null;
+  arrival_seconds: number | null;
+  captain_id: string | null;
+  code_tries: Generated<number>;
+  code_waits_until: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  customer_id: string;
+  ended_by: string | null;
+  from_name: string | null;
+  from_place: string;
+  id: Generated<string>;
+  is_stop_disputed: Generated<boolean>;
+  marks: Generated<string[]>;
+  next_step_at: Timestamp | null;
+  note: string | null;
+  number: Generated<Int8>;
+  question: string | null;
+  quote_id: string;
+  received: Int8 | null;
+  round: Generated<number>;
+  search: Generated<number>;
+  search_ends_at: Timestamp;
+  start_code: Buffer | null;
+  state: Generated<string>;
+  state_since: Generated<Timestamp>;
+  stop_reason: string | null;
+  to_name: string | null;
+  to_place: string;
+  vehicle_type: string;
+  version: Generated<number>;
+}
+
+export interface RideTrack {
+  accuracy: number | null;
+  captain_id: string;
+  happened_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  place: string | null;
+  received_at: Generated<Timestamp>;
+  ride_id: string;
 }
 
 export interface SeatClaimChanges {
@@ -311,6 +457,7 @@ export interface Tariffs {
 export interface DB {
   admin_requests: AdminRequests;
   audit_log: AuditLog;
+  captain_work: CaptainWork;
   captains: Captains;
   city_areas: CityAreas;
   consents: Consents;
@@ -323,7 +470,15 @@ export interface DB {
   ledger_checks: LedgerChecks;
   ledger_entries: LedgerEntries;
   ledger_lines: LedgerLines;
+  phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;
+  photos: Photos;
+  ride_events: RideEvents;
+  ride_offers: RideOffers;
+  ride_prices: RidePrices;
+  ride_quotes: RideQuotes;
+  ride_track: RideTrack;
+  rides: Rides;
   seat_claim_changes: SeatClaimChanges;
   seat_claims: SeatClaims;
   seat_requests: SeatRequests;

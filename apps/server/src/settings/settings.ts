@@ -41,6 +41,22 @@ export type Numbers = {
   /** For every country but Syria, by its country code. */
   messagesPerCountryPerDay: number;
   messagesToSyriaPerDay: number;
+  /** A captain whose position is older is not asked, and hears of no new destination. */
+  positionFreshSeconds: number;
+  /** For an acceptance that is on its way when the ring is empty. */
+  offerGraceSeconds: number;
+  /** With less left of the search no offer goes out. */
+  shortestOfferSeconds: number;
+  /** After this many offers in a row without an answer the app asks «هل ما زلت هنا؟». */
+  missedOffersBeforeAsking: number;
+  /** How long that question waits before the work ends. */
+  stillHereMinutes: number;
+  /** How close to the place «وصلت» and the end are possible (150 m). */
+  nearMetres: number;
+  /** How long a price holds for the customer who saw it. */
+  quoteMinutes: number;
+  /** How long the app sends an order again by itself. */
+  resendOrderMinutes: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -77,6 +93,14 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   codesPerAddressPerHour: [1, 1_000],
   messagesPerCountryPerDay: [0, 100_000],
   messagesToSyriaPerDay: [0, 100_000],
+  positionFreshSeconds: [10, 300],
+  offerGraceSeconds: [0, 10],
+  shortestOfferSeconds: [1, 30],
+  missedOffersBeforeAsking: [1, 20],
+  stillHereMinutes: [1, 30],
+  nearMetres: [30, 1_000],
+  quoteMinutes: [1, 30],
+  resendOrderMinutes: [1, 15],
 };
 
 export type SettingChange<Name extends keyof Settings> = {
@@ -101,6 +125,18 @@ export async function settingAt<Name extends keyof Settings>(
   const [row] = rows;
   if (!row || row.missing) throw new Error(`The setting ${name} has no starting value`);
   return row.value;
+}
+
+/** Several numbers at once, as they are now. */
+export async function numbersNow<Name extends keyof Numbers>(
+  db: Kysely<DB>,
+  ...names: Name[]
+): Promise<Record<Name, number>> {
+  const { rows } = await sql<{ name: Name; value: number | null }>`
+    select name, setting_at(name) as value from unnest(${names}::text[]) as name`.execute(db);
+  const missing = rows.find(({ value }) => value === null);
+  if (missing) throw new Error(`The setting ${missing.name} has no starting value`);
+  return Object.fromEntries(rows.map(({ name, value }) => [name, value])) as Record<Name, number>;
 }
 
 /** One change of a setting after the other, so that the log has the value that was really there. */

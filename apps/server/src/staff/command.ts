@@ -41,18 +41,27 @@ export async function run(command: (tools: Tools) => Promise<void>): Promise<voi
   }
 }
 
-/** The words after the command: `count` of them, and options that each take a value. */
-export function words<Option extends string>(usage: string, count: number, options: readonly Option[]) {
+/** The words after the command: `count` of them, and options that each take a value. `optional` may be left out. */
+export function words<Option extends string, Optional extends string = never>(
+  usage: string,
+  count: number,
+  options: readonly Option[],
+  optional: readonly Optional[] = [],
+) {
   try {
     const { values, positionals } = parseArgs({
       // A number below zero is a value that somebody typed, and not an option.
       args: process.argv.slice(2).map((word) => word.replace(/^-(?=\d)/, '\u2212')),
       allowPositionals: true,
-      options: Object.fromEntries(options.map((name) => [name, { type: 'string' as const }])),
+      options: Object.fromEntries(
+        [...options, ...optional].map((name) => [name, { type: 'string' as const }]),
+      ),
     });
-    const given = Object.fromEntries(options.map((name) => [name, String(values[name] ?? '').trim()]));
-    if (positionals.length === count && options.every((name) => given[name])) {
-      return { positionals, options: given as Record<Option, string> };
+    const given: Record<string, string> = Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [name, String(value).trim()]),
+    );
+    if (positionals.length === count && [...options, ...Object.keys(given)].every((name) => given[name])) {
+      return { positionals, options: given as Record<Option, string> & Partial<Record<Optional, string>> };
     }
   } catch {
     // An option that does not exist. The usage says which ones do.

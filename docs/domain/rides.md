@@ -57,7 +57,7 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-27 | P | After arrival the link shows that the ride ended, so the family knows, and stops working some time later |
 | RIDE-25 | A | The captain records the amount received at the end. Ending the ride, recording the cash and posting the commission happen together or not at all (F012, MON-10). What happens when the amount is short or nothing is open (Q-17) |
 | RIDE-26 | A | Both sides have an emergency button that sends the location to the support team on duty (F010, F046) |
-| RIDE-28 | A | Without internet at the pickup point the captain types the code and drives. The phone sends it when the connection is back, and a wrong code is told to both at once and recorded. The code itself is never on the captain's device (D-045) |
+| RIDE-28 | A | Without internet at the pickup point the captain types the code and drives. The phone sends it when the connection is back, and a wrong code is told to both at once and recorded. If the ride has ended before the customer says that they were not in the car, it stays as it ended and is marked for the staff (D-057). The code itself is never on the captain's device (D-045) |
 | RIDE-37 | A | When a ride stops midway, the reason decides. The customer wants to get out: they pay for the part that was driven, by the tariff of the ride and never more than the locked price. The car broke down or the captain stopped: they pay nothing (D-044) |
 
 ## Cancellation and disputes

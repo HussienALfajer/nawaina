@@ -49,6 +49,10 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
 
   /// The style is there, so that sources can be filled.
   bool _isReady = false;
+
+  /// It has drawn the streets. Until then its surface is black.
+  bool _isDrawn = false;
+  Timer? _soon;
   Size _size = Size.zero;
   Spot? _carFrom;
   double? _heading;
@@ -105,6 +109,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
   @override
   void dispose() {
     MapFile.path.removeListener(_changeStyle);
+    _soon?.cancel();
     _draws.dispose();
     _drives.dispose();
     super.dispose();
@@ -280,6 +285,10 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     );
   }
 
+  /// Every page has a map of its own, and most of them show the same names. Drawing one takes longer than
+  /// giving it to the map.
+  static final _made = <Object, Future<Uint8List>>{};
+
   Future<void> _showNames() async {
     final map = _map;
     if (map == null || !_isReady) return;
@@ -289,7 +298,8 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     for (final place in names) {
       final name = 'name-${place.type}-${place.name}';
       if (!_pictures.add(name)) continue;
-      final picture = await _nameImage(place, colours, scale);
+      if (_made.length > 300) _made.clear();
+      final picture = await (_made[(name, scale, colours.mapGround)] ??= _nameImage(place, colours, scale));
       if (!mounted || !_isReady) return;
       try {
         await map.addImage(name, picture, false, scale);
@@ -398,17 +408,28 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     return bytes;
   }
 
+  void _uncover() {
+    if (mounted && !_isDrawn) setState(() => _isDrawn = true);
+  }
+
   Future<void> _onStyle() async {
     final map = _map;
     if (map == null || !mounted) return;
+    // Long enough for its first picture. Its own word comes only when nothing moves any more.
+    _soon ??= Timer(const Duration(milliseconds: 400), _uncover);
     final scale = MediaQuery.devicePixelRatioOf(context);
     final isNight = Theme.brightnessOf(context) == Brightness.dark;
     _pictures.clear();
     try {
       final pictures = await [
         for (final type in CarType.values)
-          _carImage(type, isNight, 54, scale).then((picture) => ('car-${type.name}', picture)),
-        _pinImage(scale).then((picture) => ('end', picture)),
+          (_made[(type, scale, isNight)] ??= _carImage(
+            type,
+            isNight,
+            54,
+            scale,
+          )).then((picture) => ('car-${type.name}', picture)),
+        (_made[('end', scale)] ??= _pinImage(scale)).then((picture) => ('end', picture)),
       ].wait;
       for (final (name, picture) in pictures) {
         if (!mounted) return;
@@ -565,7 +586,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
         _isReady = false;
       }
       final moves = widget.scene.onMoved != null;
-      return MapLibreMap(
+      final map = MapLibreMap(
         styleString: style,
         initialCameraPosition: _cameraFor(widget.scene),
         minMaxZoomPreference: const MinMaxZoomPreference(9, 18),
@@ -586,11 +607,26 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
           if (moves) const Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
         },
         onMapCreated: (map) => _map = map,
+        onMapIdle: _uncover,
         onStyleLoadedCallback: () => unawaited(_onStyle()),
         onCameraMoveStarted: moves
             ? (reason) => _isByHand = _isByHand || reason == CameraMoveReason.gesture
             : null,
         onCameraIdle: moves ? _rests : null,
+      );
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          map,
+          IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _isDrawn ? 0 : 1,
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.pageFades,
+              curve: Curves.easeIn,
+              child: ColoredBox(color: colours.mapGround),
+            ),
+          ),
+        ],
       );
     },
   );

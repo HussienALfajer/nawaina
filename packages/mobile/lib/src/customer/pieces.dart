@@ -26,7 +26,8 @@ const _overlap = 26.0;
 const _underBar = 124.0;
 const _underBanner = 190.0;
 
-bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) > 1.3;
+/// Also at 1.3, the largest that many phones offer.
+bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(1) >= 1.25;
 
 /// On a short phone everything stands closer together.
 bool isLowScreen(BuildContext context) => MediaQuery.sizeOf(context).height <= 700;

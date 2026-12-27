@@ -407,27 +407,29 @@ class _RidePageState extends State<RidePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Stack(
-                            children: [
-                              const SizedBox(width: double.infinity, height: 130),
-                              Positioned.fill(
-                                child: CityMap(
-                                  MapScene(
-                                    view: [goal, ?car, ...route],
-                                    room: const EdgeInsets.fromLTRB(40, 48, 40, 32),
-                                    start: isRiding ? null : ride.from.spot,
-                                    end: isRiding ? ride.to.spot : null,
-                                    route: route,
-                                    car: car == null ? null : (type: ride.type, spot: car),
-                                    isStale: isOld || session.isOffline,
-                                    names: namesNear(session, goal),
+                        // The car stands there. With large letters on a small phone the code needs the room.
+                        if (!(isHere && hasLargeText(context) && isLowScreen(context)))
+                          Expanded(
+                            child: Stack(
+                              children: [
+                                const SizedBox(width: double.infinity, height: 130),
+                                Positioned.fill(
+                                  child: CityMap(
+                                    MapScene(
+                                      view: [goal, ?car, ...route],
+                                      room: const EdgeInsets.fromLTRB(40, 48, 40, 32),
+                                      start: isRiding ? null : ride.from.spot,
+                                      end: isRiding ? ride.to.spot : null,
+                                      route: route,
+                                      car: car == null ? null : (type: ride.type, spot: car),
+                                      isStale: isOld || session.isOffline,
+                                      names: namesNear(session, goal),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                           child: Column(

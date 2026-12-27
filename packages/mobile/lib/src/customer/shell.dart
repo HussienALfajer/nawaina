@@ -302,6 +302,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       _isBack = false;
       _goal = (from) => OrderDraft(from: from, to: to);
       if (from == null) {
+        _session.locateAgain();
         _stack.add(_Pin(PinFor.meeting));
         return;
       }
@@ -593,7 +594,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       session: _session,
       onDone: (number) {
         _back();
-        setState(() => _said = texts.numberChanged(ltr(shownNumber(number))));
+        setState(() => _said = texts.numberChanged(ltr(shownNumber(number).replaceAll(' ', '\u00a0'))));
       },
       onBack: _back,
     ),

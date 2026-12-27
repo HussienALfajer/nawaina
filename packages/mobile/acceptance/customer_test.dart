@@ -1018,6 +1018,15 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('AC-12 a page comes once: it is not built anew when the page change ends', (tester) async {
+      await open(tester);
+      await tester.tap(shows('ابحث عن مكان أو معلم'));
+      await wait(tester, 120);
+      final coming = tester.state(find.byType(EditableText).last);
+      await wait(tester, 1500);
+      expect(tester.state(find.byType(EditableText).last), same(coming));
+    });
+
     testWidgets('AC-12 with "reduce motion" a page is there at once', (tester) async {
       await open(tester, world: beenBefore(), still: true);
       await tester.tap(shows('مستشفى الحكمة التخصصي').last);

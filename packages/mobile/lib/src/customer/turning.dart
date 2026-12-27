@@ -11,6 +11,9 @@ import '../theme.dart';
 /// The ways from one page to the next (the `motion` skill). In Arabic, forward comes from the left.
 enum Turn { push, pop, fade, rise, drop, circle }
 
+/// How a page stands while it comes or leaves.
+typedef _Shape = ({Offset offset, double scale, double opacity, _Circle? circle});
+
 /// Shows one page of the customer app after another.
 class Turning extends StatefulWidget {
   const Turning({required this.at, required this.turn, required this.child, super.key});
@@ -89,61 +92,72 @@ class _TurningState extends State<Turning> with SingleTickerProviderStateMixin {
     return curve.transform((passed / length.inMicroseconds).clamp(0.0, 1.0));
   }
 
-  Widget _leaving(double value, Widget page, Size size) {
+  _Shape _leaving(double value, Size size) {
     final side = _turn == Turn.pop ? -1.0 : 1.0;
     switch (_turn) {
       case Turn.push || Turn.pop:
         final out = _part(value, LookMotion.pageLeaves, leaves);
-        return Transform.translate(
-          offset: Offset(side * .22 * size.width * out, 0),
-          child: Opacity(opacity: 1 - out, child: page),
-        );
+        return (offset: Offset(side * .22 * size.width * out, 0), scale: 1, opacity: 1 - out, circle: null);
       case Turn.fade:
-        return Opacity(opacity: 1 - _part(value, LookMotion.pageLeaves, Curves.easeOut), child: page);
+        final out = _part(value, LookMotion.pageLeaves, Curves.easeOut);
+        return (offset: Offset.zero, scale: 1, opacity: 1 - out, circle: null);
       case Turn.rise:
         final out = _part(value, LookMotion.pageRises, comes);
-        return Transform.scale(
-          scale: 1 - .08 * out,
-          child: Opacity(opacity: 1 - .75 * out, child: page),
-        );
+        return (offset: Offset.zero, scale: 1 - .08 * out, opacity: 1 - .75 * out, circle: null);
       case Turn.drop:
-        return Transform.translate(
-          offset: Offset(0, 1.04 * size.height * _part(value, LookMotion.endFalls, leaves)),
-          child: page,
-        );
+        final out = _part(value, LookMotion.endFalls, leaves);
+        return (offset: Offset(0, 1.04 * size.height * out), scale: 1, opacity: 1, circle: null);
       case Turn.circle:
-        return Transform.scale(scale: 1 - .04 * _part(value, LookMotion.pageCircle, comes), child: page);
+        final out = _part(value, LookMotion.pageCircle, comes);
+        return (offset: Offset.zero, scale: 1 - .04 * out, opacity: 1, circle: null);
     }
   }
 
-  Widget _coming(double value, Widget page, Size size) {
+  _Shape _coming(double value, Size size) {
     final side = _turn == Turn.pop ? 1.0 : -1.0;
     switch (_turn) {
       case Turn.push || Turn.pop:
         final come = _part(value, LookMotion.pageComes, comes, LookMotion.pageWaits);
-        return Transform.translate(
+        return (
           offset: Offset(side * .3 * size.width * (1 - come), 0),
-          child: Opacity(opacity: come, child: page),
+          scale: 1,
+          opacity: come,
+          circle: null,
         );
       case Turn.fade:
-        return Opacity(opacity: _part(value, LookMotion.pageFades, comes, LookMotion.pageWaits), child: page);
+        final come = _part(value, LookMotion.pageFades, comes, LookMotion.pageWaits);
+        return (offset: Offset.zero, scale: 1, opacity: come, circle: null);
       case Turn.rise:
         final come = _part(value, LookMotion.pageRises, const Cubic(.2, 1.12, .3, 1));
-        return Transform.translate(offset: Offset(0, size.height * (1 - come)), child: page);
+        return (offset: Offset(0, size.height * (1 - come)), scale: 1, opacity: 1, circle: null);
       case Turn.drop:
         final come = _part(value, LookMotion.endReveals, comes);
-        return Transform.scale(
-          scale: .93 + .07 * come,
-          child: Opacity(opacity: .4 + .6 * come, child: page),
-        );
+        return (offset: Offset.zero, scale: .93 + .07 * come, opacity: .4 + .6 * come, circle: null);
       case Turn.circle:
         final centre = _finger ?? Offset(size.width / 2, size.height * .75);
-        return ClipPath(
-          clipper: _Circle(centre, _part(value, LookMotion.pageCircle, const Cubic(.45, .05, .2, 1))),
-          child: page,
-        );
+        final come = _part(value, LookMotion.pageCircle, const Cubic(.45, .05, .2, 1));
+        return (offset: Offset.zero, scale: 1, opacity: 1, circle: _Circle(centre, come));
     }
   }
+
+  static const _Shape _still = (offset: Offset.zero, scale: 1, opacity: 1, circle: null);
+
+  /// Always the same widgets, also around a page that stands still. Otherwise the page would be built anew when
+  /// the movement ends: its contents would come a second time, and what it had asked for would be asked again.
+  static Widget _shaped(_Shape shape, Widget page) => Transform(
+    alignment: Alignment.center,
+    transform: Matrix4.identity()
+      ..translateByDouble(shape.offset.dx, shape.offset.dy, 0, 1)
+      ..scaleByDouble(shape.scale, shape.scale, 1, 1),
+    child: Opacity(
+      opacity: shape.opacity.clamp(0, 1),
+      child: ClipPath(
+        clipper: shape.circle,
+        clipBehavior: shape.circle == null ? Clip.none : Clip.antiAlias,
+        child: page,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => Listener(
@@ -162,11 +176,14 @@ class _TurningState extends State<Turning> with SingleTickerProviderStateMixin {
               excluding: isLeaving,
               child: AnimatedBuilder(
                 animation: _time,
-                builder: (context, page) => _old == null
-                    ? page!
-                    : isLeaving
-                    ? _leaving(_time.value, page!, size)
-                    : _coming(_time.value, page!, size),
+                builder: (context, page) => _shaped(
+                  _old == null
+                      ? _still
+                      : isLeaving
+                      ? _leaving(_time.value, size)
+                      : _coming(_time.value, size),
+                  page!,
+                ),
                 child: ColoredBox(color: ground, child: child),
               ),
             ),

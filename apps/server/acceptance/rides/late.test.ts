@@ -1,5 +1,6 @@
 // S-012, AC-16 and AC-17: what happened without internet, and the state on two ways. Sentence 19 of what
 // the owner approved.
+import { randomUUID } from 'node:crypto';
 import {
   accept,
   act,
@@ -109,10 +110,16 @@ test('AC-16 cancelled meanwhile: it stays cancelled and holds the late actions a
   const { code } = await theRide(id);
   good(await cancel(nawaina, customer, id));
   const before = await theRide(id);
+  const key = randomUUID();
+  // A phone that repeats a request says the same time again.
+  const [now, happenedAt] = [0, 45 * MINUTE].map((ago) =>
+    new Date(Date.now() + (clock - ago) * 1_000).toISOString(),
+  );
+  const finish = { place: THERE, received: price, key, happenedAt, sentAt: now };
   const answers = [
     await act(nawaina, captain, id, 'arrive', { ago: 60 * MINUTE, clock }),
     await act(nawaina, captain, id, 'start', { ago: 57 * MINUTE, clock, code }),
-    await act(nawaina, captain, id, 'finish', { ago: 45 * MINUTE, clock, place: THERE, received: price }),
+    await act(nawaina, captain, id, 'finish', finish),
   ];
   // The captain is told that it had ended.
   for (const answer of answers) {
@@ -129,7 +136,9 @@ test('AC-16 cancelled meanwhile: it stays cancelled and holds the late actions a
   expect(amount?.details).toMatchObject({ received: price });
   expect(await marksOf(nawaina, id)).toEqual(['late_after_end']);
   // Said again, it is not written again.
-  expect(await eventsOf(nawaina, id)).toHaveLength((await eventsOf(nawaina, id)).length);
+  const written = await eventsOf(nawaina, id);
+  expect((await act(nawaina, captain, id, 'finish', finish)).status).toBe(200);
+  expect(await eventsOf(nawaina, id)).toEqual(written);
 });
 
 /** The states in the order of an ordinary ride. */

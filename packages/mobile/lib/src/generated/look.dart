@@ -481,6 +481,23 @@ abstract final class LookMotion {
   static const digits = Duration(milliseconds: 750);
   static const digitsApart = Duration(milliseconds: 60);
   static const loadingLight = Duration(milliseconds: 1400);
+  static const pageCircle = Duration(milliseconds: 640);
+  static const pageRises = Duration(milliseconds: 560);
+  static const pageFades = Duration(milliseconds: 320);
+  static const travels = Duration(milliseconds: 520);
+  static const ticketLands = Duration(milliseconds: 850);
+  static const stubTears = Duration(milliseconds: 950);
+  static const roadBrakes = Duration(milliseconds: 1350);
+  static const wordComes = Duration(milliseconds: 500);
+  static const receiptPrints = Duration(milliseconds: 1150);
+  static const carDrives = Duration(milliseconds: 980);
+  static const tabMark = Duration(milliseconds: 720);
+  static const tabIcon = Duration(milliseconds: 820);
+  static const tabBarGoes = Duration(milliseconds: 500);
+  static const routeWaits = Duration(milliseconds: 520);
+  static const routeDraws = Duration(milliseconds: 850);
+  static const pops = Duration(milliseconds: 500);
+  static const pulse = Duration(milliseconds: 2400);
 }
 
 /// How the noon fills, in the units of its drawing.

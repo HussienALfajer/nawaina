@@ -287,6 +287,32 @@ export const motion = {
   digitsApart: 60,
   /** Light that passes over what is loading. */
   loadingLight: 1400,
+  /** The other ways from one page of an app to the next: a circle from the finger, up from below, a fade. */
+  pageCircle: 640,
+  pageRises: 560,
+  pageFades: 320,
+  /** What stands on both pages travels from its old place to its new one. */
+  travels: 520,
+  /** The ticket lands, and its stub is torn off when the ride starts. */
+  ticketLands: 850,
+  stubTears: 950,
+  /** The end of a ride: the road brakes, two words come, and the receipt is printed. */
+  roadBrakes: 1350,
+  wordComes: 500,
+  receiptPrints: 1150,
+  /** The chosen car drives out and comes in again. */
+  carDrives: 980,
+  /** The drop that runs through the bar of the customer, and the bar itself when it goes. */
+  tabMark: 720,
+  tabIcon: 820,
+  tabBarGoes: 500,
+  /** A route draws itself on the map after the page has come. */
+  routeWaits: 520,
+  routeDraws: 850,
+  /** Something small springs up: a pin, a plate, a car on the map. */
+  pops: 500,
+  /** The circles around somebody for whom a captain is looked for. */
+  pulse: 2400,
 } as const;
 
 /** From one dash of the road to the next, under a waiting noon and under the city. */

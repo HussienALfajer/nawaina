@@ -1,0 +1,185 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../amount.dart';
+import '../api.dart';
+import '../arrive.dart';
+import '../button.dart';
+import '../field.dart';
+import '../generated/look.dart';
+import '../l10n/texts.dart';
+import '../noon.dart';
+import '../notice.dart';
+import '../rows.dart';
+import '../sheet.dart';
+import '../theme.dart';
+import 'pieces.dart';
+import 'places.dart';
+import 'ride.dart';
+import 'session.dart';
+
+/// Another place on the way (RIDE-7): the server says what it costs, and nothing changes before the customer
+/// agrees. Answers with the place that was agreed to, or asks for the map.
+Future<({Place? agreed, int price, bool wantsMap})?> showDestination(
+  BuildContext context,
+  CustomerSession session, {
+  Place? to,
+}) => showSheet(context, title: Texts.of(context).whereNow, children: (_) => [_Destination(session, to)]);
+
+class _Destination extends StatefulWidget {
+  const _Destination(this.session, this.to);
+  final CustomerSession session;
+  final Place? to;
+
+  @override
+  State<_Destination> createState() => _DestinationState();
+}
+
+class _DestinationState extends State<_Destination> {
+  final _typed = TextEditingController();
+  final _intention = Intention();
+  late Place? _to = widget.to;
+  HeldPrice? _offer;
+  bool _isAgreeing = false;
+  Failed<Object?>? _failure;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_to case final to?) unawaited(_ask(to));
+  }
+
+  @override
+  void dispose() {
+    _typed.dispose();
+    super.dispose();
+  }
+
+  Future<void> _ask(Place to) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _to = to;
+      _offer = null;
+      _failure = null;
+    });
+    final answer = await widget.session.proposeDestination(to);
+    if (!mounted || _to != to) return;
+    setState(() {
+      switch (answer) {
+        case Got(:final value):
+          _offer = value;
+        case final Failed<HeldPrice> failed:
+          _failure = failed;
+      }
+    });
+  }
+
+  Future<void> _agree(HeldPrice offer) async {
+    setState(() {
+      _isAgreeing = true;
+      _failure = null;
+    });
+    final answer = await widget.session.agree(offer, _intention.keyFor(offer.id));
+    if (!mounted) return;
+    switch (answer) {
+      case Got():
+        Navigator.of(context).pop((agreed: _to, price: offer.price, wantsMap: false));
+      case Refused(:final problem) when problem.code == 'quote_expired':
+        // It takes a moment too long to read, and then the price is another one.
+        setState(() => _isAgreeing = false);
+        await _ask(_to!);
+      case final Failed<CustomerRide> failed:
+        setState(() {
+          _isAgreeing = false;
+          _failure = failed;
+        });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([widget.session, _typed]),
+    builder: (context, _) {
+      final texts = Texts.of(context);
+      final session = widget.session;
+      final to = _to;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LookSpace.close,
+        children: [if (to == null) ..._search(texts, session) else ..._price(texts, session, to)],
+      );
+    },
+  );
+
+  List<Widget> _search(Texts texts, CustomerSession session) {
+    final found = session.places
+        .find(_typed.text, from: session.ride?.captain?.position ?? session.here)
+        .take(5);
+    return [
+      Field(
+        label: texts.newDestination,
+        controller: _typed,
+        icon: LookIcons.search,
+        example: texts.newDestinationExample,
+        isLast: true,
+      ),
+      if (found.isEmpty)
+        Say(texts.notFoundWhat)
+      else
+        RowList(
+          children: [
+            for (final place in found)
+              ListRow(
+                place: place.type,
+                title: place.name,
+                onPress: () => unawaited(_ask(Place.landmark(place))),
+              ),
+          ],
+        ),
+      LineRow(
+        icon: LookIcons.place,
+        isYellow: true,
+        title: texts.setOnMap,
+        onPress: () => Navigator.of(context).pop((agreed: null, price: 0, wantsMap: true)),
+      ),
+    ];
+  }
+
+  List<Widget> _price(Texts texts, CustomerSession session, Place to) {
+    final offer = _offer;
+    final failure = _failure;
+    return [
+      Text(placeText(texts, to), style: LookType.cardTitle.copyWith(color: coloursOf(context).ink)),
+      if (failure != null)
+        LineComes(
+          child: Notice(
+            kind: failure is NotReachable ? NoticeKind.offline : NoticeKind.warning,
+            text: switch (failure) {
+              NotReachable() => texts.noPrice,
+              Refused(:final problem) => switch (problem.code) {
+                'captain_unreachable' => texts.captainUnreachable,
+                'outside_service_area' => texts.outsideArea,
+                'no_route' => texts.noPrice,
+                _ => failureText(texts, failure),
+              },
+            },
+          ),
+        )
+      else if (offer != null)
+        LineComes(child: Say(texts.insteadOf(amount(session.ride?.price ?? offer.price))))
+      else
+        Loading(texts.countingPrice),
+      if (offer != null)
+        Button(
+          text: texts.agreeTo(amount(offer.price)),
+          busy: _isAgreeing,
+          offline: session.isOffline,
+          onPress: () => unawaited(_agree(offer)),
+        )
+      else if (failure != null)
+        Button(text: texts.retry, onPress: () => unawaited(_ask(to))),
+      Button(text: texts.keepDestination, kind: ButtonKind.quiet, onPress: () => Navigator.of(context).pop()),
+    ];
+  }
+}

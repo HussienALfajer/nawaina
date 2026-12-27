@@ -1,0 +1,552 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' hide Landmarks;
+import 'package:uuid/uuid.dart';
+
+import '../api.dart';
+import 'customer_api.dart';
+import 'kept.dart';
+import 'location.dart';
+import 'map_scene.dart';
+import 'places.dart';
+import 'ride.dart';
+
+/// Our server cannot answer at the moment. The same request may work a little later.
+bool isPassing(Failed<Object?> failed) => switch (failed) {
+  NotReachable() => true,
+  Refused(:final problem) => problem.status >= 500,
+};
+
+/// All that the pages of a customer show, kept on the phone and brought up to date behind them. The pages ask
+/// nothing by themselves about the ride: whoever is without internet sees what was last known, and everything
+/// goes on by itself afterwards (AC-6 and AC-7 of S-013).
+class CustomerSession extends ChangeNotifier {
+  CustomerSession(this.api, this.kept);
+
+  final CustomerApi api;
+  final KeptCustomer kept;
+
+  /// With a ride or an order under way the phone asks this often when it has no open connection.
+  static const _beat = Duration(seconds: 3);
+
+  Timer? _timer;
+  int _beats = 0;
+  bool _isAsking = false;
+  bool _isOver = false;
+  bool _isAway = false;
+
+  /// The network did not answer the last time.
+  bool isOffline = false;
+
+  Whereabouts? whereabouts;
+  Spot? get here => switch (whereabouts) {
+    Here(:final spot) => spot,
+    _ => null,
+  };
+
+  PlaceList? _places;
+  PlaceList get places => _places ??= PlaceList(kept.landmarks);
+
+  /// Whether the server was asked for the rides since the app opened, and whether it has older ones.
+  bool hasRides = false;
+  bool hasAllRides = false;
+  List<RideSummary>? _allRides;
+  List<RideSummary> get rides => _allRides ?? kept.rides;
+
+  CustomerRide? get ride => kept.ride;
+  SentOrder? get order => kept.order;
+
+  /// The order was refused because this ride was on already.
+  bool hadRideAlready = false;
+
+  /// The server's present moment, as well as this phone knows it.
+  DateTime get now => clock.now().add(kept.ahead);
+
+  // --- opening, leaving and coming back
+
+  void start() {
+    unawaited(refresh());
+    _keepBeating();
+  }
+
+  @override
+  void dispose() {
+    _isOver = true;
+    _timer?.cancel();
+    _hangUp();
+    super.dispose();
+  }
+
+  void _tell() {
+    if (!_isOver) notifyListeners();
+  }
+
+  /// The app went out of sight. An open connection would only cost battery and data.
+  void rest() {
+    _isAway = true;
+    _timer?.cancel();
+    _timer = null;
+    _hangUp();
+  }
+
+  void wake() {
+    if (!_isAway) return;
+    _isAway = false;
+    unawaited(refresh());
+    _keepBeating();
+  }
+
+  Future<void> refresh() async {
+    unawaited(locate());
+    // What decides about the first page comes before what only completes it.
+    await [_askRide(), _askHome(), _askAbout(), askRides()].wait;
+    if (_isOver) return;
+    await _askLandmarks();
+  }
+
+  Future<void> locate() async {
+    final found = await PhoneLocation.find();
+    if (_isOver) return;
+    // A place that was found a moment ago is better than none.
+    if (found is LocationOff && whereabouts is Here) return;
+    whereabouts = found;
+    _tell();
+  }
+
+  /// Notes whether the network answered, and what it answered.
+  Answer<T> _heard<T>(Answer<T> answer) {
+    if (_isOver) return answer;
+    final wasOffline = isOffline;
+    isOffline = answer is NotReachable<T>;
+    if (wasOffline != isOffline) {
+      _keepBeating();
+      _tell();
+      if (!isOffline) unawaited(_afterSilence());
+    }
+    return answer;
+  }
+
+  /// What could not be asked for without internet.
+  Future<void> _afterSilence() async {
+    await [_askHome(), _askAbout(), if (!hasRides) askRides()].wait;
+    if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
+  }
+
+  Future<void> _askHome() async {
+    if (_heard(await api.home()) case Got(:final value) when !_isOver) {
+      kept.ahead = value.now.difference(clock.now());
+      unawaited(kept.keepHome(value));
+      _tell();
+    }
+  }
+
+  Future<void> _askAbout() async {
+    if (_heard(await api.about()) case Got(:final value) when !_isOver) takeAbout(value);
+  }
+
+  void takeAbout(AboutMe value) {
+    unawaited(kept.keepAbout(value));
+    if (value.photo != kept.photoVersion) unawaited(_askPhoto(value.photo));
+    _tell();
+  }
+
+  Future<void> _askPhoto(String? version) async {
+    if (version == null) {
+      unawaited(kept.keepPhoto(null, null));
+    } else if (await api.myPhoto() case Got(:final value) when !_isOver) {
+      unawaited(kept.keepPhoto(version, Uint8List.fromList(value)));
+    }
+    _tell();
+  }
+
+  Future<void> askRides() async {
+    if (_heard(await api.rides()) case Got(:final value) when !_isOver) {
+      hasRides = true;
+      _allRides = value;
+      hasAllRides = value.length < 50;
+      unawaited(kept.keepRides(value));
+      _tell();
+    }
+  }
+
+  /// Those before the oldest that is shown.
+  Future<Answer<List<RideSummary>>> askOlderRides() async {
+    final answer = _heard(await api.rides(before: rides.lastOrNull?.id));
+    if (answer case Got(:final value) when !_isOver) {
+      _allRides = [...rides, ...value];
+      hasAllRides = value.length < 50;
+      _tell();
+    }
+    return answer;
+  }
+
+  Future<void> _askLandmarks() async {
+    if (_heard(await api.landmarks(kept.landmarks.isEmpty ? null : kept.landmarksMark))
+        case Got(value: (:final places, :final mark)?) when !_isOver) {
+      unawaited(kept.keepLandmarks(places, mark));
+      _places = null;
+      _tell();
+    }
+  }
+
+  // --- the ride
+
+  bool get _isWatching => order != null || (ride?.stage.isOn ?? false);
+
+  void _keepBeating() {
+    if (_isOver || _isAway) return;
+    if (_isWatching || isOffline) {
+      _timer ??= Timer.periodic(_beat, (_) => unawaited(_onBeat()));
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+    if (_isWatching && order == null) {
+      unawaited(_openLine());
+    } else {
+      _hangUp();
+    }
+  }
+
+  Future<void> _onBeat() async {
+    _beats += 1;
+    // The minutes and the age of a position go on also when nothing comes.
+    _tell();
+    if (_isAsking) return;
+    _isAsking = true;
+    try {
+      final sent = order;
+      if (sent != null && sent.giveUpKey != null) {
+        await _sendGiveUp(sent);
+      } else if (sent != null && !isUnsure) {
+        await _send(sent);
+      } else if (_isWatching && !_hasLine) {
+        await _askRide();
+      } else if (!_isWatching && isOffline && _beats.isEven) {
+        await _askHome();
+      }
+    } finally {
+      _isAsking = false;
+    }
+  }
+
+  Future<void> _askRide() async {
+    if (_heard(await api.current()) case Got(:final value)) _take(value);
+  }
+
+  /// Brings what the server says about the ride, from whichever of the two ways.
+  void _take(Present present) {
+    if (_isOver) return;
+    kept.ahead = present.now.difference(clock.now());
+    final (old, now) = (ride, present.ride);
+    final sent = order;
+    if (sent != null) {
+      // The order had arrived after all.
+      if (now != null && now.quoteId == sent.quoteId && sent.giveUpKey == null) {
+        unawaited(kept.keepOrder(null));
+        _change(now);
+      }
+      return;
+    }
+    if (now == null) {
+      // Its end was long ago, and nobody was told here. The list of rides has it.
+      if (old != null && old.stage.isOn) unawaited(_askEndOf(old));
+      return;
+    }
+    if (old?.id != now.id) {
+      // One that has ended belongs to the past, unless this phone followed it.
+      if (now.stage.isOn) _change(now);
+      return;
+    }
+    if (now.version > old!.version) {
+      _change(now);
+    } else if (now.version == old.version) {
+      // The same state with a newer place of the car.
+      kept.ride = now;
+      _tell();
+    }
+  }
+
+  Future<void> _askEndOf(CustomerRide old) async {
+    if (await api.ride(old.id) case Got(:final value) when !_isOver && ride?.id == old.id) {
+      if (value.version >= old.version) _change(value);
+    }
+  }
+
+  void _change(CustomerRide now) {
+    final old = ride;
+    if (now.wasGivenUp) {
+      // They did it themselves, so there is nothing to tell.
+      kept
+        ..ride = null
+        ..withdrew = null;
+      unawaited(kept.keepRide());
+      _keepBeating();
+      unawaited(askRides());
+      _tell();
+      return;
+    }
+    kept.ride = now;
+    if (now.wasWithdrawn) {
+      if (old?.id == now.id && old!.captain != null) kept.withdrew = old.captain!.firstName;
+    } else {
+      kept.withdrew = null;
+    }
+    unawaited(kept.keepRide());
+    _keepBeating();
+    if (!now.stage.isOn) unawaited(askRides());
+    _tell();
+  }
+
+  /// The customer has seen how the ride ended.
+  void closeRide() {
+    if (ride?.stage.isOn ?? true) return;
+    kept
+      ..ride = null
+      ..withdrew = null;
+    hadRideAlready = false;
+    unawaited(kept.keepRide());
+    _keepBeating();
+    _tell();
+  }
+
+  // --- the open connection
+
+  Completer<void>? _line;
+  bool _hasLine = false;
+  int _failedLines = 0;
+
+  void _hangUp() {
+    if (_line case final line? when !line.isCompleted) line.complete();
+    _line = null;
+    _hasLine = false;
+  }
+
+  Future<void> _openLine() async {
+    if (_line != null) return;
+    final line = _line = Completer<void>();
+    try {
+      await for (final present in api.live(line.future)) {
+        if (_isOver || _line != line) return;
+        _hasLine = true;
+        _failedLines = 0;
+        _heard(const Got(null));
+        _take(present);
+      }
+    } on Object catch (error) {
+      debugPrint('The open connection ended: ${error.runtimeType}');
+    }
+    if (_isOver || _line != line) return;
+    _hasLine = false;
+    _failedLines += 1;
+    // The questions every 3 seconds go on meanwhile.
+    if (_failedLines == 1) unawaited(_askRide());
+    final wait = Duration(seconds: _failedLines > 4 ? 15 : 2 * _failedLines - 1);
+    Timer? again;
+    again = Timer(wait, () {
+      if (_line != line) return;
+      _line = null;
+      _keepBeating();
+    });
+    unawaited(line.future.then((_) => again?.cancel()));
+  }
+
+  // --- the order
+
+  /// The 2 minutes are over without an answer.
+  bool get isUnsure => order != null && !order!.until.isAfter(clock.now());
+
+  Duration get _tries => Duration(minutes: kept.home?.resendOrderMinutes ?? 2);
+
+  /// Sends it, and goes on by itself while nobody answers. The answer is the first one.
+  Future<Answer<CustomerRide>> sendOrder(HeldPrice offer, String? note) async {
+    hadRideAlready = false;
+    if (order case final sent?) {
+      // First the one that was given up, or it would come back beside this one.
+      if (sent.giveUpKey != null) await _sendGiveUp(sent);
+      if (order != null) return const NotReachable();
+    }
+    final sent = SentOrder({
+      'key': const Uuid().v4(),
+      'quoteId': offer.id,
+      'note': note,
+      'price': offer.price,
+      'type': offer.type.name,
+      'from': offer.from.toJson(),
+      'to': offer.to.toJson(),
+      'until': clock.now().add(_tries).toIso8601String(),
+    });
+    // Before it leaves, so that an app that is closed now sends the same one again.
+    await kept.keepOrder(sent);
+    if (_isOver) return const NotReachable();
+    _isAsking = true;
+    _isFirstTry = true;
+    try {
+      return await _send(sent);
+    } finally {
+      _isAsking = false;
+      _isFirstTry = false;
+      _tell();
+    }
+  }
+
+  Future<Answer<CustomerRide>> _send(SentOrder sent) async {
+    final answer = _heard(await api.order(sent.quoteId, sent.note, key: sent.key));
+    if (_isOver || order?.key != sent.key) return answer;
+    // Given up while it was on its way: the give-up follows with the next beat.
+    if (order!.giveUpKey != null) return answer;
+    switch (answer) {
+      case Got(:final value):
+        await kept.keepOrder(null);
+        if (_isOver) return answer;
+        kept.ahead = value.now.difference(clock.now());
+        _change(value);
+      case final Failed<CustomerRide> failed when isPassing(failed):
+        _keepBeating();
+        _tell();
+      case Refused(:final problem):
+        await kept.keepOrder(null);
+        if (problem.code == 'ride_active') {
+          await _askRide();
+          hadRideAlready = ride?.stage.isOn ?? false;
+        }
+        refusal = Refused(problem);
+        refused = sent;
+        _keepBeating();
+        _tell();
+      case Failed():
+        break;
+    }
+    return answer;
+  }
+
+  /// Why the last order was not taken, until the page of the price has said it.
+  Refused<CustomerRide>? refusal;
+  Refused<CustomerRide>? takeRefusal() {
+    final refused = refusal;
+    refusal = null;
+    return refused;
+  }
+
+  /// What was refused, for a page of the price that is not open any more.
+  SentOrder? refused;
+
+  /// The first try is still under way, and the pull shows it.
+  bool _isFirstTry = false;
+
+  /// The order that nobody has answered yet.
+  SentOrder? get waitingOrder => _isFirstTry || isGivingUp ? null : order;
+
+  /// «أكمل المحاولة»: the same order for as long again.
+  void goOnSending() {
+    final sent = order;
+    if (sent == null) return;
+    unawaited(kept.keepOrder(sent.but({'until': clock.now().add(_tries).toIso8601String()})));
+    _keepBeating();
+    _tell();
+    unawaited(_onBeat());
+  }
+
+  /// «ألغِ الطلب»: ends the order whether it had arrived or not.
+  void giveUpOrder() {
+    final sent = order;
+    if (sent == null || sent.giveUpKey != null) return;
+    unawaited(kept.keepOrder(sent.but({'giveUpKey': const Uuid().v4()})));
+    _keepBeating();
+    _tell();
+    unawaited(_onBeat());
+  }
+
+  bool get isGivingUp => order?.giveUpKey != null;
+
+  Future<void> _sendGiveUp(SentOrder sent) async {
+    final answer = _heard(await api.giveUp(sent.key, key: sent.giveUpKey!));
+    if (_isOver || order?.key != sent.key) return;
+    if (answer case final Failed<CustomerRide?> failed when isPassing(failed)) return;
+    await kept.keepOrder(null);
+    unawaited(askRides());
+    _keepBeating();
+    _tell();
+  }
+
+  // --- what a customer does to a ride. None of it is kept for later.
+
+  Future<Answer<CustomerRide>> cancel(String key) => _act((ride) => api.cancel(ride.id, key: key));
+
+  Future<Answer<HeldPrice>> proposeDestination(Place to) async =>
+      _heard(await api.proposeDestination(ride!.id, to));
+
+  Future<Answer<CustomerRide>> agree(HeldPrice offer, String key) => _act(
+    (ride) => api.answer(
+      ride.id,
+      RideAnswer(
+        question: RideAnswerQuestion.newDestination,
+        answer: RideAnswerAnswer.yes,
+        quoteId: offer.id,
+      ),
+      key: key,
+    ),
+  );
+
+  Future<Answer<CustomerRide>> sayInHisCar({required bool isIn, required String key}) => _act(
+    (ride) => api.answer(
+      ride.id,
+      RideAnswer(
+        question: RideAnswerQuestion.inHisCar,
+        answer: isIn ? RideAnswerAnswer.yes : RideAnswerAnswer.no,
+      ),
+      key: key,
+    ),
+  );
+
+  Future<Answer<CustomerRide>> objectToStop(String key) => _act(
+    (ride) => api.answer(
+      ride.id,
+      const RideAnswer(question: RideAnswerQuestion.stopReason, answer: RideAnswerAnswer.no),
+      key: key,
+    ),
+  );
+
+  Future<Answer<CustomerRide>> _act(Future<Answer<CustomerRide>> Function(CustomerRide ride) send) async {
+    final on = ride!;
+    final answer = _heard(await send(on));
+    if (_isOver || ride?.id != on.id) return answer;
+    if (answer case Got(:final value) when value.version >= ride!.version) {
+      _change(value);
+    } else if (answer is Refused) {
+      // Something happened meanwhile, and the page has to show it.
+      unawaited(_askRide());
+    }
+    return answer;
+  }
+
+  // --- names and prices
+
+  /// The words for a point: the place itself, or «near» with [near].
+  Place nameOf(Spot spot, String Function(String name) near) => switch (places.near(spot)) {
+    null => Place(spot, null),
+    (:final place, isThere: true) => Place(spot, place.name, type: place.type),
+    (:final place, isThere: false) => Place(spot, near(place.name), type: place.type),
+  };
+
+  final _offers = <(CarType, Spot, Spot), HeldPrice>{};
+
+  /// A price that still holds for a while, or a new one.
+  Future<Answer<HeldPrice>> offer(Place from, Place to, CarType type) async {
+    final what = (type, from.spot, to.spot);
+    if (offerFor(from, to, type) case final offer?) return Got(offer);
+    final answer = _heard(await api.quote(from, to, type));
+    if (answer case Got(:final value)) _offers[what] = value;
+    return answer;
+  }
+
+  HeldPrice? offerFor(Place from, Place to, CarType type) {
+    final offer = _offers[(type, from.spot, to.spot)];
+    // As long as it takes to read it and to pull.
+    return offer != null && offer.endsAt.difference(now) > const Duration(seconds: 45) ? offer : null;
+  }
+
+  void forgetOffers() => _offers.clear();
+}

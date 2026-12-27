@@ -1,0 +1,265 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show HomeOrdersPaused, Landmark, SavedPlace;
+
+import '../amount.dart';
+import '../api.dart' show Got;
+import '../arrive.dart';
+import '../generated/look.dart';
+import '../l10n/texts.dart';
+import '../look_icon.dart';
+import '../notice.dart';
+import '../pressable.dart';
+import '../rows.dart';
+import '../syrian_time.dart';
+import '../theme.dart';
+import 'city_map.dart';
+import 'location.dart';
+import 'map_scene.dart';
+import 'pieces.dart';
+import 'places.dart';
+import 'ride.dart';
+import 'session.dart';
+import 'turning.dart';
+
+/// Of a customer who wrote no other kind down.
+SavedPlace? savedPlace(CustomerSession session, String kind) =>
+    session.kept.about?.places.where((place) => place.kind.toJson() == kind).firstOrNull;
+
+/// Why nobody can order now, on every page that would lead to an order.
+class PausedNotice extends StatelessWidget {
+  const PausedNotice(this.paused, {super.key});
+  final HomeOrdersPaused paused;
+
+  @override
+  Widget build(BuildContext context) =>
+      Notice(kind: NoticeKind.warning, text: Texts.of(context).ordersPaused(paused.reason.toJson()));
+}
+
+/// Says why the phone does not know where it is, and leads to its settings.
+class LocationNotice extends StatelessWidget {
+  const LocationNotice(this.whereabouts, {this.canMoveMap = false, super.key});
+  final Whereabouts whereabouts;
+  final bool canMoveMap;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return Notice(
+      kind: NoticeKind.warning,
+      text: canMoveMap
+          ? texts.noLocationMeet
+          : whereabouts is LocationRefused
+          ? texts.locationRefused
+          : texts.noLocation,
+      action: (text: texts.turnOnLocation, onPress: PhoneLocation.openSettings),
+    );
+  }
+}
+
+/// Where to? The places of before first, so that two actions order a car (AC-1 of S-013).
+class HomePage extends StatefulWidget {
+  const HomePage({
+    required this.session,
+    required this.name,
+    required this.after,
+    required this.hasBanner,
+    required this.onFind,
+    required this.onPin,
+    required this.onSaved,
+    required this.onGo,
+    required this.onAccount,
+    super.key,
+  });
+
+  final CustomerSession session;
+  final String name;
+  final Duration after;
+  final bool hasBanner;
+  final VoidCallback onFind;
+  final VoidCallback onPin;
+
+  /// «home» or «work», which may not be set yet.
+  final ValueChanged<String> onSaved;
+  final ValueChanged<Place> onGo;
+  final VoidCallback onAccount;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _asked = <Spot>{};
+
+  /// Where the customer went before, the last one first, and when.
+  static List<({Place place, DateTime at})> _before(CustomerSession session) {
+    final places = <({Place place, DateTime at})>[];
+    for (final ride in session.rides) {
+      if (ride.state.toJson() != 'completed') continue;
+      final to = Place.fromJson(ride.to.toJson());
+      if (to.name == null || places.any((one) => one.place.name == to.name || one.place.isAt(to))) continue;
+      final type = session.places.near(to.spot);
+      places.add((place: Place(to.spot, to.name, type: type?.place.type ?? 'unknown'), at: ride.createdAt));
+      if (places.length == 3) break;
+    }
+    return places;
+  }
+
+  /// Not the door that somebody stands at.
+  static List<Landmark> _nearest(CustomerSession session) => session.places
+      .find('', from: session.here)
+      .where(
+        (place) => session.here == null || metresBetween(session.here!, Place.landmark(place).spot) > 100,
+      )
+      .take(3)
+      .toList();
+
+  void _askPrices(List<Place> places) {
+    final session = widget.session;
+    final here = session.here;
+    if (here == null || session.isOffline || session.kept.home?.ordersPaused != null) return;
+    final from = session.nameOf(here, Texts.of(context).nearPlace);
+    for (final place in places) {
+      if (!_asked.add(place.spot)) continue;
+      session.offer(from, place, CarType.taxi).then((answer) {
+        if (mounted && answer is Got) setState(() {});
+      }).ignore();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final session = widget.session;
+    final here = session.here;
+    final home = session.kept.home;
+    final before = _before(session);
+    final nearest = before.isEmpty ? _nearest(session) : const <Landmark>[];
+    final rows = [for (final one in before) one.place, for (final one in nearest) Place.landmark(one)];
+    _askPrices(rows);
+    String? price(Place to) {
+      if (here == null) return null;
+      final offer = session.offerFor(session.nameOf(here, texts.nearPlace), to, CarType.taxi);
+      return offer == null ? null : amount(offer.price);
+    }
+
+    final view = here == null
+        ? [for (final place in session.places.all.take(8)) Place.landmark(place).spot]
+        : [here];
+    final isLate = home?.pricesRiseAt?.isAfter(session.now) ?? false;
+    return Arriving(
+      after: widget.after > Duration.zero ? widget.after : waitOf(context),
+      builder: (context, one) => MapPage(
+        share: isLowScreen(context) ? .32 : .37,
+        isTab: true,
+        hasBanner: widget.hasBanner,
+        map: CityMap(MapScene(view: view, me: here, names: _names(session, here)), creditAbove: 29),
+        onMap: [
+          PositionedDirectional(
+            top: 14 + MediaQuery.paddingOf(context).top,
+            start: 16,
+            child: Pressable(
+              label: texts.myAccount,
+              onPress: widget.onAccount,
+              corners: const BorderRadius.all(LookCorner.full),
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: colours.card, shape: BoxShape.circle),
+                child: Face(name: widget.name, photo: session.kept.photo),
+              ),
+            ),
+          ),
+        ],
+        children: [
+          one(PageTitle(texts.whereTo(widget.name))),
+          if (home?.ordersPaused case final paused?) one(PausedNotice(paused)),
+          if (home?.announcement case final news? when news.until.isAfter(session.now))
+            one(Notice(kind: NoticeKind.information, text: news.text)),
+          if (isLate)
+            one(
+              Notice(
+                kind: NoticeKind.information,
+                text: texts.pricesRise(
+                  syrianDay(texts, home!.pricesRiseAt!, session.now),
+                  syrianTime(home.pricesRiseAt!),
+                ),
+              ),
+            ),
+          if (session.whereabouts case final nowhere? when nowhere is! Here) one(LocationNotice(nowhere)),
+          one(
+            Travels(
+              name: 'find',
+              child: Pressable(
+                label: texts.findPlace,
+                onPress: widget.onFind,
+                isWide: true,
+                corners: const BorderRadius.all(LookCorner.field),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: LookSize.field),
+                  padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.tight),
+                  decoration: BoxDecoration(
+                    color: colours.card,
+                    borderRadius: const BorderRadius.all(LookCorner.field),
+                    border: Border.all(color: colours.edge, width: 1.5),
+                  ),
+                  child: Row(
+                    spacing: LookSpace.tight,
+                    children: [
+                      LookIcon(LookIcons.search, colour: colours.ink),
+                      Expanded(
+                        child: Text(texts.findPlace, style: LookType.text.copyWith(color: colours.soft)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          one(
+            Wrap(
+              spacing: LookSpace.tight,
+              runSpacing: LookSpace.tight,
+              children: [
+                Pill(text: texts.homePlace, icon: LookIcons.home, onPress: () => widget.onSaved('home')),
+                Pill(
+                  text: texts.workPlace,
+                  icon: LookIcons.publicOffice,
+                  onPress: () => widget.onSaved('work'),
+                ),
+                Pill(text: texts.onTheMap, icon: LookIcons.place, onPress: widget.onPin),
+              ],
+            ),
+          ),
+          if (nearest.isNotEmpty) one(SmallTitle(here == null ? texts.cityPlaces : texts.nearestToYou)),
+          if (rows.isNotEmpty)
+            one(
+              RowList(
+                children: [
+                  for (final (index, place) in rows.indexed)
+                    ListRow(
+                      place: place.type,
+                      title: place.name!,
+                      text: index < before.length
+                          ? texts.wentThere(syrianDay(texts, before[index].at, session.now))
+                          : here == null
+                          ? null
+                          : farText(texts, metresBetween(here, place.spot)),
+                      end: price(place),
+                      onPress: () => widget.onGo(place),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static List<NamedSpot> _names(CustomerSession session, Spot? here) => namesAround(session, here, 24);
+}
+
+/// The nearest names, as many as a phone can draw without waiting.
+List<NamedSpot> namesAround(CustomerSession session, Spot? middle, int count) => [
+  for (final place in session.places.find('', from: middle).take(count))
+    (spot: Place.landmark(place).spot, name: place.name, type: place.type),
+];

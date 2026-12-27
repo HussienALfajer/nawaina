@@ -29,19 +29,13 @@ class AboutYou {
   NewCustomer toBody() {
     final born = birthDate.value;
     return NewCustomer(
-      firstName: _written(firstName.text),
-      lastName: _written(lastName.text),
+      firstName: writtenName(firstName.text),
+      lastName: writtenName(lastName.text),
       gender: gender.value!,
-      birthDate: born == null
-          ? null
-          : '${born.year}-${'${born.month}'.padLeft(2, '0')}-${'${born.day}'.padLeft(2, '0')}',
+      birthDate: writtenDate(born),
       consentVersion: consentVersion,
     );
   }
-
-  /// Without the signs of direction that some keyboards add and nobody sees. The server refuses them.
-  static String _written(String name) =>
-      name.replaceAll(RegExp('[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]'), '').trim();
 
   void clear() {
     firstName.clear();
@@ -59,6 +53,14 @@ class AboutYou {
     hasConsented.dispose();
   }
 }
+
+/// As the server takes it.
+String? writtenDate(DateTime? date) =>
+    date == null ? null : '${date.year}-${'${date.month}'.padLeft(2, '0')}-${'${date.day}'.padLeft(2, '0')}';
+
+/// Without the signs of direction that some keyboards add and nobody sees. The server refuses them.
+String writtenName(String name) =>
+    name.replaceAll(RegExp('[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]'), '').trim();
 
 /// Of the text `consent` and of the sheet `whatWeKeep`. Whoever changes one of them raises it,
 /// here and in the server.
@@ -106,8 +108,8 @@ class AboutPage extends StatelessWidget {
         ),
       ];
       final genders = [
-        _Gender(about.gender, NewCustomerGender.man, texts.man, LookIcons.man, isLow: isLow),
-        _Gender(about.gender, NewCustomerGender.woman, texts.woman, LookIcons.woman, isLow: isLow),
+        GenderChoice(about.gender, NewCustomerGender.man, texts.man, LookIcons.man, isLow: isLow),
+        GenderChoice(about.gender, NewCustomerGender.woman, texts.woman, LookIcons.woman, isLow: isLow),
       ];
       return Arriving(
         after: const Duration(milliseconds: 110),
@@ -147,7 +149,7 @@ class AboutPage extends StatelessWidget {
                 child: UnderlinedAction(
                   texts.whatWeKeep,
                   colour: colours.link,
-                  onPress: () => _showWhatWeKeep(context),
+                  onPress: () => showWhatWeKeep(context),
                 ),
               ),
             ),
@@ -163,9 +165,9 @@ class AboutPage extends StatelessWidget {
               Button(
                 text: texts.begin,
                 busy: isSending,
-                missing: AboutYou._written(about.firstName.text).isEmpty
+                missing: writtenName(about.firstName.text).isEmpty
                     ? texts.firstNameFirst
-                    : AboutYou._written(about.lastName.text).isEmpty
+                    : writtenName(about.lastName.text).isEmpty
                     ? texts.lastNameFirst
                     : about.gender.value == null
                     ? texts.genderFirst
@@ -270,57 +272,58 @@ class AboutPage extends StatelessWidget {
       ),
     );
   }
-
-  void _showWhatWeKeep(BuildContext context) {
-    final texts = Texts.of(context);
-    showSheet<void>(
-      context,
-      title: texts.whatWeKeep,
-      children: (context) {
-        final colours = coloursOf(context);
-        return [
-          for (final (what, why) in [
-            (texts.keepNumber, texts.keepNumberFor),
-            (texts.keepName, texts.keepNameFor),
-            (texts.lastName, texts.keepLastNameFor),
-            (texts.keepGender, texts.keepGenderFor),
-            (texts.keepBirthDate, texts.keepBirthDateFor),
-            (texts.keepRides, texts.keepRidesFor),
-          ])
-            MergeSemantics(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: LookSpace.close,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text(what, style: LookType.text.copyWith(color: colours.soft)),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      why,
-                      textAlign: TextAlign.end,
-                      style: LookType.strong.copyWith(color: colours.ink),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          Text(texts.weDoNotSell, style: LookType.text.copyWith(color: colours.soft)),
-          Button(
-            text: texts.understood,
-            kind: ButtonKind.secondary,
-            onPress: () => Navigator.of(context).pop(),
-          ),
-        ];
-      },
-    );
-  }
 }
 
-class _Gender extends StatelessWidget {
-  const _Gender(this.chosen, this.gender, this.word, this.icon, {required this.isLow});
+/// The only sheet that says what the server keeps about a person.
+void showWhatWeKeep(BuildContext context) {
+  final texts = Texts.of(context);
+  showSheet<void>(
+    context,
+    title: texts.whatWeKeep,
+    children: (context) {
+      final colours = coloursOf(context);
+      return [
+        for (final (what, why) in [
+          (texts.keepNumber, texts.keepNumberFor),
+          (texts.keepName, texts.keepNameFor),
+          (texts.lastName, texts.keepLastNameFor),
+          (texts.keepGender, texts.keepGenderFor),
+          (texts.keepBirthDate, texts.keepBirthDateFor),
+          (texts.keepRides, texts.keepRidesFor),
+        ])
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: LookSpace.close,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Text(what, style: LookType.text.copyWith(color: colours.soft)),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    why,
+                    textAlign: TextAlign.end,
+                    style: LookType.strong.copyWith(color: colours.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Text(texts.weDoNotSell, style: LookType.text.copyWith(color: colours.soft)),
+        Button(
+          text: texts.understood,
+          kind: ButtonKind.secondary,
+          onPress: () => Navigator.of(context).pop(),
+        ),
+      ];
+    },
+  );
+}
+
+class GenderChoice extends StatelessWidget {
+  const GenderChoice(this.chosen, this.gender, this.word, this.icon, {required this.isLow, super.key});
 
   final ValueNotifier<NewCustomerGender?> chosen;
   final NewCustomerGender gender;

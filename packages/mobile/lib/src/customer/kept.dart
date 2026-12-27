@@ -1,0 +1,183 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../signed_in.dart';
+import 'ride.dart';
+
+/// An order that has left, or was to leave, without an answer. Its key makes sure that there is one ride
+/// however often it is sent (INV-11).
+class SentOrder {
+  const SentOrder(this.json);
+
+  final Map<String, dynamic> json;
+
+  String get key => json['key'] as String;
+  String get quoteId => json['quoteId'] as String;
+  String? get note => json['note'] as String?;
+  int get price => json['price'] as int;
+  CarType get type => CarType.of(json['type']);
+  Map<String, dynamic> get from => json['from'] as Map<String, dynamic>;
+  Map<String, dynamic> get to => json['to'] as Map<String, dynamic>;
+
+  /// Until then it goes again by itself. Afterwards the customer says what they want.
+  DateTime get until => DateTime.parse(json['until'] as String);
+
+  /// The customer gave it up. The only wish that waits for a connection.
+  String? get giveUpKey => json['giveUpKey'] as String?;
+
+  SentOrder but(Map<String, dynamic> changed) => SentOrder({...json, ...changed});
+}
+
+/// What the phone still knows without internet. What belongs to the person is encrypted and goes when they
+/// sign out; the places of the city and the announcements are public.
+class KeptCustomer {
+  KeptCustomer._(this._open);
+
+  /// Nobody was here before.
+  KeptCustomer.empty() : _open = null;
+
+  final SharedPreferences? _open;
+
+  AboutMe? about;
+  List<RideSummary> rides = const [];
+
+  /// The ride that is on, or whose end nobody has seen, and by how much the server's clock is ahead.
+  CustomerRide? ride;
+  Duration ahead = Duration.zero;
+
+  /// Who withdrew from it.
+  String? withdrew;
+  SentOrder? order;
+  Uint8List? photo;
+  String? photoVersion;
+
+  Home? home;
+  List<Landmark> landmarks = const [];
+  String? landmarksMark;
+
+  /// For the next person on this phone: nothing of the one before, and the city as it is known.
+  KeptCustomer fresh() => KeptCustomer._(_open)
+    ..home = home
+    ..landmarks = landmarks
+    ..landmarksMark = landmarksMark;
+
+  static const _about = 'nawaina-about';
+  static const _rides = 'nawaina-rides';
+  static const _ride = 'nawaina-ride';
+  static const _order = 'nawaina-order';
+  static const _photo = 'nawaina-photo';
+  static const _home = 'nawaina-home';
+  static const _landmarks = 'nawaina-landmarks';
+
+  static Future<KeptCustomer> load() async {
+    final SharedPreferences open;
+    try {
+      open = await SharedPreferences.getInstance();
+    } on Object catch (error) {
+      debugPrint('What was kept could not be opened: ${error.runtimeType}');
+      return KeptCustomer.empty();
+    }
+    final kept = KeptCustomer._(open);
+    Map<String, String> mine;
+    try {
+      mine = await personalStorage.readAll();
+    } on Object catch (error) {
+      debugPrint('What is personal could not be read: ${error.runtimeType}');
+      mine = const {};
+    }
+    // Each for itself: what an older version wrote in another form must not take the rest with it.
+    void read(String name, String? text, void Function(dynamic) take) {
+      if (text == null) return;
+      try {
+        take(jsonDecode(text));
+      } on Object catch (error) {
+        debugPrint('$name could not be read: ${error.runtimeType}');
+      }
+    }
+
+    read(_about, mine[_about], (json) => kept.about = AboutMe.fromJson(json as Map<String, dynamic>));
+    read(
+      _rides,
+      mine[_rides],
+      (json) =>
+          kept.rides = [for (final ride in json as List) RideSummary.fromJson(ride as Map<String, dynamic>)],
+    );
+    read(_ride, mine[_ride], (json) {
+      kept
+        ..ride = CustomerRide((json as Map)['ride'] as Map<String, dynamic>)
+        ..ahead = Duration(milliseconds: json['ahead'] as int)
+        ..withdrew = json['withdrew'] as String?;
+    });
+    read(_order, mine[_order], (json) => kept.order = SentOrder(json as Map<String, dynamic>));
+    read(_photo, mine[_photo], (json) {
+      kept
+        ..photoVersion = (json as Map)['version'] as String
+        ..photo = base64Decode(json['picture'] as String);
+    });
+    read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));
+    read(_landmarks, open.getString(_landmarks), (json) {
+      kept
+        ..landmarks = [
+          for (final place in (json as Map)['places'] as List)
+            Landmark.fromJson(place as Map<String, dynamic>),
+        ]
+        ..landmarksMark = json['mark'] as String?;
+    });
+    return kept;
+  }
+
+  /// One after the other, so that an older state never overwrites a newer one.
+  Future<void> _last = Future.value();
+  bool _isOver = false;
+
+  Future<void> _write(String name, Object? json) => _last = _last.then((_) async {
+    if (_isOver) return;
+    try {
+      await (json == null
+          ? personalStorage.delete(key: name)
+          : personalStorage.write(key: name, value: jsonEncode(json)));
+    } on Object catch (error) {
+      // The app goes on. After a restart it asks the server.
+      debugPrint('$name could not be kept: ${error.runtimeType}');
+    }
+  });
+
+  Future<void> keepAbout(AboutMe value) => _write(_about, (about = value).toJson());
+  Future<void> keepRides(List<RideSummary> value) =>
+      _write(_rides, [for (final ride in rides = value.take(50).toList()) ride.toJson()]);
+  Future<void> keepRide() => _write(
+    _ride,
+    ride == null ? null : {'ride': ride!.json, 'ahead': ahead.inMilliseconds, 'withdrew': withdrew},
+  );
+  Future<void> keepOrder(SentOrder? value) => _write(_order, (order = value)?.json);
+  Future<void> keepPhoto(String? version, Uint8List? picture) {
+    photo = picture;
+    photoVersion = version;
+    return _write(
+      _photo,
+      version == null || picture == null ? null : {'version': version, 'picture': base64Encode(picture)},
+    );
+  }
+
+  Future<void> keepHome(Home value) async => _open?.setString(_home, jsonEncode((home = value).toJson()));
+  Future<void> keepLandmarks(List<Landmark> value, String? mark) async {
+    landmarks = value;
+    landmarksMark = mark;
+    await _open?.setString(
+      _landmarks,
+      jsonEncode({
+        'mark': mark,
+        'places': [for (final place in value) place.toJson()],
+      }),
+    );
+  }
+
+  /// The person left. What is still on its way to the storage must not arrive after it was emptied.
+  Future<void> end() {
+    _isOver = true;
+    return _last;
+  }
+}

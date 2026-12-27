@@ -1,6 +1,8 @@
 import 'package:timezone/data/latest_10y.dart' as zones;
 import 'package:timezone/timezone.dart';
 
+import 'l10n/texts.dart';
+
 final _syria = () {
   zones.initializeTimeZones();
   return getLocation('Asia/Damascus');
@@ -11,4 +13,27 @@ String syrianTime(DateTime moment) {
   final there = TZDateTime.from(moment, _syria);
   String two(int value) => value.toString().padLeft(2, '0');
   return '${two(there.hour)}:${two(there.minute)}';
+}
+
+/// «اليوم», «أمس», the day of this week, or the date, as it is in Syria.
+String syrianDay(Texts texts, DateTime moment, DateTime now) {
+  final there = TZDateTime.from(moment, _syria);
+  final today = TZDateTime.from(now, _syria);
+  final days = DateTime.utc(
+    today.year,
+    today.month,
+    today.day,
+  ).difference(DateTime.utc(there.year, there.month, there.day)).inDays;
+  return switch (days) {
+    0 => texts.today,
+    1 => texts.yesterday,
+    > 1 && < 7 => texts.weekday('d${there.weekday}'),
+    _ => '${there.day}/${there.month}',
+  };
+}
+
+/// The month and its year, for the titles of a long list.
+({int month, int year}) syrianMonth(DateTime moment) {
+  final there = TZDateTime.from(moment, _syria);
+  return (month: there.month, year: there.year);
 }

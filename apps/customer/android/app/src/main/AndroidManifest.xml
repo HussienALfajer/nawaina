@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Flutter's template gives it to development builds only. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Where the captain meets the customer. Asked for while the app is open, and never behind it. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <!-- Who is signed in stays on this phone: in no backup, and not moved to a new one (INV-12). -->
     <application
         android:allowBackup="false"

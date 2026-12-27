@@ -45,15 +45,17 @@ class ListRow extends StatelessWidget {
   const ListRow({
     required this.place,
     required this.title,
-    required this.text,
     required this.onPress,
+    this.text,
     this.end,
     super.key,
   });
 
   final String place;
   final String title;
-  final String text;
+
+  /// Without it the title stands alone.
+  final String? text;
   final String? end;
   final VoidCallback onPress;
 
@@ -67,7 +69,7 @@ class ListRow extends StatelessWidget {
       child: _Line(
         tile: PlaceTile(place),
         title: Text(title, style: LookType.strong.copyWith(color: colours.ink)),
-        text: Text(text, style: soft),
+        text: text == null ? const SizedBox.shrink() : Text(text!, style: soft),
         end: end == null ? null : Text(end!, style: soft),
       ),
     );

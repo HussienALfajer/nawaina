@@ -122,7 +122,10 @@ export function withoutTrace() {
   };
 }
 
-/** `flutter test` on the virtual iPhone. Everything that it said is kept in the file `log`. */
+/**
+ * `flutter test` on the virtual iPhone. Everything that it said is kept in the file `log`, which everybody
+ * can read at GitHub after a failure: no secret may ever be given to this command.
+ */
 export async function flutterOnIphone(args, { cwd, log }) {
   const file = createWriteStream(log);
   const start = watchStart({

@@ -49,7 +49,8 @@ export function onlyOne(command, parts) {
  * @param {string[]} args
  * @param {{ cwd?: string, env?: Record<string, string | undefined>, encoding?: BufferEncoding,
  *   onLine?: (line: string, isError: boolean) => void, longest?: number }} [options] `onLine` hears every
- *   line at once, and whether it was written as an error; after `longest` milliseconds the program is stopped, and that is a failure
+ *   line at once, and whether it was written as an error; after `longest` milliseconds the program is
+ *   stopped, and that is a failure
  */
 export async function output(
   command,

@@ -105,13 +105,13 @@ void signInOn(void Function() main, {required String app}) {
       () => _text('اكتب رقمك أولًا').evaluate().isNotEmpty || isIn(),
       seconds: 30,
     );
-    if (isIn()) await account(tester);
   }
 
   /// Every test begins with nobody signed in.
   Future<void> openSignedOut(WidgetTester tester) async {
     await open(tester);
-    if (_text(_signOut).evaluate().isEmpty) return;
+    if (!isIn()) return;
+    await account(tester);
     await _press(tester, _signOut);
     await _until(tester, 'the question', () => _text(_signOut).evaluate().length == 2);
     await tester.pump(const Duration(milliseconds: 600));
@@ -169,6 +169,7 @@ void signInOn(void Function() main, {required String app}) {
 
     await _ask('cut');
     await open(tester);
+    await account(tester);
     expect(_text(_signOut), findsOneWidget);
     expect(_screen(tester), contains('خالد الحسن'));
   });

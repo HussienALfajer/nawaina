@@ -57,7 +57,7 @@ class World {
     ...{'resendOrderMinutes': 2, 'captainsPerRound': 3, 'serviceArea': null},
   };
   List<Json> landmarks = [
-    landmark(hospital, 'hospital', ['مشفى الحكمة']),
+    landmark(hospital, 'hospital', ['الوطني']),
     landmark(market, 'market'),
     landmark(quba, 'mosque'),
     landmark(place('مشفى التوليد', 37.0540614, 36.588885), 'hospital'),

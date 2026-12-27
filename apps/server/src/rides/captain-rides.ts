@@ -16,7 +16,6 @@ import {
   closeOffers,
   DRIVEN,
   hasEnded,
-  IS_LATE,
   later,
   lockCaptains,
   lockRide,
@@ -28,6 +27,7 @@ import {
   refused,
   type State,
   type Trx,
+  waitingSince,
   withMark,
   writeEvent,
 } from './ride.ts';
@@ -268,7 +268,7 @@ export class CaptainRides {
         needs('accepted');
         const marks = await closeEnough(trx, ride, 'from_place', when);
         const set = { start_code: ride.start_code, marks, arrival_seconds: null };
-        const details = { isLate: when.isLate };
+        const details = { isTimeBelieved: await wasSilentSince(trx, ride, when.happenedAt) };
         await move(trx, ride, 'arrived', { ...line, kind: 'arrived', details, set });
         break;
       }
@@ -279,7 +279,7 @@ export class CaptainRides {
         needs('arrived');
         const { noShowMinutes } = await numbersNow(trx, 'noShowMinutes');
         const isEarly =
-          secondsBetween(await waitingSince(trx, ride, when), when.happenedAt) < noShowMinutes * 60;
+          secondsBetween(await waitingSince(trx, ride.id), when.happenedAt) < noShowMinutes * 60;
         if (isEarly && !when.isLate) throw refused('It is too early to say that nobody came');
         const set = { marks: isEarly ? withMark(ride, 'late_too_early') : ride.marks };
         await move(trx, ride, 'no_show', { ...line, kind: 'no_show', set });
@@ -370,7 +370,7 @@ export class CaptainRides {
    * When it happened, by our clock and never before the step that it follows. It counts as late only when
    * nothing was heard from this phone around it: without internet a captain may do more, so nobody
    * may simply say so (sentence 17 of the spec). The time itself is kept as it was said, because what
-   * waited behind it happened after it. The minutes until «لم يأتِ» do not trust it (`waitingSince`).
+   * waited behind it happened after it. The minutes until «لم يأتِ» do not trust it (`wasSilentSince`).
    */
   async #when(trx: Trx, ride: Ride, captainId: string, sent: Sent): Promise<When> {
     const now = await clockOf(trx);
@@ -508,20 +508,18 @@ async function lockOffer(trx: Trx, offerId: string, captainId: string) {
 }
 
 /**
- * From when on a customer who does not come is waited for. A phone that was heard may not say that it
- * arrived long before it told us. When both waited for the internet, only what the phone says is known.
+ * Whether the time of an arrival is believed for the wait that begins with it (RIDE-22). A phone that was
+ * heard since then would have told us, so the wait counts from when it did. Just after the arrival the
+ * connection may have been about to go, and just before now it has come back.
  */
-async function waitingSince(trx: Trx, ride: Ride, noShow: When): Promise<Date> {
-  const { happened_at, received_at, is_late } = await trx
-    .selectFrom('ride_events')
-    .select(['happened_at', 'received_at', IS_LATE.as('is_late')])
-    .where('ride_id', '=', ride.id)
-    .where('kind', '=', 'arrived')
-    .orderBy('id', 'desc')
-    .limit(1)
-    .executeTakeFirstOrThrow();
-  const isOnlySaid = is_late || (noShow.isLate && noShow.happenedAt < received_at);
-  return isOnlySaid ? happened_at : received_at;
+async function wasSilentSince(trx: Trx, ride: Ride, arrivedAt: Date): Promise<boolean> {
+  const [from, until] = [later(arrivedAt, CONTACT_SECONDS), later(await clockOf(trx), -CONTACT_SECONDS)];
+  const { rows } = await sql<{ was_heard: boolean }>`select
+    exists (select from ride_track where ride_id = ${ride.id} and captain_id = ${ride.captain_id}
+      and received_at > ${from} and received_at < ${until})
+    or exists (select from captain_work where captain_id = ${ride.captain_id}
+      and heard_at > ${from} and heard_at < ${until}) as was_heard`.execute(trx);
+  return !rows[0]?.was_heard;
 }
 
 /** 150 m. A phone that does not know its own place well enough is believed, and the ride is marked. */

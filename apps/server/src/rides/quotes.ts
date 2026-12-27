@@ -161,16 +161,12 @@ export function nearestPrice(along: PriceHere[], here: Point, locked: number): n
   return Math.min(locked, price);
 }
 
-/**
- * RIDE-3: the price of a new destination is worked out from where the car is. It drives on while the
- * customer thinks, so such a price holds only this long. Otherwise a long way back would cost nothing.
- */
-const WHILE_DRIVING_SECONDS = 60;
-
 export async function saveQuote(db: Kysely<DB>, customerId: string, worked: Worked): Promise<string> {
   const { vehicleType, from, to, rates, whole, driven, route, along, price, ride } = worked;
-  const { quoteMinutes } = await numbersNow(db, 'quoteMinutes');
-  const holds = ride?.hasStarted ? Math.min(WHILE_DRIVING_SECONDS, quoteMinutes * 60) : quoteMinutes * 60;
+  const settings = await numbersNow(db, 'quoteMinutes', 'destinationQuoteSeconds');
+  // RIDE-3: such a price was worked out from where the car is, and the car drives on. If it held for as
+  // long as others, a long way back would cost nothing.
+  const holds = ride?.hasStarted ? settings.destinationQuoteSeconds : settings.quoteMinutes * 60;
   const coordinates = route.line.map(({ longitude, latitude }) => [longitude, latitude]);
   const { id } = await db
     .insertInto('ride_quotes')

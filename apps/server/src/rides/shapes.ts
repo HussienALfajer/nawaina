@@ -8,7 +8,7 @@ import { VEHICLE_TYPES } from '../prices/price.ts';
 import type { Point, Turn } from '../routes/routes.ts';
 import type { Secrets } from '../staff/secrets.ts';
 import type { QuoteRow } from './quotes.ts';
-import { DRIVEN, IS_LATE, notFound, placeOf, STATES, type State } from './ride.ts';
+import { DRIVEN, notFound, placeOf, STATES, type State, WAITING_SINCE } from './ride.ts';
 
 export const VehicleType = z.enum(VEHICLE_TYPES);
 const Moment = z.iso.datetime();
@@ -290,9 +290,7 @@ const rideRows = (db: Kysely<DB>) =>
         'customer_rides',
       ),
       sql<number>`setting_at('noShowMinutes')::int`.as('no_show_minutes'),
-      // As `waitingSince` counts it for a phone that is heard.
-      sql<Date | null>`(select case when ${IS_LATE} then happened_at else received_at end from ride_events
-        where ride_id = r.id and kind = 'arrived' order by id desc limit 1)`.as('waiting_since'),
+      WAITING_SINCE(sql.ref('r.id')).as('waiting_since'),
       sql<string | null>`(select kind from ride_events
         where ride_id = r.id and kind in ('in_his_car', 'not_in_his_car') limit 1)`.as('said_about_car'),
       sql<{ state: State; at: string }[]>`(

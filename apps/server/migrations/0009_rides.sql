@@ -395,6 +395,7 @@ alter table setting_changes add constraint setting_changes_of_the_rides check (
     when 'stillHereMinutes' then is_whole_between(value, 1, 30)
     when 'nearMetres' then is_whole_between(value, 30, 1000)
     when 'quoteMinutes' then is_whole_between(value, 1, 30)
+    when 'destinationQuoteSeconds' then is_whole_between(value, 20, 300)
     when 'resendOrderMinutes' then is_whole_between(value, 1, 15)
     else true
   end
@@ -407,6 +408,7 @@ insert into setting_changes (name, value, effective_at, reason) values
   ('stillHereMinutes', '2', '-infinity', 'Starting value: 2 minutes (D-055)'),
   ('nearMetres', '150', '-infinity', 'Starting value: 150 m (D-055)'),
   ('quoteMinutes', '5', '-infinity', 'Starting value: 5 minutes (D-055)'),
+  ('destinationQuoteSeconds', '60', '-infinity', 'Starting value: 60 seconds (proposed in S-012)'),
   ('resendOrderMinutes', '2', '-infinity', 'Starting value: 2 minutes (D-055)');
 
 alter table audit_log drop constraint audit_log_what, add constraint audit_log_what check (

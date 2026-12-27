@@ -83,7 +83,7 @@ export const colours = {
   mapRoad: { day: '#FFFFFF', night: '#45444F' },
   mapMainRoad: { day: '#FFF1C0', night: '#5A5966' },
   /** The way of a ride, and the part of it that the car has driven. */
-  route: { day: '#1A63D8', night: '#FFCF19' },
+  route: { day: '#1A63D8', night: COLOURS.yellow },
   routeDriven: { day: '#6B7180', night: '#A9A8B5' },
   /** The border of the city or of the service, and what lies inside it. */
   zoneEdge: { day: COLOURS.black, night: COLOURS.yellow },

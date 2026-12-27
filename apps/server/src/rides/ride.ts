@@ -114,8 +114,14 @@ export async function move(
   await writeEvent(trx, ride.id, { captainId: ride.captain_id, ...line, from: ride.state, to });
 }
 
-/** Of the line of an arrival: the phone was without internet when it happened. */
-export const IS_LATE = sql<boolean>`coalesce((details->>'isLate')::boolean, false)`;
+/** From when on a captain waits for the customer (RIDE-22): the arrival, or when we heard of it. */
+export const WAITING_SINCE = (rideId: unknown) => sql<Date>`(
+  select case when coalesce((details->>'isTimeBelieved')::boolean, false) then happened_at else received_at end
+  from ride_events where ride_id = ${rideId} and kind = 'arrived' order by id desc limit 1)`;
+export async function waitingSince(db: Kysely<DB>, rideId: string): Promise<Date> {
+  const { rows } = await sql<{ since: Date }>`select ${WAITING_SINCE(rideId)} as since`.execute(db);
+  return (rows[0] as { since: Date }).since;
+}
 
 /** Something for the staff to look at, once. */
 export const withMark = (ride: Pick<Ride, 'marks'>, ...marks: string[]) => [

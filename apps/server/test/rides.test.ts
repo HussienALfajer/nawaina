@@ -154,18 +154,32 @@ const agree = (id: string, quoteId: unknown) =>
 
 test('RIDE-22 a phone that was heard cannot say that it arrived long ago, to report a no-show at once', async () => {
   const { nawaina } = world;
-  await clearStreets(nawaina);
-  const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
-  await letTimePass(nawaina, id, 6 * MINUTE);
-  // Heard one second after the moment that it will name.
-  good(await sendPosition(nawaina, captain, FAR));
-  await letTimePass(nawaina, id, 6 * MINUTE);
-  good(await sendPosition(nawaina, captain, HERE));
-  good(await act(nawaina, captain, id, 'arrive', { ago: 6 * MINUTE + 1 }));
-  const tooEarly = await act(nawaina, captain, id, 'no-show');
-  expect(tooEarly).toMatchObject({ status: 409, body: { code: 'transition_refused' } });
-  await letTimePass(nawaina, id, 5 * MINUTE);
-  good(await act(nawaina, captain, id, 'no-show'));
+  for (const { noShow, ends } of [
+    { noShow: 0, ends: false },
+    // In a gap of the connection the news is taken over, and the staff see it.
+    { noShow: 40, ends: true },
+  ]) {
+    await clearStreets(nawaina);
+    const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
+    // Heard one second after the moment that it will name, and three minutes later.
+    await letTimePass(nawaina, id, 3 * MINUTE);
+    good(await sendPosition(nawaina, captain, FAR));
+    await letTimePass(nawaina, id, 3 * MINUTE);
+    good(await sendPosition(nawaina, captain, FAR));
+    await letTimePass(nawaina, id, 3 * MINUTE);
+    good(await sendPosition(nawaina, captain, HERE));
+    const arrived = good(await act(nawaina, captain, id, 'arrive', { ago: 6 * MINUTE + 1 }));
+    // The phone counts to the moment at which it will be possible.
+    expect(Date.parse(String(arrived.noShowAt)) - Date.now()).toBeGreaterThan(4.8 * MINUTE * 1_000);
+    const answer = await act(nawaina, captain, id, 'no-show', { ago: noShow });
+    if (ends) expect(await marksOf(nawaina, id)).toEqual(['late_too_early']);
+    else {
+      expect(answer).toMatchObject({ status: 409, body: { code: 'transition_refused' } });
+      await letTimePass(nawaina, id, 5 * MINUTE);
+      good(await act(nawaina, captain, id, 'no-show'));
+    }
+    expect(good(await rideOf(nawaina, customer, id)).state).toBe('no_show');
+  }
 });
 
 test('AC-16 the connection goes right after a contact: everything that waited keeps its time and its meaning', async () => {
@@ -191,16 +205,25 @@ test('AC-16 the connection goes right after a contact: everything that waited ke
   expect(minutesAgo.slice(-3)).toEqual([60, 57, 45]);
 });
 
-test('RIDE-22 a customer who did not come while the phone was silent: the wait counts from what the phone says', async () => {
-  const { nawaina } = world;
-  await clearStreets(nawaina);
-  const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
-  good(await sendPosition(nawaina, captain, HERE));
-  await letTimePass(nawaina, id, 8 * MINUTE);
-  good(await act(nawaina, captain, id, 'arrive', { ago: 8 * MINUTE - 1 }));
-  expect(good(await act(nawaina, captain, id, 'no-show', { ago: 2 * MINUTE })).state).toBe('no_show');
-  expect(await marksOf(nawaina, id)).toEqual([]);
-});
+for (const { minutes, waited } of [
+  { minutes: 8, waited: 6 * MINUTE },
+  // The connection comes back right after «لم يأتِ».
+  { minutes: 5.1, waited: 5 * MINUTE + 1 },
+]) {
+  test(`RIDE-22 no customer while the phone was silent for ${minutes} minutes: the wait counts from the arrival`, async () => {
+    const { nawaina } = world;
+    await clearStreets(nawaina);
+    const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
+    // The connection goes one second after this contact.
+    good(await sendPosition(nawaina, captain, HERE));
+    await letTimePass(nawaina, id, minutes * MINUTE);
+    good(await sendPosition(nawaina, captain, HERE));
+    const ago = minutes * MINUTE - 1;
+    good(await act(nawaina, captain, id, 'arrive', { ago }));
+    expect(good(await act(nawaina, captain, id, 'no-show', { ago: ago - waited })).state).toBe('no_show');
+    expect(await marksOf(nawaina, id)).toEqual([]);
+  });
+}
 
 test('RIDE-3 the price of a new destination holds a minute while the car drives on, and only when the captain can hear of it', async () => {
   const { nawaina } = world;

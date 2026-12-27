@@ -55,6 +55,8 @@ export type Numbers = {
   nearMetres: number;
   /** How long a price holds for the customer who saw it. */
   quoteMinutes: number;
+  /** The same for a new destination during a ride: the car drives on while the customer thinks. */
+  destinationQuoteSeconds: number;
   /** How long the app sends an order again by itself. */
   resendOrderMinutes: number;
 };
@@ -100,6 +102,7 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   stillHereMinutes: [1, 30],
   nearMetres: [30, 1_000],
   quoteMinutes: [1, 30],
+  destinationQuoteSeconds: [20, 300],
   resendOrderMinutes: [1, 15],
 };
 

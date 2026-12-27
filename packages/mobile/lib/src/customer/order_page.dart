@@ -17,6 +17,7 @@ import '../press_motion.dart';
 import '../pressable.dart';
 import '../pull.dart';
 import '../sheet.dart';
+import '../sign_in/about_page.dart' show keepWithin, writtenWords;
 import '../theme.dart';
 import 'cars.dart';
 import 'city_map.dart';
@@ -78,15 +79,20 @@ class _OrderPageState extends State<OrderPage> {
   Timer? _renews;
   int _round = 0;
   bool _wasOffline = false;
+  bool _wasPaused = false;
+
+  bool get _isPaused => widget.session.kept.home?.ordersPaused != null;
 
   @override
   void initState() {
     super.initState();
     _wasOffline = widget.session.isOffline;
+    _wasPaused = _isPaused;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(_ask());
       _hearRefusal();
+      widget.session.askWhetherPaused();
     });
     final (from, to) = (widget.draft.from, widget.draft.to);
     _offers = {for (final type in CarType.values) type: ?widget.session.offerFor(from, to, type)};
@@ -102,10 +108,11 @@ class _OrderPageState extends State<OrderPage> {
       _offers = {};
       _said = null;
       unawaited(_ask());
-    } else if (_wasOffline && !isOffline && _offers.length < 2) {
+    } else if ((_wasOffline && !isOffline || _wasPaused && !_isPaused) && _offers.length < 2) {
       unawaited(_ask());
     }
     _wasOffline = isOffline;
+    _wasPaused = _isPaused;
     if (widget.session.refusal != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _hearRefusal();
@@ -187,7 +194,7 @@ class _OrderPageState extends State<OrderPage> {
     if (offer == null) return;
     unawaited(HapticFeedback.mediumImpact());
     setState(() => _said = null);
-    final note = widget.draft.note.trim();
+    final note = writtenWords(widget.draft.note, _NoteFormState._most);
     final answer = await widget.session.sendOrder(offer, note.isEmpty ? null : note);
     if (!mounted) return;
     if (answer case final Failed<CustomerRide> failed when widget.session.order?.giveUpKey != null) {
@@ -328,6 +335,10 @@ class _OrderPageState extends State<OrderPage> {
         Notice(kind: kind, text: text, action: (text: action, onPress: onPress));
     return switch (failed) {
       null => (null, null),
+      // The end that is outside is the one to change.
+      Refused(:final problem)
+          when problem.code == 'outside_service_area' && !widget.session.isInArea(widget.draft.from.spot) =>
+        (notice(NoticeKind.warning, texts.outsideArea, texts.changeStart, widget.onFrom), texts.changeStart),
       Refused(:final problem) when problem.code == 'outside_service_area' => (
         notice(NoticeKind.warning, texts.outsideArea, texts.changeDestination, widget.onTo),
         texts.chooseNearer,
@@ -370,15 +381,7 @@ class _NoteFormState extends State<_NoteForm> {
   @override
   void initState() {
     super.initState();
-    _note.addListener(() {
-      final letters = _note.text.characters;
-      if (letters.length <= _most) return;
-      final text = letters.take(_most).toString();
-      _note.value = TextEditingValue(
-        text: text,
-        selection: TextSelection.collapsed(offset: text.length),
-      );
-    });
+    keepWithin(_note, _most);
   }
 
   @override

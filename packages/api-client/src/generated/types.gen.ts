@@ -210,13 +210,26 @@ export type Home = {
         reason: 'repair' | 'roads_unsafe' | 'storm';
     } | null;
     /**
-     * From the approval of a dearer tariff until it starts (INV-8).
+     * From the approval of a dearer tariff or border until it starts (INV-8).
      */
     pricesRiseAt: string | null;
+    /**
+     * How many captains are asked at once.
+     */
+    captainsPerRound: number;
+    /**
+     * Where rides begin and end, as a closed line. Null before the owner has drawn it.
+     */
+    serviceArea: Array<CityPlace> | null;
     /**
      * How long an order without an answer is sent again by itself.
      */
     resendOrderMinutes: number;
+};
+
+export type CityPlace = {
+    longitude: number;
+    latitude: number;
 };
 
 export type Landmarks = {
@@ -468,11 +481,6 @@ export type CityArea = {
     points: Array<CityPlace>;
 };
 
-export type CityPlace = {
-    longitude: number;
-    latitude: number;
-};
-
 export type CityAreaDraft = {
     kind: 'cityBorder' | 'serviceArea';
     /**
@@ -677,6 +685,10 @@ export type Quote = {
      * An order with it is refused from then on.
      */
     endsAt: string;
+};
+
+export type Street = {
+    name: string | null;
 };
 
 export type NewRide = {
@@ -2251,6 +2263,31 @@ export type CreateQuoteResponses = {
 };
 
 export type CreateQuoteResponse = CreateQuoteResponses[keyof CreateQuoteResponses];
+
+export type FindStreetData = {
+    body: CityPlace;
+    path?: never;
+    query?: never;
+    url: '/v1/street';
+};
+
+export type FindStreetErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type FindStreetError = FindStreetErrors[keyof FindStreetErrors];
+
+export type FindStreetResponses = {
+    /**
+     * The name of the street at a point
+     */
+    200: Street;
+};
+
+export type FindStreetResponse = FindStreetResponses[keyof FindStreetResponses];
 
 export type GetQuoteData = {
     body?: never;

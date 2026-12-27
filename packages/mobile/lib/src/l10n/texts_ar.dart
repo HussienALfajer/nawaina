@@ -329,6 +329,15 @@ class TextsAr extends Texts {
   String get keepRidesFor => 'وصولاتك والشكاوى';
 
   @override
+  String get keepPhotoFor => 'لحسابك، اختيارية';
+
+  @override
+  String get keepPlaces => 'أماكنك المحفوظة';
+
+  @override
+  String get keepPlacesFor => 'لتطلب إليها بلمسة';
+
+  @override
   String get weDoNotSell => 'لا نبيع بياناتك.';
 
   @override
@@ -764,7 +773,17 @@ class TextsAr extends Texts {
   String get netStrip => 'بلا إنترنت. نعيد المحاولة وحدنا.';
 
   @override
-  String get askingNearest => 'نسأل أقرب 3 كباتن إليك';
+  String askingNearest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'نسأل أقرب $count كابتنًا إليك',
+      few: 'نسأل أقرب $count كباتن إليك',
+      two: 'نسأل أقرب كابتنين إليك',
+      one: 'نسأل أقرب كابتن إليك',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get askingFurther => 'نسأل كباتن أبعد قليلًا';
@@ -939,6 +958,9 @@ class TextsAr extends Texts {
   String get notInHisCar => 'لا، لست معه';
 
   @override
+  String get wrongRideKept => 'سجّلنا أنك لم تكن في سيارته. نراجع الرحلة.';
+
+  @override
   String get whereNow => 'إلى أين الآن؟';
 
   @override
@@ -995,7 +1017,7 @@ class TextsAr extends Texts {
   }
 
   @override
-  String get receiptOffline => 'ادفع كالعادة. يصلك الوصل حين يعود الإنترنت.';
+  String get receiptOffline => 'لا إنترنت الآن. هذا وصلك المحفوظ على هاتفك.';
 
   @override
   String get otherAmount => 'كتب الكابتن مبلغًا مختلفًا عن السعر.';
@@ -1267,7 +1289,7 @@ class TextsAr extends Texts {
   String get yourPhoto => 'صورتك';
 
   @override
-  String get photoWhy => 'تساعد الكابتن أن يعرفك. اختيارية، ويراها كابتن رحلتك فقط.';
+  String get photoWhy => 'تظهر في حسابك أنت. اختيارية، وتحذفها متى شئت.';
 
   @override
   String get takePhoto => 'التقط صورة';

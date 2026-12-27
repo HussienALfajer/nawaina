@@ -5,6 +5,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart';
 import 'package:uuid/uuid.dart';
 
 import '../api.dart';
+import 'map_scene.dart';
 import 'places.dart';
 import 'ride.dart';
 
@@ -141,6 +142,19 @@ class CustomerApi {
     (result) => switch (result) {
       DeletePlace200(:final value) => Got(value),
       DeletePlaceDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// The name of the street there, where the map has one.
+  Future<Answer<String?>> street(Spot spot) => _ask(
+    (givenUp) => _api.server.customerRide.findStreet(
+      body: CityPlace(longitude: spot.longitude, latitude: spot.latitude),
+      abortTrigger: givenUp,
+      options: _options,
+    ),
+    (result) => switch (result) {
+      FindStreet200(:final value) => Got(value.name),
+      FindStreetDefault(:final value) => Refused(value),
     },
   );
 

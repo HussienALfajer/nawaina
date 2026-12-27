@@ -17,7 +17,7 @@ import 'cars.dart';
 import 'phone.dart';
 import 'pieces.dart';
 import 'ride.dart';
-import 'ride_page.dart' show YellowPage;
+import 'ride_page.dart' show InHisCar, YellowPage;
 import 'session.dart';
 import 'turning.dart';
 
@@ -50,6 +50,24 @@ class _EndPageState extends State<EndPage> {
   final _objection = Intention();
   bool _isSending = false;
   Failed<Object?>? _failure;
+
+  /// They were not in the car. The ride stays as it ended, and we look at it (D-057).
+  bool _wasNotThere = false;
+
+  List<Widget> _question(Texts texts, {ButtonKind yes = ButtonKind.secondary}) => [
+    if (widget.ride.asksWhetherInHisCar)
+      InHisCar(
+        widget.session,
+        yes: yes,
+        onSaid: (isIn) {
+          if (mounted) setState(() => _wasNotThere = !isIn);
+        },
+      )
+    else if (_wasNotThere)
+      LineComes(
+        child: Notice(kind: NoticeKind.success, text: texts.wrongRideKept),
+      ),
+  ];
 
   Future<void> _object() async {
     if (_isSending) return;
@@ -154,6 +172,7 @@ class _EndPageState extends State<EndPage> {
     isMiddle: true,
     foot: buttons,
     children: [
+      ..._question(Texts.of(context)),
       Column(
         spacing: 14,
         children: [
@@ -200,6 +219,7 @@ class _EndPageState extends State<EndPage> {
       ],
       children: [
         PageTitle(texts.stoppedBefore),
+        ..._question(texts),
         if (stop.isDisputed)
           LineComes(
             key: const ValueKey('kept'),
@@ -274,6 +294,7 @@ class _EndPageState extends State<EndPage> {
               child: BlankTicket(children: [for (final (name, value) in lines) NameAndValue(name, value)]),
             ),
           ),
+          ..._question(texts, yes: ButtonKind.onBrand),
           if (received != ride.price) _otherAmount(texts),
         ],
       ),

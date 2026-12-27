@@ -41,10 +41,35 @@ class CustomerSession extends ChangeNotifier {
   bool isOffline = false;
 
   Whereabouts? whereabouts;
+  DateTime? _foundAt;
+
+  /// Where the phone is, when that is somewhere we drive. Somebody who orders from abroad for their parents is
+  /// asked with the pin over the city.
   Spot? get here => switch (whereabouts) {
-    Here(:final spot) => spot,
+    Here(:final spot) when isInArea(spot) => spot,
     _ => null,
   };
+
+  /// Where a captain would meet the customer. Nobody is sent to a place that the phone only guesses.
+  Spot? get pickup => switch (whereabouts) {
+    Here(isExact: true) => here,
+    _ => null,
+  };
+
+  /// The same, for somebody who has just been driven somewhere else.
+  Spot? get pickupOfNow => _isOlderThan(const Duration(minutes: 2)) ? null : pickup;
+
+  bool _isOlderThan(Duration age) => _foundAt == null || clock.now().difference(_foundAt!) > age;
+
+  /// Whether rides begin and end there. The server decides; this only keeps us from asking for nothing.
+  bool isInArea(Spot spot) {
+    final line = kept.home?.serviceArea;
+    if (line == null) return true;
+    return isWithin(spot, [
+      for (final corner in line)
+        (longitude: corner.longitude.toDouble(), latitude: corner.latitude.toDouble()),
+    ]);
+  }
 
   PlaceList? _places;
   PlaceList get places => _places ??= PlaceList(kept.landmarks);
@@ -110,9 +135,23 @@ class CustomerSession extends ChangeNotifier {
     final found = await PhoneLocation.find();
     if (_isOver) return;
     // A place that was found a moment ago is better than none.
-    if (found is LocationOff && whereabouts is Here) return;
-    whereabouts = found;
+    if (found is LocationOff && whereabouts is Here && !_isOlderThan(const Duration(minutes: 5))) return;
+    final old = whereabouts;
+    if (found is Here) _foundAt = clock.now();
+    // A phone that lies still says every time something a little different. The prices of here stay.
+    if (found is! Here ||
+        old is! Here ||
+        old.isExact != found.isExact ||
+        metresBetween(old.spot, found.spot) > 20) {
+      whereabouts = found;
+    }
     _tell();
+    if (pickup case final spot?) unawaited(findStreet(spot));
+  }
+
+  /// Before somebody orders: the place of an hour ago may be on the other side of the city.
+  void locateAgain() {
+    if (whereabouts is! Here || _isOlderThan(const Duration(seconds: 30))) unawaited(locate());
   }
 
   /// Notes whether the network answered, and what it answered.
@@ -138,8 +177,16 @@ class CustomerSession extends ChangeNotifier {
     if (_heard(await api.home()) case Got(:final value) when !_isOver) {
       kept.ahead = value.now.difference(clock.now());
       unawaited(kept.keepHome(value));
+      _keepBeating();
       _tell();
     }
+  }
+
+  bool get _isPaused => kept.home?.ordersPaused != null;
+
+  /// Whether orders are taken again, for a page that waits for it.
+  void askWhetherPaused() {
+    if (_isPaused) unawaited(_askHome());
   }
 
   Future<void> _askAbout() async {
@@ -197,7 +244,7 @@ class CustomerSession extends ChangeNotifier {
 
   void _keepBeating() {
     if (_isOver || _isAway) return;
-    if (_isWatching || isOffline) {
+    if (_isWatching || isOffline || _isPaused) {
       _timer ??= Timer.periodic(_beat, (_) => unawaited(_onBeat()));
     } else {
       _timer?.cancel();
@@ -224,7 +271,7 @@ class CustomerSession extends ChangeNotifier {
         await _send(sent);
       } else if (_isWatching && !_hasLine) {
         await _askRide();
-      } else if (!_isWatching && isOffline && _beats.isEven) {
+      } else if (!_isWatching && (isOffline && _beats.isEven || _isPaused && _beats % 20 == 0)) {
         await _askHome();
       }
     } finally {
@@ -296,7 +343,10 @@ class CustomerSession extends ChangeNotifier {
     }
     unawaited(kept.keepRide());
     _keepBeating();
-    if (!now.stage.isOn) unawaited(askRides());
+    if (!now.stage.isOn) {
+      unawaited(askRides());
+      unawaited(locate());
+    }
     _tell();
   }
 
@@ -414,6 +464,7 @@ class CustomerSession extends ChangeNotifier {
           await _askRide();
           hadRideAlready = ride?.stage.isOn ?? false;
         }
+        if (problem.code == 'orders_paused') unawaited(_askHome());
         refusal = Refused(problem);
         refused = sent;
         _keepBeating();
@@ -528,10 +579,22 @@ class CustomerSession extends ChangeNotifier {
 
   /// The words for a point: the place itself, or «near» with [near].
   Place nameOf(Spot spot, String Function(String name) near) => switch (places.near(spot)) {
+    null when _streets[spot] != null => Place(spot, _streets[spot], type: 'street'),
     null => Place(spot, null),
     (:final place, isThere: true) => Place(spot, place.name, type: place.type),
     (:final place, isThere: false) => Place(spot, near(place.name), type: place.type),
   };
+
+  /// The names of streets, where no place is near.
+  final _streets = <Spot, String?>{};
+
+  Future<void> findStreet(Spot spot) async {
+    if (_streets.containsKey(spot) || places.near(spot) != null || !isInArea(spot)) return;
+    if (_heard(await api.street(spot)) case Got(:final value) when !_isOver) {
+      _streets[spot] = value;
+      if (value != null) _tell();
+    }
+  }
 
   final _offers = <(CarType, Spot, Spot), HeldPrice>{};
 
@@ -541,6 +604,9 @@ class CustomerSession extends ChangeNotifier {
     if (offerFor(from, to, type) case final offer?) return Got(offer);
     final answer = _heard(await api.quote(from, to, type));
     if (answer case Got(:final value)) _offers[what] = value;
+    if (answer case Refused(:final problem) when problem.code == 'orders_paused' && !_isPaused) {
+      unawaited(_askHome());
+    }
     return answer;
   }
 

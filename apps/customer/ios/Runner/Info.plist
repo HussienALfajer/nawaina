@@ -31,11 +31,11 @@
 		<string>tel</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>لتلتقط صورتك التي يعرفك بها الكابتن.</string>
+	<string>لتلتقط صورة لحسابك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>لنعرف أين يلتقيك الكابتن، ونريك أقرب الأماكن إليك.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>لتختار صورتك التي يعرفك بها الكابتن.</string>
+	<string>لتختار صورة لحسابك.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

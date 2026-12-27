@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../arrive.dart';
@@ -7,6 +9,7 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../notice.dart';
 import '../rows.dart';
+import '../sign_in/about_page.dart' show keepWithin, writtenWords;
 import '../theme.dart';
 import 'city_map.dart';
 import 'home_page.dart';
@@ -51,6 +54,9 @@ class PinPage extends StatefulWidget {
 
 class _PinPageState extends State<PinPage> {
   final _name = TextEditingController();
+
+  /// As long as the server takes it.
+  static const _most = 40;
   late List<Spot> _view = viewAround(widget.session, widget.start);
 
   /// Where the finger left the map.
@@ -64,6 +70,13 @@ class _PinPageState extends State<PinPage> {
           longitude: _view.map((spot) => spot.longitude).reduce((a, b) => a + b) / _view.length,
           latitude: _view.map((spot) => spot.latitude).reduce((a, b) => a + b) / _view.length,
         );
+
+  @override
+  void initState() {
+    super.initState();
+    keepWithin(_name, _most);
+    if (_view case [final only]) unawaited(widget.session.findStreet(only));
+  }
 
   @override
   void didUpdateWidget(PinPage old) {
@@ -104,7 +117,10 @@ class _PinPageState extends State<PinPage> {
             view: _view,
             me: here,
             names: namesAround(session, spot, 40),
-            onMoved: (spot) => setState(() => _moved = spot),
+            onMoved: (spot) {
+              setState(() => _moved = spot);
+              unawaited(session.findStreet(spot));
+            },
           ),
           hasPin: true,
           creditAbove: 29,
@@ -168,12 +184,13 @@ class _PinPageState extends State<PinPage> {
               builder: (context, _) => Button(
                 text: button,
                 busy: widget.isBusy,
-                missing: spot == null
+                // The middle of the city is nobody's door.
+                missing: spot == null || _moved == null && _view.length != 1
                     ? texts.movePin
-                    : widget.what == PinFor.other && _name.text.trim().isEmpty
+                    : widget.what == PinFor.other && writtenWords(_name.text, _most).isEmpty
                     ? texts.placeNameFirst
                     : null,
-                onPress: () => widget.onChosen(place!, _name.text.trim()),
+                onPress: () => widget.onChosen(place!, writtenWords(_name.text, _most)),
               ),
             ),
           ),

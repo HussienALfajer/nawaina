@@ -53,7 +53,7 @@ class World {
   Json about = {'gender': 'man', 'birthDate': null, 'photo': null, 'places': <Json>[]};
   Json home = {
     ...{'supportPhone': null, 'announcement': null, 'ordersPaused': null, 'pricesRiseAt': null},
-    'resendOrderMinutes': 2,
+    ...{'resendOrderMinutes': 2, 'captainsPerRound': 3, 'serviceArea': null},
   };
   List<Json> landmarks = [
     landmark(hospital, 'hospital', ['مشفى الحكمة']),
@@ -63,6 +63,9 @@ class World {
     landmark(place('المدرسة الأولى', 37.0540614, 36.587), 'school'),
   ];
   List<Json> rides = [];
+
+  /// The street at every point, when the map has a name for it.
+  String? street;
 
   /// The present ride, as `GET /v1/rides/current` shows it.
   Json? ride;
@@ -158,12 +161,18 @@ class World {
         return _json(200, {'now': _now, ...home});
       case 'GET landmarks':
         return _json(200, {'landmarks': landmarks});
+      case 'POST street':
+        return _json(200, {'name': street});
       case 'POST quotes':
+        for (final end in ['from', 'to']) {
+          if (!_takes((body[end] as Json)['name'], 80)) return _problem(400, {'code': 'validation_failed'});
+        }
         return _json(201, _quote(body['from'] as Json, body['to'] as Json, body['vehicleType'] as String));
       case 'GET quotes/ID':
         final quote = _quotes[request.url.pathSegments.last];
         return quote == null ? _problem(404, {'code': 'not_found'}) : _json(200, quote);
       case 'POST rides':
+        if (!_takes(body['note'], 120)) return _problem(400, {'code': 'validation_failed'});
         final quote = _quotes[body['quoteId']]!;
         // INV-11: the same order again is the same ride.
         final key = request.headers.entries
@@ -209,7 +218,11 @@ class World {
         if (body['question'] == 'in_his_car') {
           change({
             'question': null,
-            if (body['answer'] == 'no') ...{'state': 'cancelled', 'endedBy': 'customer'},
+            // D-057: a ride that has ended stays as it ended.
+            if (body['answer'] == 'no' && ride!['state'] == 'in_progress') ...{
+              'state': 'cancelled',
+              'endedBy': 'customer',
+            },
           });
         }
         if (body['question'] == 'stop_reason') {
@@ -221,6 +234,14 @@ class World {
     }
     return _problem(404, {'code': 'not_found'});
   }
+
+  /// `Words` of the server.
+  static bool _takes(Object? words, int most) =>
+      words == null ||
+      words is String &&
+          words.trim().isNotEmpty &&
+          words.trim().length <= most &&
+          !RegExp('[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]').hasMatch(words.trim());
 
   Json _quote(Json from, Json to, String type) {
     final quote = <String, dynamic>{
@@ -378,6 +399,10 @@ class TestMap {
   }
 }
 
+Json at(double longitude, double latitude, {double accuracy = 12}) => {
+  ...{'state': 'on', 'longitude': longitude, 'latitude': latitude, 'accuracy': accuracy},
+};
+
 /// How the phone answers when the app asks where it is.
 enum Location { on, refused, off }
 
@@ -398,6 +423,7 @@ Future<Customer> open(
   double textSize = 1,
   bool still = false,
   bool again = false,
+  Json Function()? phoneSays,
 }) async {
   tester.view
     ..physicalSize = const Size(360, 640)
@@ -420,6 +446,7 @@ Future<Customer> open(
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('nawaina/location'), (
     call,
   ) async {
+    if (phoneSays != null && call.method == 'find') return phoneSays();
     return switch ((location, call.method)) {
       (_, 'openSettings') => true,
       (Location.on, _) => {

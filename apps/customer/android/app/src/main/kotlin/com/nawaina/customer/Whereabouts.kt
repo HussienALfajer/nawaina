@@ -114,7 +114,12 @@ class Whereabouts(private val activity: Activity) {
             if (found == null) {
                 mapOf("state" to "off")
             } else {
-                mapOf("state" to "on", "longitude" to found.longitude, "latitude" to found.latitude)
+                mapOf(
+                    "state" to "on",
+                    "longitude" to found.longitude,
+                    "latitude" to found.latitude,
+                    "accuracy" to found.accuracy.toDouble(),
+                )
             },
         )
     }

@@ -112,6 +112,183 @@ void main() {
     });
   });
 
+  group('where it begins', () {
+    Json from(World world) => ((world.ride!['from'] as Map).cast<String, dynamic>());
+    final azaz = [
+      for (final (longitude, latitude) in [(36.92, 36.5), (37.18, 36.5), (37.18, 36.63), (36.92, 36.63)])
+        {'longitude': longitude, 'latitude': latitude},
+    ];
+
+    testWidgets('AC-2 the next order begins where the phone is then, without the note of before', (
+      tester,
+    ) async {
+      var phone = at(herePlace.longitude, herePlace.latitude);
+      final Customer(:world, :map) = await open(tester, world: beenBefore(), phoneSays: () => phone);
+      // The meeting point of the first ride was chosen by hand.
+      await press(tester, 'ابحث عن مكان أو معلم');
+      await press(tester, 'غيّر');
+      await map.moveTo(tester, 37.0540614, 36.587);
+      await press(tester, 'يلتقيني هنا');
+      await press(tester, 'سوق الخضار');
+      await press(tester, 'ملاحظة للكابتن');
+      await tester.enterText(find.byType(EditableText).last, 'أنا عند الباب الخلفي');
+      await press(tester, 'تمام');
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(from(world)['longitude'], closeTo(37.0540614, 1e-6));
+      world
+        ..accept()
+        ..arrive()
+        ..start();
+      phone = at(37.047307, 36.590766);
+      world.finish();
+      await wait(tester, 3600);
+      await press(tester, 'تمام');
+      await wait(tester, 1000);
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(from(world)['longitude'], closeTo(37.047307, 1e-6));
+      expect(world.ride!['note'], isNull);
+    });
+
+    testWidgets('AC-2 after an hour elsewhere the phone looks again', (tester) async {
+      var phone = at(herePlace.longitude, herePlace.latitude);
+      final Customer(:world) = await open(tester, world: beenBefore(), phoneSays: () => phone);
+      await press(tester, 'رحلاتي');
+      await wait(tester, 60_000);
+      phone = at(37.047307, 36.590766);
+      await press(tester, 'الرئيسية');
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(from(world)['longitude'], closeTo(37.047307, 1e-6));
+    });
+
+    testWidgets('AC-2 the middle of the city is nobody\'s pickup point', (tester) async {
+      final Customer(:world, :map) = await open(tester, world: beenBefore(), location: Location.off);
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      expect(shows('يلتقيني هنا'), findsNothing);
+      await tester.tapAt(const Offset(180, 590));
+      await wait(tester, 1000);
+      expect(world.to('POST quotes'), isEmpty);
+      await map.moveTo(tester, 37.0423, 36.5856);
+      await press(tester, 'يلتقيني هنا');
+      expect(world.to('POST quotes'), isNotEmpty);
+    });
+
+    testWidgets('AC-2 a place that the phone only guesses is shown, and the customer confirms it', (
+      tester,
+    ) async {
+      final Customer(:world) = await open(
+        tester,
+        world: beenBefore(),
+        phoneSays: () => at(herePlace.longitude, herePlace.latitude, accuracy: 1800),
+      );
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      expect(screen(tester), contains('أين يلتقيك الكابتن؟'));
+      await press(tester, 'يلتقيني هنا');
+      expect(world.to('POST quotes'), isNotEmpty);
+    });
+
+    testWidgets('AC-4 somebody abroad is asked for the pickup point in the city', (tester) async {
+      final world = beenBefore();
+      world.home = {...world.home, 'serviceArea': azaz};
+      final Customer(:map) = await open(tester, world: world, phoneSays: () => at(37.9, 36.2));
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      expect(screen(tester), contains('أين يلتقيك الكابتن؟'));
+      await map.moveTo(tester, 37.0423, 36.5856);
+      await press(tester, 'يلتقيني هنا');
+      await pull(tester);
+      expect(from(world)['name'], 'مسجد قباء');
+    });
+
+    testWidgets('AC-4 a pickup point outside is the end that has to change', (tester) async {
+      final world = beenBefore();
+      world.home = {...world.home, 'serviceArea': azaz};
+      final Customer(:map) = await open(tester, world: world, location: Location.off);
+      world.refusals['POST quotes'] = (409, {'code': 'outside_service_area'});
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await map.moveTo(tester, 37.3, 36.58);
+      await press(tester, 'يلتقيني هنا');
+      expect(screen(tester), contains('هذا المكان خارج منطقتنا الآن.'));
+      expect(shows('غيّر الوجهة'), findsNothing);
+      world.refusals.clear();
+      await tester.tap(shows('غيّر مكان الالتقاء').first);
+      await wait(tester, 1100);
+      expect(screen(tester), contains('أين يلتقيك الكابتن؟'));
+    });
+
+    testWidgets('AC-2 changing the pickup point in the search orders nothing of before', (tester) async {
+      final Customer(:world, :map) = await open(tester, world: beenBefore(), location: Location.off);
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await tester.tap(find.bySemanticsLabel('رجوع').first);
+      await wait(tester, 1000);
+      await press(tester, 'ابحث عن مكان أو معلم');
+      await press(tester, 'غيّر');
+      await map.moveTo(tester, 37.0423, 36.5856);
+      await press(tester, 'يلتقيني هنا');
+      expect(world.to('POST quotes'), isEmpty);
+      expect(shows('اسحب لتطلب'), findsNothing);
+    });
+
+    testWidgets('AC-8 after a broken car the next one comes to where the customer stands now', (
+      tester,
+    ) async {
+      var phone = at(herePlace.longitude, herePlace.latitude);
+      final Customer(:world, :map) = await open(tester, world: beenBefore(), phoneSays: () => phone);
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await pull(tester);
+      await wait(tester, 1000);
+      world
+        ..accept()
+        ..arrive()
+        ..start();
+      await wait(tester, 130_000);
+      phone = {'state': 'off'};
+      world.change({
+        ...{'state': 'cancelled', 'endedBy': 'captain', 'price': 0},
+        'stop': {'reason': 'car_broken', 'isDisputed': false, 'at': null},
+      });
+      await wait(tester, 3500);
+      await press(tester, 'اطلب سيارة من هنا');
+      // The phone does not know, so the start of the last ride is not taken for it.
+      expect(screen(tester), contains('أين يلتقيك الكابتن؟'));
+      await map.moveTo(tester, 37.047307, 36.590766);
+      await press(tester, 'يلتقيني هنا');
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(from(world)['longitude'], closeTo(37.047307, 1e-6));
+      expect((world.ride!['to'] as Map)['name'], hospital['name']);
+    });
+
+    testWidgets('AC-3 a pin far from every place has the name of the street', (tester) async {
+      final Customer(:world, :map) = await open(tester);
+      world.street = 'طريق حلب';
+      await press(tester, 'على الخريطة');
+      await map.moveTo(tester, 37.09, 36.56);
+      expect(screen(tester), contains('طريق حلب'));
+      await press(tester, 'هنا وجهتي');
+      await pull(tester);
+      expect((world.ride!['to'] as Map)['name'], 'طريق حلب');
+    });
+
+    testWidgets('AC-3 a note with hidden signs and many emoji is taken', (tester) async {
+      final Customer(:world) = await open(tester, world: beenBefore());
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await press(tester, 'ملاحظة للكابتن');
+      await tester.enterText(
+        find.byType(EditableText).last,
+        '\u200fالباب \u2068الخلفي\u2069 ${'👨‍👩‍👧‍👦' * 20}',
+      );
+      await wait(tester, 300);
+      await press(tester, 'تمام');
+      await pull(tester);
+      await wait(tester, 1000);
+      expect(world.ride!['note'], startsWith('الباب الخلفي 👨‍👩‍👧‍👦'));
+    });
+  });
+
   group('the search', () {
     for (final (typed, found) in [
       ('مشفى', ['مستشفى الحكمة التخصصي', 'مشفى التوليد']),
@@ -219,6 +396,20 @@ void main() {
         };
       await open(tester, world: world);
       expect(screen(tester), contains('أوقفنا الطلبات مؤقتًا:'));
+    });
+
+    testWidgets('AC-4 orders that are taken again need no new start of the app', (tester) async {
+      final world = beenBefore();
+      world.home = {
+        ...world.home,
+        'ordersPaused': {'reason': 'storm'},
+      };
+      await open(tester, world: world);
+      world.home = {...world.home, 'ordersPaused': null};
+      await wait(tester, 62_000);
+      expect(screen(tester), isNot(contains('أوقفنا الطلبات مؤقتًا')));
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      expect(shows('اسحب لتطلب'), findsOneWidget);
     });
 
     testWidgets('AC-4 a second order leads to the ride that is on', (tester) async {
@@ -401,6 +592,19 @@ void main() {
       });
     }
 
+    testWidgets('AC-6 an order that is given up without internet says so on the home page', (tester) async {
+      final Customer(:world) = await open(tester, world: beenBefore());
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      world.isCut = true;
+      await pull(tester);
+      await press(tester, 'ألغِ الطلب');
+      expect(screen(tester), contains('سجّلنا الإلغاء على هاتفك، ويصل حين يعود الإنترنت.'));
+      world.isCut = false;
+      await wait(tester, 7000);
+      expect(world.to('POST rides/give-up'), hasLength(1));
+      expect(screen(tester), isNot(contains('سجّلنا الإلغاء')));
+    });
+
     testWidgets('AC-6 going on sends the same order for longer', (tester) async {
       final Customer(:world) = await open(tester, world: beenBefore());
       await press(tester, 'مستشفى الحكمة التخصصي');
@@ -550,6 +754,27 @@ void main() {
       });
     }
 
+    for (final (button, answer) in [('نعم، أنا معه', 'yes'), ('لا، لست معه', 'no')]) {
+      testWidgets('RIDE-28 the question of a wrong code stays after the ride has ended: $answer', (
+        tester,
+      ) async {
+        final Customer(:world) = await ordered(tester);
+        world.accept();
+        await wait(tester, 3300);
+        world
+          ..start()
+          ..finish()
+          ..change({'question': 'in_his_car'});
+        await wait(tester, 3500);
+        await press(tester, button);
+        await wait(tester, 1000);
+        expect(world.bodyOf(world.to('POST rides/ID/answers').single)['answer'], answer);
+        expect(world.ride!['state'], 'completed');
+        expect(screen(tester), isNot(contains('هل أنت في سيارته؟')));
+        expect(screen(tester).contains('سجّلنا أنك لم تكن في سيارته'), answer == 'no');
+      });
+    }
+
     testWidgets('AC-8 the captain wrote another amount than the price', (tester) async {
       final Customer(:world) = await ordered(tester);
       world.accept();
@@ -609,6 +834,8 @@ void main() {
       for (final text in ['N-1051', 'أحمد', 'استلم الكابتن', '160 ل.س']) {
         expect(screen(tester), contains(text));
       }
+      // It is paid.
+      expect(screen(tester), isNot(contains('ادفع')));
     });
 
     testWidgets('AC-9 one press orders it again at the price of today', (tester) async {
@@ -623,6 +850,11 @@ void main() {
       await press(tester, 'اطلبها مرة ثانية');
       await wait(tester, 1000);
       expect(says(tester, '190'), isTrue);
+      // It begins where that ride began, not where the phone is.
+      expect(
+        (world.bodyOf(world.to('POST quotes').last)['from'] as Map)['longitude'],
+        closeTo(quba['longitude'] as double, 1e-6),
+      );
       expect(shows('اسحب لتطلب'), findsOneWidget);
       handle.dispose();
     });

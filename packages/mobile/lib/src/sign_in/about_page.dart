@@ -62,8 +62,33 @@ String? writtenDate(DateTime? date) =>
 String writtenName(String name) =>
     name.replaceAll(RegExp('[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]'), '').trim();
 
+/// Any other words, as the server takes them: also without line breaks, and no longer than [most] as it
+/// counts them. An emoji is never cut in two.
+String writtenWords(String words, int most) =>
+    startWithin(writtenName(words.replaceAll(RegExp(r'[\x00-\x1f\x7f-\x9f]+'), ' ')), most).trim();
+
+/// As many whole letters from the start as fit.
+String startWithin(String words, int most) {
+  final start = StringBuffer();
+  for (final letter in words.characters) {
+    if (start.length + letter.length > most) break;
+    start.write(letter);
+  }
+  return '$start';
+}
+
+/// Nobody writes more into the field than the server takes.
+void keepWithin(TextEditingController field, int most) => field.addListener(() {
+  if (field.text.length <= most) return;
+  final text = startWithin(field.text, most);
+  field.value = TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: text.length),
+  );
+});
+
 /// Of the text `consent` and of the sheet `whatWeKeep`. Whoever changes one of them raises it,
-/// here and in the server.
+/// here and in the server. Before the first release nobody has agreed to anything, so until then it stays.
 const consentVersion = '2026-12-26';
 
 class AboutPage extends StatelessWidget {
@@ -290,6 +315,8 @@ void showWhatWeKeep(BuildContext context) {
           (texts.keepGender, texts.keepGenderFor),
           (texts.keepBirthDate, texts.keepBirthDateFor),
           (texts.keepRides, texts.keepRidesFor),
+          (texts.yourPhoto, texts.keepPhotoFor),
+          (texts.keepPlaces, texts.keepPlacesFor),
         ])
           MergeSemantics(
             child: Row(

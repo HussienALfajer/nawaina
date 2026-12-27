@@ -68,8 +68,11 @@ class Whereabouts: NSObject, CLLocationManagerDelegate {
     end?.cancel()
     end = nil
     manager.stopUpdatingLocation()
-    if let place = best?.coordinate {
-      say(["state": "on", "longitude": place.longitude, "latitude": place.latitude])
+    if let found = best {
+      say([
+        "state": "on", "longitude": found.coordinate.longitude, "latitude": found.coordinate.latitude,
+        "accuracy": found.horizontalAccuracy,
+      ])
     } else {
       say(["state": "off"])
     }

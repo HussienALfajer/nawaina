@@ -9,8 +9,14 @@ sealed class Whereabouts {
 }
 
 class Here extends Whereabouts {
-  const Here(this.spot);
+  const Here(this.spot, {this.accuracy = 0});
   final Spot spot;
+
+  /// The phone is somewhere within this many metres.
+  final double accuracy;
+
+  /// A captain would find somebody there. Further off, the customer shows on the map where they are.
+  bool get isExact => accuracy <= 100;
 }
 
 /// The person did not allow it.
@@ -35,7 +41,7 @@ abstract final class PhoneLocation {
         {'state': 'on', 'longitude': final double longitude, 'latitude': final double latitude} => Here((
           longitude: longitude,
           latitude: latitude,
-        )),
+        ), accuracy: (answer['accuracy'] as num?)?.toDouble() ?? 0),
         {'state': 'refused'} => const LocationRefused(),
         _ => const LocationOff(),
       };

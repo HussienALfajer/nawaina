@@ -1536,6 +1536,54 @@
         ]
       }
     },
+    "/v1/street": {
+      "post": {
+        "description": "Reads only, so it needs no key.",
+        "operationId": "findStreet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The name of the street at a point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Street"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
     "/v1/quotes/{id}": {
       "get": {
         "operationId": "getQuote",
@@ -3577,10 +3625,24 @@
           },
           "pricesRiseAt": {
             "nullable": true,
-            "description": "From the approval of a dearer tariff until it starts (INV-8).",
+            "description": "From the approval of a dearer tariff or border until it starts (INV-8).",
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "captainsPerRound": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many captains are asked at once."
+          },
+          "serviceArea": {
+            "nullable": true,
+            "description": "Where rides begin and end, as a closed line. Null before the owner has drawn it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
           },
           "resendOrderMinutes": {
             "type": "integer",
@@ -3595,7 +3657,28 @@
           "announcement",
           "ordersPaused",
           "pricesRiseAt",
+          "captainsPerRound",
+          "serviceArea",
           "resendOrderMinutes"
+        ]
+      },
+      "CityPlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude"
         ]
       },
       "Landmarks": {
@@ -4382,25 +4465,6 @@
           "points"
         ]
       },
-      "CityPlace": {
-        "type": "object",
-        "properties": {
-          "longitude": {
-            "type": "number",
-            "minimum": 35,
-            "maximum": 43
-          },
-          "latitude": {
-            "type": "number",
-            "minimum": 32,
-            "maximum": 38
-          }
-        },
-        "required": [
-          "longitude",
-          "latitude"
-        ]
-      },
       "CityAreaDraft": {
         "type": "object",
         "properties": {
@@ -5078,6 +5142,18 @@
           "minutes",
           "line",
           "endsAt"
+        ]
+      },
+      "Street": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ]
       },
       "NewRide": {

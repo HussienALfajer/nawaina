@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:nawaina_api_client/nawaina_api_client.dart';
 
+import '../sign_in/about_page.dart' show writtenWords;
 import 'map_scene.dart';
 
 /// Somewhere a car can stop: a point, and what people call it.
@@ -36,7 +37,15 @@ class Place {
   /// The type of a landmark, for its icon.
   final String type;
 
-  NamedPlace toBody() => NamedPlace(longitude: spot.longitude, latitude: spot.latitude, name: name);
+  NamedPlace toBody() {
+    final written = writtenWords(name ?? '', 80);
+    return NamedPlace(
+      longitude: spot.longitude,
+      latitude: spot.latitude,
+      name: written.isEmpty ? null : written,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
     'longitude': spot.longitude,
     'latitude': spot.latitude,
@@ -55,6 +64,18 @@ double metresBetween(Spot a, Spot b) {
   final (dy, dx) = (rad(b.latitude - a.latitude), rad(b.longitude - a.longitude));
   final part = pow(sin(dy / 2), 2) + cos(rad(a.latitude)) * cos(rad(b.latitude)) * pow(sin(dx / 2), 2);
   return 2 * radius * asin(min(1, sqrt(part)));
+}
+
+/// Whether a point lies in the area with this line around it.
+bool isWithin(Spot spot, List<Spot> line) {
+  var isIn = false;
+  for (var (one, before) = (0, line.length - 1); one < line.length; before = one++) {
+    final (a, b) = (line[one], line[before]);
+    if (a.latitude > spot.latitude == b.latitude > spot.latitude) continue;
+    final share = (spot.latitude - a.latitude) / (b.latitude - a.latitude);
+    if (spot.longitude < a.longitude + share * (b.longitude - a.longitude)) isIn = !isIn;
+  }
+  return isIn;
 }
 
 /// One form for what people write in several: without the forms of alif, ة and ه, ى and ي, and the marks.

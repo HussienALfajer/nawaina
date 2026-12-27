@@ -117,7 +117,7 @@ class _HomePageState extends State<HomePage> {
 
   void _askPrices(List<Place> places) {
     final session = widget.session;
-    final here = session.here;
+    final here = session.pickup;
     if (here == null || session.isOffline || session.kept.home?.ordersPaused != null) return;
     final from = session.nameOf(here, Texts.of(context).nearPlace);
     for (final place in places) {
@@ -144,8 +144,9 @@ class _HomePageState extends State<HomePage> {
     final rows = [for (final one in before) one.place, for (final one in nearest) Place.landmark(one)];
     _askPrices(rows);
     String? price(Place to) {
-      if (here == null) return null;
-      final offer = session.offerFor(session.nameOf(here, texts.nearPlace), to, CarType.taxi);
+      final from = session.pickup;
+      if (from == null) return null;
+      final offer = session.offerFor(session.nameOf(from, texts.nearPlace), to, CarType.taxi);
       return offer == null ? null : amount(offer.price);
     }
 
@@ -179,6 +180,8 @@ class _HomePageState extends State<HomePage> {
         children: [
           one(PageTitle(texts.whereTo(widget.name))),
           if (home?.ordersPaused case final paused?) one(PausedNotice(paused)),
+          if (session.isGivingUp && session.isOffline)
+            one(Notice(kind: NoticeKind.offline, text: texts.givingUpOffline)),
           if (home?.announcement case final news? when news.until.isAfter(session.now))
             one(Notice(kind: NoticeKind.information, text: news.text)),
           if (isLate)

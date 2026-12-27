@@ -176,6 +176,36 @@ async function rises(db: Kysely<DB>, kind: AreaKind, points: Point[], now: Date)
   return rows[0]?.rises ?? false;
 }
 
+/**
+ * INV-8: when the next border begins that makes some place dearer. Each is compared with the one that counts
+ * right before it, at the rates of its own first moment.
+ */
+export async function nextDearerBorder(db: Kysely<DB>): Promise<string | null> {
+  const { rows } = await sql<{ starts_at: Date | null }>`
+    select min(n.starts_at) as starts_at
+    from city_areas n
+    join city_areas old on old.id = area_at(${CITY}, 'cityBorder', n.starts_at - interval '1 microsecond')
+    join tariff_periods p on p.tariff_id = tariff_at(${CITY}, n.starts_at)
+    join tariff_rates r on r.period_id = p.id
+    where n.kind = 'cityBorder' and n.starts_at > statement_timestamp()
+      and n.id = area_at(${CITY}, 'cityBorder', n.starts_at)
+      and (
+        r.km_outside > r.km_inside and not st_covers(n.area::geometry, old.area::geometry)
+        or r.km_inside > r.km_outside and not st_covers(old.area::geometry, n.area::geometry)
+      )`.execute(db);
+  return rows[0]?.starts_at?.toISOString() ?? null;
+}
+
+/** Where rides begin and end now. */
+export async function serviceArea(db: Kysely<DB>): Promise<Point[] | null> {
+  const row = await db
+    .selectFrom('city_areas')
+    .select(sql<Written>`st_asgeojson(area, ${DECIMALS}::int)::json`.as('line'))
+    .where('id', '=', sql<string>`area_at(${CITY}, 'serviceArea', statement_timestamp())`)
+    .executeTakeFirst();
+  return row ? pointsOf(row.line) : null;
+}
+
 @Controller('v1/admin/areas')
 export class AreaController {
   readonly #database: Database;

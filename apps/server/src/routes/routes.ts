@@ -132,3 +132,15 @@ export async function waysTo(
     return { metres: Math.round(metres + toTheRoad), seconds: Math.round(seconds) };
   });
 }
+
+/** Further away it would be the name of another street. */
+const AT_A_STREET_METRES = 60;
+
+/** The street at this point. Nothing where the map has no name for it, or nobody answers. */
+export async function streetAt(routingUrl: string, { longitude, latitude }: Point): Promise<string | null> {
+  const answer = await question<{ code: string; waypoints?: { name?: string; distance: number }[] }>(
+    `${routingUrl}/nearest/v1/driving/${longitude},${latitude}?number=1`,
+  ).catch(() => undefined);
+  const [road] = answer?.waypoints ?? [];
+  return (road && road.distance <= AT_A_STREET_METRES && road.name) || null;
+}

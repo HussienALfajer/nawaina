@@ -143,7 +143,12 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     }
   }
 
+  /// A finger moved it. It also comes to rest after moves of our own, and those choose nothing.
+  bool _isByHand = false;
+
   void _rests() {
+    if (!_isByHand) return;
+    _isByHand = false;
     final at = _map?.cameraPosition?.target;
     if (at != null) widget.scene.onMoved?.call((longitude: at.longitude, latitude: at.latitude));
   }
@@ -582,6 +587,9 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
         },
         onMapCreated: (map) => _map = map,
         onStyleLoadedCallback: () => unawaited(_onStyle()),
+        onCameraMoveStarted: moves
+            ? (reason) => _isByHand = _isByHand || reason == CameraMoveReason.gesture
+            : null,
         onCameraIdle: moves ? _rests : null,
       );
     },

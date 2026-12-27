@@ -40,6 +40,71 @@ class YellowPage extends StatelessWidget {
   );
 }
 
+/// The captain typed a wrong code without internet (RIDE-28). It is asked also after the ride has ended.
+class InHisCar extends StatefulWidget {
+  const InHisCar(this.session, {this.yes = ButtonKind.onBrand, this.onSaid, super.key});
+  final CustomerSession session;
+
+  /// How the first button looks where this stands.
+  final ButtonKind yes;
+
+  /// The answer is with the server.
+  final ValueChanged<bool>? onSaid;
+
+  @override
+  State<InHisCar> createState() => _InHisCarState();
+}
+
+class _InHisCarState extends State<InHisCar> {
+  final _answer = Intention();
+  bool? _answering;
+  Failed<Object?>? _failure;
+
+  Future<void> _say({required bool isIn}) async {
+    if (_answering != null) return;
+    setState(() {
+      _answering = isIn;
+      _failure = null;
+    });
+    final onSaid = widget.onSaid;
+    final answer = await widget.session.sayInHisCar(isIn: isIn, key: _answer.keyFor('$isIn'));
+    if (answer is Got) onSaid?.call(isIn);
+    if (!mounted) return;
+    setState(() {
+      _answering = null;
+      _failure = answer is Failed<CustomerRide> ? answer : null;
+    });
+    if (answer is Got) _answer.end();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: LookSpace.close,
+      children: [
+        LineComes(
+          child: Notice(kind: NoticeKind.error, text: texts.wrongCodeTyped),
+        ),
+        if (_failure case final failure?) Notice(kind: NoticeKind.warning, text: failureText(texts, failure)),
+        Button(
+          text: texts.yesInHisCar,
+          kind: widget.yes,
+          busy: _answering ?? false,
+          onPress: () => _say(isIn: true),
+        ),
+        Button(
+          text: texts.notInHisCar,
+          kind: ButtonKind.danger,
+          busy: _answering == false,
+          onPress: () => _say(isIn: false),
+        ),
+      ],
+    );
+  }
+}
+
 /// An order that is on its way to us, or a captain who is looked for.
 class SearchingPage extends StatelessWidget {
   const SearchingPage({
@@ -106,7 +171,7 @@ class SearchingPage extends StatelessWidget {
                     ? texts.orderOnItsWay
                     : isLate
                     ? texts.askingFurther
-                    : texts.askingNearest,
+                    : texts.askingNearest(session.kept.home?.captainsPerRound ?? 3),
               ),
             ),
           if (ride?.wasWithdrawn ?? false)
@@ -173,10 +238,6 @@ class _RidePageState extends State<RidePage> {
   Uint8List? _photo;
   String? _photoOf;
 
-  final _answer = Intention();
-  bool? _answering;
-  Failed<Object?>? _failure;
-
   @override
   void initState() {
     super.initState();
@@ -205,21 +266,6 @@ class _RidePageState extends State<RidePage> {
       case Failed():
         break;
     }
-  }
-
-  Future<void> _say({required bool isIn}) async {
-    if (_answering != null) return;
-    setState(() {
-      _answering = isIn;
-      _failure = null;
-    });
-    final answer = await widget.session.sayInHisCar(isIn: isIn, key: _answer.keyFor('$isIn'));
-    if (!mounted) return;
-    setState(() {
-      _answering = null;
-      _failure = answer is Failed<CustomerRide> ? answer : null;
-    });
-    if (answer is Got) _answer.end();
   }
 
   @override
@@ -314,25 +360,7 @@ class _RidePageState extends State<RidePage> {
                         key: const ValueKey('old'),
                         child: Notice(kind: NoticeKind.information, text: where),
                       ),
-                    if (ride.asksWhetherInHisCar) ...[
-                      LineComes(
-                        child: Notice(kind: NoticeKind.error, text: texts.wrongCodeTyped),
-                      ),
-                      if (_failure case final failure?)
-                        Notice(kind: NoticeKind.warning, text: failureText(texts, failure)),
-                      Button(
-                        text: texts.yesInHisCar,
-                        kind: ButtonKind.onBrand,
-                        busy: _answering ?? false,
-                        onPress: () => _say(isIn: true),
-                      ),
-                      Button(
-                        text: texts.notInHisCar,
-                        kind: ButtonKind.danger,
-                        busy: _answering == false,
-                        onPress: () => _say(isIn: false),
-                      ),
-                    ],
+                    if (ride.asksWhetherInHisCar) InHisCar(session),
                     Expanded(child: _ticket(context, texts, captain, isOld: isOld)),
                     if (isComing || isHere)
                       Button(text: texts.cancelRide, kind: ButtonKind.danger, onPress: widget.onCancel),

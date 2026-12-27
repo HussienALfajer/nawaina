@@ -574,6 +574,24 @@ abstract class Texts {
   /// **'وصولاتك والشكاوى'**
   String get keepRidesFor;
 
+  /// No description provided for @keepPhotoFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'لحسابك، اختيارية'**
+  String get keepPhotoFor;
+
+  /// No description provided for @keepPlaces.
+  ///
+  /// In ar, this message translates to:
+  /// **'أماكنك المحفوظة'**
+  String get keepPlaces;
+
+  /// No description provided for @keepPlacesFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'لتطلب إليها بلمسة'**
+  String get keepPlacesFor;
+
   /// No description provided for @weDoNotSell.
   ///
   /// In ar, this message translates to:
@@ -1327,8 +1345,8 @@ abstract class Texts {
   /// No description provided for @askingNearest.
   ///
   /// In ar, this message translates to:
-  /// **'نسأل أقرب 3 كباتن إليك'**
-  String get askingNearest;
+  /// **'{count, plural, =1{نسأل أقرب كابتن إليك} =2{نسأل أقرب كابتنين إليك} few{نسأل أقرب {count} كباتن إليك} other{نسأل أقرب {count} كابتنًا إليك}}'**
+  String askingNearest(int count);
 
   /// No description provided for @askingFurther.
   ///
@@ -1624,6 +1642,12 @@ abstract class Texts {
   /// **'لا، لست معه'**
   String get notInHisCar;
 
+  /// No description provided for @wrongRideKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّلنا أنك لم تكن في سيارته. نراجع الرحلة.'**
+  String get wrongRideKept;
+
   /// No description provided for @whereNow.
   ///
   /// In ar, this message translates to:
@@ -1723,7 +1747,7 @@ abstract class Texts {
   /// No description provided for @receiptOffline.
   ///
   /// In ar, this message translates to:
-  /// **'ادفع كالعادة. يصلك الوصل حين يعود الإنترنت.'**
+  /// **'لا إنترنت الآن. هذا وصلك المحفوظ على هاتفك.'**
   String get receiptOffline;
 
   /// No description provided for @otherAmount.
@@ -2191,7 +2215,7 @@ abstract class Texts {
   /// No description provided for @photoWhy.
   ///
   /// In ar, this message translates to:
-  /// **'تساعد الكابتن أن يعرفك. اختيارية، ويراها كابتن رحلتك فقط.'**
+  /// **'تظهر في حسابك أنت. اختيارية، وتحذفها متى شئت.'**
   String get photoWhy;
 
   /// No description provided for @takePhoto.

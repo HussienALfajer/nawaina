@@ -2,7 +2,14 @@
 // ride costs the customer in data.
 import { request } from 'node:http';
 import { createGunzip } from 'node:zlib';
-import { approveTariff, periods, RATES } from '@nawaina/test-environment/city';
+import {
+  approveArea,
+  approveTariff,
+  BORDER,
+  periods,
+  RATES,
+  SERVICE_AREA,
+} from '@nawaina/test-environment/city';
 import { ask, changeSetting } from '@nawaina/test-environment/phones';
 import {
   accept,
@@ -65,6 +72,48 @@ test('INV-8 a tariff that rises is announced from its approval, one that only fa
     tariff: { startsAt: string };
   };
   expect(await home()).toMatchObject({ pricesRiseAt: approved.tariff.startsAt });
+});
+
+test('INV-8 a border that makes a km dearer is announced, one that makes it cheaper is not', async () => {
+  const { nawaina, owner } = world;
+  // Before the tariff that the test above has announced.
+  const announced = (await home()).pricesRiseAt;
+  await nawaina.query(`set session_replication_role = replica;
+    delete from tariffs where starts_at > now(); reset session_replication_role`);
+  expect(announced).not.toBeNull();
+  expect(await home()).toMatchObject({ pricesRiseAt: null });
+  // A km outside costs more, so a border that ends earlier in the east is dearer.
+  const east = Math.max(...BORDER.map(({ longitude }) => longitude));
+  const endingAt = (longitude: number) =>
+    BORDER.map((corner) => (corner.longitude === east ? { ...corner, longitude } : corner));
+  const [larger, smaller] = [endingAt(37.08), endingAt(37.05)];
+  expect((await approveArea(nawaina, owner, 'cityBorder', larger, 'midnight')).status).toBe(201);
+  expect(await home()).toMatchObject({ pricesRiseAt: null });
+  const approved = await approveArea(nawaina, owner, 'cityBorder', smaller, 'sunday');
+  expect(approved.status).toBe(201);
+  const { area } = (await approved.json()) as { area: { startsAt: string } };
+  expect(await home()).toMatchObject({ pricesRiseAt: area.startsAt });
+});
+
+test('AC-4, AC-5 the app learns where rides may begin and how many captains are asked', async () => {
+  expect(await home()).toMatchObject({ captainsPerRound: 3, serviceArea: SERVICE_AREA });
+  await changeSetting(world.nawaina, 'captainsPerRound', 5);
+  expect(await home()).toMatchObject({ captainsPerRound: 5 });
+  await changeSetting(world.nawaina, 'captainsPerRound', 3);
+});
+
+test('AC-3 a street has the name that the map has for it, and only a customer may ask', async () => {
+  const { nawaina } = world;
+  const customer = await newCustomer(nawaina);
+  const named = { longitude: 37.05261, latitude: 36.58611 };
+  const answer = await ask(nawaina, 'POST', 'street', { token: customer.token, body: named });
+  expect(answer).toMatchObject({ status: 200, body: { name: 'شارع الهدف' } });
+  // In a field, far from every road.
+  const field = { longitude: 37.1, latitude: 36.52 };
+  expect((await ask(nawaina, 'POST', 'street', { token: customer.token, body: field })).body).toEqual({
+    name: null,
+  });
+  expect((await ask(nawaina, 'POST', 'street', { body: named })).status).toBe(401);
 });
 
 test('AC-11 fifteen minutes of a ride with a place every 3 seconds stay far below 300 KB', async () => {

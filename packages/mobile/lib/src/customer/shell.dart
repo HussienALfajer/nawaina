@@ -206,6 +206,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       _asksOnMap = false;
       _isBack = false;
       _stack.clear();
+      // It is ordered. The next one begins where the customer is then.
+      _forgetDraft();
       _closeSheets();
     }
     // How it ended is told also to somebody who looks at another page of the bar.
@@ -256,6 +258,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   // --- the ways between the pages
 
   void _open(_Page page) => setState(() {
+    _session.locateAgain();
+    // Somebody only looks at where they are met. The place of an earlier order is not meant.
+    if (page case _Pin(what: PinFor.meeting)) _goal = null;
     FocusManager.instance.primaryFocus?.unfocus();
     _after = Duration.zero;
     _isBack = false;
@@ -272,6 +277,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   });
 
   void _choose(CustomerTab tab) => setState(() {
+    if (tab == CustomerTab.home) _session.locateAgain();
     _after = Duration.zero;
     _stack.clear();
     _tab = tab;
@@ -280,11 +286,12 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   void _forgetDraft() {
     _from = null;
     _draft = null;
+    _goal = null;
   }
 
   /// Where the captain would meet the customer now.
   Place? _meeting(Texts texts) =>
-      _from ?? (_session.here == null ? null : _session.nameOf(_session.here!, texts.nearPlace));
+      _from ?? (_session.pickup == null ? null : _session.nameOf(_session.pickup!, texts.nearPlace));
 
   /// To this place, with everything else as it was chosen before.
   void _go(Place to) {
@@ -293,7 +300,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       FocusManager.instance.primaryFocus?.unfocus();
       _after = Duration.zero;
       _isBack = false;
-      _goal = to;
+      _goal = (from) => OrderDraft(from: from, to: to);
       if (from == null) {
         _stack.add(_Pin(PinFor.meeting));
         return;
@@ -302,8 +309,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     });
   }
 
-  /// Where to, while the meeting point is still asked for.
-  Place? _goal;
+  /// What is ordered as soon as the meeting point is known.
+  OrderDraft Function(Place from)? _goal;
 
   void _showOrder(OrderDraft draft) {
     _draft = draft;
@@ -320,7 +327,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (_draft case final draft?) {
       _showOrder(draft.but(from: place));
     } else if (_goal case final goal?) {
-      _showOrder(OrderDraft(from: place, to: goal));
+      _showOrder(goal(place));
     } else {
       _isBack = true;
       _stack.removeLast();
@@ -369,17 +376,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
 
   /// The same way once more, at the price of now.
   void _orderAgain(Place from, Place to, CarType type) {
-    final here = _session.here;
     _session.forgetOffers();
     setState(() {
       _isBack = false;
-      _showOrder(
-        OrderDraft(
-          from: here == null ? from : _session.nameOf(here, Texts.of(context).nearPlace),
-          to: to,
-          type: type,
-        ),
-      );
+      _showOrder(OrderDraft(from: from, to: to, type: type));
     });
   }
 
@@ -401,12 +401,25 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   }
 
   void _orderAfterEnd(CustomerRide ride, {CarType? type, bool isFromHere = true}) {
-    final here = _session.here;
-    final from = isFromHere && here != null ? _session.nameOf(here, Texts.of(context).nearPlace) : ride.from;
+    final here = isFromHere ? _session.pickupOfNow : null;
+    final from = !isFromHere
+        ? ride.from
+        : here == null
+        ? null
+        : _session.nameOf(here, Texts.of(context).nearPlace);
+    OrderDraft again(Place from) =>
+        OrderDraft(from: from, to: ride.to, type: type ?? ride.type, note: ride.note ?? '');
     _session.forgetOffers();
     _isBack = false;
     _stack.clear();
-    _showOrder(OrderDraft(from: from, to: ride.to, type: type ?? ride.type, note: ride.note ?? ''));
+    _forgetDraft();
+    if (from == null) {
+      // They are somewhere on the way, and the phone does not know where.
+      _goal = again;
+      _stack.add(_Pin(PinFor.meeting));
+    } else {
+      _showOrder(again(from));
+    }
     _session.closeRide();
   }
 

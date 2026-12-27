@@ -90,3 +90,7 @@
 **Undo.** Until M1.6 there is no server with real people. Reverting the merge removes the requests and the page; the tables of 0009 stay empty and harm nothing.
 
 **Steps.** Acceptance tests, seen failing. Migration and quotes. Orders and the search. Acceptance and driving. Price, stop and end. Late actions, live state. The random sequences. The panel. `pnpm play`.
+
+### Progress
+
+- Acceptance tests before the code: `2b611a3` (`apps/server/acceptance/rides`, `apps/admin/acceptance/rides.spec.ts`). Of the 53 on the server 52 failed because nothing was at these addresses; the one that passed only asks the routing server whether the places of the tests are where they should be.

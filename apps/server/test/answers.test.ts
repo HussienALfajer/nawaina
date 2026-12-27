@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { connect } from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { startTestEnvironment, type TestEnvironment } from '@nawaina/test-environment';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 
@@ -32,6 +34,28 @@ test('a body that is no JSON and an unknown address are problems with a code', a
   expect(nowhere.status).toBe(404);
   expect(nowhere.headers.get('content-type')).toContain('application/problem+json');
   expect(await nowhere.json()).toMatchObject({ code: 'not_found' });
+});
+
+test('a connection is still good after as long as the mobile apps may use it again', async () => {
+  const { hostname, port } = new URL(nawaina.apiUrl);
+  const connection = connect(Number(port), hostname);
+  let heard = '';
+  connection.setEncoding('utf8').on('data', (text) => {
+    heard += text;
+  });
+  const ask = () => connection.write('GET /v1/nowhere HTTP/1.1\r\nHost: nawaina\r\n\r\n');
+  const answers = () => heard.split('HTTP/1.1 404').length - 1;
+  try {
+    ask();
+    await expect.poll(answers, { timeout: 10_000 }).toBe(1);
+    // Dart uses it again for 15 seconds.
+    await sleep(16_000);
+    expect(connection.readableEnded).toBe(false);
+    ask();
+    await expect.poll(answers, { timeout: 10_000 }).toBe(2);
+  } finally {
+    connection.destroy();
+  }
 });
 
 test('INV-12 the log names the request, and holds neither its key nor its query', async () => {

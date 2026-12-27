@@ -97,6 +97,8 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
     );
     socket.destroy();
   });
+  // As the server itself does (apps/server/src/main.ts): the app talks to this line in its place.
+  line.keepAliveTimeout = 60_000;
   const appPort = await listen(line);
 
   /** What a person reads in the message, here where the server prints it. */

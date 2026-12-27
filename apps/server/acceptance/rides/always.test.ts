@@ -1,5 +1,5 @@
 // S-012, AC-19: what holds after any sequence of requests, repeated, late and at once. Sentence 22 of
-// what the owner approved. Four customers press at random beside each other, and share eight captains.
+// what the owner approved. Four customers press at random beside each other, and share twelve captains.
 import { randomUUID } from 'node:crypto';
 import { type Answer, ask } from '@nawaina/test-environment/phones';
 import {
@@ -17,6 +17,7 @@ import {
   newCustomer,
   north,
   rideOf,
+  sleep,
   THERE,
   works,
 } from '@nawaina/test-environment/rides';
@@ -40,10 +41,10 @@ let stop: () => Promise<void>;
 beforeAll(async () => {
   world = await startRides();
   await world.nawaina.startSecondServer();
-  // Everybody is asked at once, so that no customer waits for another one's captains.
-  await changeSetting(world.nawaina, 'captainsPerRound', 9);
+  // Each order asks some of the captains and leaves others for the orders beside it.
+  await changeSetting(world.nawaina, 'captainsPerRound', 4);
   customers = await Promise.all([1, 2, 3, 4].map(() => newCustomer(world.nawaina)));
-  captains = await Promise.all(Array.from({ length: 8 }, () => newCaptain(world.nawaina)));
+  captains = await Promise.all(Array.from({ length: 12 }, () => newCaptain(world.nawaina)));
   await Promise.all(captains.map((captain) => works(world.nawaina, captain, HERE)));
   stop = keepSending(
     world.nawaina,
@@ -61,8 +62,8 @@ const one = fc.oneof(
   { weight: 14, arbitrary: fc.record({ do: fc.constant('next' as const), late }) },
   { weight: 2, arbitrary: fc.record({ do: fc.constant('order' as const) }) },
   { weight: 1, arbitrary: fc.record({ do: fc.constant('cancel' as const) }) },
-  { weight: 2, arbitrary: fc.record({ do: fc.constant('accept' as const), captain: fc.nat(7) }) },
-  { weight: 1, arbitrary: fc.record({ do: fc.constant('refuse' as const), captain: fc.nat(7) }) },
+  { weight: 2, arbitrary: fc.record({ do: fc.constant('accept' as const), captain: fc.nat(11) }) },
+  { weight: 1, arbitrary: fc.record({ do: fc.constant('refuse' as const), captain: fc.nat(11) }) },
   {
     weight: 6,
     arbitrary: fc.record({
@@ -71,6 +72,17 @@ const one = fc.oneof(
       isFar: fc.boolean(),
       isRight: fc.boolean(),
       isStranger: fc.constantFrom(false, false, false, true),
+    }),
+  },
+  // Seldom possible, so it is tried more often.
+  {
+    weight: 2,
+    arbitrary: fc.record({
+      do: fc.constant('no-show' as const),
+      late,
+      isFar: fc.constant(false),
+      isRight: fc.constant(true),
+      isStranger: fc.constant(false),
     }),
   },
   { weight: 1, arbitrary: fc.record({ do: fc.constant('withdraw' as const) }) },
@@ -146,14 +158,25 @@ async function order(lane: Lane): Promise<Answer> {
 }
 
 async function acceptBy(lane: Lane, wanted?: number): Promise<Answer | undefined> {
-  const offers = await world.nawaina.query<{ id: string; captain: string }>(
-    'select id, captain_id as captain from ride_offers where ride_id = $1 order by id desc limit 8',
-    [lane.ride || randomUUID()],
-  );
+  const offers = await offersOf(lane);
   const offer = offers[(wanted ?? 0) % Math.max(1, offers.length)];
   const captain = captains.find(({ id }) => id === offer?.captain);
   if (!offer || !captain) return undefined;
   return send(lane, (key) => accept(world.nawaina, captain, offer.id, key));
+}
+
+const offersOf = ({ ride }: Lane) =>
+  world.nawaina.query<{ id: string; captain: string; open: boolean }>(
+    `select id, captain_id as captain, answer is null and ends_at > now() as open
+     from ride_offers where ride_id = $1 order by id desc limit 8`,
+    [ride || randomUUID()],
+  );
+
+/** A captain accepts what rings. The server needs a moment to ask, and without waiting few rides begin. */
+async function acceptWhatRings(lane: Lane): Promise<Answer | undefined> {
+  const longest = Date.now() + 600;
+  while (Date.now() < longest && !(await offersOf(lane)).some(({ open }) => open)) await sleep(30);
+  return acceptBy(lane);
 }
 
 async function perform(lane: Lane, what: One): Promise<Answer | undefined> {
@@ -186,7 +209,7 @@ async function perform(lane: Lane, what: One): Promise<Answer | undefined> {
       return order(lane);
     case 'next': {
       const ago = what.late;
-      if (state === 'searching') return acceptBy(lane);
+      if (state === 'searching') return acceptWhatRings(lane);
       if (state === 'accepted') return byCaptain('arrive', { ago });
       if (state === 'arrived') return byCaptain('start', { ago, code: await code() });
       if (state === 'in_progress') return byCaptain('finish', { ago, place: THERE, received: 120_00 });

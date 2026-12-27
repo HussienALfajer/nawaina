@@ -55,9 +55,9 @@ test('AC-1 AC-8 behind the link the person chooses a password, connects the phon
     expect(seen()).not.toContain(hidden);
   }
   await button(page, 'حفظتها، افتح اللوحة').click();
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
   await page.reload();
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
   await expect(page.locator('body')).not.toContainText(first);
 
   await page.goto(link);
@@ -84,7 +84,7 @@ test('AC-2 the right data opens the panel, and the wrong ones say how many tries
   }
   await fillIn(page, owner, changingCode(owner.secret));
   await button(page, 'ادخل').click();
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
   await page.goBack().catch(() => {});
   await expect(title(page, SIGN_IN)).toHaveCount(0);
 });
@@ -126,7 +126,7 @@ test('AC-3 after 5 wrong tries the form says until when to wait, and a paper cod
   await button(page, 'أدخل برمز ورقي').click();
   await page.getByLabel('الرمز الورقي', { exact: true }).fill(owner.paperCodes[0] as string);
   await button(page, 'ادخل').click();
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
 });
 
 test('AC-4 «تسجيل الخروج» shows the sign-in, and the session is gone for the server too', async ({
@@ -136,7 +136,7 @@ test('AC-4 «تسجيل الخروج» shows the sign-in, and the session is gon
 }) => {
   const owner = await inside();
   await page.setViewportSize({ width: 1366, height: 768 });
-  await expect(title(page, 'الأسعار')).toBeVisible();
+  await expect(title(page, 'الرحلات')).toBeVisible();
   await button(page, 'تسجيل الخروج').click();
   await expect(title(page, SIGN_IN)).toBeVisible();
   // Whoever pressed it knows that they are out.

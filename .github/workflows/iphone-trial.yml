@@ -12,11 +12,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: old-late, ref: 271a9b25, app: customer, late: 25 }
-          - { name: new-late, ref: '', app: customer, late: 25 }
-          - { name: new-1, ref: '', app: customer, late: 0 }
-          - { name: new-2, ref: '', app: customer, late: 0 }
-          - { name: new-captain, ref: '', app: captain, late: 0 }
+          - { name: old-late, ref: 271a9b2513de7e433c554666d8cb26c9e2064774, app: customer, late: 25 }
+          - { name: new-late, ref: "", app: customer, late: 25 }
+          - { name: new-1, ref: "", app: customer, late: 0 }
+          - { name: new-2, ref: "", app: customer, late: 0 }
+          - { name: new-captain, ref: "", app: captain, late: 0 }
     name: ${{ matrix.name }}
     runs-on: macos-26
     timeout-minutes: 45

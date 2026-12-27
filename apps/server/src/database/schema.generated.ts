@@ -88,6 +88,12 @@ export interface Consents {
   version: string;
 }
 
+export interface CustomerPhotos {
+  customer_id: string;
+  picture: Buffer;
+  version: Generated<string>;
+}
+
 export interface Customers {
   birth_date: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -266,6 +272,7 @@ export interface RideQuotes {
 
 export interface Rides {
   arrival_asked_at: Timestamp | null;
+  arrival_line: string | null;
   arrival_seconds: number | null;
   captain_id: string | null;
   code_tries: Generated<number>;
@@ -305,6 +312,15 @@ export interface RideTrack {
   place: string | null;
   received_at: Generated<Timestamp>;
   ride_id: string;
+}
+
+export interface SavedPlaces {
+  customer_id: string;
+  id: Generated<string>;
+  kind: string;
+  name: string | null;
+  place: string;
+  place_name: string | null;
 }
 
 export interface SeatClaimChanges {
@@ -461,6 +477,7 @@ export interface DB {
   captains: Captains;
   city_areas: CityAreas;
   consents: Consents;
+  customer_photos: CustomerPhotos;
   customers: Customers;
   departure_seats: DepartureSeats;
   departures: Departures;
@@ -479,6 +496,7 @@ export interface DB {
   ride_quotes: RideQuotes;
   ride_track: RideTrack;
   rides: Rides;
+  saved_places: SavedPlaces;
   seat_claim_changes: SeatClaimChanges;
   seat_claims: SeatClaims;
   seat_requests: SeatRequests;

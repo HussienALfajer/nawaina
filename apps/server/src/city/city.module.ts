@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AreaController } from '../prices/areas.ts';
 import { TariffController } from '../prices/tariffs.ts';
 import { StaffModule } from '../staff/staff.ts';
+import { HomeController } from './home.ts';
 import { LandmarkController, LandmarkReviewController } from './landmarks.ts';
 import { MapController } from './map.ts';
 
@@ -9,6 +10,7 @@ import { MapController } from './map.ts';
 @Module({
   imports: [StaffModule],
   controllers: [
+    HomeController,
     MapController,
     LandmarkController,
     LandmarkReviewController,

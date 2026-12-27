@@ -1,5 +1,6 @@
 // The open connection of a phone: an HTTP answer that never ends (server-sent events). Each message is the
 // whole state, so a lost one does no harm, and a phone that cannot hold a connection asks for the same.
+import { constants, createGzip, type Gzip } from 'node:zlib';
 import {
   Inject,
   Injectable,
@@ -21,7 +22,17 @@ import { currentRide, workOf } from './shapes.ts';
 const LOOK_EVERY_MS = 15_000;
 const CONNECT_AGAIN_MS = 1_000;
 
-type Phone = { token: string; response: Response; last: string; isBusy: boolean; isStale: boolean };
+/** Much of a message was in the one before it, so a window of 16 KB makes it small (AC-11 of S-013). */
+const SMALL = { flush: constants.Z_SYNC_FLUSH, windowBits: 14, memLevel: 7 };
+
+type Phone = {
+  token: string;
+  response: Response;
+  out: Response | Gzip;
+  last: string;
+  isBusy: boolean;
+  isStale: boolean;
+};
 
 @Injectable()
 export class Live implements OnApplicationBootstrap, OnModuleDestroy {
@@ -52,7 +63,7 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     this.#isOver = true;
     for (const timer of this.#timers) clearInterval(timer);
-    for (const { response } of this.#all()) response.end();
+    for (const { out } of this.#all()) out.end();
     await this.#listener?.end().catch(() => {});
   }
 
@@ -62,17 +73,23 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
     // It may have gone away meanwhile, and then nobody would hear of its end.
     if (response.destroyed) return;
     if (this.#isOver) throw new ProblemError(503, 'database_unavailable', 'This server is about to stop');
+    const isSmall = Boolean(request.acceptsEncodings('gzip')) && Boolean(request.header('Accept-Encoding'));
     response.writeHead(200, {
+      ...(isSmall && { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }),
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-store',
       // For a proxy that would otherwise wait for the end.
       'X-Accel-Buffering': 'no',
     });
     response.flushHeaders();
-    const phone: Phone = { token: token ?? '', response, last: '', isBusy: false, isStale: false };
+    const out = isSmall ? createGzip(SMALL) : response;
+    // An error of it means that the phone has gone.
+    if (out !== response) out.on('error', () => {}).pipe(response);
+    const phone: Phone = { token: token ?? '', response, out, last: '', isBusy: false, isStale: false };
     const same = this.#phones.get(id) ?? new Set();
     this.#phones.set(id, same.add(phone));
     response.on('close', () => {
+      if (out !== response) out.destroy();
       same.delete(phone);
       if (same.size === 0 && this.#phones.get(id) === same) this.#phones.delete(id);
     });
@@ -99,7 +116,7 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
       if (!(error instanceof ProblemError)) {
         this.#logger.warn({ code: 'live_failed', name: error instanceof Error ? error.name : 'unknown' });
       }
-      phone.response.end();
+      phone.out.end();
     } finally {
       phone.isBusy = false;
     }
@@ -112,25 +129,27 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
     const state = isCustomer
       ? await currentRide(this.#database, this.#secrets, id)
       : await workOf(this.#database, id);
-    const { response } = phone;
-    if (response.writableEnded || response.destroyed) return;
+    const { response, out } = phone;
+    if (out.writableEnded || out.destroyed || response.writableEnded || response.destroyed) return;
     // Nothing new but the clock, or for a captain the version that their own car has raised.
     const last = JSON.stringify(state, (key, value) =>
       key === 'now' || (key === 'version' && !isCustomer) ? undefined : value,
     );
     const isNew = last !== phone.last;
     phone.last = last;
-    const isTaken = response.write(
+    const isTaken = out.write(
       isNew ? `event: state\ndata: ${JSON.stringify(state)}\n\n` : ': still here\n\n',
     );
     // A phone that has stopped reading gets the newest state when it reads again, not every one in between.
     if (!isTaken) {
       await new Promise<void>((done) => {
         const go = () => {
-          response.off('drain', go).off('close', go);
+          out.off('drain', go);
+          response.off('close', go);
           done();
         };
-        response.once('drain', go).once('close', go);
+        out.once('drain', go);
+        response.once('close', go);
       });
     }
   }

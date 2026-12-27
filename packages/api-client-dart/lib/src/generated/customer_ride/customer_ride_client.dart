@@ -33,6 +33,30 @@ class CustomerRideClient {
 
   final void Function(http.BaseRequest, Map<String, Object?>)? prepareRequest;
 
+  static String _httpQuery(Map<String, Object?> fields) {
+    final entries = <String>[];
+    void add(String key, Object? value) {
+      if (value is Iterable) {
+        for (final item in value) {
+          add(key, item);
+        }
+      } else if (value is Map) {
+        for (final entry in value.entries) {
+          add('$key[${entry.key}]', entry.value);
+        }
+      } else {
+        entries.add(
+          Uri.encodeQueryComponent(key) +
+              '=' +
+              Uri.encodeQueryComponent(value?.toString() ?? ''),
+        );
+      }
+    }
+
+    fields.forEach(add);
+    return entries.join('&');
+  }
+
   Future<CreateQuoteResult> createQuote({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -159,9 +183,20 @@ class CustomerRideClient {
     },
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
+
+    /// The ID of the oldest ride that the phone has, for the 50 before it.
+    String? before,
   }) async {
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
     var _url = Uri.parse(_base + ("/v1/rides"));
+    final _query = _httpQuery(<String, Object?>{
+      if (before != null) "before": before,
+    });
+    if (_query.isNotEmpty) {
+      _url = _url.replace(
+        query: [_url.query, _query].where((s) => s.isNotEmpty).join('&'),
+      );
+    }
     final request = http.AbortableRequest(
       "GET",
       _url,

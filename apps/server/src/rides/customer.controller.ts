@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
-import { ApiExcludeEndpoint, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { ApiExcludeEndpoint, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { Database } from '../database/database.ts';
@@ -126,10 +126,17 @@ export class CustomerRideController {
   @Get('rides')
   @ForPhones()
   @ApiOperation({ operationId: 'getRides' })
+  @ApiQuery({
+    ...{ name: 'before', required: false, schema: { type: 'string', format: 'uuid' } },
+    description: 'The ID of the oldest ride that the phone has, for the 50 before it.',
+  })
   @ApiResponse({ status: 200, description: 'The last 50, the newest first', standardSchema: RideList })
-  async list(@Bearer() token: string | undefined): Promise<RideList> {
+  async list(
+    @Bearer() token: string | undefined,
+    @Query('before') before: string | undefined,
+  ): Promise<RideList> {
     const customerId = await personIn(this.#sessions, token, 'customer');
-    return listRides(this.#database, 'r.customer_id', customerId);
+    return listRides(this.#database, 'r.customer_id', customerId, before && idIn(before));
   }
 
   @Get('rides/current')

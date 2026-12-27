@@ -66,11 +66,19 @@ async function question<Told>(address: string): Promise<Told> {
   }
 }
 
-/** The way by road from one point to another. Refuses with `no_route` when nobody knows one. */
-export async function routeBetween({ db, routingUrl }: City, from: Point, to: Point): Promise<Route> {
+/**
+ * The way by road from one point to another. Refuses with `no_route` when nobody knows one. A car may stand
+ * further from a road than a customer may order.
+ */
+export async function routeBetween(
+  { db, routingUrl }: City,
+  from: Point,
+  to: Point,
+  { isFromCar = false } = {},
+): Promise<Route> {
   const within = await settingAt(db, 'roadWithinMetres');
   const places = [from, to].map(({ longitude, latitude }) => `${longitude},${latitude}`).join(';');
-  const query = `overview=full&geometries=geojson&steps=true&annotations=duration&radiuses=${within};${within}`;
+  const query = `overview=full&geometries=geojson&steps=true&annotations=duration&radiuses=${isFromCar ? 'unlimited' : within};${within}`;
   const answer = await question<Answer>(`${routingUrl}/route/v1/driving/${places}?${query}`);
   const [route] = answer.routes ?? [];
   if (answer.code !== 'Ok' || !route) throw noRoute();

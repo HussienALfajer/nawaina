@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
 import { ProblemError } from '../http/problem.ts';
-import { type City, type Point, waysTo } from '../routes/routes.ts';
+import { type City, type Point, routeBetween } from '../routes/routes.ts';
 import { numbersNow } from '../settings/settings.ts';
 import { Secrets } from '../staff/secrets.ts';
 import { type Outcome, onceForPhone } from './once.ts';
@@ -186,7 +186,8 @@ export class CaptainRides {
         set: {
           captain_id: captainId,
           ...{ start_code: this.#newCode(ride), code_tries: 0, code_waits_until: null },
-          ...{ arrival_seconds: offer.seconds, arrival_asked_at: now },
+          // The next position brings the way.
+          ...{ arrival_seconds: offer.seconds, arrival_asked_at: null, arrival_line: null },
         },
       });
       return { rideId: ride.id };
@@ -428,11 +429,18 @@ export class CaptainRides {
       .where('id', '=', ride.id)
       .executeTakeFirstOrThrow();
     // Without an answer the customer keeps the minutes of a moment ago. The next position asks again.
-    const [way] = await waysTo(this.#city, [place], to).catch(() => []);
+    const way = await routeBetween(this.#city, place, to, { isFromCar: true }).catch(() => undefined);
     if (!way) return;
+    const coordinates = way.line.map(({ longitude, latitude }) => [longitude, latitude]);
+    const line = sql<string>`st_setsrid(st_geomfromgeojson(${JSON.stringify({ type: 'LineString', coordinates })}), 4326)::geography`;
     await this.#database
       .updateTable('rides')
-      .set({ arrival_seconds: way.seconds, version: sql`version + 1` })
+      .set({
+        arrival_seconds: way.seconds,
+        // During the ride the customer sees the way of the price.
+        ...(ride.state === 'accepted' && { arrival_line: line }),
+        version: sql`version + 1`,
+      })
       .where('id', '=', ride.id)
       .where('state', '=', ride.state)
       .where('captain_id', '=', ride.captain_id)

@@ -36,19 +36,21 @@ const PhoneSession = z
 type PhoneSession = z.infer<typeof PhoneSession>;
 
 /** Printed on seats and tickets later, so nothing that breaks a line or turns the writing around. */
-const Name = z
+export const Name = z
   .string()
   .trim()
   .min(1)
   .max(40)
   .regex(/^[^\p{Cc}\p{Cs}\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/u, 'Letters only');
 const isBirthDate = (date: string) => date >= '1900-01-01' && date <= new Date().toISOString().slice(0, 10);
+export const BirthDate = z.iso.date().refine(isBirthDate, 'A day since 1900');
+export const Gender = z.enum(['man', 'woman']);
 const NewCustomer = z
   .object({
     firstName: Name,
     lastName: Name,
-    gender: z.enum(['man', 'woman']),
-    birthDate: z.iso.date().refine(isBirthDate, 'A day since 1900').optional(),
+    gender: Gender,
+    birthDate: BirthDate.optional(),
     consentVersion: z
       .string()
       .refine((version) => Object.hasOwn(CONSENTS, version), 'No consent has this version')
@@ -143,6 +145,6 @@ export class PhoneSignInController {
 @Module({
   controllers: [PhoneSignInController],
   providers: [Secrets, CodeChannel, Codes, Customers, PhoneSessions],
-  exports: [PhoneSessions],
+  exports: [PhoneSessions, Codes],
 })
 export class PhoneModule {}

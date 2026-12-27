@@ -4449,7 +4449,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "What the customer pays. Changes only with a word of the customer, or downwards."
+            "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
           },
           "metres": {
             "type": "integer",
@@ -4537,7 +4537,7 @@
           },
           "question": {
             "nullable": true,
-            "description": "What the customer is asked at the moment.",
+            "description": "What the customer is asked, also when the ride has ended before the answer.",
             "type": "string",
             "enum": [
               "in_his_car",
@@ -5146,7 +5146,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "What the customer pays. Changes only with a word of the customer, or downwards."
+            "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
           },
           "metres": {
             "type": "integer",
@@ -5227,6 +5227,10 @@
             },
             "description": "What a stop costs along the way, for a phone without internet: take the nearest point."
           },
+          "isCodeWrong": {
+            "type": "boolean",
+            "description": "The code typed without internet was wrong, and the customer is asked (RIDE-28)."
+          },
           "noShowAt": {
             "nullable": true,
             "description": "From when «لم يأتِ» is possible, after the arrival.",
@@ -5257,6 +5261,7 @@
           "line",
           "turns",
           "priceAlong",
+          "isCodeWrong",
           "noShowAt"
         ]
       },

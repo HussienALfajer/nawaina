@@ -145,7 +145,8 @@ create table rides (
     (ended_by is not null) = (state in ('completed', 'no_car', 'no_show', 'cancelled'))
   ),
   constraint rides_dispute check (stop_reason is not null or not is_stop_disputed),
-  constraint rides_question check (question is null or state = 'in_progress')
+  -- Also after the end: the start and the end of a phone without internet may arrive together.
+  constraint rides_question check (question is null or state in ('in_progress', 'completed'))
 );
 -- INV-1 for a car and its driver: nobody is in two rides.
 create unique index rides_one_active_per_customer on rides (customer_id)
@@ -163,7 +164,7 @@ create function check_ride_step() returns trigger
 language plpgsql set search_path = '' as $$
 declare
   -- What may still be written beside a ride that has ended.
-  beside constant text[] := '{version,marks,is_stop_disputed}';
+  beside constant text[] := '{version,marks,is_stop_disputed,question}';
 begin
   if tg_op = 'INSERT' then
     if new.state <> 'searching' then

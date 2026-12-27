@@ -59,6 +59,8 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
   async open(request: Request, response: Response): Promise<void> {
     const token = bearerOf(request);
     const { id } = await this.#sessions.use(token);
+    // It may have gone away meanwhile, and then nobody would hear of its end.
+    if (response.destroyed) return;
     if (this.#isOver) throw new ProblemError(503, 'database_unavailable', 'This server is about to stop');
     response.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',

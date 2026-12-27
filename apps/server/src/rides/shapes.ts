@@ -60,7 +60,9 @@ const Both = {
   from: RidePlace,
   to: RidePlace,
   note: z.string().nullable(),
-  price: Money.describe('What the customer pays. Changes only with a word of the customer, or downwards.'),
+  price: Money.describe(
+    'What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.',
+  ),
   metres: z.int(),
   minutes: z.int(),
   createdAt: Moment,
@@ -94,7 +96,10 @@ export const Ride = z
       .meta({ id: 'RideCaptain' })
       .nullable(),
     code: z.string().nullable().describe('The start code, from the acceptance to the start.'),
-    question: z.enum(['in_his_car']).nullable().describe('What the customer is asked at the moment.'),
+    question: z
+      .enum(['in_his_car'])
+      .nullable()
+      .describe('What the customer is asked, also when the ride has ended before the answer.'),
   })
   .meta({ id: 'Ride' });
 export type Ride = z.infer<typeof Ride>;
@@ -125,6 +130,9 @@ export const CaptainRide = z
     priceAlong: z
       .array(CityPlace.extend({ price: Money }).meta({ id: 'PriceHere' }))
       .describe('What a stop costs along the way, for a phone without internet: take the nearest point.'),
+    isCodeWrong: z
+      .boolean()
+      .describe('The code typed without internet was wrong, and the customer is asked (RIDE-28).'),
     noShowAt: Moment.nullable().describe('From when «لم يأتِ» is possible, after the arrival.'),
   })
   .meta({ id: 'CaptainRide' });
@@ -268,7 +276,7 @@ const rideRows = (db: Kysely<DB>) =>
       'k.colour',
       'k.plate',
     ])
-    .select('w.place_at')
+    .select(['w.place_at', 'r.marks'])
     .select([
       placeOf('r.from_place').$notNull().as('from'),
       placeOf('r.to_place').$notNull().as('to'),
@@ -349,6 +357,7 @@ const forCaptain = (row: Row): CaptainRide => ({
   line: lineIn(row.line),
   turns: row.turns as unknown as Turn[],
   priceAlong: row.price_along as unknown as CaptainRide['priceAlong'],
+  isCodeWrong: row.marks.includes('code_wrong_offline'),
   noShowAt:
     row.state === 'arrived'
       ? new Date(row.state_since.getTime() + row.no_show_minutes * 60_000).toISOString()
@@ -439,7 +448,15 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
     .selectFrom('ride_offers as o')
     .innerJoin('rides as r', 'r.id', 'o.ride_id')
     .innerJoin('customers as c', 'c.id', 'r.customer_id')
-    .innerJoin('ride_quotes as q', 'q.id', 'r.quote_id')
+    // The way that the price is for. After another destination it is not the one of the order.
+    .innerJoin('ride_quotes as q', (join) =>
+      join.on(
+        'q.id',
+        '=',
+        sql<string>`(select quote_id from ride_prices where ride_id = r.id and quote_id is not null
+          order by id desc limit 1)`,
+      ),
+    )
     .select(['o.id', 'o.sent_at', 'o.ends_at', 'o.metres', 'o.seconds', 'o.answer', 'r.vehicle_type'])
     .select(['r.from_name', 'r.to_name', 'r.note', 'c.first_name'])
     .select(['q.metres_inside', 'q.metres_outside', 'q.seconds as ride_seconds'])

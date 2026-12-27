@@ -456,17 +456,24 @@ export class RideAdminController {
       .innerJoin('customers as c', 'c.id', 'r.customer_id')
       .leftJoin('captains as k', 'k.id', 'r.captain_id')
       .select(['r.number as ride', 'c.number as customer', 'k.number as captain'])
+      .select(['r.customer_id', 'r.captain_id'])
       .where('r.id', '=', idIn(id))
       .executeTakeFirst();
     const number = row?.[whose];
     if (!number) throw notFound();
+    // A ride may get another captain, and a key counts for the person whose number was shown.
+    const of = whose === 'customer' ? row.customer_id : (row.captain_id as string);
     // Without the number in the answer that is saved, or it would stay there for ever.
-    await once(this.#database, { key, staffId: person.id, asked: { ride: id, whose } }, async (trx) => {
-      const by = { staffId: person.id, channel: 'panel' } as const;
-      const shown = { ride: numberOf(row.ride), whose };
-      await writeLog(trx, { action: 'number_shown', subject: id, new: shown, ...by });
-      return {};
-    });
+    await once(
+      this.#database,
+      { key, staffId: person.id, asked: { ride: id, whose, person: of } },
+      async (trx) => {
+        const by = { staffId: person.id, channel: 'panel' } as const;
+        const shown = { ride: numberOf(row.ride), whose, person: of };
+        await writeLog(trx, { action: 'number_shown', subject: id, new: shown, ...by });
+        return {};
+      },
+    );
     return { number };
   }
 }

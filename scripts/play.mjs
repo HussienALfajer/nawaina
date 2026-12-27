@@ -24,7 +24,8 @@ if ((only && only !== 'captains' && only !== 'customers') || !(speed > 0 && spee
   console.error('✗ `pnpm play` takes --only captains, --only customers and --speed with a number up to 20.');
   process.exit(1);
 }
-process.env.NAWAINA_DEVELOPMENT ??= 'true';
+// Another database than the one of this computer has to say itself that it is for development.
+if (!process.env.DATABASE_URL) process.env.NAWAINA_DEVELOPMENT ??= 'true';
 process.env.DATABASE_URL ||= databaseUrl('nawaina_server', 'POSTGRES_SERVER_PASSWORD');
 const api = `http://127.0.0.1:${setting('SERVER_PORT')}`;
 const isRunning = async () =>

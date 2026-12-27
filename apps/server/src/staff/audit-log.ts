@@ -22,8 +22,8 @@ export type LogLine =
     } & By)
   | ({ action: 'tariff_approved'; subject: string; new: { number: number; startsAt: string } } & By)
   | ({ action: 'area_approved'; subject: string; new: { kind: string; startsAt: string } } & By)
-  /** Which ride and whose, never the number itself. */
-  | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string } } & By);
+  /** Which ride, whose and the ID of that person, never the number itself. */
+  | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string; person: string } } & By);
 
 type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: string };
 

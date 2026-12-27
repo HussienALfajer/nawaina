@@ -629,7 +629,7 @@ export type Ride = {
     to: RidePlace;
     note: string | null;
     /**
-     * What the customer pays. Changes only with a word of the customer, or downwards.
+     * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
      */
     price: number;
     metres: number;
@@ -663,7 +663,7 @@ export type Ride = {
      */
     code: string | null;
     /**
-     * What the customer is asked at the moment.
+     * What the customer is asked, also when the ride has ended before the answer.
      */
     question: 'in_his_car' | null;
 };
@@ -849,7 +849,7 @@ export type CaptainRide = {
     to: RidePlace;
     note: string | null;
     /**
-     * What the customer pays. Changes only with a word of the customer, or downwards.
+     * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
      */
     price: number;
     metres: number;
@@ -873,6 +873,10 @@ export type CaptainRide = {
      * What a stop costs along the way, for a phone without internet: take the nearest point.
      */
     priceAlong: Array<PriceHere>;
+    /**
+     * The code typed without internet was wrong, and the customer is asked (RIDE-28).
+     */
+    isCodeWrong: boolean;
     /**
      * From when «لم يأتِ» is possible, after the arrival.
      */

@@ -26,7 +26,7 @@ class CurrentRideRide {
     required this.to,
     required this.note,
 
-    /// What the customer pays. Changes only with a word of the customer, or downwards.
+    /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
     required this.price,
     required this.metres,
     required this.minutes,
@@ -53,7 +53,7 @@ class CurrentRideRide {
     /// The start code, from the acceptance to the start.
     required this.code,
 
-    /// What the customer is asked at the moment.
+    /// What the customer is asked, also when the ride has ended before the answer.
     required this.question,
     this.additionalProperties = const {},
   });
@@ -145,7 +145,7 @@ class CurrentRideRide {
 
   final String? note;
 
-  /// What the customer pays. Changes only with a word of the customer, or downwards.
+  /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
   final int price;
 
   final int metres;
@@ -178,7 +178,7 @@ class CurrentRideRide {
   /// The start code, from the acceptance to the start.
   final String? code;
 
-  /// What the customer is asked at the moment.
+  /// What the customer is asked, also when the ride has ended before the answer.
   final RideQuestion? question;
 
   static const _knownKeys = <String>{

@@ -181,14 +181,32 @@ export class CustomerRides {
   async answer({ customerId, key }: Request, rideId: string, answered: Answered): Promise<void> {
     const { question, answer, quoteId } = answered;
     const asked = ['answer', rideId, question, answer, quoteId ?? null];
-    await onceForPhone(this.#database, { key, personId: customerId, asked }, async (trx) => {
-      const ride = await lockRide(trx, rideId, { customer: customerId });
-      if (question === 'new_destination') {
-        await takeDestination(trx, ride, customerId, quoteId ?? '', answer === 'yes');
-      } else if (question === 'in_his_car') await isInHisCar(trx, ride, answer === 'yes');
-      else await disputeStop(trx, ride, answer === 'yes');
-      return { rideId };
+    const isYes = answer === 'yes';
+    await onceForPhone(
+      this.#database,
+      { key, personId: customerId, asked },
+      async (trx, priceFromHere) => {
+        const ride = await lockRide(trx, rideId, { customer: customerId });
+        if (question === 'new_destination') {
+          await takeDestination(trx, ride, { customerId, quoteId: quoteId ?? '', isYes, priceFromHere });
+        } else if (question === 'in_his_car') await isInHisCar(trx, ride, isYes);
+        else await disputeStop(trx, ride, isYes);
+        return { rideId };
+      },
+      async () =>
+        question === 'new_destination' && isYes ? this.#priceNow(rideId, customerId, quoteId) : undefined,
+    );
+  }
+
+  /** What the destination of this quote costs from where the car is now. Nothing when nobody can say. */
+  async #priceNow(rideId: string, customerId: string, quoteId = ''): Promise<number | undefined> {
+    const { to } = await readQuote(this.#database, quoteId, customerId);
+    // Every refusal is decided under the lock, where the ride stands still.
+    const worked = await workOutDestination(this.#city, { rideId, customerId, to }).catch((error) => {
+      if (error instanceof ProblemError) return undefined;
+      throw error;
     });
+    return worked?.price;
   }
 }
 
@@ -199,16 +217,16 @@ async function cancelRide(trx: Trx, ride: Ride): Promise<void> {
   });
 }
 
+type Agreed = { customerId: string; quoteId: string; isYes: boolean; priceFromHere: number | undefined };
+
 async function takeDestination(
   trx: Trx,
   ride: Ride,
-  customerId: string,
-  quoteId: string,
-  isAgreed: boolean,
+  { customerId, quoteId, isYes, priceFromHere }: Agreed,
 ): Promise<void> {
   const quote = await readQuote(trx, quoteId, customerId);
   if (quote.ride_id !== ride.id) throw new ProblemError(404, 'not_found', 'There is no such quote');
-  if (!isAgreed) {
+  if (!isYes) {
     if (quote.declined_at) return;
     await trx
       .updateTable('ride_quotes')
@@ -229,6 +247,15 @@ async function takeDestination(
     quote.after_start === (ride.state === 'in_progress');
   if (!isStillRight) throw quoteExpired();
   const price = Number(quote.price);
+  const car = await whereIsTheCar(trx, ride, quoteId);
+  // RIDE-3: a captain who cannot hear of it would drive to the old place and ask for the old price.
+  if (!car.isHeard) {
+    throw new ProblemError(409, 'captain_unreachable', 'The phone of the captain is not heard');
+  }
+  // The driven part goes up to where the car is now. A price from further back counts only when the way
+  // since then did not make the whole dearer.
+  const isFurther = ride.state === 'in_progress' && !car.isWhereItWas;
+  if (isFurther && (priceFromHere === undefined || priceFromHere > price)) throw quoteExpired();
   await trx
     .insertInto('ride_prices')
     .values({ ride_id: ride.id, why: 'destination', price, quote_id: quoteId })
@@ -241,9 +268,36 @@ async function takeDestination(
   await writeEvent(trx, ride.id, { kind: 'destination_changed', by: 'customer', details: { price } });
 }
 
-/** AC-11. The question came with a wrong code that was typed without internet. */
+async function whereIsTheCar(trx: Trx, ride: Ride, quoteId: string) {
+  const { positionFreshSeconds, nearMetres } = await numbersNow(trx, 'positionFreshSeconds', 'nearMetres');
+  const row = await trx
+    .selectFrom('captain_work as w')
+    .innerJoin('ride_quotes as q', (join) => join.on('q.id', '=', quoteId))
+    .select([
+      sql<boolean>`coalesce(w.place_at > clock_timestamp() - make_interval(secs => ${positionFreshSeconds}), false)`.as(
+        'isHeard',
+      ),
+      // The way of such a quote begins at the car.
+      sql<boolean>`coalesce(st_dwithin(w.place, st_startpoint(q.line::geometry)::geography, ${nearMetres}), false)`.as(
+        'isWhereItWas',
+      ),
+    ])
+    .where('w.captain_id', '=', ride.captain_id)
+    .executeTakeFirst();
+  return row ?? { isHeard: false, isWhereItWas: false };
+}
+
+/**
+ * AC-11. The question came with a wrong code that was typed without internet. When the ride has ended
+ * before the answer, it stays as it ended, and the staff see what the customer said.
+ */
 async function isInHisCar(trx: Trx, ride: Ride, isYes: boolean): Promise<void> {
   if (ride.question !== 'in_his_car') throw refused('Nobody asks this at the moment');
+  if (hasEnded(ride.state) && !isYes) {
+    await change(trx, ride.id, { question: null, marks: withMark(ride, 'not_in_his_car') });
+    await writeEvent(trx, ride.id, { kind: 'not_in_his_car', by: 'customer', captainId: ride.captain_id });
+    return;
+  }
   if (isYes) {
     await change(trx, ride.id, { question: null });
     await writeEvent(trx, ride.id, { kind: 'in_his_car', by: 'customer', captainId: ride.captain_id });

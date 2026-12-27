@@ -28,7 +28,7 @@ class CaptainRide {
     required this.to,
     required this.note,
 
-    /// What the customer pays. Changes only with a word of the customer, or downwards.
+    /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
     required this.price,
     required this.metres,
     required this.minutes,
@@ -48,6 +48,9 @@ class CaptainRide {
 
     /// What a stop costs along the way, for a phone without internet: take the nearest point.
     required this.priceAlong,
+
+    /// The code typed without internet was wrong, and the customer is asked (RIDE-28).
+    required this.isCodeWrong,
 
     /// From when «لم يأتِ» is possible, after the arrival.
     required this.noShowAt,
@@ -106,6 +109,7 @@ class CaptainRide {
       priceAlong: (json["priceAlong"] as List<Object?>)
           .map((item) => PriceHere.fromJson(item as Map<String, Object?>))
           .toList(),
+      isCodeWrong: json["isCodeWrong"] as bool,
       noShowAt: json["noShowAt"] == null
           ? null
           : DateTime.parse(json["noShowAt"] as String).toUtc(),
@@ -134,7 +138,7 @@ class CaptainRide {
 
   final String? note;
 
-  /// What the customer pays. Changes only with a word of the customer, or downwards.
+  /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
   final int price;
 
   final int metres;
@@ -164,6 +168,9 @@ class CaptainRide {
   /// What a stop costs along the way, for a phone without internet: take the nearest point.
   final List<PriceHere> priceAlong;
 
+  /// The code typed without internet was wrong, and the customer is asked (RIDE-28).
+  final bool isCodeWrong;
+
   /// From when «لم يأتِ» is possible, after the arrival.
   final DateTime? noShowAt;
 
@@ -189,6 +196,7 @@ class CaptainRide {
     "line",
     "turns",
     "priceAlong",
+    "isCodeWrong",
     "noShowAt",
   };
 
@@ -218,6 +226,7 @@ class CaptainRide {
     "line": this.line.map((item) => item.toJson()).toList(),
     "turns": this.turns.map((item) => item.toJson()).toList(),
     "priceAlong": this.priceAlong.map((item) => item.toJson()).toList(),
+    "isCodeWrong": this.isCodeWrong,
     "noShowAt": this.noShowAt?.toUtc().toIso8601String(),
   };
 }

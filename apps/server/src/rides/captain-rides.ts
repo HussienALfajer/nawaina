@@ -42,14 +42,22 @@ export type Action =
 /** What the server makes of the times of a phone, and whether the phone was without internet. */
 type When = Required<Moment> & { isLate: boolean };
 
-/** Nearer than this to a contact nobody was without internet, and a slower request is only a slow one. */
+/**
+ * A phone that was heard this soon after a moment was not without internet, and a slower request is only a
+ * slow one.
+ */
 const CONTACT_SECONDS = 10;
+/** What was heard longer before that moment proves nothing: the connection may just have gone. */
+const HEARD_BEFORE_SECONDS = 2;
 /** So that many tries at once cost one code and not ten. */
 const CODE_WAITS_SECONDS = 5;
 /** How often the way of a car to its customer is worked out again. */
 const ARRIVAL_EVERY_SECONDS = 15;
 /** Without a place a phone is written down at most this often. */
 const HEARD_EVERY_SECONDS = 3;
+
+/** 10 SYP in minor units (RIDE-5). */
+const WHOLE_TENS = 1_000;
 
 const secondsBetween = (from: Date, to: Date) => (to.getTime() - from.getTime()) / 1_000;
 /** AC-16: by our clock. Only the difference counts, so it does not matter how wrong the phone's clock is. */
@@ -283,7 +291,8 @@ export class CaptainRides {
         // Whoever stopped on the way takes the money where the car stands.
         const marks = ride.stop_reason ? ride.marks : await closeEnough(trx, ride, 'to_place', when);
         const { received } = action;
-        const set = { received, marks, arrival_seconds: null };
+        // A customer who was not asked in time may still say that they were not in the car.
+        const set = { received, marks, arrival_seconds: null, question: ride.question };
         await move(trx, ride, 'completed', { ...line, kind: 'finished', details: { received }, set });
       }
     }
@@ -356,17 +365,20 @@ export class CaptainRides {
 
   /**
    * When it happened, by our clock and never before the step that it follows. It counts as late only when
-   * nothing was heard from this phone at that time: without internet a captain may do more, so nobody
-   * may simply say so (sentence 17 of the spec).
+   * nothing was heard from this phone around it: without internet a captain may do more, so nobody
+   * may simply say so (sentence 17 of the spec). Whoever was heard cannot say either that it happened long
+   * ago, because the minutes until «لم يأتِ» are counted from there.
    */
   async #when(trx: Trx, ride: Ride, captainId: string, sent: Sent): Promise<When> {
     const now = await clockOf(trx);
     const said = ourTime(now, sent.happenedAt, sent.sentAt);
-    const happenedAt = !hasEnded(ride.state) && said < ride.state_since ? ride.state_since : said;
+    const notBefore = (moment: Date) =>
+      !hasEnded(ride.state) && moment < ride.state_since ? ride.state_since : moment;
+    const happenedAt = notBefore(said);
     const { place, accuracy } = sent;
-    const when = { happenedAt, place, accuracy };
-    if (secondsBetween(happenedAt, now) <= CONTACT_SECONDS) return { ...when, isLate: false };
-    const [from, until] = [later(happenedAt, -CONTACT_SECONDS), later(happenedAt, CONTACT_SECONDS)];
+    const when = { place, accuracy };
+    if (secondsBetween(happenedAt, now) <= CONTACT_SECONDS) return { ...when, happenedAt, isLate: false };
+    const [from, until] = [later(happenedAt, -HEARD_BEFORE_SECONDS), later(happenedAt, CONTACT_SECONDS)];
     const { rows } = await sql<{ was_heard: boolean }>`select
       exists (select from ride_track where ride_id = ${ride.id} and captain_id = ${captainId}
         and received_at between ${from} and ${until})
@@ -374,7 +386,8 @@ export class CaptainRides {
         and made_by = 'captain' and received_at between ${from} and ${until})
       or exists (select from captain_work where captain_id = ${captainId}
         and heard_at between ${from} and ${until}) as was_heard`.execute(trx);
-    return { ...when, isLate: !rows[0]?.was_heard };
+    if (!rows[0]?.was_heard) return { ...when, happenedAt, isLate: true };
+    return { ...when, happenedAt: notBefore(later(now, -CONTACT_SECONDS)), isLate: false };
   }
 
   /** Worked out before the ride is locked. Whether it is needed at all is decided under the lock. */
@@ -532,7 +545,8 @@ async function stop(
   let { marks } = ride;
   // Without internet the customer paid what the phone showed. INV-2: never more than the locked price.
   if (when.isLate && typeof shownPrice === 'number') {
-    price = Math.min(locked, shownPrice);
+    // A price is whole tens of pounds, also when the phone says something else.
+    price = Math.min(locked, Math.floor(shownPrice / WHOLE_TENS) * WHOLE_TENS);
     if (!along.some((point) => point.price === shownPrice)) marks = withMark(ride, 'shown_price_unknown');
   }
   await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price }).execute();

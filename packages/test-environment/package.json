@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./phones": "./acceptance/phones.ts",
+    "./rides": "./acceptance/rides.ts",
     "./soon": "./acceptance/soon.ts",
     "./staff": "./acceptance/staff.ts",
     "./city": "./acceptance/city.ts",

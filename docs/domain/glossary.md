@@ -31,6 +31,8 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | السعر المقفل | locked price | `lockedPrice` | The price agreed before ordering (INV-2) |
 | التعرفة | tariff | `tariff` | The rules that produce a price: opening amount, per km, per minute, minimum |
 | العرض على الكابتن | offer | `rideOffer` | One ride shown to one captain for a few seconds |
+| الدفعة | round | `round` | The captains who are asked at the same time. After it, the next ones (RIDE-10) |
+| علامة على رحلة | mark | `marks` | Something about a ride that the office should look at, such as a start with a wrong code. It changes nothing by itself |
 | نقطة الالتقاء | pickup point | `pickup` | Where the captain meets the customer |
 | معلم | landmark | `landmark` | A named place people actually use, such as a mosque or a roundabout |
 | رمز البدء | start code | `startCode` | The four digits that start the ride (F008) |

@@ -1412,7 +1412,9 @@ class TextsAr extends Texts {
   String get icons => 'الأيقونات';
 
   @override
-  String get solar => 'Solar من ⁦480 Design⁩';
+  String solar(String maker) {
+    return 'Solar من $maker';
+  }
 
   @override
   String get fontAndSoftware => 'الخط والبرامج';

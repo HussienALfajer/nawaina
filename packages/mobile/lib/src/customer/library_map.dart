@@ -372,7 +372,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     final pin = Path()
       ..moveTo(15, 40)
       ..cubicTo(3.7, 26.4, 1.2, 21.3, 1.2, 15)
-      ..arcToPoint(const Offset(28.8, 15), radius: const Radius.circular(13.8))
+      ..arcTo(Rect.fromCircle(center: const Offset(15, 15), radius: 13.8), pi, pi, false)
       ..cubicTo(28.8, 21.3, 26.3, 26.4, 15, 40)
       ..close();
     canvas

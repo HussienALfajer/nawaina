@@ -79,3 +79,5 @@ Say in the report which changes were filmed, and that a real phone has not been 
 - An element measured while its page still slides in gives the wrong place: the flying icon missed the pin. Subtract the movement of the page first.
 - A sheet inside a page that is raised above the header dims only that page. Attach it to the whole screen.
 - Boxes that turned green when they were full flashed green before a wrong code turned them red.
+- In Flutter, keep the same widgets around a page that moves and one that stands still, with neutral values. With other widgets around it the page is built anew when the movement ends: its contents come twice and what it had asked for is asked again (S-013). Only the film showed it, so film the first page change as soon as it exists, not at the end.
+- The surface of a map is black until its first picture. Cover it with the ground of the map meanwhile.

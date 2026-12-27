@@ -698,7 +698,7 @@ class _AboutAppPageState extends State<AboutAppPage> {
                 LineRow(
                   icon: LookIcons.show,
                   title: texts.icons,
-                  text: texts.solar,
+                  text: texts.solar(ltr('480 Design')),
                   onPress: () => widget.onLicences(texts.icons, const ['Solar']),
                 ),
                 LineRow(

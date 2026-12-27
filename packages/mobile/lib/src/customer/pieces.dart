@@ -515,7 +515,7 @@ class SmallTitle extends StatelessWidget {
       Semantics(header: true, child: Text(text, style: _soft(context, LookType.label)));
 }
 
-/// «السعر … 160 ل.س». What does not fit beside each other stands below each other.
+/// The price beside its name. What does not fit beside each other stands below each other.
 class NameAndValue extends StatelessWidget {
   const NameAndValue(this.name, this.value, {this.isLtr = false, super.key});
   final String name;
@@ -602,10 +602,10 @@ class JourneyFrame extends StatelessWidget {
           : const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: 6),
       decoration: isPlain
           ? null
-          : BoxDecoration(color: colours.card, borderRadius: const BorderRadius.all(Radius.circular(22))),
+          : BoxDecoration(color: colours.card, borderRadius: const BorderRadius.all(LookCorner.journey)),
       foregroundDecoration: hasEdge
           ? BoxDecoration(
-              borderRadius: const BorderRadius.all(Radius.circular(22)),
+              borderRadius: const BorderRadius.all(LookCorner.journey),
               border: Border.all(color: colours.ink, width: 2.5),
             )
           : null,
@@ -746,7 +746,7 @@ class _RoadPainter extends CustomPainter {
         ..strokeWidth = 4,
     );
     final end = Rect.fromCenter(center: Offset(middle, size.height - 7), width: 12, height: 12);
-    final corners = RRect.fromRectAndRadius(end, const Radius.circular(3.5));
+    final corners = RRect.fromRectAndRadius(end, LookCorner.goal);
     canvas
       ..drawRRect(corners, Paint()..color = LookColours.day.brand)
       ..drawRRect(

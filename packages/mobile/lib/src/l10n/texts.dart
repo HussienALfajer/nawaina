@@ -2437,8 +2437,8 @@ abstract class Texts {
   /// No description provided for @solar.
   ///
   /// In ar, this message translates to:
-  /// **'Solar من ⁦480 Design⁩'**
-  String get solar;
+  /// **'Solar من {maker}'**
+  String solar(String maker);
 
   /// No description provided for @fontAndSoftware.
   ///

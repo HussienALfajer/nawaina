@@ -47,7 +47,7 @@ class CityMap extends StatelessWidget {
                 child: Text(
                   '© OpenStreetMap',
                   textDirection: TextDirection.ltr,
-                  style: LookType.small.copyWith(fontSize: 11, color: coloursOf(context).ink),
+                  style: LookType.credit.copyWith(color: coloursOf(context).ink),
                 ),
               ),
             ),

@@ -512,7 +512,7 @@ class CustomerSession extends ChangeNotifier {
   /// The order that nobody has answered yet.
   SentOrder? get waitingOrder => _isFirstTry || isGivingUp ? null : order;
 
-  /// «أكمل المحاولة»: the same order for as long again.
+  /// Goes on trying: the same order for as long again.
   void goOnSending() {
     final sent = order;
     if (sent == null) return;
@@ -522,7 +522,7 @@ class CustomerSession extends ChangeNotifier {
     unawaited(_onBeat());
   }
 
-  /// «ألغِ الطلب»: ends the order whether it had arrived or not.
+  /// Cancels: ends the order whether it had arrived or not.
   void giveUpOrder() {
     final sent = order;
     if (sent == null || sent.giveUpKey != null) return;

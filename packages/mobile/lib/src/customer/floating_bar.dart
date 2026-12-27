@@ -70,7 +70,13 @@ class _FloatingBarState extends State<FloatingBar> with SingleTickerProviderStat
         color: isNight ? LookColours.night.card : LookColours.day.onBrand,
         borderRadius: const BorderRadius.all(LookCorner.full),
         border: isNight ? Border.all(color: LookColours.night.edge) : null,
-        boxShadow: const [BoxShadow(color: Color(0x451a1920), offset: Offset(0, 10), blurRadius: 28)],
+        boxShadow: [
+          BoxShadow(
+            color: LookColours.day.onBrand.withValues(alpha: .27),
+            offset: const Offset(0, 10),
+            blurRadius: 28,
+          ),
+        ],
       ),
       child: child,
     );
@@ -271,7 +277,13 @@ class RideBanner extends StatelessWidget {
             color: colours.card,
             borderRadius: const BorderRadius.all(LookCorner.card),
             border: Border.all(color: isNight ? LookColours.day.brand : LookColours.day.onBrand, width: 2.5),
-            boxShadow: const [BoxShadow(color: Color(0x44000000), offset: Offset(0, 10), blurRadius: 26)],
+            boxShadow: [
+              BoxShadow(
+                color: LookColours.day.onBrand.withValues(alpha: .27),
+                offset: const Offset(0, 10),
+                blurRadius: 26,
+              ),
+            ],
           ),
           child: Row(
             spacing: LookSpace.close,

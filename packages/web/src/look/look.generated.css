@@ -20,6 +20,10 @@
   --type-label: 500 1rem/1.5 var(--typeface);
   --type-small: 400 1rem/1.5 var(--typeface);
   --type-office: 400 0.9375rem/1.5 var(--typeface);
+  --type-captain: 700 1.375rem/1.4 var(--typeface);
+  --type-plate: 700 1.0625rem/1.4 var(--typeface);
+  --type-large-plate: 700 1.875rem/1.4 var(--typeface);
+  --type-credit: 400 0.6875rem/1.5 var(--typeface);
   --space-hair: 4px;
   --space-tight: 8px;
   --space-close: 12px;
@@ -37,6 +41,9 @@
   --corner-seat-back: 9px;
   --corner-seat-bar: 4px;
   --corner-bone: 7px;
+  --corner-journey: 22px;
+  --corner-plate: 8px;
+  --corner-goal: 3.5px;
   --corner-full: 999px;
   --size-touch: 48px;
   --size-button: 60px;

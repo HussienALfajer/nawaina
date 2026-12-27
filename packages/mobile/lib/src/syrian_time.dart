@@ -15,7 +15,7 @@ String syrianTime(DateTime moment) {
   return '${two(there.hour)}:${two(there.minute)}';
 }
 
-/// «اليوم», «أمس», the day of this week, or the date, as it is in Syria.
+/// Today, yesterday, the day of this week, or the date, as it is in Syria.
 String syrianDay(Texts texts, DateTime moment, DateTime now) {
   final there = TZDateTime.from(moment, _syria);
   final today = TZDateTime.from(now, _syria);

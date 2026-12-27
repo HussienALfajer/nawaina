@@ -484,10 +484,7 @@ class _RidePageState extends State<RidePage> {
           spacing: LookSpace.tight,
           children: [
             Expanded(
-              child: Text(
-                captain.firstName,
-                style: LookType.strong.copyWith(color: colours.ink, fontSize: 22),
-              ),
+              child: Text(captain.firstName, style: LookType.captain.copyWith(color: colours.ink)),
             ),
             if (hasPlate && !hasLargeText(context)) plate,
           ],
@@ -514,23 +511,23 @@ class _RidePageState extends State<RidePage> {
 
 /// The number plate, framed as on the car.
 class Plate extends StatelessWidget {
-  const Plate(this.plate, {this.size, super.key});
+  const Plate(this.plate, {this.isLarge = false, super.key});
   final String plate;
-  final double? size;
+  final bool isLarge;
 
   @override
   Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
     child: Container(
-      padding: EdgeInsets.symmetric(horizontal: size == null ? 10 : 14, vertical: 2),
+      padding: EdgeInsets.symmetric(horizontal: isLarge ? 14 : 10, vertical: 2),
       decoration: BoxDecoration(
         border: Border.all(color: coloursOf(context).ink, width: 2),
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
+        borderRadius: const BorderRadius.all(LookCorner.plate),
       ),
       child: Text(
         plate,
         softWrap: false,
-        style: LookType.strong.copyWith(color: coloursOf(context).ink, fontSize: size ?? 17),
+        style: (isLarge ? LookType.largePlate : LookType.plate).copyWith(color: coloursOf(context).ink),
       ),
     ),
   );
@@ -548,7 +545,7 @@ class _BigPlate extends StatelessWidget {
       spacing: LookSpace.close,
       children: [
         Text(Texts.of(context).plate, style: LookType.text.copyWith(color: coloursOf(context).soft)),
-        Pops(child: Plate(plate, size: 30)),
+        Pops(child: Plate(plate, isLarge: true)),
       ],
     ),
   );

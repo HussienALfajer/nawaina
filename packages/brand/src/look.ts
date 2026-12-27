@@ -158,6 +158,12 @@ export const type = {
   /** The smallest on a phone. */
   small: { size: 16, weight: 400, line: 1.5 },
   office: { size: 15, weight: 400, line: 1.5 },
+  /** On the ticket of a ride: who comes, and the plate, which is large when the car stands there. */
+  captain: { size: 22, weight: 700, line: 1.4 },
+  plate: { size: 17, weight: 700, line: 1.4 },
+  largePlate: { size: 30, weight: 700, line: 1.4 },
+  /** Who made the map. Nobody has to read it to use the app, but it has to stand there. */
+  credit: { size: 11, weight: 400, line: 1.5 },
 } as const satisfies Record<string, Type>;
 
 /** In logical pixels, from the smallest to the largest. `edge` is the one of a screen. */
@@ -177,6 +183,10 @@ export const corner = {
   seatBar: 4,
   /** The shape of a word that is not there yet. */
   bone: 7,
+  /** From and to on one card, the frame of a number plate, and the mark where a way ends. */
+  journey: 22,
+  plate: 8,
+  goal: 3.5,
   full: 999,
 } as const;
 

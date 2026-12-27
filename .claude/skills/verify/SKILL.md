@@ -74,3 +74,8 @@ Nothing you started may still run, also after a failure:
 Grown from real failures.
 
 - Two sessions on this computer can use emulators at the same time. Look at `adb devices` before you choose a port.
+- Write one script for the whole walk at the start (order, accept, arrive, start, finish, a picture of each state, one sheet of all pictures), and run it once after a pass of fixes. In S-013 the same ride was driven by hand more than ten times.
+- An emulator that crashes twice is the wrong system image, not bad luck: take an older Android instead of trying settings.
+- The screen reader cannot be steered through `adb`: taps and keys pass it by. Take names and order from the `uiautomator` dump and the presses from the widget tests, and say that nobody has tried it by hand.
+- After `TaskStop` on `pnpm start`, its server can live on and answer with the old code. Look at the port before you start again.
+- The acceptance tests of the server run what was built last. Build `apps/server` first, or a new test fails for the wrong reason.

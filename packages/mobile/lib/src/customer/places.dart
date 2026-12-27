@@ -78,13 +78,14 @@ bool isWithin(Spot spot, List<Spot> line) {
   return isIn;
 }
 
-/// One form for what people write in several: without the forms of alif, ة and ه, ى and ي, and the marks.
+/// One form for what people write in several: without the forms of alif, with one letter for ta marbuta and ha, and for
+/// alif maksura and ya, and without the marks.
 String plainWord(String text) => text
-    .replaceAll(RegExp('[أإآٱ]'), 'ا')
-    .replaceAll('ة', 'ه')
-    .replaceAll('ى', 'ي')
-    .replaceAll('ؤ', 'و')
-    .replaceAll('ئ', 'ي')
+    .replaceAll(RegExp('[\u0623\u0625\u0622\u0671]'), '\u0627')
+    .replaceAll('\u0629', '\u0647')
+    .replaceAll('\u0649', '\u064a')
+    .replaceAll('\u0624', '\u0648')
+    .replaceAll('\u0626', '\u064a')
     .replaceAll(RegExp('[\u064b-\u065f\u0670\u0640\u200e\u200f]'), '')
     .replaceAll(RegExp(r'\s+'), ' ')
     .trim()

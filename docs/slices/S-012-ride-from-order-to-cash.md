@@ -1,6 +1,6 @@
 # S-012: A ride runs from order to cash, and the owner watches it
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.1
 - **Features:** the server's part of F002, F003, F004, F006, F007, F008, F012, F014, F038, F040
 - **Rules:** INV-2, INV-9, INV-11, RIDE-1 to RIDE-6, RIDE-10 to RIDE-21, RIDE-23, RIDE-25, RIDE-28, RIDE-37, D-044 to D-046, D-053
@@ -63,3 +63,30 @@
 - `pnpm play` stays: S-013 needs invented captains and S-014 invented customers.
 - Deadlines live in the database, and a waiting job checks the state again after it has the lock.
 - The start code is encrypted, not hashed, because the customer's phone shows it again after a restart.
+
+### Plan (T0, written before the code)
+
+**Data (migration 0009).** The tables of the spec: `ride_quotes`, `rides`, `ride_prices`, `ride_events`, `ride_offers`, `captain_work`, `ride_track`, `photos`, the car of a captain, and `phone_requests` for INV-11. What the database itself refuses, whatever the code does:
+
+| Rule | How |
+| --- | --- |
+| One active ride per customer, one per captain, one open offer per captain | three partial unique indexes |
+| A quote makes one ride and one price | unique `quote_id` in `rides` and in `ride_prices` |
+| Only transitions of the spec, and an ended ride stays as it ended | a trigger on `rides` with the table of the spec |
+| A price is what its row says | a check: price = tariff of the row over its metres and seconds |
+| A price rises only with a quote that the customer agreed to (INV-2) | a trigger on `ride_prices` |
+| Completed exactly when an amount was received; a captain exactly in the states that need one | checks |
+| Events, prices and quotes are never changed | rights of the server's role, and a trigger |
+
+**Two approaches compared.**
+
+- *Deadlines.* Timers in the server are exact and gone when it stops. A moment `next_step_at` on the ride, which every server looks for four times a second, survives a restart and two servers. Chosen: the second. A step looks at the state again after it has the lock.
+- *Live state.* A WebSocket goes both ways, needs a package on the server and another way to sign in. An open HTTP answer (server-sent events) goes one way, passes what a request passes, carries `Authorization` and needs nothing new. The phones only listen, and send with ordinary requests. Chosen: the second. PostgreSQL `NOTIFY`, sent by triggers, tells every server, so no path through the code can forget it; the whole state also goes out every 15 seconds in case one was lost.
+
+**Order of locks**, everywhere: the key of the request, the ride, its offers, the captain. The routing server is never asked while a ride is locked, and what was asked is checked again under the lock.
+
+**What could go wrong.** *Money:* a price that the customer never saw (quote and proposal are one table, used once); a captain who claims to be without internet to skip a rule (believed only when the server heard nothing from the phone within 10 seconds of that moment); an amount shown offline above the locked price (never taken). *Two rides:* the indexes above. *Privacy:* every request asks whose ride it is and answers `not_found`; there are two different shapes of a ride, and the captain's has no field for the code; the start code is encrypted and not part of saved answers, because a repeated request reads the ride again. *Guessing the code:* after five wrong ones nothing is looked at for 5 seconds, so that 50 at once do not eat ten codes.
+
+**Undo.** Until M1.6 there is no server with real people. Reverting the merge removes the requests and the page; the tables of 0009 stay empty and harm nothing.
+
+**Steps.** Acceptance tests, seen failing. Migration and quotes. Orders and the search. Acceptance and driving. Price, stop and end. Late actions, live state. The random sequences. The panel. `pnpm play`.

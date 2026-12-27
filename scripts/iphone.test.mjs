@@ -71,7 +71,8 @@ test('a flow that failed is told without what Flutter says about itself, and wit
   const { read, text } = withoutTrace();
   read(LAUNCH, false);
   read('[        ] Waiting for VM Service port to be available...', false);
-  read('           and a second line of the same message', false);
+  read('', false);
+  read('           and a further line of the same message', false);
   read('00:35 +3: AC-7 after a sign-in on a second phone', false);
   read("            'خالد الحسن'", false);
   read('[+1204 ms] executing: xcrun simctl terminate', false);

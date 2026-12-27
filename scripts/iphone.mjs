@@ -115,7 +115,7 @@ export function withoutTrace() {
     read(line, isError) {
       if (isError) return void kept.push(line);
       // Further lines of one message are moved in as far as its first one.
-      inTrace = /^\[[ +\d]*(ms)?\] /.test(line) || (inTrace && line.startsWith(' '.repeat(11)));
+      inTrace = /^\[[ +\d]*(ms)?\] /.test(line) || (inTrace && /^( {11}|\s*$)/.test(line));
       if (!inTrace) kept.push(line);
     },
     text: () => kept.join('\n').trim(),

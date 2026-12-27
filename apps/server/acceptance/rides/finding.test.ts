@@ -185,7 +185,10 @@ for (const isLast of [false, true]) {
   test(`AC-6 one second after the ${isLast ? 'last ' : ''}ring is empty an acceptance counts, four seconds after it does not`, async () => {
     const { nawaina } = world;
     const { captain, place } = at(0);
-    if (!isLast) await changeSetting(nawaina, 'offerSeconds', 5);
+    // For the last ring a slow computer has the six seconds, and not only the one until five are left.
+    await (isLast
+      ? changeSetting(nawaina, 'shortestOfferSeconds', 1)
+      : changeSetting(nawaina, 'offerSeconds', 5));
     try {
       for (const { late, counts } of [
         { late: 1_000, counts: true },
@@ -212,6 +215,7 @@ for (const isLast of [false, true]) {
       }
     } finally {
       await changeSetting(nawaina, 'offerSeconds', 15);
+      await changeSetting(nawaina, 'shortestOfferSeconds', 5);
     }
   });
 }

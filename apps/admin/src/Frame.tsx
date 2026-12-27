@@ -37,7 +37,9 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const pages = pagesOf(person);
   const page =
     pages.find(({ path, One }) => path === pathname || (One && pathname.startsWith(`${path}/`))) ?? pages[0];
-  const One = page && pathname !== page.path && pathname.startsWith(`${page.path}/`) ? page.One : undefined;
+  /** Which of its things, from the address. `/rides/` names none. */
+  const id = page && pathname.startsWith(`${page.path}/`) ? pathname.slice(page.path.length + 1) : '';
+  const One = id ? page?.One : undefined;
   /** What is on the screen: a page, or one thing of it. */
   const place = One ? pathname : page?.path;
   const [named, setNamed] = useState<{ place: string; title: string }>();
@@ -135,7 +137,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
         <main key={place}>
           {problem && <Notice kind="error">{problem}</Notice>}
           {One && page ? (
-            <One.Content id={pathname.slice(page.path.length + 1)} onTitle={onTitle} onEnded={onEnded} />
+            <One.Content id={id} onTitle={onTitle} onEnded={onEnded} />
           ) : page ? (
             <page.Content onEnded={onEnded} />
           ) : (

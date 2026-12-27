@@ -10,34 +10,44 @@ export type LastAnswer<Data> = {
   at?: Date;
   /** What is shown is not what was asked for last. */
   isLoading: boolean;
+  /** `data` answers what was asked for before `send` changed. */
+  isOfAnother: boolean;
   failure?: Failure;
   again: () => Promise<void>;
 };
+
+type State<Data> = Omit<LastAnswer<Data>, 'again' | 'isOfAnother'> & { answers?: Send<Data> };
 
 /**
  * What the server answered last. It stays while the device is offline, and is asked for again when
  * the network returns. `send` changes when something else is wanted.
  * With `every` it is asked for again by itself, that many milliseconds after each answer, while somebody
- * can see the page.
+ * can see the page and nothing else is on its way.
  */
 export function useLastAnswer<Data>(send: Send<Data>, onEnded: () => void, every?: number): LastAnswer<Data> {
-  const [state, setState] = useState<Omit<LastAnswer<Data>, 'again'>>({ isLoading: true });
+  const [state, setState] = useState<State<Data>>({ isLoading: true });
   const online = useOnline();
   // Of two requests on their way only the answer of the last one counts.
   const latest = useRef(0);
+  const isOnItsWay = useRef(false);
 
   const askFor = useCallback(
     async (byItself: boolean) => {
+      // It would only throw away the answer that is coming.
+      if (byItself && isOnItsWay.current) return;
+      isOnItsWay.current = true;
       latest.current += 1;
       const mine = latest.current;
       if (!byItself) setState(({ failure: _, ...before }) => ({ ...before, isLoading: true }));
       const answer = await ask<Data>((signal) => send(signal, byItself));
       if (mine !== latest.current) return;
+      isOnItsWay.current = false;
       if (!hasFailed(answer)) {
         // The same answer again stays the same thing, so that nothing is drawn anew.
         const isSame = (data: Data | undefined) => JSON.stringify(data) === JSON.stringify(answer);
         setState(({ data }) => ({
-          ...{ data: data !== undefined && isSame(data) ? data : answer, at: new Date(), isLoading: false },
+          ...{ data: data !== undefined && isSame(data) ? data : answer, at: new Date() },
+          ...{ isLoading: false, answers: send },
         }));
       } else if (answer.problem?.code === 'signed_out') onEnded();
       // Offline is said by the bar above the page, and what arrived before is still true.
@@ -52,6 +62,7 @@ export function useLastAnswer<Data>(send: Send<Data>, onEnded: () => void, every
     if (online) load();
     return () => {
       latest.current += 1;
+      isOnItsWay.current = false;
     };
   }, [load, online]);
   useEffect(() => {
@@ -76,5 +87,7 @@ export function useLastAnswer<Data>(send: Send<Data>, onEnded: () => void, every
   }, [askFor, online, every]);
 
   // Without internet nothing is on its way, also when it went in the middle of a request.
-  return { ...state, isLoading: state.isLoading && online, again: load };
+  const { answers, ...shown } = state;
+  const isOfAnother = state.data !== undefined && answers !== send;
+  return { ...shown, isOfAnother, isLoading: state.isLoading && online, again: load };
 }

@@ -94,11 +94,12 @@ const layers = (colour: (name: string) => string): LayerSpecification[] => {
       layout: { 'line-join': 'round' },
       paint: { 'line-color': colour('zone-edge'), 'line-width': 3 },
     },
-    // The way of a ride with an edge, so that it is seen on every road, and what of it was driven.
+    // The way of a ride with an edge, so that it is seen on every road, and what was driven. That is narrower, so that
+    // nobody needs the colours.
     ...[
-      ['route', 'map-ground', 11],
-      ['route', 'route', 6],
-      ['driven', 'route-driven', 6],
+      ['route', 'map-ground', 13],
+      ['route', 'route', 8],
+      ['driven', 'route-driven', 3],
     ].map(
       ([source, name, width]) =>
         ({

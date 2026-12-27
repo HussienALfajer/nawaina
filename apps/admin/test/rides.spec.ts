@@ -1,7 +1,7 @@
 // What the acceptance criteria do not name: more rides than one page holds while new ones arrive, and a
 // ride with everything that can be wrong with it. The answers are invented here.
 import type { AdminRide, AdminRideRow } from '@nawaina/api-client';
-import { button, expect, PC, PHONE, test } from '../acceptance/panel.ts';
+import { button, expect, PC, PHONE, test, title } from '../acceptance/panel.ts';
 
 const HERE = { longitude: 37.045, latitude: 36.586, name: 'مشفى أعزاز الوطني' };
 const THERE = { longitude: 37.052, latitude: 36.592, name: null };
@@ -47,6 +47,48 @@ test('older rides stay below the newest while new ones arrive, each of them once
   newest += 500;
   await expect(rows).toHaveCount(100);
   await expect(button(page, 'اعرض الأقدم')).toBeVisible();
+});
+
+test('another choice on a slow connection: what it does not hold is never mixed with it', async ({
+  page,
+  inside,
+}) => {
+  await page.setViewportSize(PC);
+  let answer = () => {};
+  const answered = new Promise<void>((done) => {
+    answer = done;
+  });
+  await page.route('**/v1/admin/rides?*', async (route) => {
+    const isCompleted = new URL(route.request().url()).searchParams.get('state') === 'completed';
+    if (isCompleted) await answered;
+    const rides = isCompleted
+      ? from(1_200, 1).map((ride): AdminRideRow => ({ ...ride, state: 'completed' }))
+      : from(1_300, 100);
+    await route.fulfill({ headers, json: { rides, next: isCompleted ? null : '1201', running: 0 } });
+  });
+  await inside('owner', '/rides');
+  const rows = page.getByRole('table').locator('tbody tr');
+  await expect(rows).toHaveCount(100);
+  // Nobody pays for a ride that never began.
+  await expect(rows.first()).toContainText('بلا أجرة');
+  await expect(rows.first()).not.toContainText('ل.س');
+  await page.getByRole('radio', { name: 'اكتملت' }).click();
+  await expect(button(page, 'اعرض الأقدم')).toBeDisabled();
+  answer();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('100 ل.س');
+});
+
+test('an address without a ride or with a wrong one leaves nobody in front of an empty page', async ({
+  page,
+  nawaina,
+  inside,
+}) => {
+  await inside('owner', '/rides/');
+  await expect(title(page, 'الرحلات')).toBeVisible();
+  await expect(page).toHaveURL(/\/rides$/);
+  await page.goto(`${nawaina.webUrl}/rides/N-1041`);
+  await expect(page.getByText('لا توجد رحلة بهذا العنوان.')).toBeVisible();
 });
 
 const at = (minute: number) => `2026-12-27T08:${String(minute).padStart(2, '0')}:00.000Z`;
@@ -95,7 +137,9 @@ for (const screen of [PC, PHONE]) {
     inside,
   }) => {
     await page.setViewportSize(screen);
-    await page.route(`**/v1/admin/rides/${STOPPED.id}*`, (route) => route.fulfill({ headers, json: STOPPED }));
+    await page.route(`**/v1/admin/rides/${STOPPED.id}*`, (route) =>
+      route.fulfill({ headers, json: STOPPED }),
+    );
     await inside('owner', `/rides/${STOPPED.id}`);
     await expect(page.getByText('توقفت قبل الوجهة', { exact: true }).first()).toBeVisible();
     for (const text of [
@@ -115,7 +159,9 @@ for (const screen of [PC, PHONE]) {
     await expect(steps).toHaveCount(11);
     await expect(steps.nth(1)).toContainText('عُرضت على 11 كابتنًا');
     await expect(steps.nth(5)).toContainText('بدأت والرمز خاطئ');
-    await expect(steps.nth(5)).toContainText('كان هاتفه بلا إنترنت');
+    // The news of the wrong code and of the start came together, and is told once.
+    await expect(steps.nth(4)).toContainText('وصلنا الخبر');
+    await expect(steps.nth(5)).not.toContainText('وصلنا الخبر');
     await expect(steps.nth(10)).toContainText('a_later_kind');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(screen.width);
     if (process.env.PICTURES) {

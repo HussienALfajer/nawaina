@@ -17,7 +17,7 @@ import { CityMap, type NamedPoint, type Point } from './CityMap.tsx';
 import type { OnePageProps } from './pages.ts';
 import { Avatar, LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
 import { ask, failureText, hasFailed } from './request.tsx';
-import { AGAIN_AFTER, inPounds, isRunning, placeName, RideState } from './rides.tsx';
+import { AGAIN_AFTER, counted, inPounds, isFree, isRunning, placeName, RideState } from './rides.tsx';
 import { isText, Text, type TextId, textOf } from './texts.ts';
 import { useLastAnswer } from './use-last-answer.ts';
 import { useSend } from './use-send.ts';
@@ -95,23 +95,42 @@ function Ride({ ride, onEnded }: { ride: AdminRide; onEnded: () => void }) {
           <bdi>{syrianDay(created)}</bdi> <bdi>{syrianTime(created)}</bdi>
         </span>
       </div>
-      {ride.marks.map((mark) => {
-        const text = `mark_${mark}`;
-        return (
-          <Notice key={mark} kind="warning">
-            {isText(text) ? <Text id={text} /> : mark}
-          </Notice>
-        );
-      })}
+      {ride.marks.length > 0 && (
+        <Notice kind="warning">
+          <strong>
+            <Text id="needsLook" />
+          </strong>
+          {ride.marks.map((mark) => {
+            const text = `mark_${mark}`;
+            return (
+              <span key={mark} className="mark">
+                {isText(text) ? <Text id={text} /> : <Text id="unknownMark" values={{ mark }} />}
+              </span>
+            );
+          })}
+        </Notice>
+      )}
       <div className="ride-parts">
-        <CityMap
-          view={view}
-          names={names}
-          route={line}
-          driven={ride.track}
-          chosen={to}
-          car={ride.captain?.position ?? undefined}
-        />
+        <div className="ride-map">
+          <CityMap
+            view={view}
+            names={names}
+            route={line}
+            driven={ride.track}
+            chosen={to}
+            car={ride.captain?.position ?? undefined}
+          />
+          <p className="map-key">
+            <span data-line="route">
+              <Text id="plannedWay" />
+            </span>
+            {ride.track.length > 1 && (
+              <span data-line="driven">
+                <Text id="drivenWay" />
+              </span>
+            )}
+          </p>
+        </div>
         <div className="ride-side">
           <Price ride={ride} />
           <div className="card people">
@@ -145,14 +164,15 @@ function Section({ title, children }: { title: TextId; children: ReactNode }) {
   );
 }
 
-const Pair = ({ label, value }: { label: ReactNode; value: ReactNode }) => (
-  <p className="pair">
+const Pair = ({ label, value, isTotal }: { label: ReactNode; value: ReactNode; isTotal?: boolean }) => (
+  <p className={isTotal ? 'pair total' : 'pair'}>
     <span>{label}</span> <b>{value}</b>
   </p>
 );
 
 /** Its lines add up to the price, because somebody may calculate them again on the phone with a customer. */
-function Price({ ride: { tariff, prices, price, received, vehicleType } }: { ride: AdminRide }) {
+function Price({ ride }: { ride: AdminRide }) {
+  const { tariff, prices, price, received, vehicleType } = ride;
   const { opening, inside, outside, minutes, minutesAmount, minimum } = tariff;
   const km = (metres: number) => Math.round(metres / 100) / 10;
   const whole = (minor: number) => Math.round(minor / 100) * 100;
@@ -187,24 +207,33 @@ function Price({ ride: { tariff, prices, price, received, vehicleType } }: { rid
             value={inPounds(outside.amount)}
           />
         )}
-        <Pair label={<Text id="aboutMinutes" values={{ minutes }} />} value={inPounds(minutesAmount)} />
+        <Pair
+          label={<Text id="aboutMinutes" values={{ minutes: counted('minute', minutes) }} />}
+          value={inPounds(minutesAmount)}
+        />
         {rounding !== 0 && <Pair label={<Text id="rounding" />} value={sign(rounding)} />}
-        {isMinimum ? (
-          <Pair label={<Text id="lowerThanMinimum" />} value={amount(minimum)} />
-        ) : (
-          <small className="quiet">
-            <Text id="minimumNotNeeded" values={{ amount: amount(minimum) }} />
-          </small>
-        )}
+        {isMinimum && <Pair label={<Text id="sum" />} value={amount(sum)} />}
+        <small className="quiet">
+          <Text
+            id={isMinimum ? 'lowerThanMinimum' : 'minimumNotNeeded'}
+            values={{ amount: amount(minimum) }}
+          />
+        </small>
+        <Pair isTotal label={<Text id="lockedPrice" />} value={amount(tariff.price)} />
         {first && first.price !== tariff.price && (
           <Pair label={<Text id="firstPrice" />} value={amount(first.price)} />
         )}
-        <Pair
-          label={<Text id="lockedPrice" />}
-          value={<span className="large">{amount(tariff.price)}</span>}
-        />
-        {last?.why === 'stopped' && (
-          <Pair label={<Text id="stoppedPrice" />} value={<span className="large">{amount(price)}</span>} />
+        {isFree(ride) ? (
+          <Pair isTotal label={<Text id="due" />} value={<Text id="nothingDue" />} />
+        ) : (
+          last?.why === 'stopped' && (
+            <>
+              <Pair isTotal label={<Text id="stoppedPrice" />} value={amount(price)} />
+              <small className="quiet">
+                <Text id="stoppedPriceWhat" />
+              </small>
+            </>
+          )
         )}
         {received !== null && <Pair label={<Text id="receivedCash" />} value={amount(received)} />}
         <small className="quiet">
@@ -252,8 +281,10 @@ function Person({ ride, whose, onShown, onEnded }: PersonProps) {
         <small>
           {whose === 'captain' && captain ? (
             <>
-              <Text id="captainWith" values={{ model: captain.model, colour: captain.colour }} />{' '}
-              <bdi className="plate">{captain.plate}</bdi>
+              <Text id="captainWith" values={{ model: captain.model, colour: captain.colour }} />،{' '}
+              <span className="plate">
+                <Text id="plate" values={{ plate: captain.plate }} />
+              </span>
             </>
           ) : (
             <Text id="passenger" />
@@ -289,6 +320,8 @@ function Person({ ride, whose, onShown, onEnded }: PersonProps) {
 }
 
 type Step = { id: string; at?: string | undefined; title: ReactNode; more?: ReactNode };
+/** Nearer than this is at the place itself: a phone does not know it better. */
+const THERE_METRES = 30;
 /** From how late on it is said that the news came later than the thing itself. */
 const LATE_MS = 60_000;
 
@@ -343,7 +376,9 @@ function stepsOf(ride: AdminRide): Step[] {
     const sum = event.amount === null ? '' : amount(event.amount);
     switch (event.kind) {
       case 'arrived':
-        return event.metresAway === null ? null : (
+        return event.metresAway === null ? null : event.metresAway < THERE_METRES ? (
+          <Text id="ev_arrived_there" />
+        ) : (
           <Text id="ev_arrived_more" values={{ metres: event.metresAway }} />
         );
       case 'started':
@@ -353,6 +388,8 @@ function stepsOf(ride: AdminRide): Step[] {
         ) : (
           <Text id="ev_started_first" />
         );
+      case 'not_in_his_car':
+        return <Text id={state === 'completed' ? 'ev_not_in_his_car_late' : 'ev_not_in_his_car_more'} />;
       case 'destination_changed':
         return <Text id="ev_new_price" values={{ amount: sum }} />;
       case 'stopped':
@@ -366,17 +403,19 @@ function stepsOf(ride: AdminRide): Step[] {
       }
     }
   };
-  const ofEvents = events.map((event): Step => {
+  const ofEvents = events.map((event, index): Step => {
     const id = event.kind === 'started' && isStartedOffline ? 'ev_started_offline' : `ev_${event.kind}`;
-    const isLate = Date.parse(event.receivedAt) - Date.parse(event.at) > LATE_MS;
+    // Of a wrong code and the start with it the news came together, and is told once.
+    const isTold = event.kind === 'started' && events[index - 1]?.kind === 'code_wrong_offline';
+    const isLate = !isTold && Date.parse(event.receivedAt) - Date.parse(event.at) > LATE_MS;
     const more = moreOf(event);
     const values = { customer: customer.name, captain: event.captain ?? '' };
     return {
       ...{ id: event.id, at: event.at, title: isText(id) ? <Text id={id} values={values} /> : event.kind },
       more: isLate ? (
         <>
-          {more && <>{more}، </>}
           <Text id="heardLater" values={{ time: syrianTime(new Date(event.receivedAt)) }} />
+          {more && <>. {more}</>}
         </>
       ) : (
         more
@@ -390,7 +429,7 @@ function stepsOf(ride: AdminRide): Step[] {
       title: <Text id={roundText(captains)} values={{ count: captains }} />,
       more:
         acceptedAfter !== null ? (
-          <Text id="ev_round_accepted" values={{ seconds: acceptedAfter }} />
+          <Text id="ev_round_accepted" values={{ seconds: counted('second', acceptedAfter) }} />
         ) : (
           !isOpen && <Text id="ev_round_nobody" />
         ),

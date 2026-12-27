@@ -671,8 +671,9 @@ h1[tabindex="-1"]:focus {
 }
 
 .chip span {
-  display: grid;
-  place-items: center;
+  display: flex;
+  gap: 0.3em;
+  align-items: center;
   min-block-size: var(--size-touch);
   padding: var(--space-hair) var(--space-near);
   border-radius: var(--corner-full);
@@ -1437,6 +1438,11 @@ h1[tabindex="-1"]:focus {
   position: relative;
 }
 
+/* Names of places are long. An amount stays whole by its own space. */
+.rides-table td:nth-child(n) {
+  white-space: normal;
+}
+
 .rides-table tbody tr:hover {
   background: var(--ground);
 }
@@ -1468,6 +1474,10 @@ h1[tabindex="-1"]:focus {
   outline-offset: calc(-1 * var(--size-focus));
 }
 
+.only-in-cards {
+  display: none;
+}
+
 .state-cell {
   display: grid;
   gap: 2px;
@@ -1480,9 +1490,58 @@ h1[tabindex="-1"]:focus {
   align-items: center;
 }
 
-.ride-head b,
-.pair .large {
+.ride-head b {
   font: var(--type-strong);
+}
+
+.ride-section .pair:not(.total) b {
+  font-weight: 400;
+}
+
+.pair.total {
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--line);
+}
+
+.pair.total b {
+  font: var(--type-strong);
+}
+
+.mark {
+  display: block;
+}
+
+.ride-map {
+  display: grid;
+  gap: 10px;
+}
+
+/* The two lines of the map, as they look there. */
+.map-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) 20px;
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.map-key span {
+  display: inline-flex;
+  gap: var(--space-tight);
+  align-items: center;
+}
+
+.map-key span::before {
+  inline-size: 26px;
+  block-size: 8px;
+  border-radius: var(--corner-full);
+  background: var(--route);
+  content: "";
+}
+
+.map-key [data-line="driven"]::before {
+  block-size: 3px;
+  background: var(--route-driven);
 }
 
 .ride-parts {
@@ -1492,7 +1551,7 @@ h1[tabindex="-1"]:focus {
   align-items: start;
 }
 
-.ride-parts > .city-map {
+.ride-map > .city-map {
   block-size: 470px;
 }
 
@@ -1628,6 +1687,11 @@ h1[tabindex="-1"]:focus {
   content: "";
 }
 
+.happened [data-on="false"] b {
+  color: var(--soft);
+  font-weight: 400;
+}
+
 .happened small {
   color: var(--soft);
 }
@@ -1657,7 +1721,7 @@ h1[tabindex="-1"]:focus {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .ride-parts > .city-map {
+  .ride-map > .city-map {
     block-size: 320px;
   }
 }
@@ -1912,6 +1976,16 @@ h1[tabindex="-1"]:focus {
 
   .table-card .avatar {
     display: none;
+  }
+
+  /* All of them are seen, because nothing else says that there are more. */
+  .chips[role="radiogroup"] {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .only-in-cards {
+    display: inline;
   }
 
   /* Who and where to, with the time and how it stands beside them. */

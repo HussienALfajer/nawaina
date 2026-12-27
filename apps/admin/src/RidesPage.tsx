@@ -1,12 +1,12 @@
 import { type AdminRideRow, type AdminRides, readRides } from '@nawaina/api-client';
 import { amount, Button, syrianDay, syrianTime, useOnline } from '@nawaina/web';
-import { type MouseEvent, useCallback, useId, useState } from 'react';
+import { type MouseEvent, type ReactNode, useCallback, useId, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
 import type { PageProps } from './pages.ts';
 import { LoadingTable, NotOpened, NotRefreshed, OfflineBar, TableOf } from './parts.tsx';
 import { ask, type Failure, hasFailed } from './request.tsx';
-import { AGAIN_AFTER, placeName, RideState } from './rides.tsx';
-import { Text, textOf } from './texts.ts';
+import { AGAIN_AFTER, isFree, placeName, RideState } from './rides.tsx';
+import { Text, type TextId, textOf } from './texts.ts';
 import { useBusy } from './use-intention.ts';
 import { useLastAnswer } from './use-last-answer.ts';
 
@@ -27,7 +27,11 @@ export function RidesPage({ onEnded }: PageProps) {
       readRides({ query: { state, period, ...(byItself && { byItself: 'true' }) }, signal }),
     [state, period],
   );
-  const { data, at, isLoading, failure, again } = useLastAnswer<AdminRides>(send, onEnded, AGAIN_AFTER);
+  const { data, at, isLoading, isOfAnother, failure, again } = useLastAnswer<AdminRides>(
+    send,
+    onEnded,
+    AGAIN_AFTER,
+  );
   const name = useId();
 
   const choose = (what: 'state' | 'period', value: string) => {
@@ -69,7 +73,8 @@ export function RidesPage({ onEnded }: PageProps) {
           ))}
         </select>
       </div>
-      {data ? (
+      {/* The rides of another choice are only shown until those of this one come. */}
+      {data && !(isOfAnother && failure) ? (
         <>
           <NotRefreshed failure={failure} onRetry={again} />
           {/* Begins anew with every choice, and with it the older ones. */}
@@ -77,7 +82,8 @@ export function RidesPage({ onEnded }: PageProps) {
             key={`${state} ${period}`}
             newest={data}
             query={{ state, period }}
-            isLoading={isLoading}
+            isLoading={isLoading || isOfAnother}
+            isOfAnother={isOfAnother}
             onEnded={onEnded}
           />
         </>
@@ -94,9 +100,11 @@ type RidesProps = PageProps & {
   newest: AdminRides;
   query: { state: (typeof STATES)[number]; period: (typeof PERIODS)[number] };
   isLoading: boolean;
+  /** Then nothing older may join them. */
+  isOfAnother: boolean;
 };
 
-function Rides({ newest, query, isLoading, onEnded }: RidesProps) {
+function Rides({ newest, query, isLoading, isOfAnother, onEnded }: RidesProps) {
   const [older, setOlder] = useState<{ rides: AdminRideRow[]; next: string | null }>();
   const [before, setBefore] = useState(newest);
   const [failure, setFailure] = useState<Failure>();
@@ -134,7 +142,7 @@ function Rides({ newest, query, isLoading, onEnded }: RidesProps) {
       <TableOf
         look="rides-table"
         label={textOf('ridesPage')}
-        columns={(['ride', 'customer', 'captain', 'destination', 'ridePrice', 'state'] as const).map((id) =>
+        columns={(['ride', 'customer', 'captain', 'destination', 'price', 'state'] as const).map((id) =>
           textOf(id),
         )}
         rows={rides.map((ride) => ({
@@ -142,13 +150,23 @@ function Rides({ newest, query, isLoading, onEnded }: RidesProps) {
           cells: [
             <When key="ride" ride={ride} />,
             ride.customer,
-            ride.captain ?? (
-              <span key="captain" className="quiet">
-                <Text id="nobody" />
+            <Labelled key="captain" label="captain">
+              {ride.captain ?? (
+                <span className="quiet">
+                  <Text id="nobody" />
+                </span>
+              )}
+            </Labelled>,
+            <Labelled key="destination" label="destination">
+              {placeName(ride.to)}
+            </Labelled>,
+            isFree(ride) ? (
+              <span key="price" className="quiet">
+                <Text id="free" />
               </span>
+            ) : (
+              <bdi key="price">{amount(ride.price)}</bdi>
             ),
-            placeName(ride.to),
-            <bdi key="price">{amount(ride.price)}</bdi>,
             <span key="state" className="state-cell">
               <RideState ride={ride} />
               {ride.isMarked && (
@@ -165,13 +183,23 @@ function Rides({ newest, query, isLoading, onEnded }: RidesProps) {
       />
       {failure && <NotOpened failure={failure} onRetry={readOn} />}
       {next && !failure && (
-        <Button kind="secondary" busy={isBusy} offline={!online} onPress={readOn}>
+        <Button kind="secondary" busy={isBusy || isOfAnother} offline={!online} onPress={readOn}>
           <Text id="older" />
         </Button>
       )}
     </>
   );
 }
+
+/** On a phone a row is a small card without the titles of its columns. */
+const Labelled = ({ label, children }: { label: TextId; children: ReactNode }) => (
+  <span>
+    <span className="only-in-cards" aria-hidden="true">
+      <Text id={label} />:{' '}
+    </span>
+    {children}
+  </span>
+);
 
 /** A link, so that it opens in another tab too. Its area is the whole row. */
 function When({ ride: { id, number, createdAt } }: { ride: AdminRideRow }) {

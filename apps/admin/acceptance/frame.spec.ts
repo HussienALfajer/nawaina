@@ -20,7 +20,7 @@ for (const { role, pages, sees } of [
   { role: 'support', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
   { role: 'accountant', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
   { role: 'captainReviewer', pages: [], sees: 'لا شيء لك هنا بعد.' },
-]) {
+] as const) {
   test(`AC-5 ${role}: the menu does not show the log, and its address shows nothing`, async ({
     page,
     inside,

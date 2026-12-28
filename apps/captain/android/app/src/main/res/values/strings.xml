@@ -2,4 +2,7 @@
 <resources>
     <!-- Under the icon. The same as in packages/mobile/lib/src/l10n/app_ar.arb. -->
     <string name="app_name">نوينا كابتن</string>
+    <!-- The two kinds of messages, as the settings of the phone name them. -->
+    <string name="orders">الطلبات</string>
+    <string name="at_work">أنت في العمل</string>
 </resources>

@@ -37,6 +37,7 @@ object WorkPhone {
         private set
 
     var screen: MainActivity? = null
+    var isInFront = false
     var isWorking = false
         private set
     private var isFollowing = false
@@ -89,6 +90,7 @@ object WorkPhone {
     fun onScreen() {
         if (!::allowed.isInitialized) return
         allowed.onScreen()
+        bell.seen()
         // Whoever comes back from the settings may have switched something on or off there.
         changed()
     }

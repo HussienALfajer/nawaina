@@ -44,7 +44,13 @@ class MainActivity : FlutterActivity() {
 
     override fun onResume() {
         super.onResume()
+        WorkPhone.isInFront = true
         WorkPhone.onScreen()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        WorkPhone.isInFront = false
     }
 
     override fun onStop() {

@@ -62,7 +62,7 @@ class WorkService : Service() {
     }
 
     companion object {
-        private const val CHANNEL = "work"
+        const val CHANNEL = "work"
         private const val NUMBER = 1
         private const val TITLE = "title"
         private const val TEXT = "text"

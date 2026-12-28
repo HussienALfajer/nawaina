@@ -507,6 +507,7 @@ class CaptainSession extends ChangeNotifier {
   /// Those that this captain has answered, or that are over. An older message must not bring them back.
   final _answered = <String>{};
   final _acceptKeys = <String, String>{};
+  (String, int)? _promised;
   String? _toldOffer;
   LastWord? said;
   bool isAccepting = false;
@@ -583,6 +584,7 @@ class CaptainSession extends ChangeNotifier {
         _answered.add(offer.id);
         _offer = null;
         said = null;
+        _promised = (value.id, offer.metresToPickup);
         _takeRide(value);
       case final Failed<CaptainRide> failed when isPassing(failed):
         // It may have arrived. Then the ride comes with the next state.
@@ -916,6 +918,15 @@ class CaptainSession extends ChangeNotifier {
     final target = isRiding ? ride.to.spot : ride.from.spot;
     final whole = isRiding ? ride.minutes : ride.minutesToPickup;
     if (line.length < 2) {
+      // The server works the way out some seconds after the acceptance. Until then what the order said holds.
+      final accepted = ride.since(RideStage.accepted);
+      if (_promised case (final id, final metres)
+          when id == ride.id &&
+              !isRiding &&
+              accepted != null &&
+              now.difference(accepted) < const Duration(seconds: 10)) {
+        return (metres: metres.toDouble(), minutes: whole);
+      }
       final straight = here == null ? 0.0 : metresBetween(here!, target);
       return (metres: straight, minutes: whole);
     }

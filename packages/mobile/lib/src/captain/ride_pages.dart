@@ -247,7 +247,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
     final triesLeft = session.codeTriesLeft;
     final isRight = session.isCodeRight;
     final isShut = isRight || session.acting != null || _code.length == _length;
-    final since = ride.since(ride.stage);
+    final since = ride.since(RideStage.arrived);
     final isLarge = hasLargeText(context);
     final title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,

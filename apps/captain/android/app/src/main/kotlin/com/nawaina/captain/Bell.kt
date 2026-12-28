@@ -17,6 +17,7 @@ class Bell(private val context: Context) {
     private val shelf = context.getSystemService(NotificationManager::class.java)
     private val end = Runnable { quiet() }
     private var sound: MediaPlayer? = null
+    private var show: ((String) -> Unit)? = null
     var isRinging = false
         private set
 
@@ -38,14 +39,23 @@ class Bell(private val context: Context) {
         quiet()
         if (left <= 0) return
         isRinging = true
-        shelf.notify(NUMBER, order(title, lines, left))
+        show = { channel -> shelf.notify(NUMBER, order(channel, title, lines, left)) }
+        show?.invoke(if (WorkPhone.isInFront) WorkService.CHANNEL else CHANNEL)
         light(left)
         shake()
         if (isLoud) play()
         WorkPhone.hands.postDelayed(end, left)
     }
 
+    /** The page stands there now. A message that drops down over it would hide the fare and the seconds. */
+    fun seen() {
+        if (!isRinging) return
+        shelf.cancel(NUMBER)
+        show?.invoke(WorkService.CHANNEL)
+    }
+
     fun quiet() {
+        show = null
         WorkPhone.hands.removeCallbacks(end)
         shelf.cancel(NUMBER)
         sound?.release()
@@ -54,14 +64,14 @@ class Bell(private val context: Context) {
         isRinging = false
     }
 
-    private fun order(title: String, lines: List<String>, left: Long): Notification {
+    private fun order(channel: String, title: String, lines: List<String>, left: Long): Notification {
         val opens = PendingIntent.getActivity(
             context,
             1,
             WorkPhone.opens(context),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return builder(context, CHANNEL)
+        return builder(context, channel)
             .setSmallIcon(R.drawable.ic_work)
             .setContentTitle(title)
             .setContentText(lines.first())
@@ -69,10 +79,10 @@ class Bell(private val context: Context) {
             .setCategory(Notification.CATEGORY_CALL)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(opens)
-            // On a locked phone the page itself comes up. On one in use it is only announced.
-            .setFullScreenIntent(opens, true)
             .setOngoing(true)
             .apply {
+                // On a locked phone the page itself comes up. On one in use it is only announced.
+                if (channel == CHANNEL) setFullScreenIntent(opens, true)
                 @Suppress("DEPRECATION")
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) setPriority(Notification.PRIORITY_MAX)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setTimeoutAfter(left)

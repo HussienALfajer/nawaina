@@ -38,6 +38,7 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 - After changing a migration, the server's API, a text of the mobile apps or the look, run `pnpm generate` and commit what it writes. Never edit those files by hand.
 - Colours, font sizes and corners come from `packages/brand/src/look.ts`, never from a screen; `pnpm generate --only look` spreads them without Docker.
 - Run the tests for what you changed once, and the full check once at the end. Re-run only after a change that could affect the result. For a migration, money, seats or a bug that is hard to reproduce, check as much as it needs.
+- Send long output (tests, builds, logs) to a file under `build/`, then print the exit code, the errors and the summary. The output of commands filled the conversation of S-013 ten times, and each summary loses detail (D-058).
 - Show the command and its result. "Should work" is not evidence.
 - If the same check fails after three different attempts, stop and report what you tried.
 

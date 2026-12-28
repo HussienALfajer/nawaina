@@ -30,7 +30,13 @@ The change decides the tier, not the person in a hurry. When a slice touches two
 
 A slice is something a person can use or see from start to finish, for example "the customer picks a seat and it is held for ten minutes". Not "all the tables" or "all the screens".
 
-- Cut a spec into the fewest slices that one session can finish and prove (D-038), because each one costs a session, a review, a full check and a handover to the owner. Split only when one part depends on another, when the tiers differ, or when the work cannot be proved together. Money and seats keep slices of their own.
+- Cut a spec into the fewest slices that one session can finish and prove (D-038), because each one costs a session, a review, a full check and a handover to the owner. Money and seats keep slices of their own. Split only for one of these reasons, and name it in the spec (D-058):
+  - one part depends on another, the tiers differ, or the work cannot be proved together;
+  - it holds two journeys, and each is of use to a person, can be proved and can merge without the other. In S-013 ordering a car was one, earlier rides and the account another;
+  - two parts can be built side by side: they share no files, migration, API change or generated file, and that saves more than another slice costs;
+  - the rest waits for the owner's decision, or for a technical unknown that a short trial did not settle.
+- Try a technical unknown before the slice that rests on it is built: the smallest thing that answers the question, thrown away afterwards, with the answer in the spec or in Notes.
+- How often a conversation was summarised is no reason to split. It mostly measures the output of commands: write the state in Notes and print less.
 - Commit a large slice in parts that work, so that the review can read it part by part.
 - Slices that touch the same files run one after another, never at the same time.
 - One file per slice in [slices/](../slices/README.md).

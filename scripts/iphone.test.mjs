@@ -1,9 +1,12 @@
 // What `pnpm check:phone --iphone` does when Flutter or the virtual iPhone gets stuck. The iPhone itself
 // runs only on a Mac: at GitHub, on main.
 import assert from 'node:assert/strict';
+import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { watchStart, withoutTrace } from './iphone.mjs';
+import { keepCrashes, watchStart, withoutTrace } from './iphone.mjs';
 import { output } from './run.mjs';
 
 /** As `flutter --verbose` 3.50.4 prints it on GitHub's Mac. */
@@ -113,4 +116,19 @@ test('a program that never ends is stopped, and its last lines are shown, also w
   process.kill(Number(lines[0].slice('started '.length)));
   assert.match(refusal, /^Stopped after 2 s without an end: node/);
   assert.match(refusal, /Its last lines:\nstarted \d+$/);
+});
+
+test('the report of a crash during this check is kept, and nothing older or other', async (t) => {
+  const folder = () => {
+    const path = mkdtempSync(join(tmpdir(), 'nawaina-crash-'));
+    t.after(() => rmSync(path, { recursive: true, force: true }));
+    return path;
+  };
+  const [reports, pictures] = [folder(), folder()];
+  for (const name of ['Runner-now.ips', 'Runner-old.ips', 'other.log'])
+    writeFileSync(join(reports, name), '');
+  utimesSync(join(reports, 'Runner-old.ips'), 1_000, 1_000);
+  await keepCrashes(pictures, Date.now() - 60_000, reports);
+  assert.deepEqual(readdirSync(pictures), ['crash-Runner-now.ips']);
+  await keepCrashes(pictures, 0, join(reports, 'missing'));
 });

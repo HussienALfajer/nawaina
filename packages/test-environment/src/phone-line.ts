@@ -173,6 +173,11 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
         [name, type, longitude, latitude],
       );
     }
+    // The first price asks the routing server and opens the connections of the database. On GitHub's Mac, busy with the
+    // iPhone that has just started, that took more than 5 seconds, and the app rightly said that there is no price.
+    const early = await streets.newCustomer(environment, 'سلمى');
+    const isPriced = async () => (await streets.quoteFor(environment, early)).status === 201;
+    await streets.until('a first price', isPriced, 60_000);
   };
   /** For the ride of S-014: an invented customer who orders, while the captain is the person at the phone. */
   let guest: streets.Customer | undefined;

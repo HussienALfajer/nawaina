@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import pg from 'pg';
+import { startStraightStreets } from './straight-streets.ts';
 
 const root = resolve(import.meta.dirname, '../../..');
 /** Each run of the check has a build of its own (scripts/run.mjs). */
@@ -404,6 +405,16 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   };
 }
 
+/** For whoever has no containers. It can only be asked, and there is no map. */
+async function startOwnRouting(): Promise<Routing> {
+  const impossible = async () => {
+    throw new Error('A test that disturbs the routing server needs Docker.');
+  };
+  const mapFolder = join(tmpdir(), 'nawaina-test-without-a-map');
+  const disturb = { stop: impossible, start: impossible, freeze: impossible, thaw: impossible };
+  return { ...(await startStraightStreets()), mapFolder, ...disturb };
+}
+
 /** The ways of Azaz, thrown away afterwards. The data is made once and shared by all tests. */
 async function startRouting(): Promise<Routing> {
   const image = /^\s*image: (ghcr\.io\/project-osrm\/\S+)$/m.exec(
@@ -452,6 +463,9 @@ async function startRouting(): Promise<Routing> {
   };
 }
 
+const routingFor = (city: true | 'straight streets') =>
+  OWN_POSTGRES || city === 'straight streets' ? startOwnRouting() : startRouting();
+
 /** Needs the built server and, when one is asked for, the built web application. */
 export async function startTestEnvironment({
   admin = false,
@@ -463,10 +477,13 @@ export async function startTestEnvironment({
   web?: WebApplication;
   /** As `pnpm start` runs the server: it knows the invented owner (S-008). */
   development?: boolean;
-  /** With the map and the routing server of Azaz (S-010). Without it, nobody answers there. */
-  city?: boolean;
+  /**
+   * With the map and the routing server of Azaz (S-010). Without it, nobody answers there. Where no container can
+   * run, straight lines take their place, and a test may ask for them.
+   */
+  city?: boolean | 'straight streets';
 } = {}): Promise<TestEnvironment> {
-  const [database, routing] = await Promise.all([startTestDatabase(), city ? startRouting() : undefined]);
+  const [database, routing] = await Promise.all([startTestDatabase(), city ? routingFor(city) : undefined]);
   const [serverPort, secondPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
   const apiUrl = `http://127.0.0.1:${serverPort}`;
   const webUrl = `http://127.0.0.1:${webPort}`;

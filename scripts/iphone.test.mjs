@@ -125,7 +125,8 @@ test('the report of a crash during this check is kept, and nothing older or othe
     return path;
   };
   const [reports, pictures] = [folder(), folder()];
-  for (const name of ['Runner-now.ips', 'Runner-old.ips', 'other.log']) writeFileSync(join(reports, name), '');
+  for (const name of ['Runner-now.ips', 'Runner-old.ips', 'other.log'])
+    writeFileSync(join(reports, name), '');
   utimesSync(join(reports, 'Runner-old.ips'), 1_000, 1_000);
   await keepCrashes(pictures, Date.now() - 60_000, reports);
   assert.deepEqual(readdirSync(pictures), ['crash-Runner-now.ips']);

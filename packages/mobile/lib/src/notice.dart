@@ -23,7 +23,8 @@ class Notice extends StatelessWidget {
   /// The height of one line, in whole pixels, as the text itself is laid out. So the edges of what is
   /// below stay sharp.
   static double lineOf(BuildContext context) =>
-      (MediaQuery.textScalerOf(context).scale(LookType.text.fontSize!) * LookType.text.height!)
+      (MediaQuery.textScalerOf(context).scale(Driving.style(context, LookType.text).fontSize!) *
+              LookType.text.height!)
           .ceilToDouble();
 
   @override
@@ -38,7 +39,7 @@ class Notice extends StatelessWidget {
       NoticeKind.offline => (colours.offline, colours.onOffline, LookIcons.offline),
     };
     final words = kind == NoticeKind.offline ? colours.onOffline : colours.ink;
-    final style = LookType.text.copyWith(color: words);
+    final style = Driving.style(context, LookType.text).copyWith(color: words);
     final line = lineOf(context);
     final text = kind == NoticeKind.offline ? '${Texts.of(context).offline}. ${this.text}' : this.text;
     final title = RegExp(r'^[^.]+\.(?= )').stringMatch(text) ?? '';

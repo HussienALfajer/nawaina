@@ -65,6 +65,11 @@ export async function virtualIphone(id, pictures) {
       await simctl('ui', id, 'content_size', before.textSize);
       await simctl('ui', id, 'appearance', before.appearance);
     },
+    /** Not the notifications: iOS lets only a person allow them. */
+    allowEverything: async () =>
+      void (await simctl('privacy', id, 'grant', 'location-always', 'com.nawaina.captain')),
+    standAt: async ({ longitude, latitude }) =>
+      void (await simctl('location', id, 'set', `${latitude},${longitude}`)),
     screenshot: async (name) => void (await simctl('io', id, 'screenshot', join(pictures, `${name}.png`))),
   };
   const began = Date.now();

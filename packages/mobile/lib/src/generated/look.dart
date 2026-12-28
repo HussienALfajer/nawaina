@@ -378,6 +378,12 @@ abstract final class LookType {
   static const captain = TextStyle(fontFamily: _family, package: _package, fontSize: 22, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
   static const plate = TextStyle(fontFamily: _family, package: _package, fontSize: 17, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
   static const largePlate = TextStyle(fontFamily: _family, package: _package, fontSize: 30, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
+  static const driving = TextStyle(fontFamily: _family, package: _package, fontSize: 18, fontWeight: FontWeight.w400, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
+  static const orderPrice = TextStyle(fontFamily: _family, package: _package, fontSize: 60, fontWeight: FontWeight.w700, height: 1.1, leadingDistribution: TextLeadingDistribution.even);
+  static const orderPriceLow = TextStyle(fontFamily: _family, package: _package, fontSize: 46, fontWeight: FontWeight.w700, height: 1.1, leadingDistribution: TextLeadingDistribution.even);
+  static const wayMinutes = TextStyle(fontFamily: _family, package: _package, fontSize: 40, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
+  static const wayMinutesLow = TextStyle(fontFamily: _family, package: _package, fontSize: 31, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
+  static const cash = TextStyle(fontFamily: _family, package: _package, fontSize: 96, fontWeight: FontWeight.w700, height: 1.1, leadingDistribution: TextLeadingDistribution.even);
   static const credit = TextStyle(fontFamily: _family, package: _package, fontSize: 11, fontWeight: FontWeight.w400, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
 
   static const _family = 'Alexandria';
@@ -504,6 +510,7 @@ abstract final class LookMotion {
   static const routeWaits = Duration(milliseconds: 520);
   static const routeDraws = Duration(milliseconds: 850);
   static const pops = Duration(milliseconds: 500);
+  static const readsLate = Duration(milliseconds: 5000);
   static const pulse = Duration(milliseconds: 2400);
 }
 
@@ -947,6 +954,39 @@ abstract final class LookIcons {
     ..close()
     ..moveTo(12, 16)
     ..lineTo(12.0001, 16));
+
+  static final battery = LookShape(line: Path()
+    ..moveTo(5, 7.5)
+    ..lineTo(16, 7.5)
+    ..arcToPoint(const Offset(18, 9.5), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(18, 14.5)
+    ..arcToPoint(const Offset(16, 16.5), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(5, 16.5)
+    ..arcToPoint(const Offset(3, 14.5), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(3, 9.5)
+    ..arcToPoint(const Offset(5, 7.5), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..close()
+    ..moveTo(20.5, 10.5)
+    ..lineTo(20.5, 13.5)
+    ..moveTo(11.5, 9)
+    ..lineTo(9, 12)
+    ..lineTo(12, 12)
+    ..lineTo(9.5, 15));
+
+  static final bell = LookShape(line: Path()
+    ..moveTo(12, 3)
+    ..arcToPoint(const Offset(6, 9), radius: const Radius.elliptical(6, 6), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(6, 12.5)
+    ..lineTo(4.5, 15.5)
+    ..arcToPoint(const Offset(5.4, 17), radius: const Radius.elliptical(1, 1), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(18.6, 17)
+    ..arcToPoint(const Offset(19.5, 15.5), radius: const Radius.elliptical(1, 1), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(18, 12.5)
+    ..lineTo(18, 9)
+    ..arcToPoint(const Offset(12, 3), radius: const Radius.elliptical(6, 6), rotation: 0, largeArc: false, clockwise: false)
+    ..close()
+    ..moveTo(9.5, 20)
+    ..arcToPoint(const Offset(14.5, 20), radius: const Radius.elliptical(3, 3), rotation: 0, largeArc: false, clockwise: false));
 
   static final calendar = LookShape(line: Path()
     ..moveTo(7, 2.5)
@@ -1566,6 +1606,13 @@ abstract final class LookIcons {
     ..lineTo(14.25, 16.5)
     ..moveTo(17, 17.5)
     ..lineTo(17, 16.5));
+
+  static final myCarHere = LookShape(line: Path()
+    ..moveTo(12, 3.5)
+    ..lineTo(18.5, 19.5)
+    ..lineTo(12, 16)
+    ..lineTo(5.5, 19.5)
+    ..close());
 
   static final night = LookShape(line: Path()
     ..moveTo(20, 14.5)
@@ -2195,6 +2242,24 @@ abstract final class LookIcons {
     ..lineTo(12, 13)
     ..moveTo(12, 16)
     ..lineTo(12.0001, 16));
+
+  static final wholeWay = LookShape(line: Path()
+    ..moveTo(4, 9)
+    ..lineTo(4, 5.5)
+    ..arcToPoint(const Offset(5.5, 4), radius: const Radius.elliptical(1.5, 1.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(9, 4)
+    ..moveTo(15, 4)
+    ..lineTo(18.5, 4)
+    ..arcToPoint(const Offset(20, 5.5), radius: const Radius.elliptical(1.5, 1.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(20, 9)
+    ..moveTo(20, 15)
+    ..lineTo(20, 18.5)
+    ..arcToPoint(const Offset(18.5, 20), radius: const Radius.elliptical(1.5, 1.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(15, 20)
+    ..moveTo(9, 20)
+    ..lineTo(5.5, 20)
+    ..arcToPoint(const Offset(4, 18.5), radius: const Radius.elliptical(1.5, 1.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(4, 15));
 
   static final woman = LookShape(solid: Path()
     ..moveTo(8.656, 4.52)

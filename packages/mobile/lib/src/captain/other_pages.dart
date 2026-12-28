@@ -1,0 +1,467 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show RideSummary;
+
+import '../amount.dart';
+import '../api.dart' show ltr;
+import '../arrive.dart';
+import '../button.dart';
+import '../customer/cars.dart';
+import '../customer/city_map.dart';
+import '../customer/map_scene.dart';
+import '../customer/phone.dart';
+import '../customer/pieces.dart';
+import '../customer/ride.dart' show CarType, RideStage;
+import '../customer/ride_page.dart' show Plate;
+import '../customer/rides_page.dart' show endOf, startOf;
+import '../customer/turning.dart';
+import '../generated/look.dart';
+import '../l10n/texts.dart';
+import '../look_choice.dart';
+import '../noon.dart';
+import '../notice.dart';
+import '../number.dart';
+import '../rows.dart';
+import '../sheet.dart';
+import '../signed_in.dart';
+import '../syrian_time.dart';
+import '../theme.dart';
+import 'pieces.dart';
+import 'session.dart';
+
+RideStage _stageOf(RideSummary ride) => RideStage.of(ride.state.toJson());
+bool _isPaid(RideSummary ride) => _stageOf(ride) == RideStage.completed;
+String _timeOf(RideSummary ride) => syrianTime(ride.startedAt ?? ride.createdAt);
+
+/// Every ride with what was taken, day by day, also without internet.
+class CaptainRidesPage extends StatelessWidget {
+  const CaptainRidesPage({required this.session, required this.onRide, required this.onWork, super.key});
+  final CaptainSession session;
+  final ValueChanged<RideSummary> onRide;
+  final VoidCallback onWork;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final rides = [
+      for (final ride in session.kept.rides)
+        if (!_stageOf(ride).isOn) ride,
+    ];
+    final days = <String, List<RideSummary>>{};
+    for (final ride in rides) {
+      (days[syrianDay(texts, ride.endedAt ?? ride.createdAt, session.now)] ??= []).add(ride);
+    }
+    final (:received, :count) = session.today();
+    return Arriving(
+      after: waitOf(context),
+      builder: (context, one) => PaperPage(
+        isTab: true,
+        children: [
+          one(PageTitle(texts.tabRides)),
+          if (session.isOffline && rides.isNotEmpty)
+            one(Notice(kind: NoticeKind.offline, text: texts.ridesKeptHere)),
+          if (rides.isEmpty && session.hasRides)
+            one(
+              Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: Nothing(
+                  picture: const CarSide(CarType.taxi, width: 170, isGrey: true),
+                  title: texts.noRides,
+                  text: texts.noRidesCaptain,
+                  button: session.atWork ? null : Button(text: texts.startWork, onPress: onWork),
+                ),
+              ),
+            )
+          else if (rides.isEmpty && session.isOffline)
+            one(
+              Notice(
+                kind: NoticeKind.offline,
+                text: texts.ridesFailed,
+                action: (text: texts.retry, onPress: () => unawaited(session.askRides())),
+              ),
+            )
+          else if (rides.isEmpty)
+            one(const LoadingRows(count: 5, hasEnd: true))
+          else
+            one(Today(received: received, count: count)),
+          for (final MapEntry(key: day, value: its) in days.entries)
+            one(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: LookSpace.tight,
+                children: [
+                  if (day == texts.today) SmallTitle(day) else _Day(day, its),
+                  RowList(
+                    children: [
+                      for (final ride in its)
+                        ListRow(
+                          key: ValueKey('ride ${ride.id}'),
+                          place: session.typeOf(endOf(ride)),
+                          title: placeText(texts, endOf(ride)),
+                          text: _said(texts, ride),
+                          end: _isPaid(ride) ? amount(ride.received ?? ride.price) : null,
+                          onPress: () => onRide(ride),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static String _said(Texts texts, RideSummary ride) {
+    final time = _timeOf(ride);
+    if (_isPaid(ride)) return texts.timeAndName(time, ride.customer ?? texts.theCustomer);
+    if (_stageOf(ride) == RideStage.noShow) return texts.timeAndNoShow(time);
+    if (ride.stopReason?.toJson() == 'car_broken') return texts.timeAndBroken(time);
+    return ride.endedBy?.toJson() == 'customer' ? texts.timeAndCancelled(time) : texts.timeAndEnded(time);
+  }
+}
+
+/// A day that is over, with what it brought.
+class _Day extends StatelessWidget {
+  const _Day(this.name, this.rides);
+  final String name;
+  final List<RideSummary> rides;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final paid = rides.where(_isPaid);
+    final sum = paid.fold(0, (sum, ride) => sum + (ride.received ?? 0));
+    final style = LookType.small.copyWith(color: coloursOf(context).soft);
+    return MergeSemantics(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: LookSpace.close,
+        children: [
+          SmallTitle(name),
+          Text(texts.ridesAndSum(texts.countOfRides(paid.length), amount(sum)), style: style),
+        ],
+      ),
+    );
+  }
+}
+
+/// One ride of before.
+class RideOfCaptain extends StatelessWidget {
+  const RideOfCaptain({required this.session, required this.ride, required this.onBack, super.key});
+  final CaptainSession session;
+  final RideSummary ride;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final (from, to) = (startOf(ride), endOf(ride));
+    final received = ride.received;
+    return PaperPage(
+      top: PageTop(title: texts.rideOf(_timeOf(ride)), onBack: onBack),
+      children: [
+        ClipRRect(
+          borderRadius: const BorderRadius.all(LookCorner.journey),
+          child: SizedBox(
+            height: 170,
+            child: CityMap(
+              MapScene(
+                view: [from.spot, to.spot],
+                start: from.spot,
+                end: to.spot,
+                names: session.places.namesNear(to.spot),
+              ),
+            ),
+          ),
+        ),
+        JourneyCard(from: placeText(texts, from), to: placeText(texts, to), moves: false),
+        if (!_isPaid(ride)) Notice(kind: NoticeKind.information, text: _why(texts)),
+        PaperCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: LookSpace.tight,
+            children: [
+              if (_isPaid(ride) && received != null) NameAndValue(texts.received, amount(received)),
+              if (_isPaid(ride) && received != ride.price)
+                NameAndValue(texts.lockedPrice, amount(ride.price)),
+              if (ride.customer case final customer?) NameAndValue(texts.theCustomer, customer),
+              NameAndValue(
+                texts.timeOfRide,
+                texts.dayAndTime(syrianDay(texts, ride.createdAt, session.now), _timeOf(ride)),
+              ),
+              NameAndValue(texts.rideNumber, ride.number, isLtr: true),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _why(Texts texts) => _stageOf(ride) == RideStage.noShow
+      ? texts.endedNoShow
+      : ride.stopReason?.toJson() == 'car_broken'
+      ? texts.endedBroken
+      : ride.endedBy?.toJson() == 'customer'
+      ? texts.cancelledByCustomer
+      : texts.endedOther;
+}
+
+/// Answers without anybody else, and a person when there is a number for one.
+class CaptainHelpPage extends StatefulWidget {
+  const CaptainHelpPage({required this.session, required this.onReady, super.key});
+  final CaptainSession session;
+  final VoidCallback onReady;
+
+  @override
+  State<CaptainHelpPage> createState() => _CaptainHelpPageState();
+}
+
+class _CaptainHelpPageState extends State<CaptainHelpPage> {
+  String? _open;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final phone = widget.session.kept.home?.supportPhone;
+    return Arriving(
+      after: waitOf(context),
+      builder: (context, one) => PaperPage(
+        isTab: true,
+        children: [
+          one(PageTitle(texts.howCanWeHelp)),
+          if (phone != null)
+            one(Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone)))),
+          one(
+            LineRow(
+              icon: LookIcons.bell,
+              isAlone: true,
+              title: texts.noOrdersCome,
+              text: texts.noOrdersComeWhat,
+              onPress: widget.onReady,
+            ),
+          ),
+          one(
+            Group(
+              title: texts.questionsOfCaptains,
+              children: [
+                for (final (question, answer) in [
+                  (texts.askRefuse, texts.askRefuseAnswer),
+                  (texts.askThree, texts.askThreeAnswer),
+                  (texts.askOffline, texts.askOfflineAnswer),
+                  (texts.askTraffic, texts.askTrafficAnswer),
+                  (texts.askUnpaid, texts.askUnpaidAnswer),
+                ])
+                  Question(
+                    question: question,
+                    answer: answer,
+                    isOpen: _open == question,
+                    onPress: () => setState(() => _open = _open == question ? null : question),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Who the captain is, the car, the phone, and the app itself.
+class CaptainAccountPage extends StatelessWidget {
+  const CaptainAccountPage({
+    required this.session,
+    required this.person,
+    required this.look,
+    required this.onCar,
+    required this.onReady,
+    required this.onAboutApp,
+    required this.onSignOut,
+    super.key,
+  });
+  final CaptainSession session;
+  final SignedIn person;
+  final LookChoice? look;
+  final VoidCallback onCar;
+  final VoidCallback onReady;
+  final VoidCallback onAboutApp;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final isNight = Theme.brightnessOf(context) == Brightness.dark;
+    final isLoud = session.kept.isLoud;
+    final car = session.car;
+    final isReady = session.isPhoneReady && session.allowed.battery;
+    return Arriving(
+      after: waitOf(context),
+      builder: (context, one) => PaperPage(
+        isTab: true,
+        children: [
+          one(PageTitle(texts.myAccount)),
+          one(
+            MergeSemantics(
+              child: PaperCard(
+                padding: const EdgeInsets.all(LookSpace.near),
+                child: Row(
+                  spacing: 14,
+                  children: [
+                    Face(name: person.firstName, size: 72),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(person.name, style: LookType.cardTitle.copyWith(color: colours.ink)),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              ltr(shownNumber(person.number)),
+                              style: LookType.text.copyWith(color: colours.soft),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          one(
+            Group(
+              children: [
+                LineRow(
+                  icon: LookIcons.taxi,
+                  title: texts.myCar,
+                  text: car == null ? null : [car.model, ltr(car.plate)].join(texts.comma),
+                  onPress: onCar,
+                ),
+                LineRow(
+                  icon: LookIcons.bell,
+                  title: texts.isPhoneReadyForWork,
+                  text: isReady ? texts.allReady : texts.couldBeBetter,
+                  onPress: onReady,
+                ),
+              ],
+            ),
+          ),
+          one(
+            Group(
+              title: texts.theApp,
+              children: [
+                LineRow(
+                  icon: LookIcons.night,
+                  title: texts.nightLook,
+                  text: texts.nightLookWhy,
+                  isOn: isNight,
+                  end: OnOff(isOn: isNight),
+                  onPress: () => unawaited(look?.choose(isNight ? ThemeMode.light : ThemeMode.dark)),
+                ),
+                LineRow(
+                  icon: LookIcons.bell,
+                  title: texts.loudRing,
+                  text: texts.loudRingWhy,
+                  isOn: isLoud,
+                  end: OnOff(isOn: isLoud),
+                  onPress: () => session.ringLoud(isLoud: !isLoud),
+                ),
+                LineRow(icon: LookIcons.information, title: texts.aboutApp, onPress: onAboutApp),
+              ],
+            ),
+          ),
+          one(
+            Button(
+              text: texts.signOut,
+              // The red one is in the sheet that asks.
+              kind: ButtonKind.secondary,
+              onPress: () => unawaited(_leave(context)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _leave(BuildContext context) async {
+    final texts = Texts.of(context);
+    final leaves = await showSheet<bool>(
+      context,
+      title: texts.signOutQuestion,
+      children: (context) => [
+        ListenableBuilder(
+          listenable: session,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: LookSpace.close,
+            children: [
+              if (session.hasUnsent)
+                Notice(kind: NoticeKind.offline, text: texts.signOutWaits)
+              else
+                Say(texts.signOutWhatCaptain),
+              Button(
+                text: texts.signOut,
+                kind: ButtonKind.danger,
+                missing: session.hasUnsent ? texts.waitsForInternet : null,
+                onPress: () => Navigator.of(context).pop(true),
+              ),
+              Button(
+                text: texts.stayHere,
+                kind: ButtonKind.quiet,
+                onPress: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (leaves ?? false) onSignOut();
+  }
+}
+
+/// The car as the customer looks for it.
+class CarPage extends StatelessWidget {
+  const CarPage({required this.session, required this.onBack, super.key});
+  final CaptainSession session;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final car = session.car;
+    final type = car == null ? null : CarType.of(car.vehicleType.toJson());
+    return PaperPage(
+      top: PageTop(title: texts.myCar, onBack: onBack),
+      children: [
+        if (car == null && session.isOffline)
+          Notice(kind: NoticeKind.offline, text: texts.carOffline)
+        else if (car == null)
+          Loading(texts.loadingCar)
+        else ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(0, 18, 0, 6),
+            child: Column(
+              spacing: 14,
+              children: [CarSide(type!, width: 250), Plate(car.plate, isLarge: true)],
+            ),
+          ),
+          PaperCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: LookSpace.tight,
+              children: [
+                NameAndValue(texts.carModel, car.model),
+                NameAndValue(texts.carColour, car.colour),
+                NameAndValue(texts.worksAs, carWord(texts, type)),
+              ],
+            ),
+          ),
+          Notice(kind: NoticeKind.information, text: texts.carReviewed),
+        ],
+      ],
+    );
+  }
+}

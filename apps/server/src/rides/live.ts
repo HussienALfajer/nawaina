@@ -1,5 +1,6 @@
 // The open connection of a phone: an HTTP answer that never ends (server-sent events). Each message is the
-// whole state (only the way on the map comes once and then when it changes), so a lost one does no harm, and a phone that cannot hold a connection asks for the same.
+// whole state (only the way on the map comes once and then when it changes), so a lost one does no harm, and
+// a phone that cannot hold a connection asks for the same.
 import { constants, createGzip, type Gzip } from 'node:zlib';
 import {
   Inject,
@@ -16,7 +17,7 @@ import { ProblemError } from '../http/problem.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
 import { bearerOf } from '../phone/sign-in.ts';
 import { Secrets } from '../staff/secrets.ts';
-import { currentRide, workOf } from './shapes.ts';
+import { type CurrentRide, currentRide, type Ride, type Work, workOf } from './shapes.ts';
 
 /** Looks again even when nobody said that something changed, and shows the network that somebody is there. */
 const LOOK_EVERY_MS = 15_000;
@@ -36,11 +37,24 @@ type Phone = {
   isStale: boolean;
 };
 
-/** What a customer sees of the way, for the comparison with what the phone has. */
-const wayOf = (state: object): string | undefined => {
-  const ride = 'ride' in state ? (state.ride as { captain?: { line?: unknown } | null } | null) : null;
-  return ride?.captain?.line ? JSON.stringify(ride.captain.line) : undefined;
-};
+/** The way that both follow, and for a captain its turns and prices, apart from the rest of the state. */
+function apart(state: CurrentRide | Work): { way: string; rest: CurrentRide | Work } {
+  const { ride } = state;
+  if (!ride) return { way: '', rest: state };
+  if ('priceAlong' in ride) {
+    const { line, turns, priceAlong, ...rest } = ride;
+    // Of two rides over the same streets each has its own.
+    const way = JSON.stringify([ride.id, line, turns, priceAlong]);
+    return { way, rest: { ...(state as Work), ride: rest } };
+  }
+  const { captain, ...others } = ride as Ride;
+  if (!captain?.line) return { way: '', rest: state };
+  const { line, ...rest } = captain;
+  return {
+    way: JSON.stringify(line),
+    rest: { ...(state as CurrentRide), ride: { ...others, captain: rest } },
+  };
+}
 
 @Injectable()
 export class Live implements OnApplicationBootstrap, OnModuleDestroy {
@@ -152,14 +166,12 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
       key === 'now' || (key === 'version' && !isCustomer) ? undefined : value,
     );
     const isNew = last !== phone.last;
-    const way = wayOf(state);
-    const hasWay = way !== undefined && way === phone.way;
-    if (isNew) phone.way = way ?? '';
+    const { way, rest } = apart(state);
+    const hasWay = way !== '' && way === phone.way;
+    if (isNew) phone.way = way;
     phone.last = last;
     const isTaken = out.write(
-      isNew
-        ? `event: state\ndata: ${JSON.stringify(state, (key, value) => (key === 'line' && hasWay ? undefined : value))}\n\n`
-        : ': still here\n\n',
+      isNew ? `event: state\ndata: ${JSON.stringify(hasWay ? rest : state)}\n\n` : ': still here\n\n',
     );
     // A phone that has stopped reading gets the newest state when it reads again, not every one in between.
     if (!isTaken) {

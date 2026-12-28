@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../signed_in.dart';
+import '../personal_shelf.dart';
 import 'ride.dart';
 
 /// An order that has left, or was to leave, without an answer. Its key makes sure that there is one ride
@@ -33,13 +33,14 @@ class SentOrder {
 
 /// What the phone still knows without internet. What belongs to the person is encrypted and goes when they
 /// sign out; the places of the city and the announcements are public.
-class KeptCustomer {
+class KeptCustomer implements Kept {
   KeptCustomer._(this._open);
 
   /// Nobody was here before.
   KeptCustomer.empty() : _open = null;
 
   final SharedPreferences? _open;
+  final _shelf = PersonalShelf();
 
   AboutMe? about;
   List<RideSummary> rides = const [];
@@ -59,6 +60,7 @@ class KeptCustomer {
   String? landmarksMark;
 
   /// For the next person on this phone: nothing of the one before, and the city as it is known.
+  @override
   KeptCustomer fresh() => KeptCustomer._(_open)
     ..home = home
     ..landmarks = landmarks
@@ -81,23 +83,8 @@ class KeptCustomer {
       return KeptCustomer.empty();
     }
     final kept = KeptCustomer._(open);
-    Map<String, String> mine;
-    try {
-      mine = await personalStorage.readAll();
-    } on Object catch (error) {
-      debugPrint('What is personal could not be read: ${error.runtimeType}');
-      mine = const {};
-    }
-    // Each for itself: what an older version wrote in another form must not take the rest with it.
-    void read(String name, String? text, void Function(dynamic) take) {
-      if (text == null) return;
-      try {
-        take(jsonDecode(text));
-      } on Object catch (error) {
-        debugPrint('$name could not be read: ${error.runtimeType}');
-      }
-    }
-
+    final mine = await PersonalShelf.readAll();
+    const read = PersonalShelf.read;
     read(_about, mine[_about], (json) => kept.about = AboutMe.fromJson(json as Map<String, dynamic>));
     read(
       _rides,
@@ -129,34 +116,18 @@ class KeptCustomer {
     return kept;
   }
 
-  /// One after the other, so that an older state never overwrites a newer one.
-  Future<void> _last = Future.value();
-  bool _isOver = false;
-
-  Future<void> _write(String name, Object? json) => _last = _last.then((_) async {
-    if (_isOver) return;
-    try {
-      await (json == null
-          ? personalStorage.delete(key: name)
-          : personalStorage.write(key: name, value: jsonEncode(json)));
-    } on Object catch (error) {
-      // The app goes on. After a restart it asks the server.
-      debugPrint('$name could not be kept: ${error.runtimeType}');
-    }
-  });
-
-  Future<void> keepAbout(AboutMe value) => _write(_about, (about = value).toJson());
+  Future<void> keepAbout(AboutMe value) => _shelf.write(_about, (about = value).toJson());
   Future<void> keepRides(List<RideSummary> value) =>
-      _write(_rides, [for (final ride in rides = value.take(50).toList()) ride.toJson()]);
-  Future<void> keepRide() => _write(
+      _shelf.write(_rides, [for (final ride in rides = value.take(50).toList()) ride.toJson()]);
+  Future<void> keepRide() => _shelf.write(
     _ride,
     ride == null ? null : {'ride': ride!.json, 'ahead': ahead.inMilliseconds, 'withdrew': withdrew},
   );
-  Future<void> keepOrder(SentOrder? value) => _write(_order, (order = value)?.json);
+  Future<void> keepOrder(SentOrder? value) => _shelf.write(_order, (order = value)?.json);
   Future<void> keepPhoto(String? version, Uint8List? picture) {
     photo = picture;
     photoVersion = version;
-    return _write(
+    return _shelf.write(
       _photo,
       version == null || picture == null ? null : {'version': version, 'picture': base64Encode(picture)},
     );
@@ -175,9 +146,6 @@ class KeptCustomer {
     );
   }
 
-  /// The person left. What is still on its way to the storage must not arrive after it was emptied.
-  Future<void> end() {
-    _isOver = true;
-    return _last;
-  }
+  @override
+  Future<void> end() => _shelf.end();
 }

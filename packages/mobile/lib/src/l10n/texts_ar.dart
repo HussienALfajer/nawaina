@@ -369,12 +369,6 @@ class TextsAr extends Texts {
   String get myAccount => 'حسابي';
 
   @override
-  String get soonOrders => 'من هنا تطلب سيارتك قريبًا.';
-
-  @override
-  String get soonOrdersCaptain => 'هنا تصلك الطلبات قريبًا.';
-
-  @override
   String get signOut => 'تسجيل الخروج';
 
   @override
@@ -385,6 +379,10 @@ class TextsAr extends Texts {
 
   @override
   String get signOutWhatCaptain => 'لا تصلك طلبات على هذا الهاتف حتى تدخل من جديد. رحلاتك تبقى محفوظة.';
+
+  @override
+  String get signOutWaits =>
+      'رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف فقط. نرسلهما تلقائيًا حين يعود الإنترنت، وبعدها تستطيع الخروج.';
 
   @override
   String get stayHere => 'أبقى هنا';
@@ -1427,4 +1425,740 @@ class TextsAr extends Texts {
 
   @override
   String get licencesWhat => 'نص كل رخصة كما كتبه أصحابها.';
+
+  @override
+  String get tabWork => 'العمل';
+
+  @override
+  String get prepareTitle => 'جهّز هاتفك للعمل';
+
+  @override
+  String get prepareWhy => 'مرة واحدة فقط، حتى لا يفوتك طلب.';
+
+  @override
+  String get isPhoneReady => 'هاتفي جاهز؟';
+
+  @override
+  String get isPhoneReadyWhy => 'إن لم تصلك طلبات، فابدأ من هنا.';
+
+  @override
+  String get allowLocation => 'الموقع، دائمًا';
+
+  @override
+  String get allowLocationWhy => 'لنرسل إليك أقرب الطلبات والشاشة مطفأة';
+
+  @override
+  String get allowAlwaysHow => 'بقيت خطوة: اضغط «اسمح»، ثم اختر «السماح طوال الوقت» أو «دائمًا»، وارجع.';
+
+  @override
+  String get allowNotifications => 'الإشعارات';
+
+  @override
+  String get allowNotificationsWhy => 'ليرن هاتفك حين يصل طلب';
+
+  @override
+  String get allowBattery => 'العمل في الخلفية';
+
+  @override
+  String get allowBatteryWhy => 'بعض الهواتف توقف التطبيق لتوفير البطارية';
+
+  @override
+  String get allow => 'اسمح';
+
+  @override
+  String get phoneReady => 'هاتفي جاهز';
+
+  @override
+  String get allowBothFirst => 'اسمح بالموقع والإشعارات';
+
+  @override
+  String get allowLocationFirst => 'اسمح بالموقع أولًا';
+
+  @override
+  String get allowNotificationsFirst => 'اسمح بالإشعارات أولًا';
+
+  @override
+  String get batteryLater => 'إن لم تسمح بالعمل في الخلفية، فقد يوقف هاتفك التطبيق ولا يرن.';
+
+  @override
+  String get tryRing => 'جرّب صوت الطلب';
+
+  @override
+  String get ringTried => 'هكذا يرن هاتفك حين يصل طلب، حتى وهو مقفل.';
+
+  @override
+  String get offWork => 'أنت خارج العمل';
+
+  @override
+  String get offWorkWhat => 'لا تصلك طلبات، ولا نعرف مكانك.';
+
+  @override
+  String get locationOff => 'الموقع مغلق. بدونه لا نعرف أقرب الطلبات إليك.';
+
+  @override
+  String get startWork => 'ابدأ العمل';
+
+  @override
+  String get turnOnLocationFirst => 'شغّل الموقع أولًا';
+
+  @override
+  String get mayNotRing => 'قد لا يرن هاتفك. الإشعارات غير مسموحة.';
+
+  @override
+  String get mayStop => 'قد لا يرن هاتفك. الإشعارات مسموحة، لكن الهاتف قد يوقف التطبيق في الخلفية.';
+
+  @override
+  String get mayNotFind => 'قد لا يرن هاتفك والشاشة مطفأة. اسمح بالموقع دائمًا، لا أثناء الاستخدام فقط.';
+
+  @override
+  String get prepareIt => 'جهّز هاتفي';
+
+  @override
+  String get followedAtWork => 'أثناء العمل نعرف مكان سيارتك، حتى والشاشة مطفأة. ونتوقف حين توقف العمل.';
+
+  @override
+  String carAndColour(String model, String type) {
+    return '$model، $type';
+  }
+
+  @override
+  String plateIs(String plate) {
+    return 'لوحة $plate';
+  }
+
+  @override
+  String get atWork => 'في العمل';
+
+  @override
+  String get atWorkLong => 'أنت في العمل';
+
+  @override
+  String get ringsWhenOrder => 'يرن هاتفك حين يصل طلب.';
+
+  @override
+  String get sendsLastRide => 'نرسل رحلتك الأخيرة';
+
+  @override
+  String get placeUnknownNow => 'أنت خارج العمل، ولا نعرف مكانك.';
+
+  @override
+  String get unknownPlace => 'لا نعرف مكانك';
+
+  @override
+  String get locationOffAtWork => 'الموقع مغلق، فلا تصلك طلبات.';
+
+  @override
+  String get backToWorkAlone => 'لا تصلك طلبات حتى يعود الإنترنت. بعدها نعيدك إلى العمل تلقائيًا.';
+
+  @override
+  String get waitForNext => 'تنتظر الطلب التالي';
+
+  @override
+  String get findingPlace => 'نحدّد مكانك. بعدها تصلك الطلبات.';
+
+  @override
+  String get stopWork => 'أوقف العمل';
+
+  @override
+  String get receivedToday => 'استلمت اليوم';
+
+  @override
+  String get ridesToday => 'رحلاتك اليوم';
+
+  @override
+  String get offerTaken => 'أخذ الطلب كابتن آخر. هذا لا يؤثر عليك.';
+
+  @override
+  String get offerExpired => 'انتهى وقت الطلب. هذا لا يؤثر عليك.';
+
+  @override
+  String get offerCancelled => 'ألغى الزبون الطلب. هذا لا يؤثر عليك.';
+
+  @override
+  String get youWithdrew => 'اعتذرت عن الرحلة. نبحث للزبون عن كابتن آخر.';
+
+  @override
+  String get newOrder => 'طلب جديد';
+
+  @override
+  String inCashShort(String currency) {
+    return '$currency نقدًا';
+  }
+
+  @override
+  String secondsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقيت $count ثانية',
+      many: 'بقيت $count ثانية',
+      few: 'بقيت $count ثوانٍ',
+      two: 'بقيت ثانيتان',
+      one: 'بقيت ثانية واحدة',
+      zero: 'انتهى الوقت',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String awayAndLong(String far, String minutes) {
+    return 'يبعد عنك $far، $minutes';
+  }
+
+  @override
+  String rideFar(String far, String minutes) {
+    return 'رحلة $far، $minutes';
+  }
+
+  @override
+  String ridesWithUs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رحلة معنا',
+      many: '$count رحلة معنا',
+      few: '$count رحلات معنا',
+      two: 'رحلتان معنا',
+      one: 'رحلة واحدة معنا',
+      zero: 'أول رحلة معنا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String noteOfCustomer(String note) {
+    return 'ملاحظة الزبون: $note';
+  }
+
+  @override
+  String get acceptRide => 'أقبل الرحلة';
+
+  @override
+  String get checkingFirst => 'نتأكد أنك الأول';
+
+  @override
+  String get noThanks => 'لا، شكرًا';
+
+  @override
+  String get refusingIsFree => 'الرفض لا يؤثر عليك أبدًا.';
+
+  @override
+  String get acceptDidNotArrive => 'لم يصل قبولك. اضغط مرة أخرى قبل أن ينتهي الوقت.';
+
+  @override
+  String get someoneFirst => 'سبقك كابتن آخر';
+
+  @override
+  String get someoneFirstWhat => 'هذا لا يؤثر عليك. نعيدك إلى الانتظار تلقائيًا.';
+
+  @override
+  String newOrderFor(String amount) {
+    return 'طلب جديد، $amount نقدًا';
+  }
+
+  @override
+  String orderFrom(String place, String far) {
+    return 'من $place، يبعد $far';
+  }
+
+  @override
+  String get pressToSee => 'اضغط لترى الطلب';
+
+  @override
+  String arriveAt(String time) {
+    return 'تصل $time';
+  }
+
+  @override
+  String nameWaitsAt(String place) {
+    return 'ينتظرك عند $place';
+  }
+
+  @override
+  String nameWaitsShort(String name) {
+    return '$name ينتظرك';
+  }
+
+  @override
+  String nameWaitsMinutes(String name, String minutes) {
+    return '$name ينتظرك، $minutes';
+  }
+
+  @override
+  String meetsAt(String place) {
+    return 'عند $place';
+  }
+
+  @override
+  String get iArrived => 'وصلت';
+
+  @override
+  String get comeCloser => 'اقترب من المكان أولًا';
+
+  @override
+  String get cannotReach => 'لا أستطيع الوصول';
+
+  @override
+  String get cannotReachQuestion => 'لا تستطيع الوصول؟';
+
+  @override
+  String cannotReachWhat(String name) {
+    return 'نبحث ل$name عن كابتن آخر فورًا، بالسعر نفسه.';
+  }
+
+  @override
+  String withdrawOffline(String name) {
+    return 'لا يصل اعتذارك الآن، و$name ما زال ينتظرك.';
+  }
+
+  @override
+  String withdrawOfflineCall(String name) {
+    return 'لا يصل اعتذارك الآن، و$name ما زال ينتظرك. إن استطعت فاتصل بنا.';
+  }
+
+  @override
+  String get withdraw => 'أعتذر عن الرحلة';
+
+  @override
+  String get goOnDriving => 'أكمل الطريق';
+
+  @override
+  String get showWholeWay => 'أظهر الطريق كله';
+
+  @override
+  String get followMyCar => 'اتبع سيارتي';
+
+  @override
+  String askForCode(String name) {
+    return 'اطلب الرمز من $name';
+  }
+
+  @override
+  String get notBeforeHeSits => 'لا تبدأ حتى يركب.';
+
+  @override
+  String waitingSince(String time) {
+    return 'تنتظره منذ $time';
+  }
+
+  @override
+  String startCodeDigits(int count) {
+    return 'رمز البدء، كتبت $count من 4';
+  }
+
+  @override
+  String notThisCode(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقيت $count محاولة',
+      many: 'بقيت $count محاولة',
+      few: 'بقيت $count محاولات',
+      two: 'بقيت محاولتان',
+      one: 'بقيت محاولة واحدة',
+    );
+    return 'ليس هذا الرمز. تأكد أنه $name. $_temp0.';
+  }
+
+  @override
+  String get startCodeDead => 'توقف الرمز بعد 5 محاولات. يظهر الآن رمز جديد عند الزبون.';
+
+  @override
+  String get typeAndGo => 'اكتب الرمز وانطلق. نتأكد منه حين يعود الإنترنت.';
+
+  @override
+  String get nobodyCame => 'الزبون لم يأتِ';
+
+  @override
+  String nobodyCameQuestion(String name) {
+    return '$name لم يأتِ؟';
+  }
+
+  @override
+  String nobodyCameWhat(String minutes) {
+    return 'انتظره $minutes على الأقل. بعدها تذهب ولا يؤثر هذا عليك.';
+  }
+
+  @override
+  String leftToWait(String time) {
+    return 'بقي $time';
+  }
+
+  @override
+  String get nobodyCameGo => 'لم يأتِ، أذهب';
+
+  @override
+  String get iWait => 'أنتظر';
+
+  @override
+  String rideTo(String place) {
+    return 'الرحلة إلى $place';
+  }
+
+  @override
+  String withAndPrice(String name, String amount) {
+    return 'مع $name، $amount نقدًا';
+  }
+
+  @override
+  String codeWasWrong(String name) {
+    return 'الرمز الذي كتبته غير صحيح. قف في مكان آمن. سألنا $name إن كان معك.';
+  }
+
+  @override
+  String get codeCheckedLater => 'نتأكد من الرمز حين يعود الإنترنت. أكمل الرحلة.';
+
+  @override
+  String nameChangedDestination(String name) {
+    return 'غيّر $name الوجهة';
+  }
+
+  @override
+  String newPrice(String amount) {
+    return 'السعر الجديد $amount';
+  }
+
+  @override
+  String get weArrived => 'وصلنا';
+
+  @override
+  String get endsAtArrival => 'اقترب من الوجهة أولًا';
+
+  @override
+  String get stoppedEarly => 'توقفنا قبل الوجهة';
+
+  @override
+  String get whyStopped => 'لماذا توقفتم؟';
+
+  @override
+  String get wantsOut => 'الزبون يريد النزول هنا';
+
+  @override
+  String get wantsOutWhat => 'يدفع سعر الطريق المقطوع، ونسأله إن كان هذا صحيحًا';
+
+  @override
+  String get carBrokeHere => 'تعطلت السيارة أو لا أستطيع الإكمال';
+
+  @override
+  String get carBrokeHereWhat => 'لا يدفع الزبون شيئًا';
+
+  @override
+  String get customerSeesWhy => 'يرى الزبون السبب الذي تختاره.';
+
+  @override
+  String get goOnRiding => 'أكمل الرحلة';
+
+  @override
+  String receiveFrom(String name) {
+    return 'استلم من $name';
+  }
+
+  @override
+  String get poundsCash => 'ليرة سورية، نقدًا';
+
+  @override
+  String get notThereYet => 'لم نصل بعد، أعد الطريق';
+
+  @override
+  String get gotOutEarly => 'نزل الزبون قبل الوجهة. هذا سعر الطريق المقطوع.';
+
+  @override
+  String get keptOnPhone => 'نحفظها على هاتفك ونرسلها تلقائيًا.';
+
+  @override
+  String iReceived(String amount) {
+    return 'استلمت $amount';
+  }
+
+  @override
+  String get iReceivedOther => 'استلمت مبلغًا آخر';
+
+  @override
+  String get howMuch => 'كم استلمت؟';
+
+  @override
+  String farAbovePrice(String amount) {
+    return 'هذا أكثر بكثير من السعر $amount. هل كتبته صحيحًا؟';
+  }
+
+  @override
+  String lockedPriceIs(String amount) {
+    return 'السعر المقفل $amount';
+  }
+
+  @override
+  String belowPrice(String amount) {
+    return 'أقل من السعر بـ $amount';
+  }
+
+  @override
+  String abovePrice(String amount) {
+    return 'أكثر من السعر بـ $amount';
+  }
+
+  @override
+  String get samePrice => 'يساوي السعر المقفل';
+
+  @override
+  String get customerSeesAmount => 'يرى الزبون المبلغ على وصله كما تكتبه.';
+
+  @override
+  String recordAmount(String amount) {
+    return 'سجّل $amount';
+  }
+
+  @override
+  String get amountFirst => 'اكتب المبلغ أولًا';
+
+  @override
+  String amountTyped(String amount) {
+    return 'المبلغ $amount';
+  }
+
+  @override
+  String get rideDone => 'اكتملت الرحلة';
+
+  @override
+  String get received => 'استلمت';
+
+  @override
+  String get goOnWorking => 'أكمل العمل';
+
+  @override
+  String nameCancelled(String name) {
+    return 'ألغى $name الرحلة';
+  }
+
+  @override
+  String get nameCancelledWhat => 'لا تكمل الطريق إليه. هذا لا يؤثر عليك.';
+
+  @override
+  String get nameCancelledBefore =>
+      'كان الإلغاء قبل أن يصلنا ما سجّلته بلا إنترنت. وصلنا الآن كل شيء، والمبلغ أيضًا، ونراجعه. هذا لا يؤثر عليك.';
+
+  @override
+  String codeWrongAtEnd(String name) {
+    return 'الرمز الذي كتبته غير صحيح. سألنا $name إن كان معك.';
+  }
+
+  @override
+  String saidNotInCar(String name) {
+    return 'قال $name إنه لم يكن في سيارتك. نراجع ما حدث.';
+  }
+
+  @override
+  String get weStoppedRide => 'أوقفنا هذه الرحلة';
+
+  @override
+  String weStoppedRideWhat(String name) {
+    return 'قال $name إنه ليس في سيارتك. إن كان معك أحد فأنزله في مكان آمن. نراجع ما حدث.';
+  }
+
+  @override
+  String weStoppedRideCall(String name) {
+    return 'قال $name إنه ليس في سيارتك. إن كان معك أحد فأنزله في مكان آمن. نراجع ما حدث ونتصل بك.';
+  }
+
+  @override
+  String get rideOver => 'انتهت الرحلة';
+
+  @override
+  String rideOverNoShow(String minutes, String name) {
+    return 'انتظرت $minutes ولم يأتِ $name. سجّلنا أنك كنت هناك، ولا يؤثر هذا عليك.';
+  }
+
+  @override
+  String get rideOverWhat => 'انتهت من دونك. هذا لا يؤثر عليك.';
+
+  @override
+  String get staySafe => 'سلامتك';
+
+  @override
+  String staySafeWhat(String name) {
+    return 'أخبرنا $name أن السيارة تعطلت. لا يدفع شيئًا، ونطلب له سيارة أخرى إن أراد.';
+  }
+
+  @override
+  String staySafeOffline(String name) {
+    return 'نخبر $name حين يعود الإنترنت أن السيارة تعطلت. لا يدفع شيئًا.';
+  }
+
+  @override
+  String get stopUntilFixed => 'أوقف العمل حتى أصلحها';
+
+  @override
+  String get carIsReady => 'السيارة جاهزة، أكمل العمل';
+
+  @override
+  String get stillHere => 'هل ما زلت هنا؟';
+
+  @override
+  String get stillHereWhat => 'فاتتك طلبات متتالية. لا يؤثر هذا عليك، لكن الزبون ينتظر.';
+
+  @override
+  String get yesHere => 'نعم، أنا هنا';
+
+  @override
+  String stillHereEnds(String time) {
+    return 'إن لم تجب خلال $time، نوقف العمل بدلًا عنك.';
+  }
+
+  @override
+  String get noRidesCaptain => 'كل رحلة تكملها تجدها هنا مع ما استلمته.';
+
+  @override
+  String get ridesKeptHere => 'هذه رحلاتك المحفوظة على هاتفك.';
+
+  @override
+  String countOfRides(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رحلة',
+      many: '$count رحلة',
+      few: '$count رحلات',
+      two: 'رحلتان',
+      one: 'رحلة واحدة',
+      zero: 'لا رحلات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ridesAndSum(String rides, String amount) {
+    return '$rides، $amount';
+  }
+
+  @override
+  String timeAndName(String time, String name) {
+    return '$time، $name';
+  }
+
+  @override
+  String timeAndCancelled(String time) {
+    return '$time، ألغاها الزبون';
+  }
+
+  @override
+  String timeAndNoShow(String time) {
+    return '$time، لم يأتِ الزبون';
+  }
+
+  @override
+  String timeAndBroken(String time) {
+    return '$time، توقفت السيارة';
+  }
+
+  @override
+  String timeAndEnded(String time) {
+    return '$time، لم تكتمل';
+  }
+
+  @override
+  String get theCustomer => 'الزبون';
+
+  @override
+  String get cancelledByCustomer => 'ألغى الزبون هذه الرحلة. لا يؤثر هذا عليك.';
+
+  @override
+  String get endedNoShow => 'لم يأتِ الزبون. لا يؤثر هذا عليك.';
+
+  @override
+  String get endedBroken => 'تعطلت السيارة، ولم يدفع الزبون شيئًا.';
+
+  @override
+  String get endedOther => 'لم تكتمل هذه الرحلة.';
+
+  @override
+  String get noOrdersCome => 'لا تصلني طلبات';
+
+  @override
+  String get noOrdersComeWhat => 'نفحص هاتفك خطوة خطوة';
+
+  @override
+  String get questionsOfCaptains => 'أسئلة الكباتن';
+
+  @override
+  String get askRefuse => 'هل يضرني رفض طلب؟';
+
+  @override
+  String get askRefuseAnswer => 'لا. الرفض وانتهاء الوقت لا ينقصان شيئًا ولا يؤخران طلبك التالي.';
+
+  @override
+  String get askThree => 'لماذا تصل الطلبات إلى أكثر من كابتن؟';
+
+  @override
+  String get askThreeAnswer =>
+      'نسأل الأقرب إلى الزبون في الوقت نفسه، وأول من يقبل يأخذ الرحلة. هكذا لا ينتظر الزبون.';
+
+  @override
+  String get askOffline => 'ماذا لو انقطع الإنترنت؟';
+
+  @override
+  String get askOfflineAnswer => 'أكمل رحلتك. الطريق محفوظ على هاتفك، والرمز والمبلغ يصلان إلينا حين يعود.';
+
+  @override
+  String get askTraffic => 'ماذا لو طال الطريق بسبب الزحام؟';
+
+  @override
+  String get askTrafficAnswer =>
+      'السعر مقفل للطرفين. يتغيّر فقط إن غيّر الزبون وجهته، وترى السعر الجديد فورًا.';
+
+  @override
+  String get askUnpaid => 'ماذا لو لم يدفع الزبون؟';
+
+  @override
+  String get askUnpaidAnswer =>
+      'اكتب المبلغ الذي استلمته فعلًا، ولو كان صفرًا. نراه إلى جانب السعر، ويراه الزبون على وصله.';
+
+  @override
+  String get myCar => 'سيارتي';
+
+  @override
+  String get isPhoneReadyForWork => 'هاتفي جاهز للعمل؟';
+
+  @override
+  String get allReady => 'كل شيء جاهز';
+
+  @override
+  String get couldBeBetter => 'يوجد ما يمكن تحسينه';
+
+  @override
+  String get nightLookWhy => 'أريح لعينيك في القيادة ليلًا';
+
+  @override
+  String get loudRing => 'رنين الطلب العالي';
+
+  @override
+  String get loudRingWhy => 'بدونه يهتز الهاتف فقط';
+
+  @override
+  String get carModel => 'النوع';
+
+  @override
+  String get carColour => 'اللون';
+
+  @override
+  String get worksAs => 'تعمل كـ';
+
+  @override
+  String get carReviewed => 'يتأكد الزبون من اللوحة قبل أن يركب، لذلك نراجع أي تغيير أولًا.';
+
+  @override
+  String get loadingCar => 'نفتح بيانات سيارتك';
+
+  @override
+  String get carOffline => 'تظهر سيارتك هنا حين يعود الإنترنت.';
+
+  @override
+  String get netStripRide => 'أكمل رحلتك كالعادة.';
+
+  @override
+  String get wentBack => 'لم تُسجَّل هذه الخطوة. تابع من هنا.';
+
+  @override
+  String get retriesAlone => 'نعيد المحاولة وحدنا.';
+
+  @override
+  String get locationOffOnRide => 'الموقع مغلق. شغّله ليعرف الزبون أين أنت.';
 }

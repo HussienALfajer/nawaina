@@ -2119,6 +2119,43 @@
         ]
       }
     },
+    "/v1/captain/about": {
+      "get": {
+        "operationId": "getAboutCaptain",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "What the app keeps",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutCaptain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
     "/v1/captain/work": {
       "get": {
         "description": "What `GET /v1/live` sends to a captain, for a phone that cannot hold a connection.",
@@ -5601,6 +5638,11 @@
             "description": "The first name.",
             "nullable": true,
             "type": "string"
+          },
+          "customer": {
+            "description": "The first name, for the captain alone.",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -5711,6 +5753,58 @@
         "required": [
           "question",
           "answer"
+        ]
+      },
+      "AboutCaptain": {
+        "type": "object",
+        "properties": {
+          "car": {
+            "$ref": "#/components/schemas/CaptainCar"
+          },
+          "nearMetres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How near a car has to be before the captain can say that it is there."
+          },
+          "noShowMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How long a captain waits before «لم يأتِ»."
+          }
+        },
+        "required": [
+          "car",
+          "nearMetres",
+          "noShowMinutes"
+        ]
+      },
+      "CaptainCar": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicleType",
+          "model",
+          "colour",
+          "plate"
         ]
       },
       "Work": {
@@ -5855,6 +5949,13 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "The way of the ride."
+          },
           "customer": {
             "$ref": "#/components/schemas/RideCustomer"
           }
@@ -5873,6 +5974,7 @@
           "minutes",
           "metresToPickup",
           "minutesToPickup",
+          "line",
           "customer"
         ]
       },
@@ -6033,23 +6135,35 @@
             "$ref": "#/components/schemas/RideCustomer"
           },
           "line": {
+            "description": "The way of the ride. The open connection leaves it out while it is the one it sent before.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CityPlace"
             }
           },
           "turns": {
+            "description": "The open connection leaves it out while it is the one it sent before.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RideTurn"
             }
           },
           "priceAlong": {
+            "description": "What a stop costs along the way, for a phone without internet: take the nearest point. The open connection leaves it out while it is the one it sent before.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PriceHere"
-            },
-            "description": "What a stop costs along the way, for a phone without internet: take the nearest point."
+            }
+          },
+          "toPickup": {
+            "type": "object",
+            "nullable": true,
+            "description": "From where the car was last to the customer, until the arrival. Empty until it is known.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WayToPickup"
+              }
+            ]
           },
           "wrongCode": {
             "nullable": true,
@@ -6089,9 +6203,7 @@
           "receipt",
           "payment",
           "customer",
-          "line",
-          "turns",
-          "priceAlong",
+          "toPickup",
           "wrongCode",
           "noShowAt"
         ]
@@ -6165,6 +6277,26 @@
           "longitude",
           "latitude",
           "price"
+        ]
+      },
+      "WayToPickup": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
+          }
+        },
+        "required": [
+          "minutes",
+          "line"
         ]
       },
       "SetWork": {

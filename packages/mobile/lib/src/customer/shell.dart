@@ -8,6 +8,8 @@ import 'package:nawaina_api_client/nawaina_api_client.dart'
 
 import '../amount.dart';
 import '../api.dart';
+import '../floating_bar.dart';
+import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_choice.dart';
 import '../noon.dart';
@@ -19,7 +21,6 @@ import 'cars.dart';
 import 'customer_api.dart';
 import 'destination_sheet.dart';
 import 'end_page.dart';
-import 'floating_bar.dart';
 import 'home_page.dart';
 import 'kept.dart';
 import 'map_file.dart';
@@ -29,11 +30,14 @@ import 'pieces.dart';
 import 'pin_page.dart';
 import 'places.dart';
 import 'ride.dart';
+import 'ride_banner.dart';
 import 'ride_page.dart';
 import 'rides_page.dart';
 import 'search_page.dart';
 import 'session.dart';
 import 'turning.dart';
+
+enum CustomerTab { home, rides, help, account }
 
 /// A page that lies over the four of the bar.
 sealed class _Page {
@@ -787,7 +791,17 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
               start: 14,
               end: 14,
               bottom: 14 + bottom,
-              child: FloatingBar(chosen: _tab, onChoose: _choose, isShown: hasBar),
+              child: FloatingBar(
+                tabs: [
+                  (word: texts.tabHome, icon: LookIcons.home),
+                  (word: texts.tabRides, icon: LookIcons.time),
+                  (word: texts.tabHelp, icon: LookIcons.messages),
+                  (word: texts.myAccount, icon: LookIcons.account),
+                ],
+                chosen: _tab.index,
+                onChoose: (tab) => _choose(CustomerTab.values[tab]),
+                isShown: hasBar,
+              ),
             ),
           ],
         ),

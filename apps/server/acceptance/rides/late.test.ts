@@ -141,6 +141,22 @@ test('AC-16 cancelled meanwhile: it stays cancelled and holds the late actions a
   expect(await eventsOf(nawaina, id)).toEqual(written);
 });
 
+test('AC-16 the last late step may be only seconds old: its amount is written down all the same', async () => {
+  const { nawaina } = world;
+  const { id, price } = await rideIn(nawaina, 'accepted', { customer, captain });
+  await letTimePass(nawaina, id, 30 * MINUTE);
+  good(await cancel(nawaina, customer, id));
+  // Without a late step before it, a ride that has ended takes nothing.
+  expect((await act(nawaina, captain, id, 'finish', { place: THERE, received: price })).status).toBe(409);
+  good(await act(nawaina, captain, id, 'arrive', { ago: 20 * MINUTE }));
+  good(await act(nawaina, captain, id, 'finish', { place: THERE, received: price }));
+  const [amount] = await nawaina.query<{ details: Json }>(
+    `select details from ride_events where ride_id = $1 and kind = 'late_finish'`,
+    [id],
+  );
+  expect(amount?.details).toMatchObject({ received: price });
+});
+
 /** The states in the order of an ordinary ride. */
 const ORDER = ['searching', 'accepted', 'arrived', 'in_progress', 'completed'];
 

@@ -18,7 +18,6 @@ import '../look_icon.dart';
 import '../noon.dart';
 import '../notice.dart';
 import '../number.dart';
-import '../press_motion.dart';
 import '../pressable.dart';
 import '../sheet.dart';
 import '../sign_in/about_page.dart';
@@ -121,7 +120,7 @@ class AccountPage extends StatelessWidget {
                   icon: LookIcons.night,
                   title: texts.nightLook,
                   isOn: isNight,
-                  end: _Switch(isOn: isNight),
+                  end: OnOff(isOn: isNight),
                   onPress: () => unawaited(look?.choose(isNight ? ThemeMode.light : ThemeMode.dark)),
                 ),
                 LineRow(icon: LookIcons.information, title: texts.aboutApp, onPress: onAboutApp),
@@ -153,38 +152,6 @@ class AccountPage extends StatelessWidget {
       ],
     );
     if (leaves ?? false) onSignOut();
-  }
-}
-
-class _Switch extends StatelessWidget {
-  const _Switch({required this.isOn});
-  final bool isOn;
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = coloursOf(context);
-    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.pressEnds;
-    return AnimatedContainer(
-      duration: duration,
-      width: 58,
-      height: 34,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: isOn ? colours.brand : colours.ground,
-        borderRadius: const BorderRadius.all(LookCorner.full),
-        border: Border.all(color: isOn ? colours.brand : colours.edge, width: 2),
-      ),
-      child: AnimatedAlign(
-        duration: duration,
-        curve: spring,
-        alignment: isOn ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-        child: Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(color: isOn ? colours.onBrand : colours.edge, shape: BoxShape.circle),
-        ),
-      ),
-    );
   }
 }
 
@@ -630,7 +597,10 @@ class _PlacesPageState extends State<PlacesPage> {
 
 /// What the app is made of, and what those who made the parts ask us to show.
 class AboutAppPage extends StatefulWidget {
-  const AboutAppPage({required this.onLicences, required this.onBack, super.key});
+  const AboutAppPage({required this.onLicences, required this.onBack, this.captain = false, super.key});
+
+  /// The app of the captains: what we keep about them is still to be written with the lawyer.
+  final bool captain;
 
   /// Those with this title, or all of them.
   final void Function(String title, List<String>? names) onLicences;
@@ -667,24 +637,28 @@ class _AboutAppPageState extends State<AboutAppPage> {
               spacing: LookSpace.tight,
               children: [
                 ExcludeSemantics(child: PassengerMark(colour: colours.ink, width: 72)),
-                Text(texts.slogan, style: LookType.cardTitle.copyWith(color: colours.ink)),
+                Text(
+                  widget.captain ? texts.captain : texts.slogan,
+                  style: LookType.cardTitle.copyWith(color: colours.ink),
+                ),
                 if (_version case final version?)
                   Text(texts.version(ltr(version)), style: LookType.small.copyWith(color: colours.soft)),
               ],
             ),
           ),
-          one(
-            Group(
-              title: texts.legal,
-              children: [
-                LineRow(
-                  icon: LookIcons.information,
-                  title: texts.privacyAndData,
-                  onPress: () => showWhatWeKeep(context),
-                ),
-              ],
+          if (!widget.captain)
+            one(
+              Group(
+                title: texts.legal,
+                children: [
+                  LineRow(
+                    icon: LookIcons.information,
+                    title: texts.privacyAndData,
+                    onPress: () => showWhatWeKeep(context),
+                  ),
+                ],
+              ),
             ),
-          ),
           one(
             Group(
               title: texts.madeWith,

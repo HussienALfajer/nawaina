@@ -11,6 +11,7 @@ import 'work_ride_payment.dart';
 import 'work_ride_receipt.dart';
 import 'work_ride_state.dart';
 import 'work_ride_stop.dart';
+import 'work_ride_to_pickup.dart';
 import 'work_ride_vehicle_type.dart';
 import 'work_ride_wrong_code.dart';
 
@@ -44,11 +45,18 @@ class CaptainRide {
     required this.receipt,
     required this.payment,
     required this.customer,
-    required this.line,
-    required this.turns,
 
-    /// What a stop costs along the way, for a phone without internet: take the nearest point.
-    required this.priceAlong,
+    /// The way of the ride. The open connection leaves it out while it is the one it sent before.
+    this.line,
+
+    /// The open connection leaves it out while it is the one it sent before.
+    this.turns,
+
+    /// What a stop costs along the way, for a phone without internet: take the nearest point. The open connection leaves it out while it is the one it sent before.
+    this.priceAlong,
+
+    /// From where the car was last to the customer, until the arrival. Empty until it is known.
+    required this.toPickup,
 
     /// The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).
     required this.wrongCode,
@@ -70,6 +78,9 @@ class CaptainRide {
     }
     if (!json.containsKey("receipt")) {
       throw ArgumentError("Missing required property: receipt");
+    }
+    if (!json.containsKey("toPickup")) {
+      throw ArgumentError("Missing required property: toPickup");
     }
     if (!json.containsKey("wrongCode")) {
       throw ArgumentError("Missing required property: wrongCode");
@@ -104,15 +115,24 @@ class CaptainRide {
           : WorkRideReceipt.fromJson(json["receipt"] as Map<String, Object?>),
       payment: WorkRidePayment.fromJson(json["payment"]),
       customer: RideCustomer.fromJson(json["customer"] as Map<String, Object?>),
-      line: (json["line"] as List<Object?>)
-          .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
-          .toList(),
-      turns: (json["turns"] as List<Object?>)
-          .map((item) => RideTurn.fromJson(item as Map<String, Object?>))
-          .toList(),
-      priceAlong: (json["priceAlong"] as List<Object?>)
-          .map((item) => PriceHere.fromJson(item as Map<String, Object?>))
-          .toList(),
+      line: json.containsKey("line")
+          ? (json["line"] as List<Object?>)
+                .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
+                .toList()
+          : null,
+      turns: json.containsKey("turns")
+          ? (json["turns"] as List<Object?>)
+                .map((item) => RideTurn.fromJson(item as Map<String, Object?>))
+                .toList()
+          : null,
+      priceAlong: json.containsKey("priceAlong")
+          ? (json["priceAlong"] as List<Object?>)
+                .map((item) => PriceHere.fromJson(item as Map<String, Object?>))
+                .toList()
+          : null,
+      toPickup: json["toPickup"] == null
+          ? null
+          : WorkRideToPickup.fromJson(json["toPickup"] as Map<String, Object?>),
       wrongCode: json["wrongCode"] == null
           ? null
           : WorkRideWrongCode.fromJson(json["wrongCode"]),
@@ -167,12 +187,17 @@ class CaptainRide {
 
   final RideCustomer customer;
 
-  final List<CityPlace> line;
+  /// The way of the ride. The open connection leaves it out while it is the one it sent before.
+  final List<CityPlace>? line;
 
-  final List<RideTurn> turns;
+  /// The open connection leaves it out while it is the one it sent before.
+  final List<RideTurn>? turns;
 
-  /// What a stop costs along the way, for a phone without internet: take the nearest point.
-  final List<PriceHere> priceAlong;
+  /// What a stop costs along the way, for a phone without internet: take the nearest point. The open connection leaves it out while it is the one it sent before.
+  final List<PriceHere>? priceAlong;
+
+  /// From where the car was last to the customer, until the arrival. Empty until it is known.
+  final WorkRideToPickup? toPickup;
 
   /// The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).
   final WorkRideWrongCode? wrongCode;
@@ -202,6 +227,7 @@ class CaptainRide {
     "line",
     "turns",
     "priceAlong",
+    "toPickup",
     "wrongCode",
     "noShowAt",
   };
@@ -229,9 +255,13 @@ class CaptainRide {
     "receipt": this.receipt?.toJson(),
     "payment": this.payment.toJson(),
     "customer": this.customer.toJson(),
-    "line": this.line.map((item) => item.toJson()).toList(),
-    "turns": this.turns.map((item) => item.toJson()).toList(),
-    "priceAlong": this.priceAlong.map((item) => item.toJson()).toList(),
+    if (this.line != null)
+      "line": this.line?.map((item) => item.toJson()).toList(),
+    if (this.turns != null)
+      "turns": this.turns?.map((item) => item.toJson()).toList(),
+    if (this.priceAlong != null)
+      "priceAlong": this.priceAlong?.map((item) => item.toJson()).toList(),
+    "toPickup": this.toPickup?.toJson(),
     "wrongCode": this.wrongCode?.toJson(),
     "noShowAt": this.noShowAt?.toUtc().toIso8601String(),
   };

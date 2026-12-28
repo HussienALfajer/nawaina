@@ -32,7 +32,8 @@ bool hasLargeText(BuildContext context) => MediaQuery.textScalerOf(context).scal
 /// On a short phone everything stands closer together.
 bool isLowScreen(BuildContext context) => MediaQuery.sizeOf(context).height <= 700;
 
-TextStyle _soft(BuildContext context, TextStyle style) => style.copyWith(color: coloursOf(context).soft);
+TextStyle _soft(BuildContext context, TextStyle style) =>
+    Driving.style(context, style).copyWith(color: coloursOf(context).soft);
 
 /// What helps to understand, below or between the important things.
 class Say extends StatelessWidget {
@@ -383,6 +384,7 @@ class LineRow extends StatelessWidget {
     this.text,
     this.end,
     this.isYellow = false,
+    this.isGood = false,
     this.isAlone = false,
     this.isOn,
     super.key,
@@ -396,6 +398,9 @@ class LineRow extends StatelessWidget {
   final Widget? end;
   final VoidCallback onPress;
   final bool isYellow;
+
+  /// What it asks for is there.
+  final bool isGood;
 
   /// Not in a group: it brings its own card.
   final bool isAlone;
@@ -422,10 +427,21 @@ class LineRow extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isYellow ? colours.brand : colours.ground,
+                color: isYellow
+                    ? colours.brand
+                    : isGood
+                    ? colours.goodGround
+                    : colours.ground,
                 borderRadius: const BorderRadius.all(LookCorner.tile),
               ),
-              child: LookIcon(icon, colour: isYellow ? colours.onBrand : colours.ink),
+              child: LookIcon(
+                icon,
+                colour: isYellow
+                    ? colours.onBrand
+                    : isGood
+                    ? colours.good
+                    : colours.ink,
+              ),
             ),
             Expanded(
               child: Column(
@@ -920,6 +936,115 @@ class Pops extends StatelessWidget {
     builder: (context, size, child) => Transform.scale(scale: size, child: child),
     child: child,
   );
+}
+
+/// What a row turns on and off. The row itself is pressed.
+class OnOff extends StatelessWidget {
+  const OnOff({required this.isOn, super.key});
+  final bool isOn;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.pressEnds;
+    return AnimatedContainer(
+      duration: duration,
+      width: 58,
+      height: 34,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isOn ? colours.brand : colours.ground,
+        borderRadius: const BorderRadius.all(LookCorner.full),
+        border: Border.all(color: isOn ? colours.brand : colours.edge, width: 2),
+      ),
+      child: AnimatedAlign(
+        duration: duration,
+        curve: spring,
+        alignment: isOn ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+        child: Container(
+          width: 22,
+          height: 22,
+          decoration: BoxDecoration(color: isOn ? colours.onBrand : colours.edge, shape: BoxShape.circle),
+        ),
+      ),
+    );
+  }
+}
+
+/// A question whose answer opens below it.
+class Question extends StatelessWidget {
+  const Question({
+    required this.question,
+    required this.answer,
+    required this.isOpen,
+    required this.onPress,
+    super.key,
+  });
+
+  final String question;
+  final String answer;
+  final bool isOpen;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.lineComes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Pressable(
+          label: [question, if (isOpen) texts.shut else texts.open].join(texts.comma),
+          onPress: onPress,
+          isWide: true,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 58),
+            padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.tight),
+            child: Row(
+              spacing: LookSpace.close,
+              children: [
+                Expanded(
+                  child: Text(question, style: LookType.strong.copyWith(color: colours.ink)),
+                ),
+                AnimatedRotation(
+                  turns: isOpen ? -.25 : 0,
+                  duration: duration,
+                  curve: spring,
+                  child: const Onward(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        ClipRect(
+          child: Growing(
+            alignment: Alignment.topCenter,
+            child: isOpen
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(LookSpace.near, 0, LookSpace.near, 14),
+                    child: Semantics(liveRegion: true, child: Say(answer)),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Takes the size of its child by and by, and at once for whoever wants no motion: an [AnimatedSize] without a
+/// duration changes itself while it is being laid out, which Flutter forbids.
+class Growing extends StatelessWidget {
+  const Growing({required this.alignment, required this.child, super.key});
+
+  final Alignment alignment;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(duration: LookMotion.lineComes, curve: comes, alignment: alignment, child: child);
 }
 
 // --- words that several pages say

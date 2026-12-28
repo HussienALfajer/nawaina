@@ -28,6 +28,9 @@ class RideSummary {
 
     /// The first name.
     this.captain,
+
+    /// The first name, for the captain alone.
+    this.customer,
     this.additionalProperties = const {},
   });
 
@@ -66,6 +69,9 @@ class RideSummary {
                 : RideSummaryStopReason.fromJson(json["stopReason"])
           : null,
       captain: json.containsKey("captain") ? json["captain"] as String? : null,
+      customer: json.containsKey("customer")
+          ? json["customer"] as String?
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -104,6 +110,9 @@ class RideSummary {
   /// The first name.
   final String? captain;
 
+  /// The first name, for the captain alone.
+  final String? customer;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -119,6 +128,7 @@ class RideSummary {
     "endedBy",
     "stopReason",
     "captain",
+    "customer",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -142,5 +152,6 @@ class RideSummary {
     if (this.endedBy != null) "endedBy": this.endedBy?.toJson(),
     if (this.stopReason != null) "stopReason": this.stopReason?.toJson(),
     if (this.captain != null) "captain": this.captain,
+    if (this.customer != null) "customer": this.customer,
   };
 }

@@ -42,3 +42,17 @@ SystemUiOverlayStyle systemBarsOf(BuildContext context) {
     systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
   );
 }
+
+/// What is read on the way: below it nothing is written smaller than a captain can read at a glance (AC-4 of S-014).
+class Driving extends InheritedWidget {
+  const Driving({required super.child, super.key});
+
+  /// The style as it is written where it stands.
+  static TextStyle style(BuildContext context, TextStyle style) =>
+      context.getInheritedWidgetOfExactType<Driving>() != null && style.fontSize! < LookType.driving.fontSize!
+      ? style.copyWith(fontSize: LookType.driving.fontSize)
+      : style;
+
+  @override
+  bool updateShouldNotify(Driving old) => false;
+}

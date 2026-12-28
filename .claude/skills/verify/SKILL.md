@@ -79,3 +79,6 @@ Grown from real failures.
 - The screen reader cannot be steered through `adb`: taps and keys pass it by. Take names and order from the `uiautomator` dump and the presses from the widget tests, and say that nobody has tried it by hand.
 - After `TaskStop` on `pnpm start`, its server can live on and answer with the old code. Look at the port before you start again.
 - The acceptance tests of the server run what was built last. Build `apps/server` first, or a new test fails for the wrong reason.
+- After `adb reverse --remove` an open connection can live on for much longer than 8 seconds. Wait until the page says «بلا إنترنت» before you call something offline (S-014).
+- `adb` types no Arabic. Make the invented customer over the API (`sign-in/codes`, `sign-in/sessions`, `me`) and sign in with the number; the same account on a second phone signs the first one out.
+- Long runs (eight hours at work) begin after the last change to the app, or they count for nothing.

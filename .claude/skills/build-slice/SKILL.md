@@ -65,3 +65,5 @@ Grown from real failures.
 - What a live message repeats counts every 3 seconds. Measure it for the longest real case before adding a field: the way of a 20 km ride would have cost 580 KB in 15 minutes, against a limit of 300 (S-013).
 - A helper script never reads or sources `.env`, not even for a port: give the variables of `verify` by hand.
 - Run `pnpm format` before the full check: the only full check of S-006 failed on formatting alone.
+- Never write a commit or a push behind a check with `;` or a new line: join them with `&&`. S-014 pushed a commit that did not compile.
+- Ride once by hand with both apps before the reviews, not after them. In S-014 forty tests and two reviews passed over an order that nobody could see behind the end page; the first ride found it.

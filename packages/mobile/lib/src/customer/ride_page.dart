@@ -145,7 +145,7 @@ class SearchingPage extends StatelessWidget {
         share: .31,
         onBack: onBack,
         map: CityMap(
-          MapScene(view: [from.spot], start: from.spot, names: namesNear(session, from.spot)),
+          MapScene(view: [from.spot], start: from.spot, names: session.places.namesNear(from.spot)),
           hasPulse: !isUnsure,
           creditAbove: 29,
         ),
@@ -202,11 +202,6 @@ class SearchingPage extends StatelessWidget {
     );
   }
 }
-
-List<NamedSpot> namesNear(CustomerSession session, Spot spot) => [
-  for (final place in session.places.find('', from: spot).take(16))
-    (spot: Place.landmark(place).spot, name: place.name, type: place.type),
-];
 
 /// The ticket of a ride that is on: who comes, how to know the car, the code and the locked price.
 class RidePage extends StatefulWidget {
@@ -434,7 +429,7 @@ class _RidePageState extends State<RidePage> {
                                       route: route,
                                       car: car == null ? null : (type: ride.type, spot: car),
                                       isStale: isOld || session.isOffline,
-                                      names: namesNear(session, goal),
+                                      names: session.places.namesNear(goal),
                                     ),
                                   ),
                                 ),

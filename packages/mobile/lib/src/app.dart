@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import 'captain/kept.dart';
 import 'customer/kept.dart';
 import 'encrypted_only.dart';
 import 'gate.dart';
 import 'l10n/texts.dart';
 import 'licences.dart';
 import 'look_choice.dart';
+import 'personal_shelf.dart';
 import 'signed_in.dart';
 import 'theme.dart';
 
@@ -29,7 +31,10 @@ Future<Widget> nawaina(MobileApp app, http.Client client) async {
   final (choice, person, kept) = await (
     LookChoice.load(),
     KeptSignIn.load(),
-    app == MobileApp.customer ? KeptCustomer.load() : Future.value(KeptCustomer.empty()),
+    switch (app) {
+      MobileApp.customer => KeptCustomer.load(),
+      MobileApp.captain => KeptCaptain.load(),
+    },
   ).wait;
   // Nothing of somebody whose sign-in is gone.
   return NawainaApp(
@@ -58,8 +63,8 @@ class NawainaApp extends StatelessWidget {
   /// Who is signed in on this phone.
   final SignedIn? person;
 
-  /// What this phone knows of a customer without internet.
-  final KeptCustomer? kept;
+  /// What this phone knows of the person without internet.
+  final Kept? kept;
 
   /// Light, dark, or as the phone is set. Without it the phone decides.
   final LookChoice? choice;
@@ -71,7 +76,18 @@ class NawainaApp extends StatelessWidget {
       MobileApp.customer => Texts.of(context).customer,
       MobileApp.captain => Texts.of(context).captain,
     },
-    home: Gate(app: app, client: client, person: person, kept: kept ?? KeptCustomer.empty(), look: choice),
+    home: Gate(
+      app: app,
+      client: client,
+      person: person,
+      kept:
+          kept ??
+          switch (app) {
+            MobileApp.customer => KeptCustomer.empty(),
+            MobileApp.captain => KeptCaptain.empty(),
+          },
+      look: choice,
+    ),
   );
 }
 

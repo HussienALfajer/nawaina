@@ -10,6 +10,7 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../notice.dart';
+import '../once.dart';
 import '../press_motion.dart';
 import '../rows.dart';
 import '../ticket.dart';
@@ -290,7 +291,7 @@ class _EndPageState extends State<EndPage> {
             container: true,
             excludeSemantics: true,
             label: [for (final (name, value) in lines) '$name: $value'].join('\n'),
-            child: _Printed(
+            child: Printed(
               child: BlankTicket(children: [for (final (name, value) in lines) NameAndValue(name, value)]),
             ),
           ),
@@ -302,39 +303,6 @@ class _EndPageState extends State<EndPage> {
   }
 }
 
-/// Runs once from the moment it appears.
-class _Once extends StatelessWidget {
-  const _Once({
-    required this.after,
-    required this.duration,
-    required this.curve,
-    required this.builder,
-    this.child,
-  });
-  final Duration after;
-  final Duration duration;
-  final Curve curve;
-  final Widget Function(double passed, Widget? child) builder;
-  final Widget? child;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder(
-    tween: Tween(begin: 0.0, end: 1.0),
-    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : after + duration,
-    builder: (context, passed, child) => builder(
-      passed >= 1
-          ? 1
-          : Interval(
-              after.inMicroseconds / (after + duration).inMicroseconds,
-              1,
-              curve: curve,
-            ).transform(passed),
-      child,
-    ),
-    child: child,
-  );
-}
-
 /// The noon arrives, and the road under it comes to a stop.
 class _Brakes extends StatelessWidget {
   const _Brakes();
@@ -343,7 +311,7 @@ class _Brakes extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     spacing: LookSpace.close,
     children: [
-      _Once(
+      Once(
         after: waitOf(context),
         duration: LookMotion.pops,
         curve: spring,
@@ -353,7 +321,7 @@ class _Brakes extends StatelessWidget {
         ),
         child: PassengerMark(colour: LookColours.day.onBrand, width: 84),
       ),
-      _Once(
+      Once(
         after: const Duration(milliseconds: 200),
         duration: LookMotion.roadBrakes,
         curve: const Cubic(.15, .7, .25, 1),
@@ -386,7 +354,7 @@ class _Word extends StatelessWidget {
   final Duration after;
 
   @override
-  Widget build(BuildContext context) => _Once(
+  Widget build(BuildContext context) => Once(
     after: after,
     duration: LookMotion.wordComes,
     curve: spring,
@@ -395,39 +363,5 @@ class _Word extends StatelessWidget {
       child: Transform.translate(offset: Offset(0, 26 * (1 - passed)), child: word),
     ),
     child: Text(text, style: style),
-  );
-}
-
-/// The receipt comes out of a slot.
-class _Printed extends StatelessWidget {
-  const _Printed({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Container(
-        height: 8,
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          color: LookColours.day.onBrand,
-          borderRadius: const BorderRadius.all(LookCorner.full),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: ClipRect(
-          child: _Once(
-            after: const Duration(milliseconds: 1500),
-            duration: LookMotion.receiptPrints,
-            curve: const Cubic(.3, .1, .3, 1),
-            builder: (passed, paper) =>
-                FractionalTranslation(translation: Offset(0, passed - 1), child: paper),
-            child: child,
-          ),
-        ),
-      ),
-    ],
   );
 }

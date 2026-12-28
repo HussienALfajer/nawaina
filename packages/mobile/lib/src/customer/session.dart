@@ -6,18 +6,13 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' hide Landmarks;
 import 'package:uuid/uuid.dart';
 
 import '../api.dart';
+import '../live_line.dart';
 import 'customer_api.dart';
 import 'kept.dart';
 import 'location.dart';
 import 'map_scene.dart';
 import 'places.dart';
 import 'ride.dart';
-
-/// Our server cannot answer at the moment. The same request may work a little later.
-bool isPassing(Failed<Object?> failed) => switch (failed) {
-  NotReachable() => true,
-  Refused(:final problem) => problem.status >= 500,
-};
 
 /// All that the pages of a customer show, kept on the phone and brought up to date behind them. The pages ask
 /// nothing by themselves about the ride: whoever is without internet sees what was last known, and everything
@@ -107,7 +102,7 @@ class CustomerSession extends ChangeNotifier {
   void dispose() {
     _isOver = true;
     _timer?.cancel();
-    _hangUp();
+    _line.hangUp();
     super.dispose();
   }
 
@@ -120,7 +115,7 @@ class CustomerSession extends ChangeNotifier {
     _isAway = true;
     _timer?.cancel();
     _timer = null;
-    _hangUp();
+    _line.hangUp();
   }
 
   void wake() {
@@ -268,9 +263,9 @@ class CustomerSession extends ChangeNotifier {
       _timer = null;
     }
     if (_isWatching && order == null) {
-      unawaited(_openLine());
+      unawaited(_line.keep());
     } else {
-      _hangUp();
+      _line.hangUp();
     }
   }
 
@@ -286,7 +281,7 @@ class CustomerSession extends ChangeNotifier {
         await _sendGiveUp(sent);
       } else if (sent != null && !isUnsure) {
         await _send(sent);
-      } else if (_isWatching && !_hasLine) {
+      } else if (_isWatching && !_line.isOpen) {
         await _askRide();
       } else if (!_isWatching && (isOffline && _beats.isEven || _isPaused && _beats % 20 == 0)) {
         await _askHome();
@@ -384,44 +379,18 @@ class CustomerSession extends ChangeNotifier {
 
   // --- the open connection
 
-  Completer<void>? _line;
-  bool _hasLine = false;
-  int _failedLines = 0;
-
-  void _hangUp() {
-    if (_line case final line? when !line.isCompleted) line.complete();
-    _line = null;
-    _hasLine = false;
-  }
-
-  Future<void> _openLine() async {
-    if (_line != null) return;
-    final line = _line = Completer<void>();
-    try {
-      await for (final present in api.live(line.future)) {
-        if (_isOver || _line != line) return;
-        _hasLine = true;
-        _failedLines = 0;
-        _heard(const Got(null));
-        _take(present);
-      }
-    } on Object catch (error) {
-      debugPrint('The open connection ended: ${error.runtimeType}');
-    }
-    if (_isOver || _line != line) return;
-    _hasLine = false;
-    _failedLines += 1;
+  late final _line = LiveLine(
+    open: api.live,
+    onState: (present) {
+      if (_isOver) return;
+      _heard(const Got(null));
+      _take(present);
+    },
     // The questions every 3 seconds go on meanwhile.
-    if (_failedLines == 1) unawaited(_askRide());
-    final wait = Duration(seconds: _failedLines > 4 ? 15 : 2 * _failedLines - 1);
-    Timer? again;
-    again = Timer(wait, () {
-      if (_line != line) return;
-      _line = null;
-      _keepBeating();
-    });
-    unawaited(line.future.then((_) => again?.cancel()));
-  }
+    onLost: () {
+      if (!_isOver) unawaited(_askRide());
+    },
+  );
 
   // --- the order
 

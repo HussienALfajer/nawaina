@@ -830,6 +830,10 @@ export type RideSummary = {
      * The first name.
      */
     captain?: string | null;
+    /**
+     * The first name, for the captain alone.
+     */
+    customer?: string | null;
 };
 
 export type CurrentRide = {
@@ -868,6 +872,25 @@ export type RideAnswer = {
      * With `new_destination`: the price that the customer saw.
      */
     quoteId?: string;
+};
+
+export type AboutCaptain = {
+    car: CaptainCar;
+    /**
+     * How near a car has to be before the captain can say that it is there.
+     */
+    nearMetres: number;
+    /**
+     * How long a captain waits before «لم يأتِ».
+     */
+    noShowMinutes: number;
+};
+
+export type CaptainCar = {
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
 };
 
 export type Work = {
@@ -915,6 +938,10 @@ export type Offer = {
     minutes: number;
     metresToPickup: number;
     minutesToPickup: number;
+    /**
+     * The way of the ride.
+     */
+    line: Array<CityPlace>;
     customer: RideCustomer;
 };
 
@@ -965,12 +992,22 @@ export type CaptainRide = {
     receipt: RideReceipt | null;
     payment: 'cash';
     customer: RideCustomer;
-    line: Array<CityPlace>;
-    turns: Array<RideTurn>;
     /**
-     * What a stop costs along the way, for a phone without internet: take the nearest point.
+     * The way of the ride. The open connection leaves it out while it is the one it sent before.
      */
-    priceAlong: Array<PriceHere>;
+    line?: Array<CityPlace>;
+    /**
+     * The open connection leaves it out while it is the one it sent before.
+     */
+    turns?: Array<RideTurn>;
+    /**
+     * What a stop costs along the way, for a phone without internet: take the nearest point. The open connection leaves it out while it is the one it sent before.
+     */
+    priceAlong?: Array<PriceHere>;
+    /**
+     * From where the car was last to the customer, until the arrival. Empty until it is known.
+     */
+    toPickup: WayToPickup | null;
     /**
      * The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).
      */
@@ -1001,6 +1038,11 @@ export type PriceHere = {
      * In minor units.
      */
     price: number;
+};
+
+export type WayToPickup = {
+    minutes: number;
+    line: Array<CityPlace>;
 };
 
 export type SetWork = {
@@ -2585,6 +2627,31 @@ export type AnswerRideResponses = {
 };
 
 export type AnswerRideResponse = AnswerRideResponses[keyof AnswerRideResponses];
+
+export type GetAboutCaptainData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/captain/about';
+};
+
+export type GetAboutCaptainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetAboutCaptainError = GetAboutCaptainErrors[keyof GetAboutCaptainErrors];
+
+export type GetAboutCaptainResponses = {
+    /**
+     * What the app keeps
+     */
+    200: AboutCaptain;
+};
+
+export type GetAboutCaptainResponse = GetAboutCaptainResponses[keyof GetAboutCaptainResponses];
 
 export type GetWorkData = {
     body?: never;

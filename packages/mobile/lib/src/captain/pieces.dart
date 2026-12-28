@@ -1,0 +1,460 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../amount.dart';
+import '../customer/city_map.dart';
+import '../customer/map_scene.dart';
+import '../customer/pieces.dart';
+import '../customer/places.dart';
+import '../customer/rolling.dart';
+import '../generated/look.dart';
+import '../l10n/texts.dart';
+import '../look_icon.dart';
+import '../pressable.dart';
+import '../syrian_time.dart';
+import '../theme.dart';
+import 'session.dart';
+import 'work.dart';
+
+/// Built anew every second, for what counts up or down.
+class EverySecond extends StatefulWidget {
+  const EverySecond({required this.builder, super.key});
+  final WidgetBuilder builder;
+
+  @override
+  State<EverySecond> createState() => _EverySecondState();
+}
+
+class _EverySecondState extends State<EverySecond> {
+  late final Timer _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+
+  @override
+  void initState() {
+    super.initState();
+    _timer;
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}
+
+/// «4:07».
+String clockOf(Duration time) {
+  final seconds = max(0, time.inSeconds);
+  return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+}
+
+/// How the last order ended for this captain.
+String? wordOf(Texts texts, LastWord? said) => switch (said) {
+  LastWord.taken => texts.offerTaken,
+  LastWord.expired => texts.offerExpired,
+  LastWord.cancelled => texts.offerCancelled,
+  LastWord.withdrew => texts.youWithdrew,
+  null => null,
+};
+
+/// The time that an offer has left, by the clock of the server. It empties and turns red near its end.
+class Ring extends StatefulWidget {
+  const Ring({required this.session, required this.offer, required this.stands, super.key});
+  final CaptainSession session;
+  final Offer offer;
+
+  /// The captain has accepted, and nothing runs out any more.
+  final bool stands;
+
+  @override
+  State<Ring> createState() => _RingState();
+}
+
+class _RingState extends State<Ring> with SingleTickerProviderStateMixin {
+  late final Ticker _ticker = createTicker((_) => _count());
+  late Duration _left = _now;
+
+  Duration get _now => widget.offer.endsAt.difference(widget.session.now);
+
+  void _count() {
+    if (widget.stands) return;
+    final now = _now;
+    // With "reduce motion" the ring goes in steps of a second.
+    if (MediaQuery.disableAnimationsOf(context) && now.inSeconds == _left.inSeconds) return;
+    setState(() => _left = now);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker.start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    final whole = widget.offer.endsAt.difference(widget.offer.sentAt);
+    final seconds = max(0, (_left.inMilliseconds / 1000).ceil());
+    final colour = seconds < 6 ? colours.bad : colours.ink;
+    final size = isLowScreen(context) ? 54.0 : 64.0;
+    return Semantics(
+      label: Texts.of(context).secondsLeft(seconds),
+      excludeSemantics: true,
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: CustomPaint(
+          size: Size.square(size),
+          painter: _RingPainter(
+            (_left.inMilliseconds / max(1, whole.inMilliseconds)).clamp(0, 1),
+            colour,
+            colours.bone,
+          ),
+          child: SizedBox.square(
+            dimension: size,
+            child: Center(
+              child: Text('$seconds', style: LookType.cardTitle.copyWith(color: colour)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.left, this.colour, this.empty);
+  final double left;
+  final Color colour;
+  final Color empty;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final brush = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round;
+    final box = (Offset.zero & size).deflate(4);
+    canvas
+      ..drawOval(box, brush..color = empty)
+      ..drawArc(box, -pi / 2, 2 * pi * left, false, brush..color = colour);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.left != left || old.colour != colour;
+}
+
+/// The customer: the first letter, the name, and what matters about them now.
+class Who extends StatelessWidget {
+  const Who({required this.name, required this.more, super.key});
+  final String name;
+  final Widget more;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      spacing: LookSpace.close,
+      children: [
+        if (!hasLargeText(context)) Face(name: name, size: 46),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: LookType.captain.copyWith(color: coloursOf(context).ink)),
+              DefaultTextStyle.merge(
+                style: Driving.style(context, LookType.text).copyWith(color: coloursOf(context).soft),
+                child: more,
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What the customer wrote for the captain.
+class NoteOfCustomer extends StatelessWidget {
+  const NoteOfCustomer(this.note, {super.key});
+  final String note;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+    decoration: BoxDecoration(
+      color: coloursOf(context).chosenRow,
+      borderRadius: const BorderRadius.all(LookCorner.digit),
+    ),
+    child: Text(
+      Texts.of(context).noteOfCustomer(note),
+      style: Driving.style(context, LookType.label).copyWith(color: coloursOf(context).ink),
+    ),
+  );
+}
+
+/// What was taken today and with how many rides.
+class Today extends StatelessWidget {
+  const Today({required this.received, required this.count, this.onPress, this.isPlain = false, super.key});
+  final int received;
+  final int count;
+  final VoidCallback? onPress;
+
+  /// On paper that is there already.
+  final bool isPlain;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final number = LookType.cardTitle.copyWith(color: colours.ink);
+    Widget part(String name, Widget value) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name, style: LookType.small.copyWith(color: colours.soft)),
+          FittedBox(fit: BoxFit.scaleDown, child: value),
+        ],
+      ),
+    );
+    final row = IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          part(
+            texts.receivedToday,
+            Rolling(
+              received,
+              style: number,
+              end: currency,
+              endStyle: LookType.small.copyWith(color: colours.soft),
+            ),
+          ),
+          Container(
+            width: 1.5,
+            margin: const EdgeInsets.symmetric(horizontal: LookSpace.close),
+            color: colours.line,
+          ),
+          // Whole rides, written by what writes amounts.
+          part(texts.ridesToday, Rolling(count * 100, style: number)),
+          if (onPress != null) const Center(child: Onward()),
+        ],
+      ),
+    );
+    if (isPlain) return row;
+    final card = PaperCard(child: row);
+    return onPress == null
+        ? card
+        : Pressable(
+            label: [
+              '${texts.receivedToday} ${amount(received)}',
+              '${texts.ridesToday} $count',
+            ].join(texts.comma),
+            onPress: onPress,
+            isWide: true,
+            corners: const BorderRadius.all(LookCorner.card),
+            child: card,
+          );
+  }
+}
+
+/// The picture, the title and the sentence in the middle of a page.
+class InTheMiddle extends StatelessWidget {
+  const InTheMiddle({required this.picture, required this.title, this.text, super.key});
+  final Widget picture;
+  final String title;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: 14,
+    children: [
+      ExcludeSemantics(child: picture),
+      Semantics(
+        liveRegion: true,
+        child: MergeSemantics(
+          child: Column(
+            spacing: LookSpace.tight,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: LookType.pageTitle.copyWith(color: coloursOf(context).ink),
+              ),
+              if (text case final text?)
+                Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: LookType.strong.copyWith(
+                    color: coloursOf(context).soft,
+                    fontWeight: LookType.text.fontWeight,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// A round mark that springs up.
+class RoundMark extends StatelessWidget {
+  const RoundMark(this.icon, {required this.ground, required this.colour, this.size = 92, super.key});
+  final LookShape icon;
+  final Color ground;
+  final Color colour;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Pops(
+    child: Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: ground),
+      child: LookIcon(icon, colour: colour, size: size / 2),
+    ),
+  );
+}
+
+/// The way on the map: the street in front of the car, or all of it.
+class DriveMap extends StatefulWidget {
+  const DriveMap({required this.session, required this.ride, required this.line, super.key});
+  final CaptainSession session;
+  final CaptainRide ride;
+  final List<Spot> line;
+
+  @override
+  State<DriveMap> createState() => _DriveMapState();
+}
+
+class _DriveMapState extends State<DriveMap> {
+  bool _showsAll = false;
+
+  /// So much of the way in front of the car is seen.
+  static const _ahead = 350.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final DriveMap(:session, :ride, :line) = widget;
+    final here = session.here;
+    final isRiding = ride.wasDriven;
+    final goal = isRiding ? ride.to.spot : ride.from.spot;
+    final ahead = here == null ? null : aheadOn(line, here, _ahead);
+    final followsCar = !_showsAll && here != null;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CityMap(
+          MapScene(
+            view: followsCar ? [here, ahead ?? goal] : [?here, goal, ...line],
+            room: const EdgeInsets.fromLTRB(56, 52, 56, 56),
+            start: isRiding ? null : goal,
+            end: isRiding ? goal : null,
+            route: line,
+            car: here == null ? null : (type: ride.type, spot: here),
+            isStale: session.isPlaceOld,
+            names: session.places.namesNear(here ?? goal),
+          ),
+          creditAbove: 29,
+        ),
+        PositionedDirectional(
+          end: 12,
+          bottom: 52,
+          child: IconPress(
+            label: _showsAll ? texts.followMyCar : texts.showWholeWay,
+            onPress: () => setState(() => _showsAll = !_showsAll),
+            child: Container(
+              width: 50,
+              height: 50,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: colours.card),
+              child: LookIcon(_showsAll ? LookIcons.myCarHere : LookIcons.wholeWay, colour: colours.ink),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// How long it still takes, how far it is, and when that is. On the way it changes at once.
+class StillToGo extends StatelessWidget {
+  const StillToGo({required this.session, required this.ride, super.key});
+  final CaptainSession session;
+  final CaptainRide ride;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final (:metres, :minutes) = session.wayTo(ride);
+    final far = Text(
+      farText(texts, metres),
+      style: LookType.cardTitle.copyWith(color: minutes == null ? colours.ink : colours.soft, height: 1.25),
+    );
+    return MergeSemantics(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: LookSpace.close,
+        children: [
+          if (minutes != null)
+            Text(
+              texts.minutes(minutes),
+              style: (isLowScreen(context) ? LookType.wayMinutesLow : LookType.wayMinutes).copyWith(
+                color: colours.ink,
+              ),
+            ),
+          Column(
+            crossAxisAlignment: hasLargeText(context) ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+            children: [
+              far,
+              if (minutes != null)
+                Text(
+                  texts.arriveAt(syrianTime(session.now.add(Duration(minutes: minutes)))),
+                  style: LookType.driving.copyWith(color: colours.soft, height: 1.25),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The names of the two ends with what is known about each, as large as an order needs it.
+class EndOfOffer extends StatelessWidget {
+  const EndOfOffer({required this.place, required this.how, super.key});
+  final Place place;
+  final String how;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            placeText(Texts.of(context), place),
+            style: LookType.strong.copyWith(color: coloursOf(context).ink),
+          ),
+          Text(how, style: LookType.driving.copyWith(color: coloursOf(context).ink, height: 1.35)),
+        ],
+      ),
+    ),
+  );
+}

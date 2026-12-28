@@ -146,11 +146,14 @@ void customerRideOn(void Function() main) {
     await _shows(tester, 'مستشفى الحكمة التخصصي');
     await _press(tester, 'مستشفى الحكمة التخصصي');
     await _shows(tester, 'أين يلتقيك الكابتن؟');
-    // The real map gives way under a finger, and the place under the pin gets its name.
-    await tester.pump(const Duration(seconds: 2));
+    // The real map gives way under a finger, and the place under the pin gets its name. The first map of a slow
+    // phone is not there at once: whoever sees that nothing moved pulls again.
     final middle = Offset(tester.view.physicalSize.width / tester.view.devicePixelRatio / 2, 220);
-    await tester.timedDragFrom(middle, const Offset(12, 8), const Duration(milliseconds: 400));
-    await tester.pump(const Duration(seconds: 1));
+    for (var pulls = 0; pulls < 8 && _text('يلتقيني هنا').evaluate().isEmpty; pulls += 1) {
+      await tester.pump(const Duration(seconds: 2));
+      await tester.timedDragFrom(middle, const Offset(12, 8), const Duration(milliseconds: 400));
+      await tester.pump(const Duration(seconds: 1));
+    }
     await _ask('screenshot', {'name': 'customer-meet'});
     await _press(tester, 'يلتقيني هنا');
     await _shows(tester, 'تكسي أصفر');

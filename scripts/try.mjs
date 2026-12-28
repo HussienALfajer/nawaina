@@ -3,7 +3,7 @@
 // build/try. A real phone is somebody's own: it has to be borrowed first, and given back at the end.
 //
 //   pnpm try borrow --device <serial>          before the apps are installed: from now on its place is invented
-//   pnpm try return --device <serial>          its own place again, and the apps that were not there before are gone
+//   pnpm try return --device <serial>          its own place again, and the apps of Nawaina are gone
 //   pnpm try enter --device emulator-5580      the captain app: from the number to work
 //   pnpm try ride --device emulator-5580       one whole ride with a picture of every state, and one sheet of all
 //   pnpm try ride --device … --offline         the same without internet from the arrival to the cash
@@ -136,7 +136,7 @@ async function openPhone() {
  * A line to the server that can really be cut. Taking the way of `adb reverse` away leaves the connections that are
  * open, and the app has one open all the time.
  */
-async function openLine({ serial, shell }) {
+async function openLine({ serial, borrowed, shell }) {
   const open = new Set();
   let isCut = false;
   const line = createServer((phone) => {
@@ -161,8 +161,10 @@ async function openLine({ serial, shell }) {
   await new Promise((done) => line.listen(0, '127.0.0.1', done));
   await adb(serial, ['reverse', `tcp:${port}`, `tcp:${line.address().port}`]);
   // The connections from before go another way, and end with the app. At work it goes on where it was.
+  await borrowed?.onlyOurs();
   await shell('am', 'force-stop', 'com.nawaina.captain');
-  await shell('monkey', '-p', 'com.nawaina.captain', '1');
+  // Not `monkey`, which switches the turning of the screen on for good.
+  await shell('am', 'start', '-n', 'com.nawaina.captain/com.nawaina.captain.MainActivity');
   const cut = () => {
     isCut = true;
     for (const one of open) one.destroy();

@@ -31,6 +31,6 @@ After accepting, the captain sees the next turn, how far it is and which landmar
 
 ## Notes
 
-- Built in the cloud; the walk is on the owner's phone (D-061). The drive of 20 minutes in AC-6 names an emulator: it runs on the owner's computer, at a time they choose.
+- Built in the cloud; the walk is on the owner's phone (D-061). The drive of 20 minutes in AC-6 names an emulator: it runs on the owner's computer in the session of the walk, before the merge.
 - No Google service, also not for the position on Android without checking what the library brings in.
 - U-09 stays: 20 real routes have to be driven before the first real ride.

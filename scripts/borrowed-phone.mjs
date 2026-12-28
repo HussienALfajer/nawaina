@@ -27,10 +27,11 @@ export function isFree(windows, home) {
 }
 
 const noteOf = (serial, folder) => join(folder, `borrowed-${serial.replaceAll(/[^\w.-]/g, '_')}.json`);
+/** `run` is `adb`, or an invented phone in the tests. */
 const shellOf =
-  (serial) =>
+  (serial, run) =>
   async (...args) =>
-    (await adb(serial, ['shell', ...args])).trim();
+    (await run(serial, ['shell', ...args])).trim();
 
 async function installed(shell) {
   const all = (await shell('pm', 'list', 'packages', 'com.nawaina')).split(/\s+/);
@@ -45,31 +46,44 @@ async function inventPlace(shell) {
   }
 }
 
-export async function borrowPhone(serial, folder) {
-  if (!(await devices()).some((one) => one.serial === serial && one.state === 'device'))
+export async function borrowPhone(serial, folder, { run = adb, connected = devices } = {}) {
+  if (!(await connected()).some((one) => one.serial === serial && one.state === 'device'))
     throw new PhoneProblem(`${serial} is not connected and ready. Unlock it and allow USB debugging.`);
-  const shell = shellOf(serial);
+  const shell = shellOf(serial, run);
+  const note = noteOf(serial, folder);
   // Read before anything changes: whoever has an app open there, a person or another project, is using the phone.
   const home = await shell('cmd', 'package', 'resolve-activity', '--brief', ...HOME);
   if (!isFree(await shell('dumpsys', 'window'), home))
     throw new PhoneProblem(
       `${serial} is locked, or another app is open on it, so somebody may be using it. Ask its owner. Nothing was changed.`,
     );
-  const note = noteOf(serial, folder);
-  // Borrowed twice, the first note is the true one.
-  if (!existsSync(note)) writeFileSync(note, JSON.stringify({ apps: await installed(shell) }));
+  if (!existsSync(note)) {
+    // Its sign-in, permissions and version could not be given back.
+    const there = await installed(shell);
+    if (there.length > 0)
+      throw new PhoneProblem(
+        `${there.join(' and ')} is on ${serial} already. Ask its owner whether it may be removed first. Nothing was changed.`,
+      );
+  }
+  writeFileSync(note, JSON.stringify({ returning: false }));
   await inventPlace(shell);
   console.log(
     `✓ ${serial} is borrowed. Its place is invented for every app until \`pnpm try return --device ${serial}\`.`,
   );
+  if ((await shell('settings', 'get', 'global', 'zen_mode')) === '0')
+    console.log(
+      '  Its notifications are on: one that slides in can be on a picture, or under a press. Its owner can switch on Do Not Disturb.',
+    );
 }
 
-export async function borrowedPhone(serial, folder) {
-  if (!existsSync(noteOf(serial, folder)))
+export async function borrowedPhone(serial, folder, { run = adb } = {}) {
+  const note = noteOf(serial, folder);
+  const isLent = () => existsSync(note) && !JSON.parse(readFileSync(note, 'utf8')).returning;
+  if (!isLent())
     throw new PhoneProblem(
       `${serial} is a real phone, which is somebody's own. When its owner lent it for this: \`pnpm try borrow --device ${serial}\`.`,
     );
-  const shell = shellOf(serial);
+  const shell = shellOf(serial, run);
   let place;
   const tell = () =>
     shell(
@@ -79,12 +93,14 @@ export async function borrowedPhone(serial, folder) {
       ).join(' && '),
     );
   /** Some phones take the invented sources away by themselves, within seconds. */
-  const say = () =>
-    tell().catch(async (error) => {
-      if (!/is not a test provider/.test(error.message)) throw error;
+  const say = async () => {
+    if (!isLent()) throw new PhoneProblem(`${serial} was given back in the meantime.`);
+    await tell().catch(async (error) => {
+      if (!/is not a test provider/.test(error.message) || !isLent()) throw error;
       await inventPlace(shell);
       await tell();
     });
+  };
   return {
     isOurs,
     /** A satellite receiver speaks every second, also when nobody moves. */
@@ -94,7 +110,7 @@ export async function borrowedPhone(serial, folder) {
       await say();
       if (first)
         void (async () => {
-          for (;;) {
+          while (isLent()) {
             await sleep(1_000, undefined, { ref: false });
             await say().catch(() => {});
           }
@@ -112,31 +128,36 @@ export async function borrowedPhone(serial, folder) {
   };
 }
 
-export async function returnPhone(serial, folder, port) {
+export async function returnPhone(serial, folder, port, { run = adb, pause = 2_000 } = {}) {
   const note = noteOf(serial, folder);
   if (!existsSync(note)) throw new PhoneProblem(`${serial} was not borrowed.`);
-  const { apps } = JSON.parse(readFileSync(note, 'utf8'));
-  const shell = shellOf(serial);
+  const shell = shellOf(serial, run);
   const problems = [];
   const attempt = (what, doing) => doing().catch(() => problems.push(what));
-  for (const id of await installed(shell)) {
-    await attempt(`stop ${id}`, () => shell('am', 'force-stop', id));
-    if (!apps.includes(id)) await attempt(`remove ${id}`, () => adb(serial, ['uninstall', id]));
-  }
+  // A ride that still runs stops inventing places first, or it would bring them back.
+  writeFileSync(note, JSON.stringify({ returning: true }));
+  await sleep(pause);
+  for (const id of await installed(shell))
+    await attempt(`remove ${id}`, () => run(serial, ['uninstall', id]));
+  // Without the permission Android ignores the removal and says nothing.
+  await attempt('its own place', () => shell('appops', 'set', ...MOCK.split(' '), 'allow'));
   for (const source of SOURCES)
     await attempt(`its own ${source}`, () =>
       shell('cmd', 'location', 'providers', 'remove-test-provider', source),
     );
-  await attempt('the permission to invent a place', () =>
-    shell('appops', 'set', ...MOCK.split(' '), 'default'),
-  );
+  if (problems.length === 0)
+    await attempt('the permission to invent a place', () =>
+      shell('appops', 'set', ...MOCK.split(' '), 'default'),
+    );
   // Only the way to our server: another project may have one of its own.
-  if ((await adb(serial, ['reverse', '--list'])).includes(`tcp:${port} `))
-    await attempt('the way to the server', () => adb(serial, ['reverse', '--remove', `tcp:${port}`]));
+  await attempt('the way to the server', async () => {
+    if ((await run(serial, ['reverse', '--list'])).includes(`tcp:${port} `))
+      await run(serial, ['reverse', '--remove', `tcp:${port}`]);
+  });
   if (problems.length > 0)
     throw new PhoneProblem(
       `${serial} is not as it was: ${problems.join(', ')}. Run this again; starting the phone anew brings its own place back too.`,
     );
   rmSync(note);
-  console.log(`✓ ${serial} has its own place again.`);
+  console.log(`✓ ${serial} has its own place again, and Nawaina is gone from it.`);
 }

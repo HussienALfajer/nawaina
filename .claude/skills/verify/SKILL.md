@@ -54,12 +54,12 @@ The owner may have the project running, and their data must be the same afterwar
 
 The walk through a mobile app is done here (D-061), and never without the owner's word in this conversation: it is somebody's own. No phone, or no word: answer «not checked» for the mobile apps, and leave auto-merge off.
 
-1. Build first, so that the phone is borrowed for minutes only: `pnpm phone` builds before it installs, and the first build takes about five minutes.
-2. `pnpm try borrow --device <serial>`. It refuses a phone that is locked or has another app open: then ask the owner, never go round it. The place of the phone is invented from now on, for every app on it.
-3. `pnpm phone captain --device <serial>`, then `pnpm try` as below. It neither reads nor photographs anything but Nawaina, and touches nothing while another app is in front, such as a call; after 30 seconds it gives up. Then wait until the owner has finished.
-4. `pnpm try return --device <serial>`, also after a failure. Look yourself: no `com.nawaina` package that was not there, `appops get com.android.shell android:mock_location` says `default`, `adb reverse --list` has no line of ours.
+1. Build first, so that the phone is borrowed for minutes only: `pnpm phone captain --device <serial> --build-only`. The first build takes about five minutes.
+2. `pnpm try borrow --device <serial>`. It refuses a phone that is locked, has another app open or has Nawaina on it already: then ask the owner, never go round it. The place of the phone is invented from now on, for every app on it.
+3. `pnpm phone captain --device <serial>`, then `pnpm try` as below. It reads only Nawaina, and photographs and presses nothing while another app is in front, such as a call; after 30 seconds it gives up, and you wait until the owner has finished. A notification that slides in over Nawaina is not seen by it: ask the owner to switch on Do Not Disturb if they can, and look at every picture before you send it.
+4. `pnpm try return --device <serial>`, also after a failure. Look yourself: no `com.nawaina` package, `appops get com.android.shell android:mock_location` says `default`, `adb reverse --list` has no line of ours.
 
-Every `adb` command names the phone with `-s`. Change nothing else on it, neither size nor text nor dark mode: those pictures come from the widget tests. Its pictures stay in `build/try/`. The serial number and the model never enter the repository.
+Every `adb` command names the phone with `-s`. Change nothing else on it, neither size nor text nor dark mode: those pictures come from the widget tests. A command can change a setting on the way: `monkey` switched the turning of the screen on. `dumpsys settings` keeps the history of each. Its pictures stay in `build/try/`. The serial number and the model never enter the repository.
 
 ## An emulator
 

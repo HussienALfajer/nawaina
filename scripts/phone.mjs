@@ -1,6 +1,7 @@
 // pnpm phone customer, pnpm phone captain, pnpm phone pieces
 // Installs an app on the connected phone or emulator and opens it. It reaches the server that
-// `pnpm start` runs on this computer. `pieces` is the page with every piece of the screens; it stands
+// `pnpm start` runs on this computer. With --build-only at the end it builds the app and leaves the phone alone.
+// `pieces` is the page with every piece of the screens; it stands
 // beside the apps on the phone and needs no server.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -23,7 +24,8 @@ function stop(problem) {
 
 const PIECES = 'pieces';
 const apps = [...mobileApps().map((path) => path.split('/')[1]), PIECES];
-const [app, flag, wanted] = process.argv.slice(2);
+const buildOnly = process.argv.at(-1) === '--build-only';
+const [app, flag, wanted] = process.argv.slice(2, buildOnly ? -1 : undefined);
 if (!apps.includes(app) || (flag !== undefined && !(flag === '--device' && wanted))) {
   stop(
     `Say which app: ${apps.map((name) => `\`pnpm phone ${name}\``).join(' or ')}. With several phones, add --device and its name.`,
@@ -93,6 +95,10 @@ const [folder, id, more] =
 try {
   console.log('Building the app. The first time takes some minutes.');
   const file = await buildApp(await platformOf(serial), `apps/${folder}`, 'debug', address, ...more);
+  if (buildOnly) {
+    console.log('✓ The app is built. Nothing was installed.');
+    process.exit();
+  }
   console.log('Installing it. If the phone asks, accept.');
   await adb(serial, ['install', '-r', file]);
   // The server listens on this computer only. The cable carries the same address to the phone.

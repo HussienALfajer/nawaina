@@ -52,7 +52,7 @@ Fix the real findings and note why the others were dropped. One round is the rul
 
 Run the full check once, after the last change, with no emulator, browser or other tests beside it: it takes about eight minutes, and its tests measure seconds. The flows on a phone are GitHub's work (D-059). In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
 
-Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. When the slice touches a mobile app and the walk on the owner's phone has not been done, leave auto-merge off and give the owner the message for it ("The walk on a phone" in `docs/process/workflow.md`). Otherwise turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
+Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. When the slice needs the walk on the owner's phone and it has not been done, leave auto-merge off and give the owner the message for it ("The walk on a phone" in `docs/process/workflow.md`). Otherwise turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
 
 ## Gotchas
 
@@ -67,4 +67,4 @@ Grown from real failures.
 - A run of more than a few minutes starts after the last change, never before it. A test that can hang gets an end from outside, `timeout 300 flutter test …`: an endless loop in a widget test cost ten minutes in S-014.
 - Run `pnpm format` before the full check: the only full check of S-006 failed on formatting alone.
 - Never write a commit or a push behind a check with `;` or a new line: join them with `&&`. S-014 pushed a commit that did not compile.
-- Ride once by hand with both apps before the reviews, not after them. In S-014 forty tests and two reviews passed over an order that nobody could see behind the end page; the first ride found it.
+- Where a phone or an emulator is at hand, ride once by hand with both apps before the reviews, not after them; in the cloud the walk comes last (D-061). In S-014 forty tests and two reviews passed over an order that nobody could see behind the end page; the first ride found it.

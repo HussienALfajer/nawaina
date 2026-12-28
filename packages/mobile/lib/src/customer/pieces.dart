@@ -1018,9 +1018,7 @@ class Question extends StatelessWidget {
           ),
         ),
         ClipRect(
-          child: AnimatedSize(
-            duration: duration,
-            curve: comes,
+          child: Growing(
             alignment: Alignment.topCenter,
             child: isOpen
                 ? Padding(
@@ -1033,6 +1031,20 @@ class Question extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Takes the size of its child by and by, and at once for whoever wants no motion: an [AnimatedSize] without a
+/// duration changes itself while it is being laid out, which Flutter forbids.
+class Growing extends StatelessWidget {
+  const Growing({required this.alignment, required this.child, super.key});
+
+  final Alignment alignment;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(duration: LookMotion.lineComes, curve: comes, alignment: alignment, child: child);
 }
 
 // --- words that several pages say

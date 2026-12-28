@@ -410,7 +410,7 @@ class StillToGo extends StatelessWidget {
               ),
             ),
           Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: hasLargeText(context) ? CrossAxisAlignment.start : CrossAxisAlignment.end,
             children: [
               far,
               if (minutes != null)

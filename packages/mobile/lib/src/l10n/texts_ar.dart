@@ -1541,6 +1541,9 @@ class TextsAr extends Texts {
   String get waitForNext => 'تنتظر الطلب التالي';
 
   @override
+  String get findingPlace => 'نحدّد مكانك. بعدها تصلك الطلبات.';
+
+  @override
   String get stopWork => 'أوقف العمل';
 
   @override

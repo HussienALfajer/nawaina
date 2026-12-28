@@ -17,7 +17,6 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_choice.dart';
 import '../look_icon.dart';
-import '../press_motion.dart';
 import '../sheet.dart';
 import '../signed_in.dart';
 import '../theme.dart';
@@ -436,9 +435,7 @@ class _UnderStrip extends StatelessWidget {
     final phone = MediaQuery.of(context);
     return Column(
       children: [
-        AnimatedSize(
-          duration: phone.disableAnimations ? Duration.zero : LookMotion.lineComes,
-          curve: comes,
+        Growing(
           alignment: Alignment.bottomCenter,
           child: strip == null
               ? const SizedBox(width: double.infinity)

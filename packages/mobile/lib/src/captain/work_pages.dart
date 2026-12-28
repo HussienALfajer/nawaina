@@ -241,7 +241,7 @@ class IdlePage extends StatelessWidget {
               child: Notice(kind: NoticeKind.offline, text: texts.backToWorkAlone),
             )
           else
-            one(Waiting(texts.waitForNext)),
+            one(Waiting(session.isPlaceOld ? texts.findingPlace : texts.waitForNext)),
           one(Today(received: received, count: count, onPress: onRides)),
           one(Button(text: texts.stopWork, kind: ButtonKind.secondary, onPress: session.stopWork)),
         ],

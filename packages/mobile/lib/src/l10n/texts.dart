@@ -2680,6 +2680,12 @@ abstract class Texts {
   /// **'تنتظر الطلب التالي'**
   String get waitForNext;
 
+  /// No description provided for @findingPlace.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحدّد مكانك. بعدها تصلك الطلبات.'**
+  String get findingPlace;
+
   /// No description provided for @stopWork.
   ///
   /// In ar, this message translates to:

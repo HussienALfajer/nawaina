@@ -75,7 +75,10 @@ class _Link extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: UnderlinedAction(text, colour: coloursOf(context).link, onPress: onPress),
+    child: DefaultTextStyle.merge(
+      textAlign: TextAlign.center,
+      child: UnderlinedAction(text, colour: coloursOf(context).link, onPress: onPress),
+    ),
   );
 }
 
@@ -235,6 +238,11 @@ class _ArrivedPageState extends State<ArrivedPage> {
     final isRight = session.isCodeRight;
     final isShut = isRight || session.acting != null || _code.length == _length;
     final since = ride.since(ride.stage);
+    final isLarge = hasLargeText(context);
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [PageTitle(texts.askForCode(ride.name)), Say(texts.notBeforeHeSits)],
+    );
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => PaperPage(
@@ -264,12 +272,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
           one(_Link(texts.nobodyCame, onPress: () => unawaited(_nobodyCame()))),
         ],
         children: [
-          one(
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [PageTitle(texts.askForCode(ride.name)), Say(texts.notBeforeHeSits)],
-            ),
-          ),
+          if (!isLarge) one(title),
           if (triesLeft != null)
             LineComes(
               key: ValueKey('wrong $_wrongCodes'),
@@ -284,6 +287,8 @@ class _ArrivedPageState extends State<ArrivedPage> {
               child: Notice(kind: NoticeKind.offline, text: texts.typeAndGo),
             ),
           ..._troubles(context, session),
+          // With large text what went wrong stands where it is seen without scrolling.
+          if (isLarge) one(title),
           one(
             PaperCard(
               child: Who(

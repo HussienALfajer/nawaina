@@ -66,6 +66,9 @@ class WorkPhone {
   Future<void> tell(String title, String text) => _call('tell', {'title': title, 'text': text});
   Future<void> stop() => _call('stop');
 
+  /// On the way the screen stays lit, and the phone looks more often where it is.
+  Future<void> drive({required bool isDriving}) => _call('drive', isDriving);
+
   /// Rings until [quiet], or until the time of the offer is over.
   Future<void> ring({
     required String id,

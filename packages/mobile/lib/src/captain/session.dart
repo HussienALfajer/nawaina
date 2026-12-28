@@ -439,6 +439,7 @@ class CaptainSession extends ChangeNotifier {
   // --- what the phone does by itself
 
   bool _isWorking = false;
+  bool _isDriving = false;
   (String, String)? _standing;
 
   void _followPhone() {
@@ -466,6 +467,9 @@ class CaptainSession extends ChangeNotifier {
     } else if (works && words != _standing) {
       unawaited(phone.tell(words.$1, words.$2));
     }
+    final drives = works && (ride?.stage.isOn ?? false);
+    if (drives != _isDriving) unawaited(phone.drive(isDriving: drives));
+    _isDriving = drives;
     _isWorking = works;
     _standing = words;
   }

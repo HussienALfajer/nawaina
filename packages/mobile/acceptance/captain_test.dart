@@ -686,6 +686,22 @@ void main() {
       expect(screen(tester), contains('توقفنا قبل الوجهة'));
     });
 
+    testWidgets('AC-2 the trouble of an earlier ride is not shown on the next order', (tester) async {
+      final CaptainApp(:world, :phone) = await onTheWay(tester);
+      await phone.standAt(meeting);
+      world.refusals['POST captain/rides/ID/arrive'] = (409, {'code': 'refused'});
+      await press(tester, 'وصلت');
+      world
+        ..refusals.clear()
+        ..ride = null
+        ..tell();
+      await wait(tester, 4000);
+      world.order();
+      await wait(tester, 1500);
+      expect(shows('أقبل الرحلة').hitTestable(), findsOneWidget);
+      expect(screen(tester), isNot(contains('لم يصل قبولك')));
+    });
+
     testWidgets('INV-11 a start whose answer was lost does not swallow the next one', (tester) async {
       final world = CaptainWorld()..losesAnswerTo = 'POST captain/work';
       await open(tester, world: world);

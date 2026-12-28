@@ -335,10 +335,14 @@ class RidingPage extends StatelessWidget {
       children: (context) => [
         // With large text both reasons come first, so that nobody takes the one that is seen for the only one.
         if (hasLargeText(context)) ...[
-          for (final (title, isCustomer) in [(texts.wantsOut, true), (texts.carBrokeHere, false)])
-            Button(
-              text: title,
-              kind: ButtonKind.secondary,
+          for (final (icon, title, isCustomer) in [
+            (LookIcons.man, texts.wantsOut, true),
+            (LookIcons.taxi, texts.carBrokeHere, false),
+          ])
+            LineRow(
+              icon: icon,
+              isAlone: true,
+              title: title,
               onPress: () => Navigator.of(context).pop(isCustomer),
             ),
           Say('${texts.wantsOut}: ${texts.wantsOutWhat}.'),
@@ -505,6 +509,9 @@ class CashPage extends StatelessWidget {
     final texts = Texts.of(context);
     final ink = LookColours.day.onBrand;
     final isBusy = session.acting == 'finish' || session.acting == 'stop';
+    final isLarge = hasLargeText(context);
+    final canGoBack = !ride.isStopped && !isBusy;
+    final back = _Link(texts.notThereYet, onPress: session.goBackToWay);
     return _Yellow(
       child: Arriving(
         after: waitOf(context),
@@ -521,7 +528,7 @@ class CashPage extends StatelessWidget {
               kind: ButtonKind.secondary,
               onPress: isBusy ? () {} : () => unawaited(_other(context)),
             ),
-            if (!ride.isStopped && !isBusy) _Link(texts.notThereYet, onPress: session.goBackToWay),
+            if (canGoBack && !isLarge) back,
           ],
           children: [
             one(
@@ -556,6 +563,8 @@ class CashPage extends StatelessWidget {
                 ),
               ),
             ),
+            // The amount has to be seen whole beside the buttons that say it was received.
+            if (canGoBack && isLarge) back,
           ],
         ),
       ),

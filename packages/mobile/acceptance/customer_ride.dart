@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:maplibre_gl/maplibre_gl.dart' show CameraMoveReason, MapLibreMap;
 
 const _control = String.fromEnvironment('CONTROL_URL');
 
@@ -152,6 +153,13 @@ void customerRideOn(void Function() main) {
     for (var pulls = 0; pulls < 8 && _text('يلتقيني هنا').evaluate().isEmpty; pulls += 1) {
       await tester.pump(const Duration(seconds: 2));
       await tester.timedDragFrom(middle, const Offset(12, 8), const Duration(milliseconds: 400));
+      if (Platform.isIOS) {
+        // The map of an iPhone takes its touches from iOS alone, where no test can make one. So the map says here
+        // what it says after a finger: moved by hand, and at rest again. The place under the pin stays the real one.
+        tester.widget<MapLibreMap>(find.byType(MapLibreMap))
+          ..onCameraMoveStarted?.call(CameraMoveReason.gesture)
+          ..onCameraIdle?.call();
+      }
       await tester.pump(const Duration(seconds: 1));
     }
     await _ask('screenshot', {'name': 'customer-meet'});

@@ -48,6 +48,22 @@ jobs:
       # Works with nothing installed.
       - run: node scripts/check-all.mjs --only documents
 
+  # Apart from `web`: side by side on one computer they took longest of all (D-060).
+  server:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.run), 'server')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm bootstrap --only web
+      - run: pnpm check --only server
+
   web:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.run), 'web')
@@ -125,7 +141,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [captain, customer, installed]
+        part: [captain, customer, installed, rings]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -251,7 +267,7 @@ jobs:
   # passed, and skips a job when one before it failed: this one always runs and looks for itself.
   check:
     if: always()
-    needs: [changes, documents, web, commands, mobile, phone, iphone]
+    needs: [changes, documents, server, web, commands, mobile, phone, iphone]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

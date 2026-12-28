@@ -38,14 +38,14 @@ test('every group of pnpm check runs on GitHub', async () => {
 
 test('every part of pnpm check:phone runs on an emulator, and the flows on a virtual iPhone, on GitHub', async () => {
   const source = readFileSync(resolve(root, 'scripts/check-phone.mjs'), 'utf8');
-  assert.match(source, /const PARTS = \[\.\.\.apps\.map\(\(\{ name \}\) => name\), 'installed'\];/);
+  assert.match(source, /const PARTS = \[\.\.\.apps\.map\(\(\{ name \}\) => name\), 'installed', 'rings'\];/);
   const { mobileApps } = await import('./mobile.mjs');
-  const parts = [...mobileApps().map((path) => path.split('/')[1]), 'installed'];
+  const parts = [...mobileApps().map((path) => path.split('/')[1]), 'installed', 'rings'];
   const run = /^ +part: \[(.+)\]$/m.exec(job('phone'))?.[1].split(', ');
   assert.deepEqual(run?.sort(), parts.sort());
   assert.match(job('phone'), /^ +- run: pnpm check:phone --only \$\{\{ matrix\.part \}\}$/m);
-  // `installed` looks at how Android installs an app.
+  // `installed` and `rings` look at an app that Android has installed.
   const onIphone = /^ +app: \[(.+)\]$/m.exec(job('iphone'))?.[1].split(', ');
-  assert.deepEqual(onIphone?.sort(), parts.filter((name) => name !== 'installed').sort());
+  assert.deepEqual(onIphone?.sort(), parts.filter((name) => !['installed', 'rings'].includes(name)).sort());
   assert.match(job('iphone'), /^ +- run: pnpm check:phone --iphone --only \$\{\{ matrix\.app \}\}$/m);
 });

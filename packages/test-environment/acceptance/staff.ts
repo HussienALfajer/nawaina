@@ -100,7 +100,9 @@ export async function openAccount(nawaina: TestEnvironment, role: Role = 'owner'
   const person = await addStaff(nawaina, role, name);
   const opened = await send(nawaina, 'POST', 'staff/links/open', { body: { token: person.token } });
   const { secret } = (await opened.json()) as { secret: string };
-  // The code before this one, so that the present one is left for the test.
+  // The code before this one, so that the present one is left for the test. It is taken for as long as the present
+  // one lasts, so not in the last moment of that.
+  await atTheStartOfACode(3_000);
   const used = await send(nawaina, 'POST', 'staff/links/use', {
     body: { token: person.token, password: PASSWORD, code: changingCode(secret, -1) },
   });

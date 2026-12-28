@@ -136,6 +136,18 @@ void main() {
       expect(phone.isWorking, isTrue);
     });
 
+    testWidgets('AC-1 the location goes off and on again at work, and nobody has to open the app', (
+      tester,
+    ) async {
+      final CaptainApp(:phone) = await atWork(tester);
+      await phone.setLocation('off');
+      // The phone goes on listening: only from there it can start again by itself.
+      expect(phone.isWorking, isTrue);
+      await phone.setLocation('always');
+      expect(phone.isWorking, isTrue);
+      expect(screen(tester), isNot(contains('الموقع مغلق')));
+    });
+
     testWidgets('AC-1 a phone that will not ring says so before the work begins', (tester) async {
       final phone = CaptainPhone(tester);
       await open(tester, phone: phone);
@@ -572,6 +584,76 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('AC-5 AC-7 the customer had cancelled before the steps arrived, and the captain hears it', (
+      tester,
+    ) async {
+      final CaptainApp(:world) = await atTheEnd(tester, isCut: true);
+      world.cancel();
+      await press(tester, 'استلمت 160 ل.س');
+      await wait(tester, 2500);
+      await press(tester, 'أكمل العمل');
+      world.restore();
+      await wait(tester, 12000);
+      expect(screen(tester), contains('ألغى خالد الرحلة'));
+      expect(screen(tester), contains('كان الإلغاء قبل أن يصلنا ما سجّلته'));
+      await press(tester, 'أكمل العمل');
+      expect(screen(tester), contains(_waiting));
+    });
+
+    testWidgets('AC-7 a ride that was cancelled long ago is told all the same', (tester) async {
+      final CaptainApp(:world) = await onTheWay(tester);
+      world.cut();
+      await wait(tester, 20000);
+      final id = world.ride!['id'];
+      world
+        ..rides = [
+          {
+            ...world.past(1041, hospital, at: clock.now(), state: 'cancelled'),
+            'id': id,
+            'endedBy': 'customer',
+          },
+        ]
+        ..ride = null
+        ..restore();
+      await wait(tester, 9000);
+      expect(screen(tester), contains('ألغى خالد الرحلة'));
+    });
+
+    testWidgets('AC-6 the wrong code is told also where the cash is taken', (tester) async {
+      final CaptainApp(:world, :phone) = await arrived(tester, isCut: true);
+      await typeCode(tester, '1111');
+      await wait(tester, 20000);
+      await phone.standAt(hospital);
+      await press(tester, 'وصلنا');
+      world.restore();
+      await wait(tester, 8000);
+      expect(screen(tester), contains('سألنا خالد إن كان معك'));
+      expect(screen(tester), contains('استلم من خالد'));
+    });
+
+    testWidgets('AC-7 a new destination on the way to the customer is told', (tester) async {
+      final CaptainApp(:world) = await onTheWay(tester);
+      world.changeDestination(market, 210_00);
+      await wait(tester, 1500);
+      expect(screen(tester), contains('غيّر خالد الوجهة'));
+      await press(tester, 'فهمت');
+      expect(screen(tester), isNot(contains('غيّر خالد الوجهة')));
+    });
+
+    testWidgets('AC-5 after the work the phone stays awake until the cash has arrived', (tester) async {
+      final CaptainApp(:world, :phone) = await atTheEnd(tester, isCut: true);
+      await press(tester, 'استلمت 160 ل.س');
+      await wait(tester, 2500);
+      await press(tester, 'أوقف العمل');
+      expect(phone.isWorking, isTrue);
+      expect(phone.standing, contains('نرسل رحلتك الأخيرة'));
+      world.restore();
+      await wait(tester, 12000);
+      expect(world.steps.last, 'finish');
+      expect(world.atWork, isFalse);
+      expect(phone.isWorking, isFalse);
+    });
+
     testWidgets('AC-5 nobody signs out while the cash of a ride waits on the phone', (tester) async {
       final CaptainApp(:world) = await atTheEnd(tester, isCut: true);
       await press(tester, 'استلمت 160 ل.س');
@@ -843,6 +925,21 @@ void main() {
   });
 
   group('«هل ما زلت هنا؟»', () {
+    testWidgets('AC-10 an order that comes meanwhile does not answer the question', (tester) async {
+      final CaptainApp(:world) = await atWork(tester);
+      world.askIfHere();
+      await wait(tester, 1200);
+      final before = world.to('POST captain/work').length;
+      world.order();
+      await wait(tester, 2000);
+      expect(screen(tester), contains('أقبل الرحلة'));
+      expect(world.to('POST captain/work').length, before);
+      world.loseOffer('expired');
+      await wait(tester, 1500);
+      expect(screen(tester), contains('هل ما زلت هنا؟'));
+      expect(world.to('POST captain/work').length, before);
+    });
+
     testWidgets('AC-10 one press says yes', (tester) async {
       final CaptainApp(:world) = await atWork(tester);
       world.askIfHere();

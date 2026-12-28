@@ -45,7 +45,7 @@ class _ReadyPageState extends State<ReadyPage> {
 
   @override
   void dispose() {
-    if (_isTrying) unawaited(widget.session.phone.quiet());
+    if (_isTrying) widget.session.endTrial();
     super.dispose();
   }
 

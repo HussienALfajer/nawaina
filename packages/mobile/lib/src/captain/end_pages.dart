@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../amount.dart';
+import '../arrive.dart';
 import '../api.dart' show ltr;
 import '../button.dart';
 import '../customer/phone.dart';
@@ -113,6 +114,15 @@ class _FinishedPageState extends State<FinishedPage> {
                 ],
               ),
             ),
+            if (ride.wrongCode == 'asked' || ride.wrongCode == 'not_in_his_car')
+              LineComes(
+                child: Notice(
+                  kind: NoticeKind.error,
+                  text: ride.wrongCode == 'asked'
+                      ? texts.codeWrongAtEnd(ride.name)
+                      : texts.saidNotInCar(ride.name),
+                ),
+              ),
             if (session.isOffline || session.kept.steps.isNotEmpty)
               Notice(kind: NoticeKind.offline, text: texts.keptOnPhone),
           ],
@@ -156,7 +166,10 @@ class EndedPage extends StatelessWidget {
         : ride.stage == RideStage.noShow
         ? (texts.rideOver, texts.rideOverNoShow(texts.minutes(session.noShowMinutes), ride.name))
         : ride.endedBy == 'customer'
-        ? (texts.nameCancelled(ride.name), texts.nameCancelledWhat)
+        ? (
+            texts.nameCancelled(ride.name),
+            session.wasOvertaken ? texts.nameCancelledBefore : texts.nameCancelledWhat,
+          )
         : (texts.rideOver, texts.rideOverWhat);
     return PaperPage(
       isMiddle: true,

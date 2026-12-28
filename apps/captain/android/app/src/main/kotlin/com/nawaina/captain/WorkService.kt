@@ -5,12 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.location.LocationManager
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
@@ -20,9 +17,6 @@ import android.util.Log
  * and its place. When the system ends the process all the same, it brings the app back.
  */
 class WorkService : Service() {
-    private val switched = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = WorkPhone.changed()
-    }
     private val awake by lazy {
         getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nawaina:work")
@@ -30,11 +24,6 @@ class WorkService : Service() {
     }
 
     override fun onBind(intent: Intent?) = null
-
-    override fun onCreate() {
-        super.onCreate()
-        registerReceiver(switched, IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION))
-    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!memory(this).contains(TITLE)) {
@@ -68,7 +57,6 @@ class WorkService : Service() {
 
     override fun onDestroy() {
         isStanding = false
-        unregisterReceiver(switched)
         if (awake.isHeld) awake.release()
         super.onDestroy()
     }

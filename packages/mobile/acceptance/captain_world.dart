@@ -286,6 +286,8 @@ class CaptainWorld {
   http.Response _of(String name, http.Request request) {
     if (refusals[name] case (final status, final more)?) return _problem(status, more);
     final body = request.body.isEmpty ? <String, dynamic>{} : bodyOf(request);
+    // What was done without internet to a ride that had ended is only noted.
+    if (name.startsWith('POST captain/rides/ID/') && ride?['state'] == 'cancelled') return _json(200, ride!);
     switch (name) {
       case 'GET me':
         return _json(200, me);

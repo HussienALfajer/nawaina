@@ -350,6 +350,13 @@ class CaptainSession extends ChangeNotifier {
     trouble = null;
     said = null;
     _tell();
+    // Whatever was switched off meanwhile: the page then says what is missing.
+    await look();
+    if (_isOver) return;
+    if (!canWork) {
+      isStartingWork = false;
+      return _tell();
+    }
     // A stop that has not arrived yet would end the work that begins now.
     if (kept.workKey != null) await _sendStop();
     final answer = kept.workKey != null
@@ -434,6 +441,11 @@ class CaptainSession extends ChangeNotifier {
     isLoud: kept.isLoud,
   );
 
+  /// Enough of the trial. An order that rings meanwhile goes on.
+  void endTrial() {
+    if (!_isRinging) unawaited(phone.quiet());
+  }
+
   void _followQuestion() {
     final until = asksUntil;
     if (until == _workEndsAt) return;
@@ -447,11 +459,15 @@ class CaptainSession extends ChangeNotifier {
   // --- what the phone does by itself
 
   bool _isWorking = false;
+  bool _isFollowing = false;
   bool _isDriving = false;
   (String, String)? _standing;
 
   void _followPhone() {
-    final works = _isWatching && canWork;
+    // Also while the location is switched off: the phone tells it when it is on again. And after the work until the
+    // last step has arrived, but then without looking where the car is.
+    final follows = _isWatching && allowed.location != 'refused';
+    final works = follows || kept.steps.isNotEmpty && allowed.location != 'refused';
     final ride = _shown;
     final minutes = ride?.stage == RideStage.accepted ? wayTo(ride!).minutes : null;
     final words = switch (ride?.stage) {
@@ -466,10 +482,11 @@ class CaptainSession extends ChangeNotifier {
         _texts.rideTo(placeText(_texts, ride!.to)),
         _texts.withAndPrice(ride.name, amount(ride.price)),
       ),
+      _ when !follows => (_texts.sendsLastRide, _texts.placeUnknownNow),
       _ => (_texts.atWorkLong, _texts.ringsWhenOrder),
     };
-    if (works && !_isWorking) {
-      unawaited(phone.start(words.$1, words.$2));
+    if (works && (!_isWorking || follows != _isFollowing)) {
+      unawaited(phone.start(words.$1, words.$2, follows: follows));
     } else if (!works && _isWorking) {
       unawaited(phone.stop());
     } else if (works && words != _standing) {
@@ -479,6 +496,7 @@ class CaptainSession extends ChangeNotifier {
     if (drives != _isDriving) unawaited(phone.drive(isDriving: drives));
     _isDriving = drives;
     _isWorking = works;
+    _isFollowing = follows;
     _standing = words;
   }
 
@@ -640,6 +658,10 @@ class CaptainSession extends ChangeNotifier {
   String? _greenFor;
   Timer? _greenEnds;
 
+  /// It had ended for the customer before what the captain did without internet arrived.
+  bool get wasOvertaken => _shown?.id == _overtaken;
+  String? _overtaken;
+
   /// The customer goes somewhere else now, and the captain has not read it yet.
   bool hasNewDestination = false;
 
@@ -753,6 +775,7 @@ class CaptainSession extends ChangeNotifier {
         switch (answer) {
           case Got(:final value):
             unawaited(kept.keepSteps(kept.steps.skip(1).toList()));
+            if (value.stage == RideStage.cancelled && value.endedBy != 'captain') _overtaken = value.id;
             if (step.what == 'start' && wasHeld) _showGreen(step.key);
             _takeRide(value);
           case final Failed<CaptainRide> failed when isPassing(failed):
@@ -927,7 +950,10 @@ class CaptainSession extends ChangeNotifier {
       if (ride.stage.isOn || ride.id == before?.id) _takeRide(ride);
     } else if (before != null && before.stage.isOn && kept.steps.isEmpty && !isAccepting) {
       final since = before.since(RideStage.accepted);
-      if (since == null || at.isAfter(since)) kept.ride = null;
+      if (since == null || at.isAfter(since)) {
+        kept.ride = null;
+        unawaited(_tellEndOf(before));
+      }
     }
 
     final offerBefore = _offer?.id;
@@ -956,13 +982,36 @@ class CaptainSession extends ChangeNotifier {
     _tell();
   }
 
+  /// The server speaks of an ended ride for some minutes only. Whoever was away for longer hears it all the same.
+  Future<void> _tellEndOf(CaptainRide lost) async {
+    await askRides();
+    if (_isOver || kept.ride != null || _offer != null) return;
+    final end = kept.rides.where((one) => one.id == lost.id).firstOrNull?.toJson();
+    if (end == null || RideStage.of(end['state']).isOn) return;
+    kept.ride = lost.but({
+      for (final part in const ['state', 'endedBy', 'price']) part: end[part],
+      if (end['stopReason'] case final reason?) 'stop': {'reason': reason, 'isDisputed': false},
+      if (end['received'] case final received?) 'receipt': {'price': end['price'], 'received': received},
+      'steps': [
+        ...lost.json['steps'] as List,
+        {'state': end['state'], 'at': end['endedAt'] ?? now.toUtc().toIso8601String()},
+      ],
+    });
+    unawaited(kept.keepWork());
+    _tell();
+  }
+
   /// The newest that the server knows of a ride.
   void _takeRide(CaptainRide news) {
     final old = kept.ride?.id == news.id ? kept.ride : null;
     if (old != null && news.version < old.version) return;
     if (kept.closedRide == news.id && kept.steps.isEmpty && !news.stage.isOn) {
-      kept.ride = null;
-      return;
+      // The captain closed it as something else: it ended before that, and nobody has told them.
+      if (_overtaken != news.id) {
+        kept.ride = null;
+        return;
+      }
+      kept.closedRide = null;
     }
     final now = news.withWayOf(old);
     if (_held != null &&
@@ -972,10 +1021,7 @@ class CaptainSession extends ChangeNotifier {
       // The open connection was faster than the answer.
       _showGreen(_held!);
     }
-    if (old != null &&
-        old.stage == RideStage.inProgress &&
-        now.stage == RideStage.inProgress &&
-        !now.to.isAt(old.to)) {
+    if (old != null && old.stage.isOn && now.stage.isOn && !now.to.isAt(old.to)) {
       hasNewDestination = true;
       if (kept.reached?.rideId == now.id) kept.reached = null;
     }

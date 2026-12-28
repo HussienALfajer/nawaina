@@ -62,7 +62,9 @@ class WorkPhone {
   }
 
   /// From now on the phone keeps the app alive and says where it is. The words stand on its locked screen.
-  Future<void> start(String title, String text) => _call('start', {'title': title, 'text': text});
+  /// Without [follows] it only stays awake, and nobody asks where it is.
+  Future<void> start(String title, String text, {required bool follows}) =>
+      _call('start', {'title': title, 'text': text, 'follows': follows});
   Future<void> tell(String title, String text) => _call('tell', {'title': title, 'text': text});
   Future<void> stop() => _call('stop');
 

@@ -1,8 +1,10 @@
 package com.nawaina.captain
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -37,6 +39,7 @@ object WorkPhone {
     var screen: MainActivity? = null
     var isWorking = false
         private set
+    private var isFollowing = false
     var isDriving = false
         private set
     val isRinging get() = ::bell.isInitialized && bell.isRinging
@@ -46,6 +49,13 @@ object WorkPhone {
         context = application
         bell = Bell(application)
         allowed = Allowed(application)
+        // For as long as the app lives: the location is switched on and off without opening the app, also off work.
+        application.registerReceiver(
+            object : BroadcastReceiver() {
+                override fun onReceive(from: Context, intent: Intent) = changed()
+            },
+            IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION),
+        )
     }
 
     fun attach(running: FlutterEngine, application: Context) {
@@ -87,7 +97,7 @@ object WorkPhone {
 
     fun changed() {
         channel?.invokeMethod("changed", null)
-        if (isWorking) follow()
+        if (isFollowing) follow()
     }
 
     private fun answer(call: MethodCall, result: MethodChannel.Result) {
@@ -97,20 +107,21 @@ object WorkPhone {
             "start" -> {
                 isWorking = true
                 WorkService.start(context, call.argument<String>("title")!!, call.argument<String>("text")!!)
-                follow()
+                isFollowing = call.argument<Boolean>("follows")!!
+                if (isFollowing) follow() else forget()
             }
             "tell" -> WorkService.tell(context, call.argument<String>("title")!!, call.argument<String>("text")!!)
             "stop" -> {
                 isWorking = false
-                locations.removeUpdates(places)
-                every = 0
+                isFollowing = false
+                forget()
                 WorkService.stop(context)
             }
             // On the way the screen stays lit, and the car is looked for more often.
             "drive" -> {
                 isDriving = call.arguments as Boolean
                 screen?.show()
-                if (isWorking) follow()
+                if (isFollowing) follow()
             }
             "ring" -> {
                 bell.ring(
@@ -152,6 +163,11 @@ object WorkPhone {
         override fun onProviderDisabled(provider: String) = Unit
         @Deprecated("Android before 10 calls it")
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+    }
+
+    private fun forget() {
+        locations.removeUpdates(places)
+        every = 0
     }
 
     private fun follow() {

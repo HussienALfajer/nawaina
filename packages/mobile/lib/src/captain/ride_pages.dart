@@ -7,6 +7,7 @@ import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
 import '../code_boxes.dart';
+import '../customer/phone.dart';
 import '../customer/pieces.dart';
 import '../customer/ride_page.dart' show YellowPage;
 import '../customer/rolling.dart';
@@ -114,6 +115,8 @@ class GoPage extends StatelessWidget {
                 Say(texts.cannotReachWhat(ride.name)),
               if (failure case final failure? when !session.isOffline)
                 Notice(kind: NoticeKind.error, text: failureText(texts, failure)),
+              if (session.kept.home?.supportPhone case final phone? when session.isOffline)
+                Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
               Button(
                 text: texts.withdraw,
                 kind: ButtonKind.danger,
@@ -154,16 +157,20 @@ class GoPage extends StatelessWidget {
         builder: (context) => MapPage(
           map: DriveMap(session: session, ride: ride, line: ride.lineToPickup),
           foot: [
-            Button(
-              text: texts.iArrived,
-              busy: session.acting == 'arrive',
-              missing: session.isTooFarFrom(ride.from) ? texts.comeCloser : null,
-              onPress: () => unawaited(session.arrive()),
-            ),
+            if (hasLargeText(context) && session.hasNewDestination)
+              Button(text: texts.understood, onPress: session.readDestination)
+            else
+              Button(
+                text: texts.iArrived,
+                busy: session.acting == 'arrive',
+                missing: session.isTooFarFrom(ride.from) ? texts.comeCloser : null,
+                onPress: () => unawaited(session.arrive()),
+              ),
             if (!hasLargeText(context)) cannot,
           ],
           children: [
             ..._troubles(context, session),
+            if (session.hasNewDestination) _NewDestination(session: session, ride: ride),
             StillToGo(session: session, ride: ride),
             Who(name: ride.name, more: Text(texts.nameWaitsAt(placeText(texts, ride.from)))),
             if (ride.note case final note?) NoteOfCustomer(note),
@@ -290,6 +297,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
               child: Notice(kind: NoticeKind.offline, text: texts.typeAndGo),
             ),
           ..._troubles(context, session),
+          if (session.hasNewDestination) _NewDestination(session: session, ride: ride, hasButton: true),
           // With large text what went wrong stands where it is seen without scrolling.
           if (isLarge) one(title),
           one(
@@ -424,7 +432,10 @@ class RidingPage extends StatelessWidget {
 
 /// It stays until the captain has read it. On the way nothing about it moves.
 class _NewDestination extends StatelessWidget {
-  const _NewDestination({required this.session, required this.ride});
+  const _NewDestination({required this.session, required this.ride, this.hasButton = false});
+
+  /// Also with large text, where the pages with a map have it at their foot.
+  final bool hasButton;
   final CaptainSession session;
   final CaptainRide ride;
 
@@ -455,7 +466,7 @@ class _NewDestination extends StatelessWidget {
               ),
             ),
           ),
-          if (!hasLargeText(context))
+          if (hasButton || !hasLargeText(context))
             Button(text: texts.understood, kind: ButtonKind.onBrand, onPress: session.readDestination),
         ],
       ),
@@ -519,6 +530,10 @@ class CashPage extends StatelessWidget {
                 child: Text(texts.receiveFrom(ride.name), style: LookType.pageTitle.copyWith(color: ink)),
               ),
             ),
+            if (ride.wrongCode == 'asked')
+              LineComes(
+                child: Notice(kind: NoticeKind.error, text: texts.codeWrongAtEnd(ride.name)),
+              ),
             if (ride.isStopped) one(Text(texts.gotOutEarly, style: LookType.strong.copyWith(color: ink))),
             if (session.isOffline)
               LineComes(

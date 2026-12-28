@@ -2668,6 +2668,18 @@ abstract class Texts {
   /// **'يرن هاتفك حين يصل طلب.'**
   String get ringsWhenOrder;
 
+  /// No description provided for @sendsLastRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرسل رحلتك الأخيرة'**
+  String get sendsLastRide;
+
+  /// No description provided for @placeUnknownNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت خارج العمل، ولا نعرف مكانك.'**
+  String get placeUnknownNow;
+
   /// No description provided for @unknownPlace.
   ///
   /// In ar, this message translates to:
@@ -3244,6 +3256,24 @@ abstract class Texts {
   /// **'لا تكمل الطريق إليه. هذا لا يؤثر عليك.'**
   String get nameCancelledWhat;
 
+  /// No description provided for @nameCancelledBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'كان الإلغاء قبل أن يصلنا ما سجّلته بلا إنترنت. وصلنا الآن كل شيء، والمبلغ أيضًا، ونراجعه. هذا لا يؤثر عليك.'**
+  String get nameCancelledBefore;
+
+  /// No description provided for @codeWrongAtEnd.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرمز الذي كتبته غير صحيح. سألنا {name} إن كان معك.'**
+  String codeWrongAtEnd(String name);
+
+  /// No description provided for @saidNotInCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'قال {name} إنه لم يكن في سيارتك. نراجع ما حدث.'**
+  String saidNotInCar(String name);
+
   /// No description provided for @weStoppedRide.
   ///
   /// In ar, this message translates to:
@@ -3319,7 +3349,7 @@ abstract class Texts {
   /// No description provided for @stillHereWhat.
   ///
   /// In ar, this message translates to:
-  /// **'فاتك طلبان متتاليان. لا يؤثر هذا عليك، لكن الزبون ينتظر.'**
+  /// **'فاتتك طلبات متتالية. لا يؤثر هذا عليك، لكن الزبون ينتظر.'**
   String get stillHereWhat;
 
   /// No description provided for @yesHere.

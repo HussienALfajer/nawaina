@@ -202,19 +202,27 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     _hadNewDestination = _session.hasNewDestination;
     _wasAsked = _session.ride?.wrongCode == 'asked';
     setState(() {});
-    if (_session.asksUntil != null && !_isAsking) unawaited(_askIfHere());
+    // Not over an order: whoever answers that one is there.
+    if (_session.asksUntil != null && !_isAsking && _session.offer == null) unawaited(_askIfHere());
     if (_session.asksUntil == null && _isAsking) _closeSheets();
   }
 
   bool _hadNewDestination = false;
   bool _wasAsked = false;
 
-  void _closeSheets() => Navigator.of(context).popUntil((route) => route.isFirst);
+  void _closeSheets() {
+    _wasClosed = true;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  /// The app closed the question itself, and nobody has answered it.
+  bool _wasClosed = false;
 
   /// After two orders without an answer. Closing it is an answer too: somebody is there.
   Future<void> _askIfHere() async {
     _isAsking = true;
     _closeSheets();
+    _wasClosed = false;
     final texts = Texts.of(context);
     final stops = await showSheet<bool>(
       context,
@@ -238,7 +246,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       ],
     );
     _isAsking = false;
-    if (!mounted || widget.isLeaving || _session.asksUntil == null) return;
+    if (!mounted || widget.isLeaving || _wasClosed || _session.asksUntil == null) return;
     if (stops ?? false) {
       _session.stopWork();
     } else {

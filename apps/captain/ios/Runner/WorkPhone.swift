@@ -37,7 +37,8 @@ class WorkPhone: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDe
     switch call.method {
     case "check": return check(result)
     case "ask": return ask(call.arguments as? String ?? "", result)
-    case "start": start()
+    // Without the place nothing keeps an iPhone awake. What waits goes when the app is open again.
+    case "start": words["follows"] as? Bool ?? true ? start() : stop()
     // The blue mark of iOS stands above every page while the place is followed. It has no words of its own.
     case "tell": break
     case "stop": stop()

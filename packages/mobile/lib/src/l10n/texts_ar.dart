@@ -1536,6 +1536,12 @@ class TextsAr extends Texts {
   String get ringsWhenOrder => 'يرن هاتفك حين يصل طلب.';
 
   @override
+  String get sendsLastRide => 'نرسل رحلتك الأخيرة';
+
+  @override
+  String get placeUnknownNow => 'أنت خارج العمل، ولا نعرف مكانك.';
+
+  @override
   String get unknownPlace => 'لا نعرف مكانك';
 
   @override
@@ -1927,6 +1933,20 @@ class TextsAr extends Texts {
   String get nameCancelledWhat => 'لا تكمل الطريق إليه. هذا لا يؤثر عليك.';
 
   @override
+  String get nameCancelledBefore =>
+      'كان الإلغاء قبل أن يصلنا ما سجّلته بلا إنترنت. وصلنا الآن كل شيء، والمبلغ أيضًا، ونراجعه. هذا لا يؤثر عليك.';
+
+  @override
+  String codeWrongAtEnd(String name) {
+    return 'الرمز الذي كتبته غير صحيح. سألنا $name إن كان معك.';
+  }
+
+  @override
+  String saidNotInCar(String name) {
+    return 'قال $name إنه لم يكن في سيارتك. نراجع ما حدث.';
+  }
+
+  @override
   String get weStoppedRide => 'أوقفنا هذه الرحلة';
 
   @override
@@ -1973,7 +1993,7 @@ class TextsAr extends Texts {
   String get stillHere => 'هل ما زلت هنا؟';
 
   @override
-  String get stillHereWhat => 'فاتك طلبان متتاليان. لا يؤثر هذا عليك، لكن الزبون ينتظر.';
+  String get stillHereWhat => 'فاتتك طلبات متتالية. لا يؤثر هذا عليك، لكن الزبون ينتظر.';
 
   @override
   String get yesHere => 'نعم، أنا هنا';

@@ -1,6 +1,6 @@
 # S-014: A captain accepts, starts with the code and takes the cash
 
-- **Status:** building
+- **Status:** merged
 - **Milestone:** M1.1
 - **Features:** F008, F012, F038, F039, F040
 - **Rules:** CAP-23, INV-11, RIDE-15 to RIDE-17, RIDE-21, RIDE-25, RIDE-28, D-045, D-051, D-053
@@ -57,6 +57,10 @@ Ahmad goes to work, the phone rings with an order that says everything, he accep
 - **Different from the drawing:** nothing that the spec left out; «لم نصل بعد، أعد الطريق» on the page of the cash; the note is named («ملاحظة الزبون»); with the largest text the offer has no map and the links scroll; «صوت الطريق» comes with S-015. The page about the phone has no picture above it, so that all three lines fit on a small phone; what is wrong with a code stands above the boxes instead of below; the ticket at the end also names the number of the ride, and the agreed price when another amount was paid.
 - **Numbers of ours, not decided by the owner:** an amount above three times the price is asked about again; an offer without internet ends 2.5 seconds after its time.
 
+### How to run the eight hours of AC-11
+
+The owner says when («ابدأ الآن فحص الثماني ساعات»); it is due before the first real captain. Build the newest captain app, sign an invented captain in on an emulator and start work. Then `adb shell dumpsys battery unplug` and `adb shell input keyevent KEYCODE_SLEEP`. For 8 hours, move the place a little every minute (`adb emu geo fix`), and every 5 minutes write down from the table `captain_work` whether the captain is at work and how old the place is, and from the phone whether the app has the same process and the screen is off. At the end send one order: it has to ring within 2 seconds. Then tick AC-11 and take the line out of `docs/backlog.md`. Nothing else heavy runs meanwhile, and the computer must not sleep.
+
 ### Evidence
 
 "App" is `packages/mobile/acceptance/captain_test.dart` on 360 × 640 against an invented server; "server" is `apps/server/acceptance/rides`; "locked" is `acceptance/phone/captain-rings.test.mjs` on an emulator; "flow" is `captain_ride.dart` against a real server, on Android 13 and on GitHub's virtual iPhone; "by hand" is both apps on two emulators with the real server.
@@ -73,7 +77,7 @@ Ahmad goes to work, the phone rings with an order that says everything, he accep
 | AC-8 | App; by hand: 1,000 for a price of 100, and what the customer then read |
 | AC-9 | App; server |
 | AC-10 | App; server; by hand, unplanned |
-| AC-11 | Under way: the connection is looked at every 5 minutes for 8 hours, and one order rings at the end |
+| AC-11 | **Open**, put off by the owner on 2026-12-28 to a night when nobody uses the computer. Seen so far: 40 minutes with the screen off, the connection there at every look, and an order at the end that rang within about a second |
 | AC-12 | App: names, largest text, no movement; pictures of 20 pages by day and night; film; the `critic` agent |
 
 What it costs the captain's phone, counted between the app and the server: about 1 KB a minute while waiting, and about 70 KB for a ride of three minutes.

@@ -157,7 +157,8 @@ const lock = async () => {
 };
 
 test('AC-1 AC-2 a locked phone rings with destination, fare, distance and cash within 2 seconds', async () => {
-  await phone('install', '-r', app.development);
+  await phone('uninstall', app.id).catch(() => {});
+  await phone('install', app.development);
   await shell('am', 'force-stop', app.id);
   await shell('am', 'start', '-W', '-n', `${app.id}/.MainActivity`);
   await shows('أهلًا بك كابتن');
@@ -168,6 +169,11 @@ test('AC-1 AC-2 a locked phone rings with destination, fare, distance and cash w
   await shows('+963 944 000 123');
   await shell('input', 'keyevent', 'KEYCODE_ESCAPE');
   await sleep(1_000);
+  // An older keyboard closes with «back» alone.
+  if (!(await onScreen()).some(({ text }) => text === 'أرسل الرمز')) {
+    await shell('input', 'keyevent', 'KEYCODE_BACK');
+    await sleep(1_000);
+  }
   await press('أرسل الرمز');
   await shows('اكتب الرمز');
   await sleep(1_500);
@@ -177,6 +183,10 @@ test('AC-1 AC-2 a locked phone rings with destination, fare, distance and cash w
   for (const name of [...names, 'POST_NOTIFICATIONS'])
     await shell('pm', 'grant', app.id, `android.permission.${name}`);
   await shell('dumpsys', 'deviceidle', 'whitelist', `+${app.id}`);
+  // As somebody does who allowed it in the settings of the phone and comes back.
+  await shell('input', 'keyevent', 'KEYCODE_HOME');
+  await sleep(1_500);
+  await shell('am', 'start', '-W', '-n', `${app.id}/.MainActivity`);
   await phone('emu', 'geo', 'fix', String(FROM.longitude), String(FROM.latitude));
   await sleep(3_000);
   await press('هاتفي جاهز');
@@ -209,7 +219,9 @@ test('AC-5 the system ends the app, and at work it comes back by itself and ring
   const before = lines.size;
   assert.ok(before > 0, 'the connection was there');
   const pid = (await shell('pidof', app.id)).trim();
-  await shell('run-as', app.id, 'kill', '-9', pid);
+  // As the system does when it needs the memory: the app is not asked. A phone as the shops sell it, and an emulator
+  // like it, lets nobody do that from outside, but it can make the app fall over.
+  await shell('su', '0', 'kill', '-9', pid).catch(() => shell('am', 'crash', app.id));
   await until('the end of the connection', () => lines.size === 0, 10_000);
   await until('a new connection', () => lines.size > 0, 60_000);
   assert.notEqual((await shell('pidof', app.id)).trim(), pid);

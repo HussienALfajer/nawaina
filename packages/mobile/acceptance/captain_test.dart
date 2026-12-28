@@ -596,6 +596,21 @@ void main() {
       expect(world.to('POST captain/rides/ID/arrive'), hasLength(1));
     });
 
+    testWidgets('AC-5 what the work does not need may fail, and the captain works all the same', (
+      tester,
+    ) async {
+      final world = CaptainWorld();
+      for (final what in ['home', 'landmarks', 'captain/rides', 'captain/about']) {
+        world.refusals['GET $what'] = (503, {});
+      }
+      await atWork(tester, world: world);
+      await wait(tester, 8000);
+      expect(screen(tester), isNot(contains('بلا إنترنت')));
+      world.order();
+      await wait(tester, 1500);
+      expect(shows('أقبل الرحلة').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('AC-5 the lost connection is said, and that it does not stop the ride', (tester) async {
       final CaptainApp(:world) = await riding(tester);
       world.cut();

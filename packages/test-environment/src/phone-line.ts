@@ -3,7 +3,10 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, request, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { pipeline } from 'node:stream/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import * as streets from '../acceptance/rides.ts';
+import { openAccount } from '../acceptance/staff.ts';
 import type { TestEnvironment } from './index.ts';
 
 export type Phone = {
@@ -38,16 +41,14 @@ async function read(stream: IncomingMessage): Promise<Buffer> {
   return Buffer.concat(parts);
 }
 
-/** Sends a request on and returns the whole answer. */
-async function pass(url: string, incoming: IncomingMessage, body: Buffer) {
-  const answer = await new Promise<IncomingMessage>((done, fail) => {
+/** Sends a request on. Its answer may stay open, as the one of `GET /v1/live` does. */
+const pass = (url: string, incoming: IncomingMessage, body: Buffer) =>
+  new Promise<IncomingMessage>((done, fail) => {
     const { method, headers } = incoming;
     request(new URL(incoming.url ?? '/', url), { method, headers }, done)
       .once('error', fail)
       .end(body);
   });
-  return { status: answer.statusCode ?? 502, headers: answer.headers, body: await read(answer) };
-}
 
 /** Invented, and nobody else has it: every test begins with a number of its own. */
 const newNumber = () => `+963944${String(randomInt(1_000_000)).padStart(6, '0')}`;
@@ -61,7 +62,8 @@ const LONGEST = 15_000;
 
 export async function startPhoneLine(environment: TestEnvironment, phone: Phone): Promise<PhoneLine> {
   let isCut = false;
-  let loseNext = false;
+  /** Of every request, or of the one with this name, such as `POST /v1/rides`. */
+  let loseNext: true | string | undefined;
 
   const started = Date.now();
   const requests: string[] = [];
@@ -77,12 +79,19 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
     });
     try {
       const body = await read(incoming);
-      const lose = loseNext;
-      loseNext = false;
+      const lose = loseNext === true || loseNext === `${incoming.method} ${incoming.url}`;
+      if (lose) loseNext = undefined;
       const answer = await pass(environment.apiUrl, incoming, body);
-      note(lose ? 'was answered, and the answer was thrown away' : `was answered with ${answer.status}`);
-      if (lose) incoming.socket.destroy();
-      else response.writeHead(answer.status, answer.headers).end(answer.body);
+      note(lose ? 'was answered, and the answer was thrown away' : `was answered with ${answer.statusCode}`);
+      if (lose) {
+        await read(answer);
+        incoming.socket.destroy();
+        return;
+      }
+      response.writeHead(answer.statusCode ?? 502, answer.headers);
+      response.flushHeaders();
+      response.once('close', () => answer.destroy());
+      await pipeline(answer, response).catch(() => {});
     } catch (error) {
       note(`failed (${error})`);
       // Also when the app has given up: there is nobody left to answer.
@@ -144,13 +153,43 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
 
   let askedApp = 'customer';
 
+  /** For the ride of S-013: an Azaz with prices, and one captain who does what the test says. */
+  let city: Promise<void> | undefined;
+  let driver: { captain: streets.Captain; place: streets.Point; sending: NodeJS.Timeout } | undefined;
+  const openCity = async () => {
+    await streets.openCity(environment, await openAccount(environment, 'owner', 'سليم المجرّب'));
+    for (const [name, type, { longitude, latitude }] of [
+      ['مستشفى الحكمة التخصصي', 'hospital', streets.THERE],
+      ['سوق الخضار', 'market', streets.FURTHER],
+      ['مسجد قباء', 'mosque', streets.HERE],
+    ] as const) {
+      await environment.query(
+        `insert into landmarks (city, name, type, state, place)
+         values ('azaz', $1, $2, 'shown', st_setsrid(st_makepoint($3, $4), 4326)::geography)`,
+        [name, type, longitude, latitude],
+      );
+    }
+  };
+  /** The latest ride of whoever ordered last. */
+  const lastRide = async () => {
+    const [ride] = await environment.query<{ id: string; state: string; note: string | null; count: number }>(
+      `select id, state, note, (select count(*)::int from rides r where r.customer_id = l.customer_id) as count
+       from rides l order by number desc limit 1`,
+    );
+    return ride;
+  };
+  const leaveStreet = () => {
+    clearInterval(driver?.sending);
+    driver = undefined;
+  };
+
   const orders: Record<string, (how: never) => unknown> = {
     /** The line works again. The screen stays as it is. Every test asks for this first. */
     async reset() {
       settled ??= settle();
       await settled;
       isCut = false;
-      loseNext = false;
+      loseNext = undefined;
       line.closeAllConnections();
       await phone.connect(appPort);
     },
@@ -159,8 +198,8 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
       await phone.disconnect(appPort);
       line.closeAllConnections();
     },
-    'lose-next-answer': () => {
-      loseNext = true;
+    'lose-next-answer': ({ to }: { to?: string }) => {
+      loseNext = to ?? true;
     },
     'new-number': () => {
       askedApp = 'customer';
@@ -192,6 +231,36 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
       await post('sign-in/codes', { number, app });
       await post('sign-in/sessions', { number, app, code: codeFor(number, app) });
     },
+    'open-city': () => (city ??= openCity()),
+    /** A captain near the customer, whose phone sends its place. The one before goes home. */
+    async 'captain-works'() {
+      leaveStreet();
+      await streets.clearStreets(environment);
+      const captain = await streets.newCaptain(environment);
+      const place = streets.around(0);
+      await streets.works(environment, captain, place);
+      const send = () =>
+        driver && void streets.sendPosition(environment, captain, driver.place).catch(() => {});
+      driver = { captain, place, sending: setInterval(send, 2_000) };
+    },
+    async 'captain-accepts'() {
+      if (!driver) throw new Error('no captain works');
+      const { captain } = driver;
+      streets.good(await streets.accept(environment, captain, (await streets.ring(environment, captain)).id));
+    },
+    /** Arrives where the customer stands, starts with the code that they read out, or takes the money. */
+    async 'captain-does'({ what, ...more }: { what: streets.Act; code?: string; received?: number }) {
+      const ride = await lastRide();
+      if (!driver || !ride) throw new Error('there is no captain, or no ride');
+      const [at] = await environment.query<streets.Point>(
+        `select st_x(p::geometry) as longitude, st_y(p::geometry) as latitude
+         from (select ${what === 'finish' ? 'to_place' : 'from_place'} as p from rides where id = $1) as r`,
+        [ride.id],
+      );
+      if (at) driver.place = at;
+      streets.good(await streets.act(environment, driver.captain, ride.id, what, { place: at, ...more }));
+    },
+    ride: () => lastRide(),
     'small-phone': () => phone.makeSmall(),
     night: ({ on }: { on: boolean }) => phone.setNight(on),
     'own-screen': () => phone.restoreScreen(),
@@ -215,6 +284,7 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
     controlPort,
     requests,
     async close() {
+      leaveStreet();
       for (const server of [line, control]) {
         server.closeAllConnections();
         await new Promise((done) => server.close(done));

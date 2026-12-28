@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AcceptOfferData, AcceptOfferErrors, AcceptOfferResponses, AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, AnswerRideData, AnswerRideErrors, AnswerRideResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ArriveData, ArriveErrors, ArriveResponses, CancelRideData, CancelRideErrors, CancelRideResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateRideData, CreateRideErrors, CreateRideResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, FinishRideData, FinishRideErrors, FinishRideResponses, GetCaptainPhotoData, GetCaptainPhotoErrors, GetCaptainPhotoResponses, GetCaptainRideData, GetCaptainRideErrors, GetCaptainRideResponses, GetCaptainRidesData, GetCaptainRidesErrors, GetCaptainRidesResponses, GetCurrentRideData, GetCurrentRideErrors, GetCurrentRideResponses, GetMeData, GetMeErrors, GetMeResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetRideData, GetRideErrors, GetRideResponses, GetRidesData, GetRidesErrors, GetRidesResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, GetWorkData, GetWorkErrors, GetWorkResponses, GiveUpOrderData, GiveUpOrderErrors, GiveUpOrderResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ProposeDestinationData, ProposeDestinationErrors, ProposeDestinationResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadRideData, ReadRideErrors, ReadRideResponses, ReadRidesData, ReadRidesErrors, ReadRidesResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, RefuseOfferData, RefuseOfferErrors, RefuseOfferResponses, ReportNoShowData, ReportNoShowErrors, ReportNoShowResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses, SendPositionData, SendPositionErrors, SendPositionResponses, SetWorkData, SetWorkErrors, SetWorkResponses, ShowNumberData, ShowNumberErrors, ShowNumberResponses, StartRideData, StartRideErrors, StartRideResponses, StopRideData, StopRideErrors, StopRideResponses, WithdrawFromRideData, WithdrawFromRideErrors, WithdrawFromRideResponses } from './types.gen.js';
+import type { AcceptOfferData, AcceptOfferErrors, AcceptOfferResponses, AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, AnswerRideData, AnswerRideErrors, AnswerRideResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ArriveData, ArriveErrors, ArriveResponses, CancelRideData, CancelRideErrors, CancelRideResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, ChangeMeData, ChangeMeErrors, ChangeMeResponses, ChangeMyNumberData, ChangeMyNumberErrors, ChangeMyNumberResponses, ChangeMyPhotoData, ChangeMyPhotoErrors, ChangeMyPhotoResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateRideData, CreateRideErrors, CreateRideResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, DeleteMyPhotoData, DeleteMyPhotoErrors, DeleteMyPhotoResponses, DeletePlaceData, DeletePlaceErrors, DeletePlaceResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, FindStreetData, FindStreetErrors, FindStreetResponses, FinishRideData, FinishRideErrors, FinishRideResponses, GetAboutMeData, GetAboutMeErrors, GetAboutMeResponses, GetCaptainPhotoData, GetCaptainPhotoErrors, GetCaptainPhotoResponses, GetCaptainRideData, GetCaptainRideErrors, GetCaptainRideResponses, GetCaptainRidesData, GetCaptainRidesErrors, GetCaptainRidesResponses, GetCurrentRideData, GetCurrentRideErrors, GetCurrentRideResponses, GetHomeData, GetHomeErrors, GetHomeResponses, GetMeData, GetMeErrors, GetMeResponses, GetMyPhotoData, GetMyPhotoErrors, GetMyPhotoResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetRideData, GetRideErrors, GetRideResponses, GetRidesData, GetRidesErrors, GetRidesResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, GetWorkData, GetWorkErrors, GetWorkResponses, GiveUpOrderData, GiveUpOrderErrors, GiveUpOrderResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ProposeDestinationData, ProposeDestinationErrors, ProposeDestinationResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadRideData, ReadRideErrors, ReadRideResponses, ReadRidesData, ReadRidesErrors, ReadRidesResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, RefuseOfferData, RefuseOfferErrors, RefuseOfferResponses, ReportNoShowData, ReportNoShowErrors, ReportNoShowResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses, SavePlaceData, SavePlaceErrors, SavePlaceResponses, SendPositionData, SendPositionErrors, SendPositionResponses, SetWorkData, SetWorkErrors, SetWorkResponses, ShowNumberData, ShowNumberErrors, ShowNumberResponses, StartRideData, StartRideErrors, StartRideResponses, StopRideData, StopRideErrors, StopRideResponses, WithdrawFromRideData, WithdrawFromRideErrors, WithdrawFromRideResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -58,6 +58,16 @@ export const createCustomer = <ThrowOnError extends boolean = false>(options: Op
     }
 });
 
+export const changeMe = <ThrowOnError extends boolean = false>(options: Options<ChangeMeData, ThrowOnError>): RequestResult<ChangeMeResponses, ChangeMeErrors, ThrowOnError> => (options.client ?? client).put<ChangeMeResponses, ChangeMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
 export const createStaffSession = <ThrowOnError extends boolean = false>(options: Options<CreateStaffSessionData, ThrowOnError>): RequestResult<CreateStaffSessionResponses, CreateStaffSessionErrors, ThrowOnError> => (options.client ?? client).post<CreateStaffSessionResponses, CreateStaffSessionErrors, ThrowOnError>({
     url: '/v1/staff/sessions',
     ...options,
@@ -90,6 +100,8 @@ export const openStaffAccount = <ThrowOnError extends boolean = false>(options: 
 });
 
 export const readLog = <ThrowOnError extends boolean = false>(options?: Options<ReadLogData, ThrowOnError>): RequestResult<ReadLogResponses, ReadLogErrors, ThrowOnError> => (options?.client ?? client).get<ReadLogResponses, ReadLogErrors, ThrowOnError>({ url: '/v1/admin/log', ...options });
+
+export const getHome = <ThrowOnError extends boolean = false>(options?: Options<GetHomeData, ThrowOnError>): RequestResult<GetHomeResponses, GetHomeErrors, ThrowOnError> => (options?.client ?? client).get<GetHomeResponses, GetHomeErrors, ThrowOnError>({ url: '/v1/home', ...options });
 
 export const readLandmarks = <ThrowOnError extends boolean = false>(options?: Options<ReadLandmarksData, ThrowOnError>): RequestResult<ReadLandmarksResponses, ReadLandmarksErrors, ThrowOnError> => (options?.client ?? client).get<ReadLandmarksResponses, ReadLandmarksErrors, ThrowOnError>({ url: '/v1/landmarks', ...options });
 
@@ -164,9 +176,82 @@ export const changeCitySettings = <ThrowOnError extends boolean = false>(options
     }
 });
 
+export const getAboutMe = <ThrowOnError extends boolean = false>(options?: Options<GetAboutMeData, ThrowOnError>): RequestResult<GetAboutMeResponses, GetAboutMeErrors, ThrowOnError> => (options?.client ?? client).get<GetAboutMeResponses, GetAboutMeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/about',
+    ...options
+});
+
+export const deleteMyPhoto = <ThrowOnError extends boolean = false>(options: Options<DeleteMyPhotoData, ThrowOnError>): RequestResult<DeleteMyPhotoResponses, DeleteMyPhotoErrors, ThrowOnError> => (options.client ?? client).delete<DeleteMyPhotoResponses, DeleteMyPhotoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/photo',
+    ...options
+});
+
+export const getMyPhoto = <ThrowOnError extends boolean = false>(options?: Options<GetMyPhotoData, ThrowOnError>): RequestResult<GetMyPhotoResponses, GetMyPhotoErrors, ThrowOnError> => (options?.client ?? client).get<GetMyPhotoResponses, GetMyPhotoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/photo',
+    ...options
+});
+
+export const changeMyPhoto = <ThrowOnError extends boolean = false>(options: Options<ChangeMyPhotoData, ThrowOnError>): RequestResult<ChangeMyPhotoResponses, ChangeMyPhotoErrors, ThrowOnError> => (options.client ?? client).put<ChangeMyPhotoResponses, ChangeMyPhotoErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/photo',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const changeMyNumber = <ThrowOnError extends boolean = false>(options: Options<ChangeMyNumberData, ThrowOnError>): RequestResult<ChangeMyNumberResponses, ChangeMyNumberErrors, ThrowOnError> => (options.client ?? client).put<ChangeMyNumberResponses, ChangeMyNumberErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/phone',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * A new home takes the place of the old one.
+ */
+export const savePlace = <ThrowOnError extends boolean = false>(options: Options<SavePlaceData, ThrowOnError>): RequestResult<SavePlaceResponses, SavePlaceErrors, ThrowOnError> => (options.client ?? client).post<SavePlaceResponses, SavePlaceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/places',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Also when it is gone already.
+ */
+export const deletePlace = <ThrowOnError extends boolean = false>(options: Options<DeletePlaceData, ThrowOnError>): RequestResult<DeletePlaceResponses, DeletePlaceErrors, ThrowOnError> => (options.client ?? client).delete<DeletePlaceResponses, DeletePlaceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/me/places/{id}',
+    ...options
+});
+
 export const createQuote = <ThrowOnError extends boolean = false>(options: Options<CreateQuoteData, ThrowOnError>): RequestResult<CreateQuoteResponses, CreateQuoteErrors, ThrowOnError> => (options.client ?? client).post<CreateQuoteResponses, CreateQuoteErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/quotes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Reads only, so it needs no key.
+ */
+export const findStreet = <ThrowOnError extends boolean = false>(options: Options<FindStreetData, ThrowOnError>): RequestResult<FindStreetResponses, FindStreetErrors, ThrowOnError> => (options.client ?? client).post<FindStreetResponses, FindStreetErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/street',
     ...options,
     headers: {
         'Content-Type': 'application/json',

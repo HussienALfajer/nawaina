@@ -14,6 +14,16 @@ import 'number_page.dart' show PageHead;
 
 const codeLength = 6;
 
+/// The code in what was copied, whichever digits it is written in.
+String? copiedCode(String copied) {
+  final digits = String.fromCharCodes([
+    for (final rune in copied.runes)
+      if (rune >= 0x660 && rune <= 0x669) rune - 0x660 + 0x30 else rune,
+  ]);
+  // Six digits that are not a part of a longer number, such as the phone number in the same message.
+  return RegExp('(?<![0-9])[0-9]{$codeLength}(?![0-9])').stringMatch(digits);
+}
+
 /// Asks for the code of the message, on keys of its own, so that nothing covers the page.
 class CodePage extends StatelessWidget {
   const CodePage({

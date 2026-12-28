@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nawaina_mobile/src/app.dart';
+import 'package:nawaina_mobile/src/customer/map_scene.dart' show mapEngine;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _requestId = '01981111-2222-7333-8444-555555555555';
@@ -88,6 +89,13 @@ Future<void> _type(WidgetTester tester, String text, {int field = 0}) async {
   await _wait(tester, 600);
 }
 
+/// Who is in stands on the page of the account. For a customer it is behind a tab (S-013).
+Future<void> _account(WidgetTester tester, [MobileApp app = MobileApp.customer]) async {
+  if (app == MobileApp.captain) return;
+  await _press(tester, 'حسابي');
+  await _wait(tester, 700);
+}
+
 /// On the keys of the app itself.
 Future<void> _code(WidgetTester tester, String code) async {
   for (final digit in code.split('')) {
@@ -156,6 +164,8 @@ Future<void> _complete(WidgetTester tester, String state) async {
 
 void main() {
   setUpAll(() async {
+    // The home of a customer shows a map (S-013), and a test has no graphics for a real one.
+    mapEngine = (_, _) => const SizedBox.expand();
     final font = File('fonts/Alexandria.ttf').readAsBytes().then(ByteData.sublistView);
     await (FontLoader('packages/nawaina_mobile/Alexandria')..addFont(font)).load();
   });
@@ -492,6 +502,7 @@ void main() {
         'gender': 'man',
         'consentVersion': '2026-12-26',
       });
+      await _account(tester);
       expect(_screen(tester), contains('خالد الحسن'));
       expect((await kept()).values.join(), contains('a-token-of-a-session'));
     });
@@ -525,6 +536,7 @@ void main() {
       ) async {
         final before = await entered(tester, app);
         await open(tester, app: app, kept: before);
+        await _account(tester, app);
         expect(_screen(tester), contains('خالد الحسن'));
         expect(_shows('اكتب رقمك أولًا'), findsNothing);
         expect(await kept(), before);
@@ -541,6 +553,7 @@ void main() {
         },
       );
       await _wait(tester, 500);
+      await _account(tester);
       expect(_screen(tester), contains('خالد الحسن'));
       expect(await kept(), before);
     });
@@ -570,6 +583,7 @@ void main() {
         expect(_screen(tester), contains(greeting));
         await _wait(tester, 400);
         expect(_screen(tester), isNot(contains(greeting)));
+        await _account(tester, app);
         expect(_screen(tester), contains('خالد الحسن'));
       });
     }
@@ -580,6 +594,7 @@ void main() {
       await _code(tester, '123456');
       await _wait(tester, 100);
       expect(_screen(tester), isNot(contains('أهلًا يا خالد')));
+      await _account(tester);
       expect(_screen(tester), contains('خالد الحسن'));
     });
   });

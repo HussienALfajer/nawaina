@@ -189,7 +189,7 @@ class _Stub extends StatelessWidget {
         : (colours.onBrand, colours.onDark, colours.brand);
     final small = LookType.small.copyWith(color: words);
     return CustomPaint(
-      foregroundPainter: _Cut(colours.brand),
+      foregroundPainter: TicketCut(colours.brand),
       child: Container(
         color: ground,
         padding: const EdgeInsets.fromLTRB(LookSpace.edge, LookSpace.near, LookSpace.edge, LookSpace.close),
@@ -231,8 +231,8 @@ class _Stub extends StatelessWidget {
 }
 
 /// The dashed line above the stub and a cut at both ends, in the yellow that the ticket lies on.
-class _Cut extends CustomPainter {
-  _Cut(this.colour);
+class TicketCut extends CustomPainter {
+  TicketCut(this.colour);
 
   final Color colour;
 
@@ -248,5 +248,5 @@ class _Cut extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Cut old) => old.colour != colour;
+  bool shouldRepaint(TicketCut old) => old.colour != colour;
 }

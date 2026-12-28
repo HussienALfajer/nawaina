@@ -180,7 +180,7 @@ try {
       const passed = await part(`${app.name}: the flow on the phone`, async () => {
         // One for each app: a test database ends by itself after half an hour, and the first builds
         // on a computer can take that long together.
-        environment = await startTestEnvironment({ development: true });
+        environment = await startTestEnvironment({ development: true, city: app.name === 'customer' });
         line = await startPhoneLine(environment, phone);
         const args = [
           ...['test', 'integration_test', '--device-id', serial, '--reporter', 'expanded'],

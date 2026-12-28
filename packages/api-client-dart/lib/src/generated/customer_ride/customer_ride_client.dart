@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:http/http.dart' as http;
 
+import '../home/models/city_place.dart' as models show CityPlace;
 import '../http_request_options.dart';
 import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'customer_ride_client_results.dart';
@@ -17,6 +18,7 @@ import 'models/quote.dart' as models show Quote;
 import 'models/ride.dart' as models show Ride;
 import 'models/ride_answer.dart' as models show RideAnswer;
 import 'models/ride_list.dart' as models show RideList;
+import 'models/street.dart' as models show Street;
 
 export 'customer_ride_client_results.dart';
 
@@ -32,6 +34,30 @@ class CustomerRideClient {
   final Uri baseUrl;
 
   final void Function(http.BaseRequest, Map<String, Object?>)? prepareRequest;
+
+  static String _httpQuery(Map<String, Object?> fields) {
+    final entries = <String>[];
+    void add(String key, Object? value) {
+      if (value is Iterable) {
+        for (final item in value) {
+          add(key, item);
+        }
+      } else if (value is Map) {
+        for (final entry in value.entries) {
+          add('$key[${entry.key}]', entry.value);
+        }
+      } else {
+        entries.add(
+          Uri.encodeQueryComponent(key) +
+              '=' +
+              Uri.encodeQueryComponent(value?.toString() ?? ''),
+        );
+      }
+    }
+
+    fields.forEach(add);
+    return entries.join('&');
+  }
 
   Future<CreateQuoteResult> createQuote({
     Map<String, Object?> extra = const {
@@ -83,6 +109,62 @@ class CustomerRideClient {
         }),
       ),
       final int status => CreateQuoteDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  /// Reads only, so it needs no key.
+  Future<FindStreetResult> findStreet({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+    required models.CityPlace body,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/v1/street"));
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+        'Content-Type': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => FindStreet200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Street.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => FindStreetDefault(
         status,
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);
@@ -159,9 +241,20 @@ class CustomerRideClient {
     },
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
+
+    /// The ID of the oldest ride that the phone has, for the 50 before it.
+    String? before,
   }) async {
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
     var _url = Uri.parse(_base + ("/v1/rides"));
+    final _query = _httpQuery(<String, Object?>{
+      if (before != null) "before": before,
+    });
+    if (_query.isNotEmpty) {
+      _url = _url.replace(
+        query: [_url.query, _query].where((s) => s.isNotEmpty).join('&'),
+      );
+    }
     final request = http.AbortableRequest(
       "GET",
       _url,

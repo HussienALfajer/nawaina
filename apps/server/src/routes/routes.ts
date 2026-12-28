@@ -66,11 +66,19 @@ async function question<Told>(address: string): Promise<Told> {
   }
 }
 
-/** The way by road from one point to another. Refuses with `no_route` when nobody knows one. */
-export async function routeBetween({ db, routingUrl }: City, from: Point, to: Point): Promise<Route> {
+/**
+ * The way by road from one point to another. Refuses with `no_route` when nobody knows one. A car may stand
+ * further from a road than a customer may order.
+ */
+export async function routeBetween(
+  { db, routingUrl }: City,
+  from: Point,
+  to: Point,
+  { isFromCar = false } = {},
+): Promise<Route> {
   const within = await settingAt(db, 'roadWithinMetres');
   const places = [from, to].map(({ longitude, latitude }) => `${longitude},${latitude}`).join(';');
-  const query = `overview=full&geometries=geojson&steps=true&annotations=duration&radiuses=${within};${within}`;
+  const query = `overview=full&geometries=geojson&steps=true&annotations=duration&radiuses=${isFromCar ? 'unlimited' : within};${within}`;
   const answer = await question<Answer>(`${routingUrl}/route/v1/driving/${places}?${query}`);
   const [route] = answer.routes ?? [];
   if (answer.code !== 'Ok' || !route) throw noRoute();
@@ -123,4 +131,16 @@ export async function waysTo(
     const toTheRoad = answer.sources?.[index + 1]?.distance ?? 0;
     return { metres: Math.round(metres + toTheRoad), seconds: Math.round(seconds) };
   });
+}
+
+/** Further away it would be the name of another street. */
+const AT_A_STREET_METRES = 60;
+
+/** The street at this point. Nothing where the map has no name for it, or nobody answers. */
+export async function streetAt(routingUrl: string, { longitude, latitude }: Point): Promise<string | null> {
+  const answer = await question<{ code: string; waypoints?: { name?: string; distance: number }[] }>(
+    `${routingUrl}/nearest/v1/driving/${longitude},${latitude}?number=1`,
+  ).catch(() => undefined);
+  const [road] = answer?.waypoints ?? [];
+  return (road && road.distance <= AT_A_STREET_METRES && road.name) || null;
 }

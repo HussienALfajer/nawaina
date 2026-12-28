@@ -23,6 +23,8 @@ export type ProvenNumber = {
   codeId: string;
   /** For somebody without an account. */
   signUpToken: string;
+  /** The same request arrived before, and did its work then. */
+  isRepeat: boolean;
 };
 
 /** One after the other for everything that these words name, until the transaction ends. */
@@ -152,12 +154,14 @@ export class Codes {
         db.selectFrom('sign_in_codes').selectAll().where('number', '=', number).where('app', '=', app);
       const isRight = (row: { id: string; code_hash: Buffer }) =>
         timingSafeEqual(row.code_hash, this.#secrets.keyed('code', row.id, code));
-      const proven = (id: string) => ({ codeId: id, signUpToken: this.#signUpToken(id) });
+      const proven = (id: string, isRepeat = false) => ({
+        ...{ codeId: id, signUpToken: this.#signUpToken(id), isRepeat },
+      });
 
       const usedBefore = await all().where('used_key', '=', key).executeTakeFirst();
       if (usedBefore) {
         return isRight(usedBefore)
-          ? { result: await act(db, proven(usedBefore.id)) }
+          ? { result: await act(db, proven(usedBefore.id, true)) }
           : {
               refusal: new ProblemError(409, 'idempotency_key_reused', 'This key was used with another code'),
             };

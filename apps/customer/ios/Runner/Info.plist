@@ -26,6 +26,16 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>لتلتقط صورة لحسابك.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>لنعرف أين يلتقيك الكابتن، ونريك أقرب الأماكن إليك.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>لتختار صورة لحسابك.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

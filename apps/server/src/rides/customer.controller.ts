@@ -1,10 +1,13 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Req, Res } from '@nestjs/common';
-import { ApiExcludeEndpoint, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { ApiExcludeEndpoint, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { CityPlace } from '../city/place.ts';
 import { Database } from '../database/database.ts';
+import { requiredSetting } from '../environment.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
+import { type Point, streetAt } from '../routes/routes.ts';
 import { Secrets } from '../staff/secrets.ts';
 import { CustomerRides } from './customer-rides.ts';
 import { Live } from './live.ts';
@@ -54,6 +57,8 @@ const GivenUp = z
   })
   .meta({ id: 'GivenUp' });
 type GivenUp = z.infer<typeof GivenUp>;
+const Street = z.object({ name: z.string().nullable() }).meta({ id: 'Street' });
+type Street = z.infer<typeof Street>;
 
 export const Id = z.uuid();
 /** An ID that is none belongs to nobody, like one that does not exist. */
@@ -100,6 +105,20 @@ export class CustomerRideController {
     return quoteShape(await readQuote(this.#database, id, customerId));
   }
 
+  /** In the body and not in the address, because a place says where somebody is. */
+  @Post('street')
+  @HttpCode(200)
+  @ForPhones()
+  @ApiOperation({ operationId: 'findStreet', description: 'Reads only, so it needs no key.' })
+  @ApiResponse({ status: 200, description: 'The name of the street at a point', standardSchema: Street })
+  async street(
+    @Bearer() token: string | undefined,
+    @Body({ schema: CityPlace }) place: Point,
+  ): Promise<Street> {
+    await personIn(this.#sessions, token, 'customer');
+    return { name: await streetAt(requiredSetting('ROUTING_URL'), place) };
+  }
+
   @Get('quotes/:id')
   @ForPhones()
   @OneRide()
@@ -126,10 +145,17 @@ export class CustomerRideController {
   @Get('rides')
   @ForPhones()
   @ApiOperation({ operationId: 'getRides' })
+  @ApiQuery({
+    ...{ name: 'before', required: false, schema: { type: 'string', format: 'uuid' } },
+    description: 'The ID of the oldest ride that the phone has, for the 50 before it.',
+  })
   @ApiResponse({ status: 200, description: 'The last 50, the newest first', standardSchema: RideList })
-  async list(@Bearer() token: string | undefined): Promise<RideList> {
+  async list(
+    @Bearer() token: string | undefined,
+    @Query('before') before: string | undefined,
+  ): Promise<RideList> {
     const customerId = await personIn(this.#sessions, token, 'customer');
-    return listRides(this.#database, 'r.customer_id', customerId);
+    return listRides(this.#database, 'r.customer_id', customerId, before && idIn(before));
   }
 
   @Get('rides/current')

@@ -29,19 +29,13 @@ class AboutYou {
   NewCustomer toBody() {
     final born = birthDate.value;
     return NewCustomer(
-      firstName: _written(firstName.text),
-      lastName: _written(lastName.text),
+      firstName: writtenName(firstName.text),
+      lastName: writtenName(lastName.text),
       gender: gender.value!,
-      birthDate: born == null
-          ? null
-          : '${born.year}-${'${born.month}'.padLeft(2, '0')}-${'${born.day}'.padLeft(2, '0')}',
+      birthDate: writtenDate(born),
       consentVersion: consentVersion,
     );
   }
-
-  /// Without the signs of direction that some keyboards add and nobody sees. The server refuses them.
-  static String _written(String name) =>
-      name.replaceAll(RegExp('[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]'), '').trim();
 
   void clear() {
     firstName.clear();
@@ -60,8 +54,41 @@ class AboutYou {
   }
 }
 
+/// As the server takes it.
+String? writtenDate(DateTime? date) =>
+    date == null ? null : '${date.year}-${'${date.month}'.padLeft(2, '0')}-${'${date.day}'.padLeft(2, '0')}';
+
+/// Without the signs of direction that some keyboards add and nobody sees. The server refuses them.
+String writtenName(String name) =>
+    name.replaceAll(RegExp('[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069\ufeff]'), '').trim();
+
+/// Any other words, as the server takes them: also without line breaks, and no longer than [most] as it
+/// counts them. An emoji is never cut in two.
+String writtenWords(String words, int most) =>
+    startWithin(writtenName(words.replaceAll(RegExp(r'[\x00-\x1f\x7f-\x9f]+'), ' ')), most).trim();
+
+/// As many whole letters from the start as fit.
+String startWithin(String words, int most) {
+  final start = StringBuffer();
+  for (final letter in words.characters) {
+    if (start.length + letter.length > most) break;
+    start.write(letter);
+  }
+  return '$start';
+}
+
+/// Nobody writes more into the field than the server takes.
+void keepWithin(TextEditingController field, int most) => field.addListener(() {
+  if (field.text.length <= most) return;
+  final text = startWithin(field.text, most);
+  field.value = TextEditingValue(
+    text: text,
+    selection: TextSelection.collapsed(offset: text.length),
+  );
+});
+
 /// Of the text `consent` and of the sheet `whatWeKeep`. Whoever changes one of them raises it,
-/// here and in the server.
+/// here and in the server. Before the first release nobody has agreed to anything, so until then it stays.
 const consentVersion = '2026-12-26';
 
 class AboutPage extends StatelessWidget {
@@ -106,8 +133,8 @@ class AboutPage extends StatelessWidget {
         ),
       ];
       final genders = [
-        _Gender(about.gender, NewCustomerGender.man, texts.man, LookIcons.man, isLow: isLow),
-        _Gender(about.gender, NewCustomerGender.woman, texts.woman, LookIcons.woman, isLow: isLow),
+        GenderChoice(about.gender, NewCustomerGender.man, texts.man, LookIcons.man, isLow: isLow),
+        GenderChoice(about.gender, NewCustomerGender.woman, texts.woman, LookIcons.woman, isLow: isLow),
       ];
       return Arriving(
         after: const Duration(milliseconds: 110),
@@ -147,7 +174,7 @@ class AboutPage extends StatelessWidget {
                 child: UnderlinedAction(
                   texts.whatWeKeep,
                   colour: colours.link,
-                  onPress: () => _showWhatWeKeep(context),
+                  onPress: () => showWhatWeKeep(context),
                 ),
               ),
             ),
@@ -163,9 +190,9 @@ class AboutPage extends StatelessWidget {
               Button(
                 text: texts.begin,
                 busy: isSending,
-                missing: AboutYou._written(about.firstName.text).isEmpty
+                missing: writtenName(about.firstName.text).isEmpty
                     ? texts.firstNameFirst
-                    : AboutYou._written(about.lastName.text).isEmpty
+                    : writtenName(about.lastName.text).isEmpty
                     ? texts.lastNameFirst
                     : about.gender.value == null
                     ? texts.genderFirst
@@ -270,57 +297,60 @@ class AboutPage extends StatelessWidget {
       ),
     );
   }
-
-  void _showWhatWeKeep(BuildContext context) {
-    final texts = Texts.of(context);
-    showSheet<void>(
-      context,
-      title: texts.whatWeKeep,
-      children: (context) {
-        final colours = coloursOf(context);
-        return [
-          for (final (what, why) in [
-            (texts.keepNumber, texts.keepNumberFor),
-            (texts.keepName, texts.keepNameFor),
-            (texts.lastName, texts.keepLastNameFor),
-            (texts.keepGender, texts.keepGenderFor),
-            (texts.keepBirthDate, texts.keepBirthDateFor),
-            (texts.keepRides, texts.keepRidesFor),
-          ])
-            MergeSemantics(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: LookSpace.close,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text(what, style: LookType.text.copyWith(color: colours.soft)),
-                  ),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                      why,
-                      textAlign: TextAlign.end,
-                      style: LookType.strong.copyWith(color: colours.ink),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          Text(texts.weDoNotSell, style: LookType.text.copyWith(color: colours.soft)),
-          Button(
-            text: texts.understood,
-            kind: ButtonKind.secondary,
-            onPress: () => Navigator.of(context).pop(),
-          ),
-        ];
-      },
-    );
-  }
 }
 
-class _Gender extends StatelessWidget {
-  const _Gender(this.chosen, this.gender, this.word, this.icon, {required this.isLow});
+/// The only sheet that says what the server keeps about a person.
+void showWhatWeKeep(BuildContext context) {
+  final texts = Texts.of(context);
+  showSheet<void>(
+    context,
+    title: texts.whatWeKeep,
+    children: (context) {
+      final colours = coloursOf(context);
+      return [
+        for (final (what, why) in [
+          (texts.keepNumber, texts.keepNumberFor),
+          (texts.keepName, texts.keepNameFor),
+          (texts.lastName, texts.keepLastNameFor),
+          (texts.keepGender, texts.keepGenderFor),
+          (texts.keepBirthDate, texts.keepBirthDateFor),
+          (texts.keepRides, texts.keepRidesFor),
+          (texts.yourPhoto, texts.keepPhotoFor),
+          (texts.keepPlaces, texts.keepPlacesFor),
+        ])
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: LookSpace.close,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: Text(what, style: LookType.text.copyWith(color: colours.soft)),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    why,
+                    textAlign: TextAlign.end,
+                    style: LookType.strong.copyWith(color: colours.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Text(texts.weDoNotSell, style: LookType.text.copyWith(color: colours.soft)),
+        Button(
+          text: texts.understood,
+          kind: ButtonKind.secondary,
+          onPress: () => Navigator.of(context).pop(),
+        ),
+      ];
+    },
+  );
+}
+
+class GenderChoice extends StatelessWidget {
+  const GenderChoice(this.chosen, this.gender, this.word, this.icon, {required this.isLow, super.key});
 
   final ValueNotifier<NewCustomerGender?> chosen;
   final NewCustomerGender gender;

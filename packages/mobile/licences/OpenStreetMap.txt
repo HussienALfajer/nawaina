@@ -1,0 +1,11 @@
+The map and the places on it come from OpenStreetMap.
+
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+
+The data is available under the Open Database License (ODbL) 1.0. Any rights in individual contents of the database are licensed under the Database Contents License.
+
+https://opendatacommons.org/licenses/odbl/1-0/
+https://opendatacommons.org/licenses/dbcl/1-0/
+
+In short, and not in place of the licence itself: everybody may copy, change and use the data, as long as they name OpenStreetMap and its contributors and share a changed database under the same licence.

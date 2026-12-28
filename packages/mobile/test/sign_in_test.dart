@@ -66,7 +66,8 @@ void main() {
   final requests = <http.Request>[];
   List<Map<String, dynamic>> sentTo(String path) => [
     for (final request in requests)
-      if (request.url.path.endsWith(path)) jsonDecode(request.body) as Map<String, dynamic>,
+      if (request.method == 'POST' && request.url.path.endsWith(path))
+        jsonDecode(request.body) as Map<String, dynamic>,
   ];
 
   /// Opens an app without movement. Every address has its answers in turn, and then none.

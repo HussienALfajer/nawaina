@@ -179,6 +179,20 @@ async function tariffAt(db: Kysely<DB>, moment: Date): Promise<Tariff | undefine
   return id ? (await tariffsOf(db, [id]))[0] : undefined;
 }
 
+/**
+ * INV-8: when prices rise next, from the approval on. Each waiting tariff is compared with the one that counts
+ * right before it.
+ */
+export async function nextRise(db: Kysely<DB>): Promise<{ now: Date; startsAt: string | null }> {
+  const { now, today } = await clockOf(db, 'now');
+  let before = await tariffAt(db, now);
+  for (const tariff of await tariffsThatWait(db, now)) {
+    if (before && rises(before.periods, tariff.periods, today)) return { now, startsAt: tariff.startsAt };
+    before = tariff;
+  }
+  return { now, startsAt: null };
+}
+
 /** AC-13, before the database does it, to say which sentence fits. */
 function mustBeWhole(periods: Period[]): void {
   const problem = problemOf(periods);

@@ -10,7 +10,7 @@ import 'l10n/texts.dart';
 const giveUpAfter = Duration(seconds: 15);
 
 /// Where the server is. `pnpm phone` lets the phone reach the server of this computer there.
-const _apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://127.0.0.1:3400');
+const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://127.0.0.1:3400');
 
 /// What came of a request. It never throws: every way to fail has a text on the screen.
 sealed class Answer<Value> {
@@ -77,13 +77,14 @@ class Intention {
 
 /// Every request of the apps, with the time limit they share.
 class Api {
-  Api(this._client, this.app);
+  Api(this.client, this.app);
 
-  final http.Client _client;
+  final http.Client client;
   final MobileApp app;
-  late final _api = NawainaApi(_client, baseUrl: Uri.parse(_apiUrl)).phoneSignIn;
+  late final server = NawainaApi(client, baseUrl: Uri.parse(apiUrl));
 
-  Future<Answer<Value>> _ask<Result, Value>(
+  /// Every request goes through here, so that each has a time limit and none throws.
+  Future<Answer<Value>> ask<Result, Value>(
     Future<Result> Function(Future<void> givenUp) send,
     Answer<Value> Function(Result) read,
   ) async {
@@ -98,11 +99,11 @@ class Api {
     }
   }
 
-  static HttpRequestOptions _as(String token) =>
+  static HttpRequestOptions asPerson(String token) =>
       HttpRequestOptions(headers: {'Authorization': 'Bearer $token'});
 
-  Future<Answer<SignInCode>> sendCode(String number, {required String key}) => _ask(
-    (givenUp) => _api.createSignInCode(
+  Future<Answer<SignInCode>> sendCode(String number, {required String key}) => ask(
+    (givenUp) => server.phoneSignIn.createSignInCode(
       idempotencyKey: key,
       abortTrigger: givenUp,
       body: NewSignInCode(
@@ -119,8 +120,8 @@ class Api {
     },
   );
 
-  Future<Answer<PhoneSession>> enter(String number, String code, {required String key}) => _ask(
-    (givenUp) => _api.createPhoneSession(
+  Future<Answer<PhoneSession>> enter(String number, String code, {required String key}) => ask(
+    (givenUp) => server.phoneSignIn.createPhoneSession(
       idempotencyKey: key,
       abortTrigger: givenUp,
       body: NewPhoneSession(
@@ -138,26 +139,33 @@ class Api {
     },
   );
 
-  Future<Answer<PhoneSession>> signUp(String token, NewCustomer about, {required String key}) => _ask(
-    (givenUp) =>
-        _api.createCustomer(idempotencyKey: key, abortTrigger: givenUp, options: _as(token), body: about),
+  Future<Answer<PhoneSession>> signUp(String token, NewCustomer about, {required String key}) => ask(
+    (givenUp) => server.phoneSignIn.createCustomer(
+      idempotencyKey: key,
+      abortTrigger: givenUp,
+      options: asPerson(token),
+      body: about,
+    ),
     (result) => switch (result) {
       CreateCustomer201(:final value) => Got(value),
       CreateCustomerDefault(:final value) => Refused(value),
     },
   );
 
-  Future<Answer<Me>> me(String token) => _ask(
-    (givenUp) => _api.getMe(abortTrigger: givenUp, options: _as(token)),
+  Future<Answer<Me>> me(String token) => ask(
+    (givenUp) => server.phoneSignIn.getMe(abortTrigger: givenUp, options: asPerson(token)),
     (result) => switch (result) {
       GetMe200(:final value) => Got(value),
       GetMeDefault(:final value) => Refused(value),
     },
   );
 
-  Future<Answer<void>> leave(String token) => _ask(
-    (givenUp) =>
-        _api.endPhoneSession(idempotencyKey: const Uuid().v4(), abortTrigger: givenUp, options: _as(token)),
+  Future<Answer<void>> leave(String token) => ask(
+    (givenUp) => server.phoneSignIn.endPhoneSession(
+      idempotencyKey: const Uuid().v4(),
+      abortTrigger: givenUp,
+      options: asPerson(token),
+    ),
     (result) => switch (result) {
       EndPhoneSession204() => const Got(null),
       EndPhoneSessionDefault(:final value) => Refused(value),

@@ -26,6 +26,8 @@ Then go on. For T0 the owner approved with the spec what these tests prove. Comp
 
 How is up to you. A thin version through every layer first, then fill it in; commit whenever a part works. Real errors are handled where they happen and explained to the user in Arabic that says what to do next.
 
+As soon as the first screen or text stands, and again before the first commit of the app, run the rules that take seconds: `pnpm check --only documents` (sizes, colours and corners written by hand) and `node --test acceptance/mobile-shared-place.test.mjs` (texts in the code). They are part of the full check, which otherwise finds them last.
+
 If building shows that the spec is wrong, change the spec in the same branch and mention it. A criterion, what it takes from the spec, a rule and the approved list of what the tests prove are the owner's: ask before changing one. If the slice cannot be finished and proved in this session, close the part that works.
 
 ## Prove
@@ -42,6 +44,8 @@ Run in parallel, on the committed change:
 - `/code-review` (`high` for T0);
 - `/security-review` for T0.
 
+Start the `critic` and these reviewers together, once the flow works and before polishing, and wait for all of them. Then fix everything in one pass, build the app once, and look at every changed state in one walk. Do not build, install and film again for each finding.
+
 Fix the real findings and note why the others were dropped. One round is the rule. A second one only when the first found something Important, and only on the new changes; what is still open goes to the owner. An acceptance test corrected after the review goes back to `spec-reviewer` before the push.
 
 ## Close
@@ -56,4 +60,8 @@ Grown from real failures.
 
 - GitHub's computer is several times slower than the owner's. A test that must act while something is under way holds the answer itself, with a promise it resolves, and never relies on seconds (S-006). Run a new browser test once with the processor slowed down (`Emulation.setCPUThrottlingRate`, 8) before the pull request.
 - In four of the first six slices an acceptance test measured the wrong thing. Before committing them, look up every count, text and size they expect in the slice or the spec, not in your memory.
+- S-013 was built in one hour and took more than two more to prove. What cost time without need: reviews one after another, each with its own round of fixes and builds; the smallest phone with the largest text looked at last, although it changed four pages; the full check as the first look at the rules of the look. In that order: quick rules, smallest phone with the largest text, all reviews at once, one pass of fixes, film once, full check.
+- A phone, a server or a location that answers at once in a test hides what happens while somebody waits. Two reviews found orders that began at an old place, because the invented phone always knew where it was. For everything asked over a line or from a sensor, write one test with an answer that takes 5 seconds and one with none.
+- What a live message repeats counts every 3 seconds. Measure it for the longest real case before adding a field: the way of a 20 km ride would have cost 580 KB in 15 minutes, against a limit of 300 (S-013).
+- A helper script never reads or sources `.env`, not even for a port: give the variables of `verify` by hand.
 - Run `pnpm format` before the full check: the only full check of S-006 failed on formatting alone.

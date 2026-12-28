@@ -239,6 +239,62 @@
         "tags": [
           "PhoneSignIn"
         ]
+      },
+      "put": {
+        "operationId": "changeMe",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangedCustomer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everything about this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
       }
     },
     "/v1/staff/sessions": {
@@ -518,6 +574,38 @@
         "summary": "",
         "tags": [
           "Log"
+        ]
+      }
+    },
+    "/v1/home": {
+      "get": {
+        "operationId": "getHome",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The news, and what the app needs to know",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Home"
         ]
       }
     },
@@ -1032,6 +1120,364 @@
         ]
       }
     },
+    "/v1/me/about": {
+      "get": {
+        "operationId": "getAboutMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Everything about this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
+      }
+    },
+    "/v1/me/photo": {
+      "get": {
+        "operationId": "getMyPhoto",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The photo of this customer",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
+      },
+      "put": {
+        "operationId": "changeMyPhoto",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPhoto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everything about this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteMyPhoto",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Everything about this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
+      }
+    },
+    "/v1/me/phone": {
+      "put": {
+        "operationId": "changeMyNumber",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewNumber"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everything about this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
+      }
+    },
+    "/v1/me/places": {
+      "post": {
+        "description": "A new home takes the place of the old one.",
+        "operationId": "savePlace",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSavedPlace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everything about this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
+      }
+    },
+    "/v1/me/places/{id}": {
+      "delete": {
+        "description": "Also when it is gone already.",
+        "operationId": "deletePlace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Everything about this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "About"
+        ]
+      }
+    },
     "/v1/quotes": {
       "post": {
         "operationId": "createQuote",
@@ -1064,6 +1510,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/street": {
+      "post": {
+        "description": "Reads only, so it needs no key.",
+        "operationId": "findStreet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The name of the street at a point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Street"
                 }
               }
             }
@@ -1196,7 +1690,18 @@
       },
       "get": {
         "operationId": "getRides",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The ID of the oldest ride that the phone has, for the 50 before it."
+          }
+        ],
         "responses": {
           "200": {
             "description": "The last 50, the newest first",
@@ -3071,6 +3576,111 @@
           "people"
         ]
       },
+      "Home": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "supportPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "announcement": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "text",
+              "until"
+            ]
+          },
+          "ordersPaused": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "repair",
+                  "roads_unsafe",
+                  "storm"
+                ]
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          },
+          "pricesRiseAt": {
+            "nullable": true,
+            "description": "From the approval of a dearer tariff or border until it starts (INV-8).",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "captainsPerRound": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many captains are asked at once."
+          },
+          "serviceArea": {
+            "nullable": true,
+            "description": "Where rides begin and end, as a closed line. Null before the owner has drawn it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
+          },
+          "resendOrderMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How long an order without an answer is sent again by itself."
+          }
+        },
+        "required": [
+          "now",
+          "supportPhone",
+          "announcement",
+          "ordersPaused",
+          "pricesRiseAt",
+          "captainsPerRound",
+          "serviceArea",
+          "resendOrderMinutes"
+        ]
+      },
+      "CityPlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude"
+        ]
+      },
       "Landmarks": {
         "type": "object",
         "properties": {
@@ -3855,25 +4465,6 @@
           "points"
         ]
       },
-      "CityPlace": {
-        "type": "object",
-        "properties": {
-          "longitude": {
-            "type": "number",
-            "minimum": 35,
-            "maximum": 43
-          },
-          "latitude": {
-            "type": "number",
-            "minimum": 32,
-            "maximum": 38
-          }
-        },
-        "required": [
-          "longitude",
-          "latitude"
-        ]
-      },
       "CityAreaDraft": {
         "type": "object",
         "properties": {
@@ -4239,27 +4830,205 @@
         },
         "description": "Only what changes. All of it is saved, or nothing."
       },
-      "NewQuote": {
+      "AboutMe": {
         "type": "object",
         "properties": {
-          "from": {
-            "$ref": "#/components/schemas/NamedPlace"
+          "firstName": {
+            "type": "string"
           },
-          "to": {
-            "$ref": "#/components/schemas/NamedPlace"
+          "lastName": {
+            "type": "string"
           },
-          "vehicleType": {
+          "number": {
+            "type": "string"
+          },
+          "gender": {
             "type": "string",
             "enum": [
-              "taxi",
-              "private"
+              "man",
+              "woman"
             ]
+          },
+          "birthDate": {
+            "nullable": true,
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "photo": {
+            "nullable": true,
+            "description": "Another word with every photo. The picture is at `me/photo`.",
+            "type": "string"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedPlace"
+            },
+            "description": "Home, work, and then the others in the order they were added."
           }
         },
         "required": [
-          "from",
-          "to",
-          "vehicleType"
+          "firstName",
+          "lastName",
+          "number",
+          "gender",
+          "birthDate",
+          "photo",
+          "places"
+        ]
+      },
+      "SavedPlace": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "home",
+              "work",
+              "other"
+            ]
+          },
+          "name": {
+            "nullable": true,
+            "description": "What the customer calls it. Null for home and work.",
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/RidePlace"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "place"
+        ]
+      },
+      "RidePlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "name"
+        ]
+      },
+      "ChangedCustomer": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "man",
+              "woman"
+            ]
+          },
+          "birthDate": {
+            "nullable": true,
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "gender",
+          "birthDate"
+        ]
+      },
+      "NewPhoto": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "type": "string",
+            "maxLength": 87384,
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$"
+          }
+        },
+        "required": [
+          "picture"
+        ],
+        "description": "JPEG or WebP of at most 64 KB, in Base64."
+      },
+      "NewNumber": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "number",
+          "code"
+        ],
+        "description": "The code comes from `POST /v1/sign-in/codes` for the new number."
+      },
+      "NewSavedPlace": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "home",
+              "work",
+              "other"
+            ]
+          },
+          "name": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "place": {
+            "$ref": "#/components/schemas/NamedPlace"
+          }
+        },
+        "required": [
+          "kind",
+          "place"
         ]
       },
       "NamedPlace": {
@@ -4287,6 +5056,29 @@
         "required": [
           "longitude",
           "latitude"
+        ]
+      },
+      "NewQuote": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/NamedPlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/NamedPlace"
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "vehicleType"
         ]
       },
       "Quote": {
@@ -4352,27 +5144,15 @@
           "endsAt"
         ]
       },
-      "RidePlace": {
+      "Street": {
         "type": "object",
         "properties": {
-          "longitude": {
-            "type": "number",
-            "minimum": 35,
-            "maximum": 43
-          },
-          "latitude": {
-            "type": "number",
-            "minimum": 32,
-            "maximum": 38
-          },
           "name": {
             "nullable": true,
             "type": "string"
           }
         },
         "required": [
-          "longitude",
-          "latitude",
           "name"
         ]
       },
@@ -4694,6 +5474,14 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "line": {
+            "description": "The way to the pickup point while the captain is coming, then the way to the destination. The open connection leaves it out while it is the one it sent before.",
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
           }
         },
         "required": [
@@ -4777,6 +5565,42 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "startedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endedBy": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain",
+              "system",
+              null
+            ]
+          },
+          "stopReason": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "customer_wants_out",
+              "car_broken",
+              null
+            ]
+          },
+          "captain": {
+            "description": "The first name.",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [

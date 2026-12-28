@@ -92,6 +92,12 @@ export const Ride = z
         position: CityPlace.nullable().describe('While the ride is on.'),
         positionAt: Moment.nullable(),
         minutes: z.int().nullable().describe('Until the pickup point, and then until the destination.'),
+        line: z
+          .array(CityPlace)
+          .nullish()
+          .describe(
+            'The way to the pickup point while the captain is coming, then the way to the destination. The open connection leaves it out while it is the one it sent before.',
+          ),
       })
       .meta({ id: 'RideCaptain' })
       .nullable(),
@@ -200,6 +206,11 @@ export const RideSummary = z
     price: Money,
     received: Money.nullable(),
     createdAt: Moment,
+    startedAt: Moment.nullish(),
+    endedAt: Moment.nullish(),
+    endedBy: z.enum(['customer', 'captain', 'system']).nullish(),
+    stopReason: z.enum(['customer_wants_out', 'car_broken']).nullish(),
+    captain: z.string().nullish().describe('The first name.'),
   })
   .meta({ id: 'RideSummary' });
 export const RideList = z.object({ rides: z.array(RideSummary) }).meta({ id: 'RideList' });
@@ -280,6 +291,9 @@ const rideRows = (db: Kysely<DB>) =>
       'k.plate',
     ])
     .select(['w.place_at', 'r.marks'])
+    .select(
+      sql<{ coordinates: [number, number][] } | null>`st_asgeojson(r.arrival_line)::json`.as('arrival_line'),
+    )
     .select([
       placeOf('r.from_place').$notNull().as('from'),
       placeOf('r.to_place').$notNull().as('to'),
@@ -350,6 +364,12 @@ function forCustomer(row: Row, secrets: Secrets): Ride {
             position: isOn ? row.position : null,
             positionAt: isOn ? (row.place_at?.toISOString() ?? null) : null,
             minutes: isOn && row.arrival_seconds !== null ? minutesOf(row.arrival_seconds) : null,
+            line:
+              row.state === 'in_progress'
+                ? lineIn(row.line)
+                : row.state === 'accepted' && row.arrival_line
+                  ? lineIn(row.arrival_line)
+                  : null,
           },
     code: startCodeOf(secrets, row),
     question: row.question as Ride['question'],
@@ -420,18 +440,33 @@ export async function listRides(
   db: Kysely<DB>,
   whose: 'r.customer_id' | 'r.captain_id',
   id: string,
+  before?: string,
 ): Promise<RideList> {
   const rows = await db
     .selectFrom('rides as r')
+    .leftJoin('captains as k', 'k.id', 'r.captain_id')
     .select(['r.id', 'r.number', 'r.state', 'r.vehicle_type', 'r.from_name', 'r.to_name', 'r.received'])
     .select([
       'r.created_at',
       placeOf('r.from_place').$notNull().as('from'),
       placeOf('r.to_place').$notNull().as('to'),
       sql<string>`(select price from ride_prices where ride_id = r.id order by id desc limit 1)`.as('price'),
+      ...(['r.ended_by', 'r.stop_reason', 'r.state_since', 'k.first_name'] as const),
+      sql<Date | null>`(select max(happened_at) from ride_events
+        where ride_id = r.id and to_state = 'in_progress')`.as('started_at'),
     ])
     .where(whose, '=', id)
-    .orderBy('r.created_at', 'desc')
+    // The number rises like the time. A ride of somebody else, or none, has nothing before it.
+    .$if(before !== undefined, (query) =>
+      query.where('r.number', '<', (eb) =>
+        eb
+          .selectFrom('rides as r')
+          .select('r.number')
+          .where('r.id', '=', before ?? '')
+          .where(whose, '=', id),
+      ),
+    )
+    .orderBy('r.number', 'desc')
     .limit(LIST)
     .execute();
   return {
@@ -445,6 +480,11 @@ export async function listRides(
       price: Number(row.price),
       received: row.received === null ? null : Number(row.received),
       createdAt: row.created_at.toISOString(),
+      startedAt: row.started_at?.toISOString() ?? null,
+      endedAt: row.ended_by === null ? null : row.state_since.toISOString(),
+      endedBy: row.ended_by as Ride['endedBy'],
+      stopReason: row.stop_reason as z.infer<typeof Stop>['reason'] | null,
+      captain: row.first_name,
     })),
   };
 }

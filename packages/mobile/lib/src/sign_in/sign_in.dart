@@ -223,12 +223,7 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
     final copied = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
     // While a new code is on its way, a copied one is the old one.
     if (!mounted || _isChecking || _isRight || _isDead || _isSending) return;
-    final digits = String.fromCharCodes([
-      for (final rune in copied.runes)
-        if (rune >= 0x660 && rune <= 0x669) rune - 0x660 + 0x30 else rune,
-    ]);
-    // Six digits that are not a part of a longer number, such as the phone number in the same message.
-    final code = RegExp('(?<![0-9])[0-9]{$codeLength}(?![0-9])').stringMatch(digits);
+    final code = copiedCode(copied);
     setState(() {
       _nothingPasted = code == null;
       if (code != null) _code = code;

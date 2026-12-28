@@ -375,6 +375,10 @@ abstract final class LookType {
   static const label = TextStyle(fontFamily: _family, package: _package, fontSize: 16, fontWeight: FontWeight.w500, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
   static const small = TextStyle(fontFamily: _family, package: _package, fontSize: 16, fontWeight: FontWeight.w400, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
   static const office = TextStyle(fontFamily: _family, package: _package, fontSize: 15, fontWeight: FontWeight.w400, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
+  static const captain = TextStyle(fontFamily: _family, package: _package, fontSize: 22, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
+  static const plate = TextStyle(fontFamily: _family, package: _package, fontSize: 17, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
+  static const largePlate = TextStyle(fontFamily: _family, package: _package, fontSize: 30, fontWeight: FontWeight.w700, height: 1.4, leadingDistribution: TextLeadingDistribution.even);
+  static const credit = TextStyle(fontFamily: _family, package: _package, fontSize: 11, fontWeight: FontWeight.w400, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
 
   static const _family = 'Alexandria';
   static const _package = 'nawaina_mobile';
@@ -401,6 +405,9 @@ abstract final class LookCorner {
   static const seatBack = Radius.circular(9);
   static const seatBar = Radius.circular(4);
   static const bone = Radius.circular(7);
+  static const journey = Radius.circular(22);
+  static const plate = Radius.circular(8);
+  static const goal = Radius.circular(3.5);
   static const full = Radius.circular(999);
 }
 
@@ -481,6 +488,23 @@ abstract final class LookMotion {
   static const digits = Duration(milliseconds: 750);
   static const digitsApart = Duration(milliseconds: 60);
   static const loadingLight = Duration(milliseconds: 1400);
+  static const pageCircle = Duration(milliseconds: 640);
+  static const pageRises = Duration(milliseconds: 560);
+  static const pageFades = Duration(milliseconds: 320);
+  static const travels = Duration(milliseconds: 520);
+  static const ticketLands = Duration(milliseconds: 850);
+  static const stubTears = Duration(milliseconds: 950);
+  static const roadBrakes = Duration(milliseconds: 1350);
+  static const wordComes = Duration(milliseconds: 500);
+  static const receiptPrints = Duration(milliseconds: 1150);
+  static const carDrives = Duration(milliseconds: 980);
+  static const tabMark = Duration(milliseconds: 720);
+  static const tabIcon = Duration(milliseconds: 820);
+  static const tabBarGoes = Duration(milliseconds: 500);
+  static const routeWaits = Duration(milliseconds: 520);
+  static const routeDraws = Duration(milliseconds: 850);
+  static const pops = Duration(milliseconds: 500);
+  static const pulse = Duration(milliseconds: 2400);
 }
 
 /// How the noon fills, in the units of its drawing.

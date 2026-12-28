@@ -18,6 +18,8 @@ const docker = async (...args: string[]) => (await promisify(execFile)('docker',
 const LABEL = 'nawaina.test';
 /** A run that was killed cannot clean up, so its database ends by itself after this many seconds. */
 const LONGEST_RUN = 1800;
+/** Of each address, for the next question. */
+const KEPT_CONNECTIONS = 8;
 
 /** Below the ports that Linux, Windows and macOS give to any program that asks for one. */
 const PORTS = { first: 20_000, count: 12_000 };
@@ -299,19 +301,55 @@ async function startOwnDatabase(programs: string): Promise<TestDatabase> {
   };
 }
 
-/** Asks with a connection of its own each time, because a test may stop the database in between. */
-const askAt =
-  (connectionString: string, connectionTimeoutMillis = 2_000): TestDatabase['query'] =>
-  async (sql, values) => {
-    const client = new pg.Client({ connectionString, connectionTimeoutMillis });
+/** What `pg` has and its types leave out. */
+type Client = pg.Client & { ref(): void; unref(): void };
+/**
+ * Every question has a connection to itself, as if it were new. A few are used again, because Windows gives
+ * a port back only after minutes, and a thousand sequences of rides used them all up.
+ */
+const askAt = (connectionString: string, connectionTimeoutMillis = 2_000): TestDatabase['query'] => {
+  const idle: Client[] = [];
+  const connect = async () => {
+    const client = new pg.Client({ connectionString, connectionTimeoutMillis }) as Client;
     client.on('error', () => {});
     await client.connect();
+    return client;
+  };
+  /** Nothing that the last question set is left. A test may have stopped the database in between. */
+  const take = async () => {
+    for (let client = idle.pop(); client; client = idle.pop()) {
+      const used = client;
+      used.ref();
+      const isFresh = await Promise.race([
+        used.query('discard all').then(
+          () => true,
+          () => false,
+        ),
+        sleep(connectionTimeoutMillis, false, { ref: false }),
+      ]);
+      if (isFresh) return used;
+      void used.end().catch(() => {});
+    }
+    return connect();
+  };
+  return async (sql, values) => {
+    const client = await take();
     try {
-      return (await client.query(sql, values)).rows;
-    } finally {
-      await client.end();
+      const { rows } = await client.query(sql, values);
+      if (idle.length < KEPT_CONNECTIONS) {
+        // They keep no test from ending.
+        client.unref();
+        idle.push(client);
+      } else {
+        await client.end();
+      }
+      return rows;
+    } catch (error) {
+      await client.end().catch(() => {});
+      throw error;
     }
   };
+};
 
 /** An empty PostgreSQL that is thrown away afterwards. */
 export async function startTestDatabase(): Promise<TestDatabase> {

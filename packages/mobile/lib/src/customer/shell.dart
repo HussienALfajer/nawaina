@@ -1,0 +1,797 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart'
+    show AboutMe, NamedPlace, NewSavedPlace, NewSavedPlaceKind, RideSummary;
+
+import '../amount.dart';
+import '../api.dart';
+import '../l10n/texts.dart';
+import '../look_choice.dart';
+import '../noon.dart';
+import '../number.dart';
+import '../signed_in.dart';
+import '../theme.dart';
+import 'account_page.dart';
+import 'cars.dart';
+import 'customer_api.dart';
+import 'destination_sheet.dart';
+import 'end_page.dart';
+import 'floating_bar.dart';
+import 'home_page.dart';
+import 'kept.dart';
+import 'map_file.dart';
+import 'new_number_page.dart';
+import 'order_page.dart';
+import 'pieces.dart';
+import 'pin_page.dart';
+import 'places.dart';
+import 'ride.dart';
+import 'ride_page.dart';
+import 'rides_page.dart';
+import 'search_page.dart';
+import 'session.dart';
+import 'turning.dart';
+
+/// A page that lies over the four of the bar.
+sealed class _Page {
+  const _Page(this.id);
+
+  /// Which page it is. Two pages with the same one are never beside each other.
+  final String id;
+}
+
+class _Search extends _Page {
+  const _Search() : super('search');
+}
+
+class _Pin extends _Page {
+  _Pin(this.what) : super('pin:${what.name}');
+  final PinFor what;
+}
+
+class _Order extends _Page {
+  const _Order() : super('order');
+}
+
+class _Before extends _Page {
+  _Before(this.ride) : super('sub:ride');
+  final RideSummary ride;
+}
+
+class _Me extends _Page {
+  const _Me() : super('sub:me');
+}
+
+class _NewNumber extends _Page {
+  const _NewNumber() : super('sub:me:number');
+}
+
+class _Places extends _Page {
+  const _Places() : super('sub:places');
+}
+
+class _AboutApp extends _Page {
+  const _AboutApp() : super('sub:app');
+}
+
+class _Licences extends _Page {
+  _Licences(this.title, this.names) : super('sub:app:licences');
+  final String title;
+  final List<String>? names;
+}
+
+/// All that a signed-in customer sees: the four pages of the bar, what lies over them, and the ride, which
+/// comes to the front by itself.
+class CustomerShell extends StatefulWidget {
+  const CustomerShell({
+    required this.api,
+    required this.client,
+    required this.person,
+    required this.kept,
+    required this.look,
+    required this.after,
+    required this.isLeaving,
+    required this.onPerson,
+    required this.onSignedOut,
+    required this.onSignOut,
+    super.key,
+  });
+
+  final Api api;
+  final http.Client client;
+  final SignedIn person;
+  final KeptCustomer kept;
+  final LookChoice? look;
+
+  /// How long the first contents wait, while the city still covers them.
+  final Duration after;
+
+  /// The person has left, and the page only falls away.
+  final bool isLeaving;
+  final ValueChanged<SignedIn> onPerson;
+
+  /// The server does not know this phone any more.
+  final VoidCallback onSignedOut;
+  final VoidCallback onSignOut;
+
+  @override
+  State<CustomerShell> createState() => _CustomerShellState();
+}
+
+class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserver {
+  late final _session = CustomerSession(
+    CustomerApi(widget.api, widget.person.token, onSignedOut: () => widget.onSignedOut()),
+    widget.kept,
+  );
+
+  CustomerTab _tab = CustomerTab.home;
+  final _stack = <_Page>[];
+
+  /// The last step led back.
+  bool _isBack = false;
+
+  /// The customer left the page of the ride to look at something else.
+  bool _isAway = false;
+
+  /// Asks for the new destination on the map, while a ride is on.
+  bool _asksOnMap = false;
+
+  Place? _from;
+  OrderDraft? _draft;
+
+  /// The order begins where the phone is, and nobody chose another place.
+  bool _isFromPhone = false;
+  bool _wasLooking = false;
+  String? _said;
+  String? _saidOnRide;
+
+  /// While a place of their own is saved.
+  final _placeIntention = Intention();
+  bool _isSavingPlace = false;
+  String? _placeFailure;
+
+  /// Ends the first look at the home page, which waits for the city of the sign-in.
+  late Duration _after = widget.after;
+
+  String? _rideBefore;
+  bool _wasSent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _rideBefore = _session.ride?.id;
+    _session
+      ..addListener(_onSession)
+      ..start();
+    unawaited(MapFile.load(widget.client));
+  }
+
+  @override
+  void didUpdateWidget(CustomerShell old) {
+    super.didUpdateWidget(old);
+    if (widget.isLeaving && !old.isLeaving) {
+      _session
+        ..removeListener(_onSession)
+        ..rest();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _session.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (widget.isLeaving) return;
+    if (state == AppLifecycleState.paused) _session.rest();
+    if (state == AppLifecycleState.resumed) {
+      _session.wake();
+      unawaited(MapFile.load(widget.client));
+    }
+  }
+
+  void _onSession() {
+    if (!mounted) return;
+    final ride = _session.ride;
+    final isSent = _session.waitingOrder != null;
+    // A new ride, or an order without an answer, comes to the front.
+    if (ride != null && ride.id != _rideBefore ||
+        isSent && !_wasSent ||
+        _session.hadRideAlready && _hasOrder) {
+      _isAway = false;
+      _saidOnRide = null;
+      _asksOnMap = false;
+      _isBack = false;
+      _stack.clear();
+      // It is ordered. The next one begins where the customer is then.
+      _forgetDraft();
+      _closeSheets();
+    }
+    // How it ended is told also to somebody who looks at another page of the bar.
+    if (ride != null && !ride.stage.isOn && _stack.isEmpty) _isAway = false;
+    if (ride?.stage != RideStage.inProgress) {
+      _asksOnMap = false;
+      _saidOnRide = null;
+    }
+    _rideBefore = ride?.id;
+    _wasSent = isSent;
+    if (_session.refusal case final refusal?) {
+      if (refusal.problem.code == 'ride_active') {
+        _session.takeRefusal();
+      } else if (!_hasOrder) {
+        // The page of the price was left when nobody answered. Now it has to say why.
+        final sent = _session.refused!;
+        _draft = OrderDraft(
+          from: Place.fromJson(sent.from),
+          to: Place.fromJson(sent.to),
+          type: sent.type,
+          note: sent.note ?? '',
+        );
+        _stack
+          ..clear()
+          ..add(const _Order());
+      }
+    }
+    _tellPerson(_session.kept.about);
+    _followPhone();
+    setState(() {});
+  }
+
+  /// The place that the phone knew when somebody chose where to go may be an old one.
+  void _followPhone() {
+    final hasLooked = _wasLooking && !_session.isLooking;
+    _wasLooking = _session.isLooking;
+    final draft = _draft;
+    if (draft == null || !_isFromPhone || !_hasOrder) return;
+    final texts = Texts.of(context);
+    final spot = hasLooked ? _session.pickupOfNow : draft.from.spot;
+    if (spot != null) {
+      final from = _session.nameOf(spot, texts.nearPlace);
+      if (from.spot != draft.from.spot || draft.from.name == null && from.name != null) {
+        _draft = draft.but(from: from);
+      }
+    } else {
+      // It does not know. Then the customer shows it on the map.
+      _forgetDraft();
+      _goal = (from) => draft.but(from: from);
+      _stack
+        ..removeLast()
+        ..add(_Pin(PinFor.meeting));
+    }
+  }
+
+  bool get _hasOrder => _stack.lastOrNull is _Order;
+
+  void _tellPerson(AboutMe? me) {
+    if (me == null) return;
+    final now = SignedIn(
+      token: widget.person.token,
+      firstName: me.firstName,
+      lastName: me.lastName,
+      number: me.number,
+    );
+    if (now.name != widget.person.name || now.number != widget.person.number) widget.onPerson(now);
+  }
+
+  /// Every sheet asked about something that is over.
+  void _closeSheets() => Navigator.of(context).popUntil((route) => route.isFirst);
+
+  // --- the ways between the pages
+
+  void _open(_Page page) => setState(() {
+    _session.locateAgain();
+    // Somebody only looks at where they are met. The place of an earlier order is not meant.
+    if (page case _Pin(what: PinFor.meeting)) _goal = null;
+    FocusManager.instance.primaryFocus?.unfocus();
+    _after = Duration.zero;
+    _isBack = false;
+    _said = null;
+    _placeFailure = null;
+    _stack.add(page);
+  });
+
+  void _back() => setState(() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _isBack = true;
+    if (_stack.isNotEmpty) _stack.removeLast();
+    if (_stack.isEmpty) _forgetDraft();
+  });
+
+  void _choose(CustomerTab tab) => setState(() {
+    if (tab == CustomerTab.home) _session.locateAgain();
+    _after = Duration.zero;
+    _stack.clear();
+    _tab = tab;
+  });
+
+  void _forgetDraft() {
+    _from = null;
+    _draft = null;
+    _goal = null;
+    _isFromPhone = false;
+  }
+
+  /// Where the captain would meet the customer now.
+  Place? _meeting(Texts texts) =>
+      _from ?? (_session.pickup == null ? null : _session.nameOf(_session.pickup!, texts.nearPlace));
+
+  /// To this place, with everything else as it was chosen before.
+  void _go(Place to) {
+    final from = _draft?.from ?? _meeting(Texts.of(context));
+    if (_draft == null) _isFromPhone = _from == null;
+    _session.locateAgain();
+    _wasLooking = _session.isLooking;
+    setState(() {
+      FocusManager.instance.primaryFocus?.unfocus();
+      _after = Duration.zero;
+      _isBack = false;
+      _goal = (from) => OrderDraft(from: from, to: to);
+      if (from == null) {
+        _stack.add(_Pin(PinFor.meeting));
+        return;
+      }
+      _showOrder(_draft == null ? OrderDraft(from: from, to: to) : _draft!.but(to: to));
+    });
+  }
+
+  /// What is ordered as soon as the meeting point is known.
+  OrderDraft Function(Place from)? _goal;
+
+  void _showOrder(OrderDraft draft) {
+    _draft = draft;
+    // Back from the price leads to where the place was found, never to a price of before.
+    _stack
+      ..removeWhere((page) => page is _Order)
+      ..removeWhere((page) => page is _Pin && page.what == PinFor.meeting)
+      ..add(const _Order());
+  }
+
+  void _meetAt(Place place) => setState(() {
+    _isBack = false;
+    _from = place;
+    _isFromPhone = false;
+    if (_draft case final draft?) {
+      _showOrder(draft.but(from: place));
+    } else if (_goal case final goal?) {
+      _showOrder(goal(place));
+    } else {
+      _isBack = true;
+      _stack.removeLast();
+    }
+  });
+
+  void _openSaved(String kind) {
+    final saved = savedPlace(_session, kind);
+    if (saved == null) {
+      _open(_Pin(kind == 'home' ? PinFor.home : PinFor.work));
+    } else {
+      _go(Place.fromJson(saved.place.toJson()));
+    }
+  }
+
+  Future<void> _save(PinFor what, Place place, String name) async {
+    if (_isSavingPlace) return;
+    setState(() {
+      _isSavingPlace = true;
+      _placeFailure = null;
+    });
+    final body = NewSavedPlace(
+      kind: NewSavedPlaceKind.fromJson(what.name),
+      name: what == PinFor.other ? name : null,
+      place: NamedPlace.fromJson(place.toJson()),
+    );
+    final answer = await _session.api.savePlace(body, key: _placeIntention.keyFor('${body.toJson()}'));
+    if (!mounted) return;
+    final texts = Texts.of(context);
+    setState(() {
+      _isSavingPlace = false;
+      switch (answer) {
+        case Got():
+          _placeIntention.end();
+        case Refused(:final problem) when problem.reason == 'too_many_places':
+          _placeFailure = texts.tooManyPlaces;
+        case final Failed<AboutMe> failed:
+          _placeFailure = failureText(texts, failed);
+      }
+    });
+    if (answer case Got(:final value)) {
+      _session.takeAbout(value);
+      if (_stack.lastOrNull is _Pin) _back();
+    }
+  }
+
+  /// The same way once more, at the price of now.
+  void _orderAgain(Place from, Place to, CarType type) {
+    _session.forgetOffers();
+    setState(() {
+      _isBack = false;
+      _showOrder(OrderDraft(from: from, to: to, type: type));
+    });
+  }
+
+  // --- how a ride goes on
+
+  void _leaveRide() => setState(() {
+    _isAway = true;
+    _isBack = true;
+    _tab = CustomerTab.home;
+    _stack.clear();
+    _forgetDraft();
+  });
+
+  void _closeEnd() {
+    _forgetDraft();
+    _tab = CustomerTab.home;
+    _stack.clear();
+    _session.closeRide();
+  }
+
+  void _orderAfterEnd(CustomerRide ride, {CarType? type, bool isFromHere = true}) {
+    final here = isFromHere ? _session.pickupOfNow : null;
+    final from = !isFromHere
+        ? ride.from
+        : here == null
+        ? null
+        : _session.nameOf(here, Texts.of(context).nearPlace);
+    OrderDraft again(Place from) =>
+        OrderDraft(from: from, to: ride.to, type: type ?? ride.type, note: ride.note ?? '');
+    _session.forgetOffers();
+    _isBack = false;
+    _stack.clear();
+    _forgetDraft();
+    if (from == null) {
+      // They are somewhere on the way, and the phone does not know where.
+      _goal = again;
+      _stack.add(_Pin(PinFor.meeting));
+    } else {
+      _isFromPhone = here != null;
+      _showOrder(again(from));
+    }
+    _session.closeRide();
+  }
+
+  /// Orders the same again without another page, unless it became dearer or cannot be had.
+  Future<void> _tryAgain(CustomerRide ride) async {
+    _session.forgetOffers();
+    final answer = await _session.offer(ride.from, ride.to, ride.type);
+    if (!mounted) return;
+    if (answer case Got(:final value) when value.price <= ride.price) {
+      await _session.sendOrder(value, ride.note);
+    } else {
+      _orderAfterEnd(ride, isFromHere: false);
+    }
+  }
+
+  Future<void> _newDestination({Place? to}) async {
+    final answer = await showDestination(context, _session, to: to);
+    if (answer == null || !mounted) return;
+    final texts = Texts.of(context);
+    setState(() {
+      _asksOnMap = answer.wantsMap;
+      if (answer.agreed case final place?) {
+        _saidOnRide = texts.destinationChanged(placeText(texts, place), amount(answer.price));
+      }
+    });
+  }
+
+  // --- which page stands there
+
+  /// The page in front, by its name, and whether the bar belongs to it.
+  (String, Widget, bool) _page(BuildContext context) {
+    final texts = Texts.of(context);
+    final ride = _session.ride;
+    final sent = _session.waitingOrder;
+    if (!_isAway || ride != null && !ride.stage.isOn && _stack.isEmpty) {
+      if (sent != null) {
+        return (
+          'searching',
+          SearchingPage(
+            session: _session,
+            from: Place.fromJson(sent.from),
+            to: Place.fromJson(sent.to),
+            type: sent.type,
+            price: sent.price,
+            ride: null,
+            onBack: _leaveRide,
+            onCancel: () {},
+            onGiveUp: _session.giveUpOrder,
+          ),
+          false,
+        );
+      }
+      // The page of the next price lies over the end of the last ride.
+      if (ride != null && !(_hasOrder && !ride.stage.isOn)) return _ofRide(ride);
+    }
+    final hasBanner = _banner(context, texts) != null;
+    final name = _session.kept.about?.firstName ?? widget.person.firstName;
+    return switch (_stack.lastOrNull) {
+      null => switch (_tab) {
+        CustomerTab.home => (
+          'home:home',
+          HomePage(
+            session: _session,
+            name: name,
+            after: _after,
+            hasBanner: hasBanner,
+            onFind: () => _open(const _Search()),
+            onPin: () => _open(_Pin(PinFor.destination)),
+            onSaved: _openSaved,
+            onGo: _go,
+            onAccount: () => _choose(CustomerTab.account),
+          ),
+          true,
+        ),
+        CustomerTab.rides => (
+          'home:rides',
+          RidesPage(
+            session: _session,
+            hasBanner: hasBanner,
+            onRide: _openRide,
+            onFirst: () => _choose(CustomerTab.home),
+          ),
+          true,
+        ),
+        CustomerTab.help => (
+          'home:help',
+          HelpPage(session: _session, hasBanner: hasBanner, onRide: _openRide),
+          true,
+        ),
+        CustomerTab.account => (
+          'home:account',
+          AccountPage(
+            session: _session,
+            person: widget.person,
+            look: widget.look,
+            hasBanner: hasBanner,
+            onMe: () => _open(const _Me()),
+            onPlaces: () => _open(const _Places()),
+            onRides: () => _choose(CustomerTab.rides),
+            onAboutApp: () => _open(const _AboutApp()),
+            onSignOut: widget.onSignOut,
+          ),
+          true,
+        ),
+      },
+      final _Page page => (page.id, _over(page, texts), false),
+    };
+  }
+
+  void _openRide(RideSummary ride) {
+    if (ride.id == _session.ride?.id && _session.ride!.stage.isOn) {
+      setState(() => _isAway = false);
+    } else {
+      _open(_Before(ride));
+    }
+  }
+
+  Widget _over(_Page page, Texts texts) => switch (page) {
+    _Search() => SearchPage(
+      session: _session,
+      from: _draft?.from ?? _meeting(texts),
+      onFrom: () => _open(_Pin(PinFor.meeting)),
+      onPin: () => _open(_Pin(PinFor.destination)),
+      onGo: _go,
+      onBack: _back,
+    ),
+    _Pin(:final what) => PinPage(
+      key: ValueKey(page.id),
+      session: _session,
+      what: what,
+      start: switch (what) {
+        PinFor.meeting => (_draft?.from ?? _from)?.spot,
+        PinFor.destination => _draft?.to.spot,
+        PinFor.home || PinFor.work => switch (savedPlace(_session, what.name)) {
+          null => null,
+          final saved => Place.fromJson(saved.place.toJson()).spot,
+        },
+        PinFor.other => null,
+      },
+      isBusy: _isSavingPlace,
+      failure: _placeFailure,
+      onChosen: (place, name) => switch (what) {
+        PinFor.destination => _go(place),
+        PinFor.meeting => _meetAt(place),
+        _ => unawaited(_save(what, place, name)),
+      },
+      onBack: _back,
+    ),
+    _Order() => OrderPage(
+      session: _session,
+      draft: _draft!,
+      isFinding: _isFromPhone && _session.isLooking && _session.isPlaceOld,
+      onChange: (draft) => setState(() => _draft = draft),
+      onFrom: () => _open(_Pin(PinFor.meeting)),
+      onTo: () => _open(const _Search()),
+      onBack: _back,
+    ),
+    _Before(:final ride) => RideOfBefore(
+      session: _session,
+      ride: ride,
+      onAgain: () => _orderAgain(startOf(ride), endOf(ride), CarType.of(ride.vehicleType.toJson())),
+      onBack: _back,
+    ),
+    _Me() => MePage(
+      session: _session,
+      said: _said,
+      onNumber: () => _open(const _NewNumber()),
+      onSaved: _back,
+      onBack: _back,
+    ),
+    _NewNumber() => NewNumberPage(
+      session: _session,
+      onDone: (number) {
+        _back();
+        setState(() => _said = texts.numberChanged(ltr(shownNumber(number).replaceAll(' ', '\u00a0'))));
+      },
+      onBack: _back,
+    ),
+    _Places() => PlacesPage(
+      session: _session,
+      onSet: (kind) => _open(_Pin(PinFor.values.byName(kind))),
+      onGo: _go,
+      onBack: _back,
+    ),
+    _AboutApp() => AboutAppPage(onLicences: (title, names) => _open(_Licences(title, names)), onBack: _back),
+    _Licences(:final title, :final names) => LicencesPage(title: title, names: names, onBack: _back),
+  };
+
+  (String, Widget, bool) _ofRide(CustomerRide ride) => switch (ride.stage) {
+    RideStage.searching => (
+      'searching',
+      SearchingPage(
+        session: _session,
+        from: ride.from,
+        to: ride.to,
+        type: ride.type,
+        price: ride.price,
+        ride: ride,
+        onBack: _leaveRide,
+        onCancel: () => unawaited(showCancel(context, _session)),
+        onGiveUp: () {},
+      ),
+      false,
+    ),
+    _ when ride.stage.isOn && _asksOnMap => (
+      'pin:ride',
+      PinPage(
+        session: _session,
+        what: PinFor.destination,
+        start: ride.to.spot,
+        onChosen: (place, _) {
+          setState(() => _asksOnMap = false);
+          unawaited(_newDestination(to: place));
+        },
+        onBack: () => setState(() => _asksOnMap = false),
+      ),
+      false,
+    ),
+    _ when ride.stage.isOn => (
+      'ride',
+      RidePage(
+        session: _session,
+        ride: ride,
+        said: _saidOnRide,
+        onBack: _leaveRide,
+        onCancel: () => unawaited(showCancel(context, _session)),
+        onDestination: () => unawaited(_newDestination()),
+      ),
+      false,
+    ),
+    _ => (
+      'done:${ride.stage.name}',
+      EndPage(
+        key: ValueKey('end ${ride.id}'),
+        session: _session,
+        ride: ride,
+        onDone: _closeEnd,
+        onAgain: () => _tryAgain(ride),
+        onOrder: ({type, isFromHere = true}) => _orderAfterEnd(ride, type: type, isFromHere: isFromHere),
+      ),
+      false,
+    ),
+  };
+
+  /// `custKind` of the drawing.
+  Turn _turn(String from, String to) {
+    String kind(String page) => page.split(':').first;
+    final (a, b) = (kind(from), kind(to));
+    const tabs = ['home:home', 'home:rides', 'home:help', 'home:account'];
+    const ways = ['home', 'search', 'pin', 'order'];
+    if (from == 'pin:ride' || to == 'pin:ride') return from == 'pin:ride' ? Turn.drop : Turn.rise;
+    if (b == 'searching') return Turn.circle;
+    if (b == 'ride' || b == 'done') return a == 'home' ? Turn.rise : Turn.circle;
+    if (a == 'home' && b == 'home') return tabs.indexOf(to) > tabs.indexOf(from) ? Turn.push : Turn.pop;
+    if (a == 'sub' || b == 'sub') return _isBack ? Turn.pop : Turn.push;
+    if (a == 'done' || a == 'searching' || a == 'ride') return Turn.drop;
+    if (from == 'home:home' && b == 'search' || a == 'search' && to == 'home:home') return Turn.fade;
+    final (i, j) = (ways.indexOf(a), ways.indexOf(b));
+    return j > i || j == i && !_isBack ? Turn.push : Turn.pop;
+  }
+
+  ({Widget picture, String text})? _banner(BuildContext context, Texts texts) {
+    if (!_isAway) return null;
+    final ride = _session.ride;
+    final sent = _session.waitingOrder;
+    if (sent == null && !(ride?.stage.isOn ?? false)) return null;
+    final captain = ride?.captain;
+    final minutes = captain?.minutes == null ? null : texts.minutes(max(1, captain!.minutes!));
+    final text = switch (ride?.stage) {
+      _ when sent != null => _session.isUnsure ? texts.doNotKnowOrder : texts.orderOnItsWay,
+      RideStage.accepted when captain != null =>
+        minutes == null || _session.isOffline
+            ? texts.nameOnTheWay(captain.firstName)
+            : texts.nameArrivesIn(captain.firstName, minutes),
+      RideStage.arrived when captain != null => texts.nameWaits(captain.firstName, ltr(captain.plate)),
+      RideStage.inProgress =>
+        minutes == null || _session.isOffline ? texts.onTheWay : texts.onTheWayAbout(minutes),
+      _ => texts.lookingForCaptain,
+    };
+    return (
+      picture: captain == null
+          ? const SizedBox(width: 56, child: Center(child: NoonInCircle()))
+          : CarSide(ride!.type, width: 56),
+      text: text,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final (id, page, hasBar) = _page(context);
+    final banner = hasBar ? _banner(context, texts) : null;
+    final isOnRide = id == 'searching' || id == 'ride' || id == 'pin:ride';
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return PopScope(
+      canPop: id == 'home:home' || widget.isLeaving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (id == 'pin:ride') {
+          setState(() => _asksOnMap = false);
+        } else if (isOnRide) {
+          _leaveRide();
+        } else if (id.startsWith('done')) {
+          _closeEnd();
+        } else if (id == 'sub:me:number') {
+          // It asks itself, because the code lies over the number.
+        } else if (_stack.isNotEmpty) {
+          _back();
+        } else {
+          _choose(CustomerTab.home);
+        }
+      },
+      child: Scaffold(
+        backgroundColor: coloursOf(context).ground,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Turning(at: id, turn: _turn, child: page),
+            if (banner != null)
+              PositionedDirectional(
+                start: 14,
+                end: 14,
+                bottom: 100 + bottom,
+                child: RideBanner(
+                  picture: banner.picture,
+                  text: banner.text,
+                  onPress: () => setState(() => _isAway = false),
+                ),
+              ),
+            PositionedDirectional(
+              start: 14,
+              end: 14,
+              bottom: 14 + bottom,
+              child: FloatingBar(chosen: _tab, onChoose: _choose, isShown: hasBar),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -5,9 +5,11 @@ import 'package:http/http.dart' as transport;
 import 'exports.dart'
     as clients
     show
+        AboutClient,
         AreaClient,
         CaptainRideClient,
         CustomerRideClient,
+        HomeClient,
         LandmarkClient,
         LandmarkReviewClient,
         LogClient,
@@ -35,6 +37,11 @@ final class NawainaApi {
   final void Function(transport.BaseRequest, Map<String, Object?>)?
   prepareRequest;
 
+  late final clients.AboutClient about = clients.AboutClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.AreaClient area = clients.AreaClient(
     _client,
     baseUrl: baseUrl,
@@ -51,6 +58,11 @@ final class NawainaApi {
         baseUrl: baseUrl,
         prepareRequest: prepareRequest,
       );
+  late final clients.HomeClient home = clients.HomeClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.LandmarkClient landmark = clients.LandmarkClient(
     _client,
     baseUrl: baseUrl,

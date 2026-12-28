@@ -199,6 +199,39 @@ export type LogPage = {
     }>;
 };
 
+export type Home = {
+    now: string;
+    supportPhone: string | null;
+    announcement: {
+        text: string;
+        until: string;
+    } | null;
+    ordersPaused: {
+        reason: 'repair' | 'roads_unsafe' | 'storm';
+    } | null;
+    /**
+     * From the approval of a dearer tariff or border until it starts (INV-8).
+     */
+    pricesRiseAt: string | null;
+    /**
+     * How many captains are asked at once.
+     */
+    captainsPerRound: number;
+    /**
+     * Where rides begin and end, as a closed line. Null before the owner has drawn it.
+     */
+    serviceArea: Array<CityPlace> | null;
+    /**
+     * How long an order without an answer is sent again by itself.
+     */
+    resendOrderMinutes: number;
+};
+
+export type CityPlace = {
+    longitude: number;
+    latitude: number;
+};
+
 export type Landmarks = {
     landmarks: Array<Landmark>;
 };
@@ -448,11 +481,6 @@ export type CityArea = {
     points: Array<CityPlace>;
 };
 
-export type CityPlace = {
-    longitude: number;
-    latitude: number;
-};
-
 export type CityAreaDraft = {
     kind: 'cityBorder' | 'serviceArea';
     /**
@@ -563,10 +591,64 @@ export type CitySettingsChange = {
     ordersPaused?: 'repair' | 'roads_unsafe' | 'storm' | null;
 };
 
-export type NewQuote = {
-    from: NamedPlace;
-    to: NamedPlace;
-    vehicleType: 'taxi' | 'private';
+export type AboutMe = {
+    firstName: string;
+    lastName: string;
+    number: string;
+    gender: 'man' | 'woman';
+    birthDate: string | null;
+    /**
+     * Another word with every photo. The picture is at `me/photo`.
+     */
+    photo: string | null;
+    /**
+     * Home, work, and then the others in the order they were added.
+     */
+    places: Array<SavedPlace>;
+};
+
+export type SavedPlace = {
+    id: string;
+    kind: 'home' | 'work' | 'other';
+    /**
+     * What the customer calls it. Null for home and work.
+     */
+    name: string | null;
+    place: RidePlace;
+};
+
+export type RidePlace = {
+    longitude: number;
+    latitude: number;
+    name: string | null;
+};
+
+export type ChangedCustomer = {
+    firstName: string;
+    lastName: string;
+    gender: 'man' | 'woman';
+    birthDate: string | null;
+};
+
+/**
+ * JPEG or WebP of at most 64 KB, in Base64.
+ */
+export type NewPhoto = {
+    picture: string;
+};
+
+/**
+ * The code comes from `POST /v1/sign-in/codes` for the new number.
+ */
+export type NewNumber = {
+    number: string;
+    code: string;
+};
+
+export type NewSavedPlace = {
+    kind: 'home' | 'work' | 'other';
+    name?: string | null;
+    place: NamedPlace;
 };
 
 export type NamedPlace = {
@@ -576,6 +658,12 @@ export type NamedPlace = {
      * What the customer chose, when it has a name.
      */
     name?: string | null;
+};
+
+export type NewQuote = {
+    from: NamedPlace;
+    to: NamedPlace;
+    vehicleType: 'taxi' | 'private';
 };
 
 export type Quote = {
@@ -599,9 +687,7 @@ export type Quote = {
     endsAt: string;
 };
 
-export type RidePlace = {
-    longitude: number;
-    latitude: number;
+export type Street = {
     name: string | null;
 };
 
@@ -710,6 +796,10 @@ export type RideCaptain = {
      * Until the pickup point, and then until the destination.
      */
     minutes: number | null;
+    /**
+     * The way to the pickup point while the captain is coming, then the way to the destination. The open connection leaves it out while it is the one it sent before.
+     */
+    line?: Array<CityPlace> | null;
 };
 
 export type RideList = {
@@ -732,6 +822,14 @@ export type RideSummary = {
      */
     received: number | null;
     createdAt: string;
+    startedAt?: string | null;
+    endedAt?: string | null;
+    endedBy?: 'customer' | 'captain' | 'system' | null;
+    stopReason?: 'customer_wants_out' | 'car_broken' | null;
+    /**
+     * The first name.
+     */
+    captain?: string | null;
 };
 
 export type CurrentRide = {
@@ -1365,6 +1463,37 @@ export type CreateCustomerResponses = {
 
 export type CreateCustomerResponse = CreateCustomerResponses[keyof CreateCustomerResponses];
 
+export type ChangeMeData = {
+    body: ChangedCustomer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me';
+};
+
+export type ChangeMeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeMeError = ChangeMeErrors[keyof ChangeMeErrors];
+
+export type ChangeMeResponses = {
+    /**
+     * Everything about this customer
+     */
+    200: AboutMe;
+};
+
+export type ChangeMeResponse = ChangeMeResponses[keyof ChangeMeResponses];
+
 export type CreateStaffSessionData = {
     body: NewStaffSession;
     headers: {
@@ -1539,6 +1668,31 @@ export type ReadLogResponses = {
 };
 
 export type ReadLogResponse = ReadLogResponses[keyof ReadLogResponses];
+
+export type GetHomeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/home';
+};
+
+export type GetHomeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetHomeError = GetHomeErrors[keyof GetHomeErrors];
+
+export type GetHomeResponses = {
+    /**
+     * The news, and what the app needs to know
+     */
+    200: Home;
+};
+
+export type GetHomeResponse = GetHomeResponses[keyof GetHomeResponses];
 
 export type ReadLandmarksData = {
     body?: never;
@@ -1872,6 +2026,213 @@ export type ChangeCitySettingsResponses = {
 
 export type ChangeCitySettingsResponse = ChangeCitySettingsResponses[keyof ChangeCitySettingsResponses];
 
+export type GetAboutMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/about';
+};
+
+export type GetAboutMeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetAboutMeError = GetAboutMeErrors[keyof GetAboutMeErrors];
+
+export type GetAboutMeResponses = {
+    /**
+     * Everything about this customer
+     */
+    200: AboutMe;
+};
+
+export type GetAboutMeResponse = GetAboutMeResponses[keyof GetAboutMeResponses];
+
+export type DeleteMyPhotoData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/photo';
+};
+
+export type DeleteMyPhotoErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DeleteMyPhotoError = DeleteMyPhotoErrors[keyof DeleteMyPhotoErrors];
+
+export type DeleteMyPhotoResponses = {
+    /**
+     * Everything about this customer
+     */
+    200: AboutMe;
+};
+
+export type DeleteMyPhotoResponse = DeleteMyPhotoResponses[keyof DeleteMyPhotoResponses];
+
+export type GetMyPhotoData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/photo';
+};
+
+export type GetMyPhotoErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetMyPhotoError = GetMyPhotoErrors[keyof GetMyPhotoErrors];
+
+export type GetMyPhotoResponses = {
+    /**
+     * The photo of this customer
+     */
+    200: Blob | File;
+};
+
+export type GetMyPhotoResponse = GetMyPhotoResponses[keyof GetMyPhotoResponses];
+
+export type ChangeMyPhotoData = {
+    body: NewPhoto;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/photo';
+};
+
+export type ChangeMyPhotoErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeMyPhotoError = ChangeMyPhotoErrors[keyof ChangeMyPhotoErrors];
+
+export type ChangeMyPhotoResponses = {
+    /**
+     * Everything about this customer
+     */
+    200: AboutMe;
+};
+
+export type ChangeMyPhotoResponse = ChangeMyPhotoResponses[keyof ChangeMyPhotoResponses];
+
+export type ChangeMyNumberData = {
+    body: NewNumber;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/phone';
+};
+
+export type ChangeMyNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeMyNumberError = ChangeMyNumberErrors[keyof ChangeMyNumberErrors];
+
+export type ChangeMyNumberResponses = {
+    /**
+     * Everything about this customer
+     */
+    200: AboutMe;
+};
+
+export type ChangeMyNumberResponse = ChangeMyNumberResponses[keyof ChangeMyNumberResponses];
+
+export type SavePlaceData = {
+    body: NewSavedPlace;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/places';
+};
+
+export type SavePlaceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SavePlaceError = SavePlaceErrors[keyof SavePlaceErrors];
+
+export type SavePlaceResponses = {
+    /**
+     * Everything about this customer
+     */
+    200: AboutMe;
+};
+
+export type SavePlaceResponse = SavePlaceResponses[keyof SavePlaceResponses];
+
+export type DeletePlaceData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/me/places/{id}';
+};
+
+export type DeletePlaceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DeletePlaceError = DeletePlaceErrors[keyof DeletePlaceErrors];
+
+export type DeletePlaceResponses = {
+    /**
+     * Everything about this customer
+     */
+    200: AboutMe;
+};
+
+export type DeletePlaceResponse = DeletePlaceResponses[keyof DeletePlaceResponses];
+
 export type CreateQuoteData = {
     body: NewQuote;
     headers: {
@@ -1903,6 +2264,31 @@ export type CreateQuoteResponses = {
 
 export type CreateQuoteResponse = CreateQuoteResponses[keyof CreateQuoteResponses];
 
+export type FindStreetData = {
+    body: CityPlace;
+    path?: never;
+    query?: never;
+    url: '/v1/street';
+};
+
+export type FindStreetErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type FindStreetError = FindStreetErrors[keyof FindStreetErrors];
+
+export type FindStreetResponses = {
+    /**
+     * The name of the street at a point
+     */
+    200: Street;
+};
+
+export type FindStreetResponse = FindStreetResponses[keyof FindStreetResponses];
+
 export type GetQuoteData = {
     body?: never;
     path: {
@@ -1933,7 +2319,12 @@ export type GetQuoteResponse = GetQuoteResponses[keyof GetQuoteResponses];
 export type GetRidesData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The ID of the oldest ride that the phone has, for the 50 before it.
+         */
+        before?: string;
+    };
     url: '/v1/rides';
 };
 

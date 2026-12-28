@@ -29,6 +29,7 @@ const STATUS: Record<RefusalCode, number> = {
   too_far: 409,
   captain_unreachable: 409,
   orders_paused: 409,
+  number_taken: 409,
 };
 
 /**

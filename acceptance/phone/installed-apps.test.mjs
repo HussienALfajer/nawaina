@@ -85,6 +85,25 @@ async function askForCode() {
   await press('أرسل الرمز');
 }
 
+/** The page with the way out. For a customer it is behind a tab (S-013). */
+async function account({ name }) {
+  if (name === 'customer') {
+    // Android asks about the location first, over the whole page. The page is reached without it as well.
+    const isRefusal = (text) => /^Don.t allow$/.test(text);
+    const isTab = (text) => text === 'حسابي';
+    for (let asked = 0; asked < 3; asked += 1) {
+      await shows('حسابي', (text) => isTab(text) || isRefusal(text));
+      // The city still covers the page at first, and the question can come a moment after it.
+      await sleep(3_000);
+      const refusal = (await onScreen()).find((item) => isRefusal(item.text));
+      if (!refusal) break;
+      await tap(refusal);
+    }
+    await press('حسابي');
+  }
+  await shows('تسجيل الخروج');
+}
+
 for (const app of apps) {
   test(`S-009 AC-8 ${app.name}: who came in is still in after the app was closed, without internet`, async () => {
     await phone('install', '-r', app.development);
@@ -95,11 +114,11 @@ for (const app of apps) {
     for (let digit = 1; digit <= 6; digit += 1) {
       await press(String(digit));
     }
-    await shows('تسجيل الخروج');
+    await account(app);
     await phone('reverse', '--remove', `tcp:${APP_PORT}`);
     try {
       await open(app);
-      await shows('تسجيل الخروج');
+      await account(app);
       await shows('خالد الحسن');
     } finally {
       await phone('reverse', `tcp:${APP_PORT}`, `tcp:${APP_PORT}`);

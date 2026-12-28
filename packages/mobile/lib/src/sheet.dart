@@ -41,15 +41,19 @@ Future<T?> showSheet<T>(
               curve: comes,
               reverseCurve: leaves,
             ),
-      builder: (context) => SingleChildScrollView(
-        // Above the bar of the phone and above the keyboard.
-        padding: EdgeInsets.only(
-          bottom: max(MediaQuery.viewPaddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom),
-        ),
-        child: SheetPaper(
-          title: title,
-          onClose: () => Navigator.of(context).pop(),
-          children: children(context),
+      builder: (context) => AnnotatedRegion(
+        // It may lie on a yellow page, whose bar is yellow.
+        value: systemBarsOf(context).copyWith(systemNavigationBarColor: colours.sheet),
+        child: SingleChildScrollView(
+          // Above the bar of the phone and above the keyboard.
+          padding: EdgeInsets.only(
+            bottom: max(MediaQuery.viewPaddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom),
+          ),
+          child: SheetPaper(
+            title: title,
+            onClose: () => Navigator.of(context).pop(),
+            children: children(context),
+          ),
         ),
       ),
     ),

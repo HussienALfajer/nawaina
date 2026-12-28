@@ -6,6 +6,7 @@ import 'models/given_up.dart' as models show GivenUp;
 import 'models/quote.dart' as models show Quote;
 import 'models/ride.dart' as models show Ride;
 import 'models/ride_list.dart' as models show RideList;
+import 'models/street.dart' as models show Street;
 
 sealed class CreateQuoteResult {}
 
@@ -17,6 +18,22 @@ final class CreateQuote201 implements CreateQuoteResult {
 
 final class CreateQuoteDefault implements CreateQuoteResult {
   const CreateQuoteDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}
+
+sealed class FindStreetResult {}
+
+final class FindStreet200 implements FindStreetResult {
+  const FindStreet200(this.value);
+
+  final models.Street value;
+}
+
+final class FindStreetDefault implements FindStreetResult {
+  const FindStreetDefault(this.statusCode, this.value);
 
   final int statusCode;
 

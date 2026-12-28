@@ -5,22 +5,34 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'app.dart';
+import 'customer/kept.dart';
+import 'customer/shell.dart';
 import 'generated/look.dart';
 import 'home.dart';
 import 'l10n/texts.dart';
+import 'look_choice.dart';
 import 'press_motion.dart';
 import 'sign_in/sign_in.dart';
 import 'signed_in.dart';
 
 /// Shows the sign-in or what is behind it, and the way between them.
 class Gate extends StatefulWidget {
-  const Gate({required this.app, required this.client, required this.person, super.key});
+  const Gate({
+    required this.app,
+    required this.client,
+    required this.person,
+    required this.kept,
+    required this.look,
+    super.key,
+  });
 
   final MobileApp app;
   final http.Client client;
 
   /// Who was signed in when the app was closed.
   final SignedIn? person;
+  final KeptCustomer kept;
+  final LookChoice? look;
 
   @override
   State<Gate> createState() => _GateState();
@@ -42,6 +54,15 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
 
   /// Counts the sign-ins, so that each begins with an empty page.
   int _round = 0;
+
+  /// The pages of the customer, which stay the same ones while they fall away.
+  GlobalKey _pages = GlobalKey();
+  GlobalKey _leavingPages = GlobalKey();
+  KeptCustomer? _leavingKept;
+  late KeptCustomer _kept = widget.kept;
+
+  /// The phone is still forgetting the person before.
+  Future<void> _forgotten = Future.value();
 
   @override
   void initState() {
@@ -85,8 +106,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
           number: value.number,
         );
         if (now.name == asked.name && now.number == asked.number) return;
-        setState(() => _person = now);
-        await KeptSignIn.keep(now);
+        _change(now);
       case Refused(:final problem) when problem.code == 'signed_out':
         final texts = Texts.of(context);
         _leave(problem.reason == 'other_phone' ? texts.signedOutByOtherPhone : texts.signedOut);
@@ -95,8 +115,14 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     }
   }
 
+  void _change(SignedIn now) {
+    if (_person?.token != now.token) return;
+    setState(() => _person = now);
+    unawaited(KeptSignIn.keep(now));
+  }
+
   void _enter(SignedIn person) {
-    unawaited(KeptSignIn.keep(person));
+    unawaited(_forgotten.then((_) => KeptSignIn.keep(person)));
     _said = null;
     if (MediaQuery.disableAnimationsOf(context)) {
       _entrance.value = 1;
@@ -117,7 +143,12 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
   }
 
   void _leave(String? said) {
-    unawaited(KeptSignIn.forget());
+    // What is still being written must not arrive after the storage was emptied.
+    _forgotten = _kept.end().then((_) => KeptSignIn.forget());
+    _leavingKept = _kept;
+    _kept = _kept.fresh();
+    _leavingPages = _pages;
+    _pages = GlobalKey();
     // A sheet of the person must not stay above the sign-in.
     Navigator.of(context).popUntil((route) => route.isFirst);
     _entrance.value = 0;
@@ -136,6 +167,32 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     }
   }
 
+  Widget _home(SignedIn person, {required bool isLeaving}) {
+    final after = _isEntering && !isLeaving ? LookMotion.entranceContents : Duration.zero;
+    if (widget.app == MobileApp.captain) {
+      return Home(
+        key: ValueKey(isLeaving ? 'leaving' : 'home $_round'),
+        app: widget.app,
+        person: person,
+        after: after,
+        onSignOut: isLeaving ? () {} : _signOut,
+      );
+    }
+    return CustomerShell(
+      key: isLeaving ? _leavingPages : _pages,
+      api: _api,
+      client: widget.client,
+      person: person,
+      kept: isLeaving ? _leavingKept! : _kept,
+      look: widget.look,
+      after: after,
+      isLeaving: isLeaving,
+      onPerson: _change,
+      onSignedOut: () => unawaited(_ask()),
+      onSignOut: _signOut,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final person = _person;
@@ -143,14 +200,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (person != null)
-          Home(
-            key: ValueKey('home $_round'),
-            app: widget.app,
-            person: person,
-            after: _isEntering ? LookMotion.entranceContents : Duration.zero,
-            onSignOut: _signOut,
-          ),
+        if (person != null) _home(person, isLeaving: false),
         if (person == null || _isEntering)
           AnimatedBuilder(
             key: ValueKey('sign-in $_round'),
@@ -171,11 +221,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
                 child: page,
               );
             },
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: Home(app: widget.app, person: leaving, after: Duration.zero, onSignOut: () {}),
-              ),
-            ),
+            child: IgnorePointer(child: ExcludeSemantics(child: _home(leaving, isLeaving: true))),
           ),
       ],
     );

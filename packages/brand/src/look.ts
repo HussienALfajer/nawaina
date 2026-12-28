@@ -158,6 +158,12 @@ export const type = {
   /** The smallest on a phone. */
   small: { size: 16, weight: 400, line: 1.5 },
   office: { size: 15, weight: 400, line: 1.5 },
+  /** On the ticket of a ride: who comes, and the plate, which is large when the car stands there. */
+  captain: { size: 22, weight: 700, line: 1.4 },
+  plate: { size: 17, weight: 700, line: 1.4 },
+  largePlate: { size: 30, weight: 700, line: 1.4 },
+  /** Who made the map. Nobody has to read it to use the app, but it has to stand there. */
+  credit: { size: 11, weight: 400, line: 1.5 },
 } as const satisfies Record<string, Type>;
 
 /** In logical pixels, from the smallest to the largest. `edge` is the one of a screen. */
@@ -177,6 +183,10 @@ export const corner = {
   seatBar: 4,
   /** The shape of a word that is not there yet. */
   bone: 7,
+  /** From and to on one card, the frame of a number plate, and the mark where a way ends. */
+  journey: 22,
+  plate: 8,
+  goal: 3.5,
   full: 999,
 } as const;
 
@@ -287,6 +297,32 @@ export const motion = {
   digitsApart: 60,
   /** Light that passes over what is loading. */
   loadingLight: 1400,
+  /** The other ways from one page of an app to the next: a circle from the finger, up from below, a fade. */
+  pageCircle: 640,
+  pageRises: 560,
+  pageFades: 320,
+  /** What stands on both pages travels from its old place to its new one. */
+  travels: 520,
+  /** The ticket lands, and its stub is torn off when the ride starts. */
+  ticketLands: 850,
+  stubTears: 950,
+  /** The end of a ride: the road brakes, two words come, and the receipt is printed. */
+  roadBrakes: 1350,
+  wordComes: 500,
+  receiptPrints: 1150,
+  /** The chosen car drives out and comes in again. */
+  carDrives: 980,
+  /** The drop that runs through the bar of the customer, and the bar itself when it goes. */
+  tabMark: 720,
+  tabIcon: 820,
+  tabBarGoes: 500,
+  /** A route draws itself on the map after the page has come. */
+  routeWaits: 520,
+  routeDraws: 850,
+  /** Something small springs up: a pin, a plate, a car on the map. */
+  pops: 500,
+  /** The circles around somebody for whom a captain is looked for. */
+  pulse: 2400,
 } as const;
 
 /** From one dash of the road to the next, under a waiting noon and under the city. */

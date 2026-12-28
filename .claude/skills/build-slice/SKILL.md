@@ -50,7 +50,7 @@ Fix the real findings and note why the others were dropped. One round is the rul
 
 ## Close
 
-Run the full check once, with nothing heavy beside it: no emulator, no browser, no other tests. In S-014 it ended for time twice because of that. The flows on a phone are GitHub's work (D-059). In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
+Run the full check once, after the last change, with no emulator, browser or other tests beside it. On the owner's computer run its groups one after another, `pnpm check --only web`, then `commands`, `mobile` and `documents`: all at once, tests that start a database ran out of time three times, and each group alone passed. The flows on a phone are GitHub's work (D-059). In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
 
 Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
 
@@ -64,6 +64,7 @@ Grown from real failures.
 - A phone, a server or a location that answers at once in a test hides what happens while somebody waits. Two reviews found orders that began at an old place, because the invented phone always knew where it was. For everything asked over a line or from a sensor, write one test with an answer that takes 5 seconds and one with none.
 - What a live message repeats counts every 3 seconds. Measure it for the longest real case before adding a field: the way of a 20 km ride would have cost 580 KB in 15 minutes, against a limit of 300 (S-013).
 - A helper script never reads or sources `.env`, not even for a port: give the variables of `verify` by hand.
+- A run of more than a few minutes starts after the last change, never before it. A test that can hang gets an end from outside, `timeout 300 flutter test …`: an endless loop in a widget test cost ten minutes in S-014.
 - Run `pnpm format` before the full check: the only full check of S-006 failed on formatting alone.
 - Never write a commit or a push behind a check with `;` or a new line: join them with `&&`. S-014 pushed a commit that did not compile.
 - Ride once by hand with both apps before the reviews, not after them. In S-014 forty tests and two reviews passed over an order that nobody could see behind the end page; the first ride found it.

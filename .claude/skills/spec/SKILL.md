@@ -39,7 +39,7 @@ The owner approves every new screen before anything behind it is built (D-021). 
 
 Use `docs/specs/_template.md`. Put what is expensive to change first: data, constraints, interfaces. Every acceptance criterion can be observed from outside and can fail. Every number the owner may change goes under Settings.
 
-Cut it into the fewest slices that one session each can finish and prove, with `docs/slices/_template.md` and the slice and tier rules in `docs/process/workflow.md`. Start from one slice and give the reason for every further one. The first goes through every layer, however thin.
+Cut it into the fewest slices that one session each can finish and prove, with `docs/slices/_template.md` and the slice and tier rules in `docs/process/workflow.md`. Start from one slice and give the reason for every further one, from the list there. The first goes through every layer, however thin. Settle a technical unknown with a short trial now, when that can be done, instead of leaving it to the build.
 
 For tier T0, add two lists to the spec:
 

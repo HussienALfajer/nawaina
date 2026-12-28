@@ -24,7 +24,7 @@ Then go on. For T0 the owner approved with the spec what these tests prove. Comp
 
 ## Build
 
-How is up to you. A thin version through every layer first, then fill it in; commit whenever a part works. Real errors are handled where they happen and explained to the user in Arabic that says what to do next.
+How is up to you. A thin version through every layer first, then fill it in; commit whenever a part works. When the slice rests on something technical that nobody has tried, try that first, as small as possible. As soon as the layers are joined, use the whole path once in the running app, before filling it in: tests of single files do not see a mistake between the layers, and it costs least now. Real errors are handled where they happen and explained to the user in Arabic that says what to do next.
 
 As soon as the first screen or text stands, and again before the first commit of the app, run the rules that take seconds: `pnpm check --only documents` (sizes, colours and corners written by hand) and `node --test acceptance/mobile-shared-place.test.mjs` (texts in the code). They are part of the full check, which otherwise finds them last.
 

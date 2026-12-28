@@ -56,7 +56,6 @@ Ahmad goes to work, the phone rings with an order that says everything, he accep
 - **An end that nobody expected.** When a ride vanishes from `captain/work`, the app asks the list of rides how it ended. What the captain did meanwhile is noted beside the ride by the server, and the captain is told so.
 - **Different from the drawing:** nothing that the spec left out; «لم نصل بعد، أعد الطريق» on the page of the cash; the note is named («ملاحظة الزبون»); with the largest text the offer has no map and the links scroll; «صوت الطريق» comes with S-015. The page about the phone has no picture above it, so that all three lines fit on a small phone; what is wrong with a code stands above the boxes instead of below; the ticket at the end also names the number of the ride, and the agreed price when another amount was paid.
 - **Numbers of ours, not decided by the owner:** an amount above three times the price is asked about again; an offer without internet ends 2.5 seconds after its time.
-- **Data:** see the table below.
 
 ### Evidence
 
@@ -74,9 +73,9 @@ Ahmad goes to work, the phone rings with an order that says everything, he accep
 | AC-8 | App; by hand: 1,000 for a price of 100, and what the customer then read |
 | AC-9 | App; server |
 | AC-10 | App; server; by hand, unplanned |
-| AC-11 | EIGHT |
+| AC-11 | Under way: the connection is looked at every 5 minutes for 8 hours, and one order rings at the end |
 | AC-12 | App: names, largest text, no movement; pictures of 20 pages by day and night; film; the `critic` agent |
 
-BYTES
+What it costs the captain's phone, counted between the app and the server: about 1 KB a minute while waiting, and about 70 KB for a ride of three minutes.
 
 Not proved: a real phone, its battery, sunlight, a real iPhone, and a screen reader in the hand of a person. The test of the installed apps cannot run on Android 13; GitHub runs it on Android 16.

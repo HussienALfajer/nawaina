@@ -85,8 +85,8 @@ async function askForCode() {
   await press('أرسل الرمز');
 }
 
-/** The page with the way out. For a customer it is behind a tab (S-013). */
-async function account({ name }) {
+/** The page with the way out, behind a tab (S-013). A captain prepares the phone first (S-014). */
+async function account({ name, id }) {
   if (name === 'customer') {
     // Android asks about the location first, over the whole page. The page is reached without it as well.
     const isRefusal = (text) => /^Don.t allow$/.test(text);
@@ -99,8 +99,19 @@ async function account({ name }) {
       if (!refusal) break;
       await tap(refusal);
     }
-    await press('حسابي');
+  } else {
+    for (const permission of ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION'])
+      await phone('shell', 'pm', 'grant', id, `android.permission.${permission}`);
+    await phone('shell', 'pm', 'grant', id, 'android.permission.POST_NOTIFICATIONS');
+    await phone('shell', 'dumpsys', 'deviceidle', 'whitelist', `+${id}`);
+    const isPrepared = (text) => text === 'هاتفي جاهز';
+    const page = await shows('حسابي', (text) => text === 'حسابي' || isPrepared(text));
+    if (isPrepared(page.text)) {
+      await sleep(3_000);
+      await press(page.text);
+    }
   }
+  await press('حسابي');
   await shows('تسجيل الخروج');
 }
 

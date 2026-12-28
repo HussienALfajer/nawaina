@@ -20,6 +20,10 @@ export type Phone = {
   /** The size, the text size and the setting for dark as they were. */
   restoreScreen(): Promise<void>;
   screenshot(name: string): Promise<void>;
+  /** Everything that the page «جهّز هاتفك للعمل» of the captain app asks for (S-014). */
+  allowEverything(): Promise<void>;
+  /** The phone finds itself here. */
+  standAt(place: { longitude: number; latitude: number }): Promise<void>;
 };
 
 export type PhoneLine = {
@@ -170,6 +174,8 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
       );
     }
   };
+  /** For the ride of S-014: an invented customer who orders, while the captain is the person at the phone. */
+  let guest: streets.Customer | undefined;
   /** The latest ride of whoever ordered last. */
   const lastRide = async () => {
     const [ride] = await environment.query<{ id: string; state: string; note: string | null; count: number }>(
@@ -261,6 +267,44 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
       streets.good(await streets.act(environment, driver.captain, ride.id, what, { place: at, ...more }));
     },
     ride: () => lastRide(),
+    'allow-everything': () => phone.allowEverything(),
+    /** The captain stands at the market, where the customer waits, or where they want to go. */
+    'stand-at': ({ where }: { where: 'market' | 'pickup' | 'destination' }) =>
+      phone.standAt({ market: streets.FURTHER, pickup: streets.HERE, destination: streets.THERE }[where]),
+    async 'customer-orders'() {
+      await streets.clearStreets(environment);
+      guest = await streets.newCustomer(environment, 'ليلى');
+    },
+    /** As soon as the captain is at work and the server knows where. */
+    async 'customer-pulls'() {
+      if (!guest) throw new Error('there is no customer');
+      await streets.until('a captain at work', async () => {
+        const [work] = await environment.query<{ is_there: boolean }>(
+          'select place_at is not null as is_there from captain_work where at_work_since is not null',
+        );
+        return work?.is_there;
+      });
+      const { price } = await streets.orderNow(environment, guest);
+      return { price };
+    },
+    async 'customer-says-code'() {
+      const ride = await lastRide();
+      if (!guest || !ride) throw new Error('there is no ride');
+      return { code: String(streets.good(await streets.rideOf(environment, guest, ride.id)).code) };
+    },
+    async 'customer-cancels'() {
+      const ride = await lastRide();
+      if (!guest || !ride) throw new Error('there is no ride');
+      streets.good(await streets.cancel(environment, guest, ride.id));
+    },
+    /** What the customer sees at the end, and the steps in the order in which they happened. */
+    async 'customer-sees'() {
+      const ride = await lastRide();
+      if (!guest || !ride) throw new Error('there is no ride');
+      const seen = streets.good(await streets.rideOf(environment, guest, ride.id));
+      const steps = (seen.steps as { state: string }[]).map(({ state }) => state);
+      return { state: seen.state, receipt: seen.receipt, stop: seen.stop, steps };
+    },
     'small-phone': () => phone.makeSmall(),
     night: ({ on }: { on: boolean }) => phone.setNight(on),
     'own-screen': () => phone.restoreScreen(),

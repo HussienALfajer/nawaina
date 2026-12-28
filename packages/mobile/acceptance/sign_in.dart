@@ -79,6 +79,8 @@ void signInOn(void Function() main, {required String app}) {
   Future<void> asAtFirst() async {
     await _ask('reset');
     await _ask('own-screen');
+    // What the page about the phone asks a captain for (S-014).
+    if (captain) await _ask('allow-everything');
   }
 
   setUp(asAtFirst);
@@ -87,13 +89,18 @@ void signInOn(void Function() main, {required String app}) {
   /// Nobody else has it. The number of a captain is known to Nawaina.
   Future<String> somebody() async => (await _ask(captain ? 'new-captain' : 'new-number'))['number'] as String;
 
-  /// The page with the name of whoever is in and the way out. For a customer it is behind a tab (S-013).
+  bool isIn() => ['حسابي', if (captain) 'هاتفي جاهز'].any((text) => _text(text).evaluate().isNotEmpty);
+
+  /// A captain prepares the phone once, and then has the tabs (S-014).
+  const prepared = 'هاتفي جاهز';
+
+  /// The page with the name of whoever is in and the way out, behind a tab (S-013).
   Future<void> account(WidgetTester tester) async {
-    if (!captain) await _press(tester, 'حسابي');
+    await _until(tester, 'the pages of the app', isIn);
+    if (_text('حسابي').evaluate().isEmpty) await _press(tester, prepared);
+    await _press(tester, 'حسابي');
     await _until(tester, 'the account', () => _text(_signOut).evaluate().isNotEmpty);
   }
-
-  bool isIn() => _text(captain ? _signOut : 'حسابي').evaluate().isNotEmpty;
 
   /// Opens the app as after a restart, with whatever it kept.
   Future<void> open(WidgetTester tester) async {
@@ -189,9 +196,7 @@ void signInOn(void Function() main, {required String app}) {
     await _ask('reset');
     await tester.pump(const Duration(milliseconds: 800));
     await writeCode(tester, code);
-    await (captain
-        ? _until(tester, 'the home page', () => _text(_signOut).evaluate().isNotEmpty)
-        : _shows(tester, 'عرّفنا بنفسك'));
+    await (captain ? _until(tester, 'the home page', isIn) : _shows(tester, 'عرّفنا بنفسك'));
   });
 
   testWidgets('AC-4 INV-11 the answer to the right code is lost, and the same code still comes in', (
@@ -206,9 +211,7 @@ void signInOn(void Function() main, {required String app}) {
     await _shows(tester, _notReachable, seconds: 17);
     await tester.pump(const Duration(milliseconds: 800));
     await writeCode(tester, code);
-    await (captain
-        ? _until(tester, 'the home page', () => _text(_signOut).evaluate().isNotEmpty)
-        : _shows(tester, 'عرّفنا بنفسك'));
+    await (captain ? _until(tester, 'the home page', isIn) : _shows(tester, 'عرّفنا بنفسك'));
   });
 
   testWidgets('AC-7 after a sign-in on a second phone this one says so and keeps nothing', (tester) async {

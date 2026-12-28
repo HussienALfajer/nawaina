@@ -1,6 +1,6 @@
 # S-014: A captain accepts, starts with the code and takes the cash
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.1
 - **Features:** F008, F012, F038, F039, F040
 - **Rules:** CAP-23, INV-11, RIDE-15 to RIDE-17, RIDE-21, RIDE-25, RIDE-28, D-045, D-051, D-053

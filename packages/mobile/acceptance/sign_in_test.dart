@@ -89,9 +89,12 @@ Future<void> _type(WidgetTester tester, String text, {int field = 0}) async {
   await _wait(tester, 600);
 }
 
-/// Who is in stands on the page of the account. For a customer it is behind a tab (S-013).
+/// Who is in stands on the page of the account, behind a tab (S-013, S-014). A captain prepares the phone first.
 Future<void> _account(WidgetTester tester, [MobileApp app = MobileApp.customer]) async {
-  if (app == MobileApp.captain) return;
+  if (app == MobileApp.captain) {
+    await _press(tester, 'هاتفي جاهز');
+    await _wait(tester, 1000);
+  }
   await _press(tester, 'حسابي');
   await _wait(tester, 700);
 }

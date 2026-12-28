@@ -54,6 +54,22 @@ export async function androidPhone(serial, pictures) {
       if (nightChanged) await shell('cmd', 'uimode', 'night', before.night);
       nightChanged = false;
     },
+    async allowEverything() {
+      const id = 'com.nawaina.captain';
+      const names = ['FINE_LOCATION', 'COARSE_LOCATION', 'BACKGROUND_LOCATION'].map(
+        (name) => `ACCESS_${name}`,
+      );
+      for (const name of [...names, 'POST_NOTIFICATIONS'])
+        await shell('pm', 'grant', id, `android.permission.${name}`);
+      await shell('dumpsys', 'deviceidle', 'whitelist', `+${id}`);
+    },
+    /** Twice, because Android tells an app only about a place that has changed. */
+    async standAt({ longitude, latitude }) {
+      for (const off of [0.00001, 0]) {
+        await adb(serial, ['emu', 'geo', 'fix', String(longitude + off), String(latitude)]);
+        await new Promise((done) => setTimeout(done, 1_200));
+      }
+    },
     async screenshot(name) {
       const child = spawn(
         join(androidSdk(), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb'),

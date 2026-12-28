@@ -9,6 +9,7 @@ import '../button.dart';
 import '../code_boxes.dart';
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
+import '../customer/ride.dart' show RideStage;
 import '../customer/ride_page.dart' show YellowPage;
 import '../customer/rolling.dart';
 import '../customer/turning.dart';

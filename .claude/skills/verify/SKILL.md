@@ -28,9 +28,9 @@ How far to go on a phone depends on what the change touches (D-059):
 
 | The change touches | What is enough |
 | --- | --- |
-| Place, ringing, a dark screen, the app ended by the system, work without internet, a new permission, or both mobile apps at once | A whole ride: `pnpm try ride`, then `--offline`, and by hand what they do not cover. A second emulator only when both apps have to be seen at the same moment |
-| Another screen of a mobile app | The pictures of the widget tests in day, night and with the largest text, and one short walk on one emulator |
-| Nothing on a phone | No emulator; GitHub runs the flows |
+| Place, ringing, a dark screen, the app ended by the system, work without internet, a new permission, or both mobile apps at once | A whole ride: `pnpm try ride`, then `--offline`, and by hand what they do not cover. An emulator beside the phone only when both apps have to be seen at the same moment |
+| Another screen of a mobile app | The pictures of the widget tests in day, night and with the largest text, and one short walk on the phone |
+| Nothing on a phone | No walk; GitHub runs the flows |
 
 Send the screenshots with the file tool. They stay in the scratchpad or in `build/`, which Git ignores; never elsewhere in the project.
 
@@ -50,13 +50,25 @@ The owner may have the project running, and their data must be the same afterwar
 | Browser | The one of the tests: Playwright, 360 × 640. A script outside the project gets it with `createRequire('<project>/apps/admin/package.json')('@playwright/test')`. The browser pane of the app works too |
 | Mobile apps | `pnpm phone customer --device emulator-5580`, then `captain`. Both stay installed side by side. Go on only after «✓ The app is open». When the command itself fails, that is a failed verdict; installing by hand may still show the rest |
 
-## The emulator
+## The owner's phone
 
-- **Never use a connected phone**, unless the owner asked for it in this conversation: it is somebody's own. Every `adb` command names the emulator with `-s emulator-5580`.
+The walk through a mobile app is done here (D-061), and never without the owner's word in this conversation: it is somebody's own. No phone, or no word: answer «not checked» for the mobile apps, and leave auto-merge off.
+
+1. Build first, so that the phone is borrowed for minutes only: `pnpm phone` builds before it installs, and the first build takes about five minutes.
+2. `pnpm try borrow --device <serial>`. It refuses a phone that is locked or has another app open: then ask the owner, never go round it. The place of the phone is invented from now on, for every app on it.
+3. `pnpm phone captain --device <serial>`, then `pnpm try` as below. It neither reads nor photographs anything but Nawaina, and touches nothing while another app is in front, such as a call; after 30 seconds it gives up. Then wait until the owner has finished.
+4. `pnpm try return --device <serial>`, also after a failure. Look yourself: no `com.nawaina` package that was not there, `appops get com.android.shell android:mock_location` says `default`, `adb reverse --list` has no line of ours.
+
+Every `adb` command names the phone with `-s`. Change nothing else on it, neither size nor text nor dark mode: those pictures come from the widget tests. Its pictures stay in `build/try/`. The serial number and the model never enter the repository.
+
+## An emulator
+
+For both apps at once, or when the owner asks for one. Every `adb` command names it with `-s emulator-5580`.
+
 - `adb` and `emulator` are in the Android SDK, usually not in the PATH: `$ANDROID_HOME`, or `%LOCALAPPDATA%\Android\Sdk`, or `~/Android/Sdk`, in `platform-tools` and `emulator`.
 - Take any phone (not a television) from `emulator -list-avds` and start it so that nothing in it changes for good, in the background: `emulator -avd <name> -port 5580 -read-only -no-snapshot -no-window -no-audio`. Other projects use the same ones; `-read-only` allows two at once. When port 5580 is taken by another session, choose another even number. Ready when `adb shell getprop sys.boot_completed` prints `1`.
-- In a cloud session no emulator can run; which changes are verified there all the same is in `docs/process/claude-code.md`, "Cloud or this computer".
-- No emulator, or it does not start: go on with the web applications and answer «not checked» for the mobile apps, with the reason.
+- In a cloud session neither a phone nor an emulator is there; what is verified there all the same is in `docs/process/claude-code.md`, "Cloud or this computer".
+- It does not start: go on with the web applications and answer «not checked» for the mobile apps, with the reason.
 - See: `adb exec-out screencap -p > file.png` in Git Bash. PowerShell 5 damages the file.
 - Read and press: `adb exec-out uiautomator dump /dev/tty` gives every text (in `content-desc`) with its place in `bounds`; `adb shell input tap <x> <y>` presses its middle. Before pressing, the dump must show `package="com.nawaina.<app>"`. The first one after opening can be empty: ask again. Press the text that is whole the same, not one that holds the same words. Invisible marks (U+2066 to U+2069) surround numbers.
 - In Git Bash put `MSYS_NO_PATHCONV=1` before `adb` commands with a path on the phone, or it turns `/dev/tty` into a Windows path.
@@ -98,4 +110,6 @@ Grown from real failures.
 - The acceptance tests of the server run what was built last. Build `apps/server` first, or a new test fails for the wrong reason.
 - After `adb reverse --remove` an open connection can live on for much longer than 8 seconds. Wait until the page says «بلا إنترنت» before you call something offline (S-014).
 - `adb` types no Arabic. Make the invented customer over the API (`sign-in/codes`, `sign-in/sessions`, `me`) and sign in with the number; the same account on a second phone signs the first one out.
+- A phone may take the invented place away by itself within seconds. `pnpm try` brings it back while it runs; between two commands the real place can come through (D-061).
+- Whoever lends a phone may still use it: on the first walk a call came in the middle. Tell the owner before you borrow it and when you have given it back.
 - Long runs (eight hours at work) begin after the last change to the app, or they count for nothing.

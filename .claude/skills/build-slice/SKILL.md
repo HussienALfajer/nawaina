@@ -52,7 +52,7 @@ Fix the real findings and note why the others were dropped. One round is the rul
 
 Run the full check once, after the last change, with no emulator, browser or other tests beside it: it takes about eight minutes, and its tests measure seconds. The flows on a phone are GitHub's work (D-059). In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
 
-Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
+Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. When the slice touches a mobile app and the walk on the owner's phone has not been done, leave auto-merge off and give the owner the message for it ("The walk on a phone" in `docs/process/workflow.md`). Otherwise turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
 
 ## Gotchas
 

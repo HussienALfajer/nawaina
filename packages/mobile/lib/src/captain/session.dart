@@ -156,6 +156,14 @@ class CaptainSession extends ChangeNotifier {
     return answer;
   }
 
+  /// As [_heard], for what the work does not need. When the server has no answer to one of these, whether there is
+  /// internet is decided by the question about the work: a captain without the list of cities can still drive.
+  Answer<T> _heardBeside<T>(Answer<T> answer) {
+    if (answer is! NotReachable<T>) return _heard(answer);
+    if (!_isOver && !isOffline && kept.steps.isEmpty && kept.workKey == null) unawaited(_askWork());
+    return answer;
+  }
+
   bool _isCatchingUp = false;
 
   /// What could not be sent or asked for without internet. One at a time: where only some questions are answered,
@@ -174,14 +182,14 @@ class CaptainSession extends ChangeNotifier {
   }
 
   Future<void> _askHome() async {
-    if (_heard(await api.home()) case Got(:final value) when !_isOver) {
+    if (_heardBeside(await api.home()) case Got(:final value) when !_isOver) {
       unawaited(kept.keepHome(value));
       _tell();
     }
   }
 
   Future<void> _askAbout() async {
-    if (_heard(await api.about()) case Got(:final value) when !_isOver) {
+    if (_heardBeside(await api.about()) case Got(:final value) when !_isOver) {
       unawaited(kept.keepAbout(value));
       _tell();
     }
@@ -196,7 +204,7 @@ class CaptainSession extends ChangeNotifier {
   bool hasRides = false;
 
   Future<void> askRides() async {
-    if (_heard(await api.rides()) case Got(:final value) when !_isOver) {
+    if (_heardBeside(await api.rides()) case Got(:final value) when !_isOver) {
       hasRides = true;
       // One that ended here a moment ago may not have arrived there yet.
       if (kept.steps.isEmpty) unawaited(kept.keepRides(value));
@@ -205,7 +213,7 @@ class CaptainSession extends ChangeNotifier {
   }
 
   Future<void> _askLandmarks() async {
-    if (_heard(await api.landmarks(kept.landmarks.isEmpty ? null : kept.landmarksMark))
+    if (_heardBeside(await api.landmarks(kept.landmarks.isEmpty ? null : kept.landmarksMark))
         case Got(value: (:final places, :final mark)?) when !_isOver) {
       unawaited(kept.keepLandmarks(places, mark));
       _places = null;
@@ -260,7 +268,7 @@ class CaptainSession extends ChangeNotifier {
       } else if (_isWatching && (!_line.isOpen || isOffline)) {
         await _askWork();
       } else if (isOffline && !_isWatching && _beats.isEven) {
-        await _askHome();
+        await _askWork();
       }
     } finally {
       _isAsking = false;

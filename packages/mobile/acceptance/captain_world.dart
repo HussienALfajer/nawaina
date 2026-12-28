@@ -196,6 +196,17 @@ class CaptainWorld {
       final line = StreamController<List<int>>();
       _lines[line] = null;
       line.add(_message(line));
+      // As over the network: whoever hangs up hears nothing more.
+      if (request case http.Abortable(:final abortTrigger?)) {
+        unawaited(
+          abortTrigger.whenComplete(() {
+            _lines.remove(line);
+            if (line.isClosed) return;
+            line.addError(http.RequestAbortedException(request.url));
+            unawaited(line.close());
+          }),
+        );
+      }
       return http.StreamedResponse(line.stream, 200);
     }
     final answer = _once(name, whole);
@@ -249,7 +260,7 @@ class CaptainWorld {
   void cut() {
     isCut = true;
     for (final line in _lines.keys) {
-      if (!line.isClosed) unawaited(line.close());
+      if (!line.isClosed) line.addError(const SocketException('cut'));
     }
     _lines.clear();
   }
@@ -283,7 +294,7 @@ class CaptainWorld {
       case 'GET landmarks':
         return _json(200, {'landmarks': landmarks});
       case 'GET captain/about':
-        return _json(200, {'car': car, 'nearMetres': 150});
+        return _json(200, {'car': car, 'nearMetres': 150, 'noShowMinutes': 5});
       case 'GET captain/work':
         return _json(200, work);
       case 'POST captain/work':

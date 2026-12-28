@@ -31,7 +31,7 @@ Future<CaptainApp> onTheWay(WidgetTester tester, {CaptainWorld? world}) async {
   await wait(tester, 1500);
   await press(tester, 'أقبل الرحلة');
   await wait(tester, 1200);
-  expect(screen(tester), contains('وصلت'), reason: 'after the acceptance');
+  expect(screen(tester), contains('لا أستطيع الوصول'), reason: 'after the acceptance');
   return app;
 }
 
@@ -239,8 +239,9 @@ void main() {
       final CaptainApp(:phone) = await atWork(tester, world: world);
       world.order(seconds: 15);
       await wait(tester, 5000);
-      final left = RegExp(r'^\d{1,2}$', multiLine: true).firstMatch(screen(tester))?.group(0);
-      expect(int.parse(left!), inInclusiveRange(9, 11));
+      // The digits of an amount that rolls stand alone too, but none of them is as large.
+      final numbers = RegExp(r'^\d{1,2}$', multiLine: true).allMatches(screen(tester));
+      expect(numbers.map((number) => int.parse(number.group(0)!)), contains(inInclusiveRange(9, 11)));
       // Nothing more is heard: the phone does not ring for something that is over.
       world.cut();
       await wait(tester, 14000);
@@ -518,8 +519,9 @@ void main() {
       // A position before them would tell the server that the phone was never away.
       final after = [for (final request in world.requests.skip(cutAt)) request.url.path];
       final position = after.indexWhere((path) => path.endsWith('/position'));
-      if (position >= 0)
+      if (position >= 0) {
         expect(position, greaterThan(after.lastIndexWhere((path) => path.endsWith('/finish'))));
+      }
     });
 
     testWidgets('AC-5 the system closes the app at every step in between', (tester) async {
@@ -927,7 +929,7 @@ void main() {
       await press(tester, 'استلمت مبلغًا آخر');
       await typeKeys(tester, '1600');
       await look('another amount');
-      await press(tester, 'سجّل 1600 ل.س');
+      await press(tester, 'سجّل 1,600 ل.س');
       await wait(tester, 3500);
       await look('the end');
       await press(tester, 'أكمل العمل');

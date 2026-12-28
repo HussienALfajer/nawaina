@@ -100,6 +100,18 @@ class _FinishedPageState extends State<FinishedPage> {
                 ),
               ],
             ),
+            // Before the ticket: below it, on a small phone, the buttons would cover them.
+            if (ride.wrongCode == 'asked' || ride.wrongCode == 'not_in_his_car')
+              LineComes(
+                child: Notice(
+                  kind: NoticeKind.error,
+                  text: ride.wrongCode == 'asked'
+                      ? texts.codeWrongAtEnd(ride.name)
+                      : texts.saidNotInCar(ride.name),
+                ),
+              ),
+            if (session.isOffline || session.kept.steps.isNotEmpty)
+              Notice(kind: NoticeKind.offline, text: texts.keptOnPhone),
             Printed(
               after: const Duration(milliseconds: 250),
               child: BlankTicket(
@@ -114,17 +126,6 @@ class _FinishedPageState extends State<FinishedPage> {
                 ],
               ),
             ),
-            if (ride.wrongCode == 'asked' || ride.wrongCode == 'not_in_his_car')
-              LineComes(
-                child: Notice(
-                  kind: NoticeKind.error,
-                  text: ride.wrongCode == 'asked'
-                      ? texts.codeWrongAtEnd(ride.name)
-                      : texts.saidNotInCar(ride.name),
-                ),
-              ),
-            if (session.isOffline || session.kept.steps.isNotEmpty)
-              Notice(kind: NoticeKind.offline, text: texts.keptOnPhone),
           ],
         ),
       ),

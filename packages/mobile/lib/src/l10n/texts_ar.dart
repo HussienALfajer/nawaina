@@ -382,7 +382,7 @@ class TextsAr extends Texts {
 
   @override
   String get signOutWaits =>
-      'رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف فقط. نرسلهما وحدنا حين يعود الإنترنت، وبعدها تستطيع الخروج.';
+      'رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف فقط. نرسلهما تلقائيًا حين يعود الإنترنت، وبعدها تستطيع الخروج.';
 
   @override
   String get stayHere => 'أبقى هنا';
@@ -1863,7 +1863,7 @@ class TextsAr extends Texts {
   String get gotOutEarly => 'نزل الزبون قبل الوجهة. هذا سعر الطريق المقطوع.';
 
   @override
-  String get keptOnPhone => 'نحفظها على هاتفك ونرسلها وحدنا.';
+  String get keptOnPhone => 'نحفظها على هاتفك ونرسلها تلقائيًا.';
 
   @override
   String iReceived(String amount) {

@@ -673,7 +673,7 @@ abstract class Texts {
   /// No description provided for @signOutWaits.
   ///
   /// In ar, this message translates to:
-  /// **'رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف فقط. نرسلهما وحدنا حين يعود الإنترنت، وبعدها تستطيع الخروج.'**
+  /// **'رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف فقط. نرسلهما تلقائيًا حين يعود الإنترنت، وبعدها تستطيع الخروج.'**
   String get signOutWaits;
 
   /// No description provided for @stayHere.
@@ -3151,7 +3151,7 @@ abstract class Texts {
   /// No description provided for @keptOnPhone.
   ///
   /// In ar, this message translates to:
-  /// **'نحفظها على هاتفك ونرسلها وحدنا.'**
+  /// **'نحفظها على هاتفك ونرسلها تلقائيًا.'**
   String get keptOnPhone;
 
   /// No description provided for @iReceived.

@@ -691,6 +691,62 @@ void main() {
       expect(screen(tester), contains(_waiting));
     });
 
+    testWidgets('AC-6 whoever is not in the car: no order covers it before the captain has read it', (
+      tester,
+    ) async {
+      final CaptainApp(:world) = await arrived(tester, isCut: true);
+      await typeCode(tester, '1111');
+      await wait(tester, 20000);
+      world.restore();
+      await wait(tester, 8000);
+      world
+        ..sayInHisCar(isIn: false)
+        ..order();
+      await wait(tester, 2000);
+      expect(screen(tester), contains('أوقفنا هذه الرحلة'));
+      expect(shows('أقبل الرحلة'), findsNothing);
+      await press(tester, 'أكمل العمل');
+      expect(shows('أقبل الرحلة').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('AC-3 AC-10 over the end of a ride: how an order ended, and «هل ما زلت هنا؟»', (
+      tester,
+    ) async {
+      final CaptainApp(:world) = await atTheEnd(tester);
+      await press(tester, 'استلمت 160 ل.س');
+      await wait(tester, 2000);
+      world.order();
+      await wait(tester, 2000);
+      world.loseOffer('taken');
+      await wait(tester, 1500);
+      expect(screen(tester), contains('اكتملت الرحلة'));
+      expect(screen(tester), contains('أخذ الطلب كابتن آخر. هذا لا يؤثر عليك.'));
+      world.askIfHere();
+      await wait(tester, 1500);
+      expect(screen(tester), contains('هل ما زلت هنا؟'));
+    });
+
+    testWidgets('AC-7 the end of a ride is asked for again until the answer has come', (tester) async {
+      final CaptainApp(:world) = await onTheWay(tester);
+      final id = world.ride!['id'];
+      world
+        ..rides = [
+          {
+            ...world.past(1041, hospital, at: clock.now(), state: 'cancelled'),
+            'id': id,
+            'endedBy': 'customer',
+          },
+        ]
+        ..refusals['GET captain/rides'] = (503, {})
+        ..ride = null
+        ..tell();
+      await wait(tester, 6000);
+      world.refusals.clear();
+      world.tell();
+      await wait(tester, 4000);
+      expect(screen(tester), contains('ألغى خالد الرحلة'));
+    });
+
     testWidgets('AC-5 nobody signs out while the cash of a ride waits on the phone', (tester) async {
       final CaptainApp(:world) = await atTheEnd(tester, isCut: true);
       await press(tester, 'استلمت 160 ل.س');

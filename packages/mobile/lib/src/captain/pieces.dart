@@ -53,6 +53,15 @@ String clockOf(Duration time) {
   return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
 }
 
+/// How the last order ended for this captain.
+String? wordOf(Texts texts, LastWord? said) => switch (said) {
+  LastWord.taken => texts.offerTaken,
+  LastWord.expired => texts.offerExpired,
+  LastWord.cancelled => texts.offerCancelled,
+  LastWord.withdrew => texts.youWithdrew,
+  null => null,
+};
+
 /// The time that an offer has left, by the clock of the server. It empties and turns red near its end.
 class Ring extends StatefulWidget {
   const Ring({required this.session, required this.offer, required this.stands, super.key});

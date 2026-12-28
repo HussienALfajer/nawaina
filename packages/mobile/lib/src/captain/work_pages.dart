@@ -170,13 +170,7 @@ class IdlePage extends StatelessWidget {
     final knows = session.canWork;
     final works = knows && !session.isOffline;
     final (:received, :count) = session.today();
-    final said = switch (session.said) {
-      LastWord.taken => texts.offerTaken,
-      LastWord.expired => texts.offerExpired,
-      LastWord.cancelled => texts.offerCancelled,
-      LastWord.withdrew => texts.youWithdrew,
-      null => null,
-    };
+    final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
     final hasNotice = said != null || !works;
     return Arriving(

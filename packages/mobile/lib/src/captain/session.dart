@@ -203,13 +203,15 @@ class CaptainSession extends ChangeNotifier {
   /// Whether the server was asked for the rides since the app opened.
   bool hasRides = false;
 
-  Future<void> askRides() async {
+  Future<bool> askRides() async {
     if (_heardBeside(await api.rides()) case Got(:final value) when !_isOver) {
       hasRides = true;
       // One that ended here a moment ago may not have arrived there yet.
       if (kept.steps.isEmpty) unawaited(kept.keepRides(value));
       _tell();
+      return true;
     }
+    return false;
   }
 
   Future<void> _askLandmarks() async {
@@ -404,7 +406,8 @@ class CaptainSession extends ChangeNotifier {
   }
 
   /// Is somebody still there, until when. The work ends then by itself.
-  DateTime? get asksUntil => atWork && _shown == null && _asksUntil != _answeredUntil ? _asksUntil : null;
+  DateTime? get asksUntil =>
+      atWork && !(_shown?.stage.isOn ?? false) && _asksUntil != _answeredUntil ? _asksUntil : null;
   DateTime? _asksUntil;
   DateTime? _answeredUntil;
   Timer? _workEnds;
@@ -517,7 +520,11 @@ class CaptainSession extends ChangeNotifier {
 
   /// Also while the end of a ride still stands there: for the server this captain is free, and an order that nobody
   /// sees would count as missed.
-  Offer? get offer => _shown?.stage.isOn ?? false ? null : _offer;
+  /// But whoever still has to let somebody get out safely reads that first.
+  Offer? get offer => switch (_shown) {
+    CaptainRide(:final stage, :final wrongCode) when stage.isOn || wrongCode == 'not_in_his_car' => null,
+    _ => _offer,
+  };
 
   /// The ride that the customer has just cancelled, when an order comes before the captain has read it.
   CaptainRide? get cancelledBefore =>
@@ -969,7 +976,7 @@ class CaptainSession extends ChangeNotifier {
       final since = before.since(RideStage.accepted);
       if (since == null || at.isAfter(since)) {
         kept.ride = null;
-        unawaited(_tellEndOf(before));
+        _lost = before;
       }
     }
 
@@ -995,14 +1002,26 @@ class CaptainSession extends ChangeNotifier {
       };
     }
     if (!kept.atWork) said = null;
+    unawaited(_tellEndOfLost());
     if (wasAtWork != kept.atWork || (before == null) != (kept.ride == null)) unawaited(kept.keepWork());
     _tell();
   }
 
   /// The server speaks of an ended ride for some minutes only. Whoever was away for longer hears it all the same.
-  Future<void> _tellEndOf(CaptainRide lost) async {
-    await askRides();
-    if (_isOver || kept.ride != null || _offer != null) return;
+  /// Asked again with the next state, until the answer has come.
+  Future<void> _tellEndOfLost() async {
+    final lost = _lost;
+    if (lost == null || _isAskingEnd || _offer != null) return;
+    if (kept.ride != null) return _lost = null;
+    // A failed question asks for the work, which leads here again: never at once.
+    if (_askedEndAt case final last? when clock.now().difference(last) < _beat) return;
+    _askedEndAt = clock.now();
+    _isAskingEnd = true;
+    final hasAnswer = await askRides();
+    _isAskingEnd = false;
+    if (_isOver || !hasAnswer || _offer != null) return;
+    _lost = null;
+    if (kept.ride != null) return;
     final end = kept.rides.where((one) => one.id == lost.id).firstOrNull?.toJson();
     if (end == null || RideStage.of(end['state']).isOn) return;
     kept.ride = lost.but({
@@ -1018,8 +1037,14 @@ class CaptainSession extends ChangeNotifier {
     _tell();
   }
 
+  CaptainRide? _lost;
+  bool _isAskingEnd = false;
+  DateTime? _askedEndAt;
+
   /// The newest that the server knows of a ride.
   void _takeRide(CaptainRide news) {
+    // A late answer about a ride that is over does not end the one that has begun since.
+    if (kept.ride case final now? when now.id != news.id && now.stage.isOn && !news.stage.isOn) return;
     final old = kept.ride?.id == news.id ? kept.ride : null;
     if (old != null && news.version < old.version) return;
     if (kept.closedRide == news.id && kept.steps.isEmpty && !news.stage.isOn) {

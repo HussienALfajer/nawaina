@@ -49,9 +49,7 @@ class Bell(private val context: Context) {
 
     /** The page stands there now. A message that drops down over it would hide the fare and the seconds. */
     fun seen() {
-        if (!isRinging) return
-        shelf.cancel(NUMBER)
-        show?.invoke(WorkService.CHANNEL)
+        if (isRinging) show?.invoke(WorkService.CHANNEL)
     }
 
     fun quiet() {

@@ -586,7 +586,8 @@ async function stop(
 
 /** AC-16: a ride that has ended stays as it ended. What the phone still had is written beside it. */
 async function writeBeside(trx: Trx, ride: Ride, action: Action, when: When): Promise<Outcome> {
-  if (!when.isLate) throw refused(`This ride is ${ride.state}`);
+  // What follows a late step was done without internet too, also when the last of it is only seconds old.
+  if (!when.isLate && !ride.marks.includes('late_after_end')) throw refused(`This ride is ${ride.state}`);
   await writeEvent(trx, ride.id, {
     ...{ kind: `late_${action.do.replace('-', '_')}`, by: 'captain', captainId: ride.captain_id, ...when },
     details: {

@@ -278,6 +278,8 @@ class CaptainWorld {
     ...more,
   });
 
+  bool _isBeside = false;
+
   http.Response _once(String name, http.Request request) {
     if (request.method == 'GET') return _of(name, request);
     return _done.putIfAbsent(keyOf(request), () => _of(name, request));
@@ -286,8 +288,14 @@ class CaptainWorld {
   http.Response _of(String name, http.Request request) {
     if (refusals[name] case (final status, final more)?) return _problem(status, more);
     final body = request.body.isEmpty ? <String, dynamic>{} : bodyOf(request);
-    // What was done without internet to a ride that had ended is only noted.
-    if (name.startsWith('POST captain/rides/ID/') && ride?['state'] == 'cancelled') return _json(200, ride!);
+    // What was done without internet to a ride that had ended is only noted. The first of it has to be late.
+    if (name.startsWith('POST captain/rides/ID/') && ride?['state'] == 'cancelled') {
+      final late = DateTime.parse(body['sentAt'] as String)
+          .difference(DateTime.parse(body['happenedAt'] as String));
+      if (late <= const Duration(seconds: 10) && !_isBeside) return _problem(409, {'code': 'refused'});
+      _isBeside = true;
+      return _json(200, ride!);
+    }
     switch (name) {
       case 'GET me':
         return _json(200, me);

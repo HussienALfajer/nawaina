@@ -100,6 +100,11 @@ class _FinishedPageState extends State<FinishedPage> {
                 ),
               ],
             ),
+            if (wordOf(texts, session.said) case final said?)
+              LineComes(
+                key: ValueKey(said),
+                child: Notice(kind: NoticeKind.information, text: said),
+              ),
             // Before the ticket: below it, on a small phone, the buttons would cover them.
             if (ride.wrongCode == 'asked' || ride.wrongCode == 'not_in_his_car')
               LineComes(
@@ -211,6 +216,11 @@ class EndedPage extends StatelessWidget {
           title: title,
           text: text,
         ),
+        if (wordOf(texts, session.said) case final said?)
+          LineComes(
+            key: ValueKey(said),
+            child: Notice(kind: NoticeKind.information, text: said),
+          ),
       ],
     );
   }

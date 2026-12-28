@@ -44,7 +44,7 @@ A slice is something a person can use or see from start to finish, for example "
 ## Done means
 
 1. Every acceptance criterion in the slice has a test or a recorded observation, and passes.
-2. The app was run and the flow was used. For screens: screenshots of the normal, empty, loading, error and offline states, right-to-left, on a small phone.
+2. The app was run and the flow was used, as far as the `verify` skill asks for this kind of change (D-059). For screens: screenshots of the normal, empty, loading, error and offline states, right-to-left, on a small phone.
 3. The project check passes: `pnpm check`. For a change to documents only, `node scripts/check.mjs` is enough.
 4. The review found nothing important that is still open.
 5. The roadmap and any rule that changed are updated.
@@ -60,6 +60,7 @@ If one of these cannot be met, the slice is not done, and the report says which 
 - Acceptance tests live in folders named `acceptance` and are committed before the code. Push that commit at once and write its hash in the Notes of the slice: later versions are compared with it, so never amend, squash or rebase it away.
 - A test that turns out to be wrong before it has merged may be corrected without asking (D-040), in a commit of its own, while its criterion in the slice, what that criterion takes from the spec, and for T0 the approved list of what the tests prove, stay word for word the same. Run `git fetch` first, because the guard knows only what was fetched. Write in Notes what was wrong and how you saw it; the report names every correction and says which let more through. `spec-reviewer` compares them all. After the review a correction needs it again, on that change, before the push; when auto-merge is already on, turn it off until then.
 - When the criterion, the list or a rule would change, ask the owner. A test that is already on `main` changes only with their approval, and the guard asks for it.
+- A run that takes longer than 30 minutes, such as eight hours with a dark screen, belongs to a night that the owner names (D-059). The slice merges without it: its criterion stays open in the slice, and `docs/backlog.md` says before what it is due.
 - A flaky test is a bug: find the cause. Do not add waits or retries to hide it.
 
 ## When to stop and ask

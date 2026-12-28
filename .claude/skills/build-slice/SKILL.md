@@ -32,7 +32,7 @@ If building shows that the spec is wrong, change the spec in the same branch and
 
 ## Prove
 
-Run the tests for what you changed. Then start the app and use the flow as the person in the spec would, with a slow or lost connection and a mistake included. The project's `verify` skill says how to start and drive it.
+Run the tests for what you changed. Then start the app and use the flow as the person in the spec would, with a slow or lost connection and a mistake included. The project's `verify` skill says how far to go, how to start and how to drive it with `pnpm try`.
 
 For screens, look at screenshots of every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. One round; a second only when the first found something important. Where the screen has to differ from the drawing, show the owner both.
 
@@ -50,7 +50,7 @@ Fix the real findings and note why the others were dropped. One round is the rul
 
 ## Close
 
-Run the full check once. In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
+Run the full check once, with nothing heavy beside it: no emulator, no browser, no other tests. In S-014 it ended for time twice because of that. The flows on a phone are GitHub's work (D-059). In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
 
 Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
 

@@ -1,6 +1,6 @@
 # S-015: The captain is led turn by turn, also without internet
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.1
 - **Features:** F041
 - **Rules:** CAP-23, RIDE-3, D-048, D-053, ADR-0004

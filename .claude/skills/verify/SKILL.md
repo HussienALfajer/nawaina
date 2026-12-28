@@ -24,6 +24,14 @@ For each application the change touches:
 
 Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the round trip without more, that is a sign-in in both mobile apps and in the admin panel, and the logo with «قريبًا» in the other two.
 
+How far to go on a phone depends on what the change touches (D-059):
+
+| The change touches | What is enough |
+| --- | --- |
+| Place, ringing, a dark screen, the app ended by the system, work without internet, a new permission, or both mobile apps at once | A whole ride: `pnpm try ride`, then `--offline`, and by hand what they do not cover. A second emulator only when both apps have to be seen at the same moment |
+| Another screen of a mobile app | The pictures of the widget tests in day, night and with the largest text, and one short walk on one emulator |
+| Nothing on a phone | No emulator; GitHub runs the flows |
+
 Send the screenshots with the file tool. They stay in the scratchpad or in `build/`, which Git ignores; never elsewhere in the project.
 
 ## Your own copy of everything
@@ -53,6 +61,16 @@ The owner may have the project running, and their data must be the same afterwar
 - Read and press: `adb exec-out uiautomator dump /dev/tty` gives every text (in `content-desc`) with its place in `bounds`; `adb shell input tap <x> <y>` presses its middle. Before pressing, the dump must show `package="com.nawaina.<app>"`. The first one after opening can be empty: ask again. Press the text that is whole the same, not one that holds the same words. Invisible marks (U+2066 to U+2069) surround numbers.
 - In Git Bash put `MSYS_NO_PATHCONV=1` before `adb` commands with a path on the phone, or it turns `/dev/tty` into a Windows path.
 
+## `pnpm try`: the walk as a command
+
+Start the server with `pnpm start > build/try/start.log`, install the app with `pnpm phone captain --device emulator-5580`, and add the captain with `pnpm captain:add 0933000456 --name "سامر الأحمد"`. Then:
+
+- `pnpm try enter --device emulator-5580` brings the captain from the number to work.
+- `pnpm try ride --device emulator-5580` drives a whole ride with an invented customer, a wrong code included, in about a minute and a half. `--offline` cuts the line from the arrival to the cash. A picture of every state and one sheet are in `build/try/`.
+- `pnpm try phone --device … tap "…" shot name` and `pnpm try customer order`, `get`, `cancel`, `ask` are for what the ride does not cover.
+
+The head of `scripts/try.mjs` names every step. When a slice adds a page or a state to the ride, add it there in the same pull request, instead of writing a script of your own. For a small phone: `adb shell wm size 720x1280` and `wm density 320`.
+
 ## Cutting the connection, and the other states
 
 - **Mobile:** `adb reverse --remove tcp:3500`, then wait 8 seconds, because an open connection lives on; back with `adb reverse tcp:3500 tcp:3500`. Flight mode does not cut it, because the traffic goes through the cable.
@@ -74,7 +92,6 @@ Nothing you started may still run, also after a failure:
 Grown from real failures.
 
 - Two sessions on this computer can use emulators at the same time. Look at `adb devices` before you choose a port.
-- Write one script for the whole walk at the start (order, accept, arrive, start, finish, a picture of each state, one sheet of all pictures), and run it once after a pass of fixes. In S-013 the same ride was driven by hand more than ten times.
 - An emulator that crashes twice is the wrong system image, not bad luck: take an older Android instead of trying settings.
 - The screen reader cannot be steered through `adb`: taps and keys pass it by. Take names and order from the `uiautomator` dump and the presses from the widget tests, and say that nobody has tried it by hand.
 - After `TaskStop` on `pnpm start`, its server can live on and answer with the old code. Look at the port before you start again.

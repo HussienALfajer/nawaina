@@ -1,0 +1,411 @@
+// pnpm try <what> ... : an emulator and an invented customer, driven from the command line, for `/verify`.
+// It needs `pnpm start` running, with its output in build/try/start.log. Pictures and what it remembers stay in
+// build/try. It never touches a real phone.
+//
+//   pnpm try enter --device emulator-5580      the captain app: from the number to work
+//   pnpm try ride --device emulator-5580       one whole ride with a picture of every state, and one sheet of all
+//   pnpm try ride --device … --offline         the same without internet from the arrival to the cash
+//   pnpm try phone --device … dump, tap <text>, has <text>, digits <n>, type <latin>, key <name>, shot <name>,
+//                                              at <longitude,latitude>, cut, back, sleep <seconds>: any number of them
+//   pnpm try customer order [<from> <to>] | get | cancel | ask <METHOD> <path> [<json>]
+//   pnpm try sheet <name> <picture> ...        pictures side by side
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { connect as connectTo, createServer } from 'node:net';
+import { join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+import { androidPhone } from './android-phone.mjs';
+import { databaseUrl, setting } from './environment.mjs';
+import { adb } from './mobile.mjs';
+import { buildServer, node, root, serverBuild } from './run.mjs';
+
+const HELP =
+  'Say what: `pnpm try enter|ride|phone|customer|sheet`. The head of scripts/try.mjs explains each.';
+const folder = resolve(root, 'build/try');
+const picture = (name) => join(folder, `${name}.png`);
+mkdirSync(folder, { recursive: true });
+
+class Stop extends Error {}
+const stop = (problem) => {
+  throw new Stop(problem);
+};
+
+const texts = JSON.parse(readFileSync(resolve(root, 'packages/mobile/lib/src/l10n/app_ar.arb'), 'utf8'));
+/** An invented captain, whom no other script signs in. */
+const CAPTAIN = '0933000456';
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    device: { type: 'string' },
+    captain: { type: 'string', default: CAPTAIN },
+    offline: { type: 'boolean', default: false },
+  },
+});
+const [what, ...rest] = positionals;
+const port = setting('SERVER_PORT');
+
+// ---- The phone
+
+/** Marks that turn the direction of a text, and spaces that do not break, are not on anybody's screen. */
+const plain = (text) =>
+  text
+    .replaceAll('&#10;', ' ')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&')
+    .replace(/[\u200e\u200f\u2066-\u2069]/g, '')
+    .replaceAll('\u00a0', ' ');
+
+async function openPhone() {
+  const serial = values.device ?? stop('Say which emulator: --device emulator-5580.');
+  if (!serial.startsWith('emulator-'))
+    stop(`${serial} is a real phone, which is somebody's own. Take an emulator.`);
+  const { phone } = await androidPhone(serial, folder);
+  const shell = (...args) => adb(serial, ['shell', ...args]);
+
+  /** Every text on the screen with its middle. */
+  async function look() {
+    const page = await adb(serial, ['exec-out', 'uiautomator', 'dump', '/dev/tty']).catch(() => '');
+    return [...page.matchAll(/<node [^>]*>/g)].flatMap(([one]) => {
+      const box = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(one)?.slice(1).map(Number);
+      return ['text', 'content-desc', 'hint'].flatMap((name) => {
+        const text = plain(new RegExp(` ${name}="([^"]*)"`).exec(one)?.[1] ?? '');
+        return box && text ? [{ text, x: (box[0] + box[2]) >> 1, y: (box[1] + box[3]) >> 1 }] : [];
+      });
+    });
+  }
+  /** The text that is whole the same comes first; otherwise one that begins with it, and then one that holds it. */
+  const among = (all, text) =>
+    all.find((one) => one.text === text) ??
+    all.find((one) => one.text.startsWith(text)) ??
+    all.find((one) => one.text.includes(text));
+  async function has(wanted, seconds = 20) {
+    const any = [wanted].flat();
+    const until = Date.now() + seconds * 1_000;
+    let all = [];
+    while (Date.now() < until) {
+      all = await look();
+      for (const text of any) {
+        const found = among(all, text);
+        if (found) return { ...found, wanted: text };
+      }
+      await sleep(300);
+    }
+    const seen = all.map(({ text }) => text).join(' | ') || 'nothing';
+    return stop(`«${any.join('» or «')}» did not come within ${seconds} s. On the screen: ${seen}`);
+  }
+  async function tap(text, seconds) {
+    const { x, y } = await has(text, seconds);
+    await shell('input', 'tap', String(x), String(y));
+  }
+  return {
+    ...{ serial, phone, shell, look, has, tap },
+    async digits(number) {
+      // The keys stand still, so one look is enough for all of them: each look takes about two seconds.
+      await has('0');
+      const keys = await look();
+      for (const digit of number) {
+        const { x, y } = keys.find(({ text }) => text === digit) ?? stop(`There is no key ${digit}.`);
+        await shell('input', 'tap', String(x), String(y));
+      }
+    },
+    connect: () => phone.connect(port),
+    cut: () => phone.disconnect(port),
+  };
+}
+
+/**
+ * A line to the server that can really be cut. Taking the way of `adb reverse` away leaves the connections that are
+ * open, and the app has one open all the time.
+ */
+async function openLine({ serial, shell }) {
+  const open = new Set();
+  let isCut = false;
+  const line = createServer((phone) => {
+    // The app may be gone already when it is refused.
+    phone.on('error', () => phone.destroy());
+    if (isCut) return phone.destroy();
+    const server = connectTo(Number(port), '127.0.0.1');
+    for (const [one, other] of [
+      [phone, server],
+      [server, phone],
+    ]) {
+      open.add(one);
+      one
+        .on('error', () => one.destroy())
+        .on('close', () => {
+          open.delete(one);
+          other.destroy();
+        })
+        .pipe(other);
+    }
+  });
+  await new Promise((done) => line.listen(0, '127.0.0.1', done));
+  await adb(serial, ['reverse', `tcp:${port}`, `tcp:${line.address().port}`]);
+  // The connections from before go another way, and end with the app. At work it goes on where it was.
+  await shell('am', 'force-stop', 'com.nawaina.captain');
+  await shell('monkey', '-p', 'com.nawaina.captain', '1');
+  const cut = () => {
+    isCut = true;
+    for (const one of open) one.destroy();
+  };
+  return {
+    cut,
+    mend: () => {
+      isCut = false;
+    },
+    /** Afterwards the app reaches the server without this program. */
+    async close() {
+      cut();
+      line.close();
+      await adb(serial, ['reverse', `tcp:${port}`, `tcp:${port}`]);
+    },
+  };
+}
+
+/** The last code that `pnpm start` has printed for this number. */
+async function codeFor(number) {
+  const log = join(folder, 'start.log');
+  if (!existsSync(log))
+    stop('There is no build/try/start.log. Start with `pnpm start > build/try/start.log`.');
+  for (let tries = 0; tries < 40; tries += 1) {
+    const lines = readFileSync(log, 'utf8').split('\n');
+    const line = lines.findLast((one) => one.includes(`Code for +963${number.slice(1)} in the captain app`));
+    const code = /(\d+)\s*$/.exec(line ?? '')?.[1];
+    if (code) return code;
+    await sleep(250);
+  }
+  return stop(
+    `No code for ${number} was printed. A number gets five a day: take another one with --captain.`,
+  );
+}
+
+/** The captain app is installed (`pnpm phone captain`) and open. Afterwards the captain waits for an order. */
+async function enter() {
+  const { phone, shell, has, tap, connect, digits } = await openPhone();
+  await connect();
+  await phone.allowEverything();
+  const steps = [texts.numberFirst, texts.phoneReady, texts.startWork, texts.waitForNext];
+  for (;;) {
+    const { wanted } = await has(steps, 40);
+    if (wanted === texts.waitForNext) return console.log('✓ The captain is at work.');
+    if (wanted === texts.numberFirst) {
+      const field = await has('+963');
+      const { width } = await sizeOf(shell);
+      await shell('input', 'tap', String(width >> 1), String(field.y));
+      await shell('input', 'text', values.captain);
+      // The keyboard covers the button.
+      await shell('input', 'keyevent', 'BACK');
+      await tap(texts.sendCode);
+      await sleep(1_500);
+      await digits(await codeFor(values.captain));
+      steps.shift();
+    } else {
+      await tap(wanted);
+      await sleep(1_500);
+    }
+  }
+}
+const sizeOf = async (shell) => {
+  const [, width, height] = /(\d+)x(\d+)\s*$/.exec((await shell('wm', 'size')).trim()) ?? [];
+  return { width: Number(width), height: Number(height) };
+};
+
+// ---- The customer
+
+const kept = join(folder, 'people.json');
+/** Invented people who are signed in, as `pnpm play` makes them. */
+async function people() {
+  if (!process.env.DATABASE_URL) process.env.NAWAINA_DEVELOPMENT ??= 'true';
+  process.env.DATABASE_URL ||= databaseUrl('nawaina_server', 'POSTGRES_SERVER_PASSWORD');
+  if (!process.env.BUILD_FOLDER) await buildServer();
+  const said = await node([`${serverBuild()}/play-prepare.js`], { cwd: 'apps/server' });
+  const made = said.trim().split('\n').at(-1);
+  writeFileSync(kept, made);
+  return JSON.parse(made);
+}
+let world = existsSync(kept) ? JSON.parse(readFileSync(kept, 'utf8')) : undefined;
+
+async function ask(method, path, body) {
+  world ??= await people();
+  const send = () =>
+    fetch(`http://127.0.0.1:${port}/v1/${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${world.customers[0].token}`,
+        ...(method !== 'GET' && { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() }),
+      },
+      ...(method !== 'GET' && { body: JSON.stringify(body ?? {}) }),
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => stop('Nawaina does not answer. Run `pnpm start` first and leave it open.'));
+  let answer = await send();
+  // Another database, or somebody who signed this customer out.
+  if (answer.status === 401) {
+    world = await people();
+    answer = await send();
+  }
+  const text = await answer.text();
+  if (!answer.ok) stop(`${method} ${path} was answered with ${answer.status}: ${text}`);
+  return text ? JSON.parse(text) : {};
+}
+const current = async () => (await ask('GET', 'rides/current')).ride;
+const point = (text) => {
+  const [longitude, latitude] = text.split(',').map(Number);
+  return { longitude, latitude };
+};
+async function order(from, to) {
+  const quote = await ask('POST', 'quotes', { from, to, vehicleType: 'taxi' });
+  return ask('POST', 'rides', { quoteId: quote.id });
+}
+/** Two places of the city, not too far from each other. */
+async function twoPlaces() {
+  world ??= await people();
+  const [from, ...others] = world.places;
+  const far = (one) => Math.hypot(one.longitude - from.longitude, one.latitude - from.latitude);
+  const to = others.sort((one, other) => far(one) - far(other)).find((one) => far(one) > 0.008);
+  return [from, to ?? stop('The city has too few places. `pnpm start` brings them.')].map(
+    ({ longitude, latitude }) => ({ longitude, latitude }),
+  );
+}
+
+async function customer([first, ...more]) {
+  if (first === 'order') {
+    const [from, to] = more.length === 2 ? more.map(point) : await twoPlaces();
+    console.log(JSON.stringify(await order(from, to)));
+  } else if (first === 'get') console.log(JSON.stringify(await current()));
+  else if (first === 'cancel') await ask('POST', `rides/${(await current()).id}/cancel`);
+  else if (first === 'ask' && more.length >= 2)
+    console.log(JSON.stringify(await ask(more[0], more[1], more[2] && JSON.parse(more[2]))));
+  else stop('`pnpm try customer` takes order, get, cancel or ask.');
+}
+
+// ---- One whole ride
+
+async function ride() {
+  const opened = await openPhone();
+  const { phone, has, tap, digits, connect } = opened;
+  const taken = [];
+  const shot = async (name) => {
+    await sleep(1_200);
+    const file = `ride-${String(taken.length + 1).padStart(2, '0')}-${name}`;
+    await phone.screenshot(file);
+    taken.push(picture(file));
+  };
+  const [from, to] = await twoPlaces();
+  await connect();
+  const line = values.offline ? await openLine(opened) : undefined;
+  try {
+    await drive();
+  } finally {
+    await line?.close();
+  }
+
+  async function drive() {
+    await phone.standAt({ ...from, longitude: from.longitude + 0.004 });
+    await has(texts.waitForNext, 30);
+    await sleep(4_000);
+    await order(from, to);
+    await has(texts.acceptRide);
+    await shot('order');
+    await tap(texts.acceptRide);
+    await has(texts.cannotReach);
+    await shot('way');
+    const { code, price } = await current();
+    await phone.standAt(from);
+    await has(texts.iArrived);
+    if (line) {
+      line.cut();
+      await has(texts.offline, 60);
+    }
+    await tap(texts.iArrived);
+    await shot('code');
+    if (!line) {
+      await digits(code === '1111' ? '2222' : '1111');
+      await shot('wrong-code');
+      await sleep(1_500);
+    }
+    await digits(code);
+    await sleep(2_500);
+    await shot('ride');
+    await phone.standAt(to);
+    await tap(texts.weArrived, 30);
+    await shot('cash');
+    await tap(texts.iReceived.replace('{amount}', (price / 100).toLocaleString('en-US')));
+    await has(texts.goOnWorking);
+    await shot('end');
+    line?.mend();
+    await tap(texts.goOnWorking);
+    await has(texts.waitForNext, 30);
+    // What waited on the phone goes one after another.
+    const newest = async () => (await ask('GET', 'rides')).rides[0];
+    let last = await newest();
+    for (let tries = 0; tries < 30 && last?.state !== 'completed'; tries += 1) {
+      await sleep(1_000);
+      last = await newest();
+    }
+    if (last?.state !== 'completed') stop(`The server says «${last?.state}» about the ride.`);
+    await sheet(line ? 'ride-offline' : 'ride', taken);
+    console.log(`✓ ${last.number} is completed on the server.`);
+  }
+}
+
+/** Pictures side by side, six in a row, with the browser of the tests. */
+async function sheet(name, files) {
+  const { chromium } = createRequire(resolve(root, 'apps/admin/package.json'))('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: Math.min(files.length, 6) * 332 + 12, height: 100 },
+    });
+    const images = files.map(
+      (file) => `data:image/png;base64,${readFileSync(resolve(file)).toString('base64')}`,
+    );
+    await page.setContent(
+      `<body style="margin:12px;display:flex;flex-wrap:wrap;gap:12px;background:gray">${images.map((one) => `<img width="320" src="${one}">`).join('')}`,
+    );
+    await page.screenshot({ path: picture(`sheet-${name}`), fullPage: true });
+  } finally {
+    await browser.close();
+  }
+  console.log(`build/try/sheet-${name}.png`);
+}
+
+async function phoneSteps(steps) {
+  const { phone, shell, look, has, tap, digits, connect, cut } = await openPhone();
+  const doing = {
+    tap,
+    digits,
+    has: async (text) => console.log((await has(text)).text),
+    type: (text) => shell('input', 'text', text),
+    key: (name) => shell('input', 'keyevent', name),
+    shot: (name) => phone.screenshot(name),
+    at: (place) => phone.standAt(point(place)),
+    sleep: (seconds) => sleep(Number(seconds) * 1_000),
+  };
+  const alone = {
+    dump: async () => console.log((await look()).map(({ text, x, y }) => `${text} @${x},${y}`).join('\n')),
+    cut,
+    back: connect,
+  };
+  const left = [...steps];
+  while (left.length > 0) {
+    const step = left.shift();
+    if (alone[step]) await alone[step]();
+    else if (doing[step] && left.length > 0) await doing[step](left.shift());
+    else stop(`There is no step «${step}», or it lacks its value.`);
+  }
+}
+
+try {
+  if (what === 'enter') await enter();
+  else if (what === 'ride') await ride();
+  else if (what === 'phone' && rest.length > 0) await phoneSteps(rest);
+  else if (what === 'customer') await customer(rest);
+  else if (what === 'sheet' && rest.length > 1) await sheet(rest[0], rest.slice(1));
+  else stop(HELP);
+} catch (error) {
+  if (!(error instanceof Stop)) throw error;
+  console.error(`✗ ${error.message}`);
+  process.exitCode = 1;
+}

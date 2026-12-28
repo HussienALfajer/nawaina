@@ -10,8 +10,6 @@ import '../button.dart';
 import '../l10n/texts.dart';
 import '../generated/look.dart';
 import '../notice.dart';
-import '../press_motion.dart';
-import '../pressable.dart';
 import '../rows.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
@@ -374,7 +372,7 @@ class _HelpPageState extends State<HelpPage> {
                   (texts.whatCode, texts.whatCodeAnswer),
                   (texts.howPay, texts.howPayAnswer),
                 ])
-                  _Question(
+                  Question(
                     question: question,
                     answer: answer,
                     isOpen: _open == question,
@@ -385,69 +383,6 @@ class _HelpPageState extends State<HelpPage> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// A question whose answer opens below it.
-class _Question extends StatelessWidget {
-  const _Question({
-    required this.question,
-    required this.answer,
-    required this.isOpen,
-    required this.onPress,
-  });
-
-  final String question;
-  final String answer;
-  final bool isOpen;
-  final VoidCallback onPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = Texts.of(context);
-    final colours = coloursOf(context);
-    final duration = MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.lineComes;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Pressable(
-          label: [question, if (isOpen) texts.shut else texts.open].join(texts.comma),
-          onPress: onPress,
-          isWide: true,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 58),
-            padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.tight),
-            child: Row(
-              spacing: LookSpace.close,
-              children: [
-                Expanded(
-                  child: Text(question, style: LookType.strong.copyWith(color: colours.ink)),
-                ),
-                AnimatedRotation(
-                  turns: isOpen ? -.25 : 0,
-                  duration: duration,
-                  curve: spring,
-                  child: const Onward(),
-                ),
-              ],
-            ),
-          ),
-        ),
-        ClipRect(
-          child: AnimatedSize(
-            duration: duration,
-            curve: comes,
-            alignment: Alignment.topCenter,
-            child: isOpen
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(LookSpace.near, 0, LookSpace.near, 14),
-                    child: Semantics(liveRegion: true, child: Say(answer)),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-        ),
-      ],
     );
   }
 }

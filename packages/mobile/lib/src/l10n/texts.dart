@@ -646,18 +646,6 @@ abstract class Texts {
   /// **'حسابي'**
   String get myAccount;
 
-  /// No description provided for @soonOrders.
-  ///
-  /// In ar, this message translates to:
-  /// **'من هنا تطلب سيارتك قريبًا.'**
-  String get soonOrders;
-
-  /// No description provided for @soonOrdersCaptain.
-  ///
-  /// In ar, this message translates to:
-  /// **'هنا تصلك الطلبات قريبًا.'**
-  String get soonOrdersCaptain;
-
   /// No description provided for @signOut.
   ///
   /// In ar, this message translates to:
@@ -2463,6 +2451,1128 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'نص كل رخصة كما كتبه أصحابها.'**
   String get licencesWhat;
+
+  /// No description provided for @tabWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمل'**
+  String get tabWork;
+
+  /// No description provided for @prepareTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'جهّز هاتفك للعمل'**
+  String get prepareTitle;
+
+  /// No description provided for @prepareWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرة واحدة فقط، حتى لا يفوتك طلب.'**
+  String get prepareWhy;
+
+  /// No description provided for @isPhoneReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'هاتفي جاهز؟'**
+  String get isPhoneReady;
+
+  /// No description provided for @isPhoneReadyWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن لم تصلك طلبات، فابدأ من هنا.'**
+  String get isPhoneReadyWhy;
+
+  /// No description provided for @allowLocation.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع، دائمًا'**
+  String get allowLocation;
+
+  /// No description provided for @allowLocationWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'لنرسل إليك أقرب الطلبات والشاشة مطفأة'**
+  String get allowLocationWhy;
+
+  /// No description provided for @allowNotifications.
+  ///
+  /// In ar, this message translates to:
+  /// **'الإشعارات'**
+  String get allowNotifications;
+
+  /// No description provided for @allowNotificationsWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليرن هاتفك حين يصل طلب'**
+  String get allowNotificationsWhy;
+
+  /// No description provided for @allowBattery.
+  ///
+  /// In ar, this message translates to:
+  /// **'العمل في الخلفية'**
+  String get allowBattery;
+
+  /// No description provided for @allowBatteryWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعض الهواتف توقف التطبيق لتوفير البطارية'**
+  String get allowBatteryWhy;
+
+  /// No description provided for @allow.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح'**
+  String get allow;
+
+  /// No description provided for @phoneReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'هاتفي جاهز'**
+  String get phoneReady;
+
+  /// No description provided for @allowBothFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بالموقع والإشعارات'**
+  String get allowBothFirst;
+
+  /// No description provided for @allowLocationFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بالموقع أولًا'**
+  String get allowLocationFirst;
+
+  /// No description provided for @allowNotificationsFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بالإشعارات أولًا'**
+  String get allowNotificationsFirst;
+
+  /// No description provided for @batteryLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن لم تسمح بالعمل في الخلفية، فقد يوقف هاتفك التطبيق ولا يرن.'**
+  String get batteryLater;
+
+  /// No description provided for @tryRing.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب صوت الطلب'**
+  String get tryRing;
+
+  /// No description provided for @ringTried.
+  ///
+  /// In ar, this message translates to:
+  /// **'هكذا يرن هاتفك حين يصل طلب، حتى وهو مقفل.'**
+  String get ringTried;
+
+  /// No description provided for @offWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت خارج العمل'**
+  String get offWork;
+
+  /// No description provided for @offWorkWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تصلك طلبات، ولا نعرف مكانك.'**
+  String get offWorkWhat;
+
+  /// No description provided for @locationOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع مغلق. بدونه لا نعرف أقرب الطلبات إليك.'**
+  String get locationOff;
+
+  /// No description provided for @startWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ العمل'**
+  String get startWork;
+
+  /// No description provided for @turnOnLocationFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل الموقع أولًا'**
+  String get turnOnLocationFirst;
+
+  /// No description provided for @mayNotRing.
+  ///
+  /// In ar, this message translates to:
+  /// **'قد لا يرن هاتفك. الإشعارات غير مسموحة.'**
+  String get mayNotRing;
+
+  /// No description provided for @mayStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'قد لا يرن هاتفك. الإشعارات مسموحة، لكن الهاتف قد يوقف التطبيق في الخلفية.'**
+  String get mayStop;
+
+  /// No description provided for @mayNotFind.
+  ///
+  /// In ar, this message translates to:
+  /// **'قد لا يرن هاتفك والشاشة مطفأة. اسمح بالموقع دائمًا، لا أثناء الاستخدام فقط.'**
+  String get mayNotFind;
+
+  /// No description provided for @prepareIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'جهّز هاتفي'**
+  String get prepareIt;
+
+  /// No description provided for @followedAtWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'أثناء العمل نعرف مكان سيارتك، حتى والشاشة مطفأة. ونتوقف حين توقف العمل.'**
+  String get followedAtWork;
+
+  /// No description provided for @carAndColour.
+  ///
+  /// In ar, this message translates to:
+  /// **'{model}، {type}'**
+  String carAndColour(String model, String type);
+
+  /// No description provided for @plateIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'لوحة {plate}'**
+  String plateIs(String plate);
+
+  /// No description provided for @atWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'في العمل'**
+  String get atWork;
+
+  /// No description provided for @atWorkLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت في العمل'**
+  String get atWorkLong;
+
+  /// No description provided for @ringsWhenOrder.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرن هاتفك حين يصل طلب.'**
+  String get ringsWhenOrder;
+
+  /// No description provided for @unknownPlace.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نعرف مكانك'**
+  String get unknownPlace;
+
+  /// No description provided for @locationOffAtWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع مغلق، فلا تصلك طلبات.'**
+  String get locationOffAtWork;
+
+  /// No description provided for @backToWorkAlone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تصلك طلبات حتى يعود الإنترنت. تعود إلى العمل وحدك.'**
+  String get backToWorkAlone;
+
+  /// No description provided for @waitForNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنتظر الطلب التالي'**
+  String get waitForNext;
+
+  /// No description provided for @stopWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقف العمل'**
+  String get stopWork;
+
+  /// No description provided for @receivedToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت اليوم'**
+  String get receivedToday;
+
+  /// No description provided for @ridesToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلاتك اليوم'**
+  String get ridesToday;
+
+  /// No description provided for @offerTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخذ الطلب كابتن آخر. هذا لا يؤثر عليك.'**
+  String get offerTaken;
+
+  /// No description provided for @offerExpired.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى وقت الطلب. هذا لا يؤثر عليك.'**
+  String get offerExpired;
+
+  /// No description provided for @offerCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغى الزبون الطلب. هذا لا يؤثر عليك.'**
+  String get offerCancelled;
+
+  /// No description provided for @youWithdrew.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعتذرت عن الرحلة. نبحث للزبون عن كابتن آخر.'**
+  String get youWithdrew;
+
+  /// No description provided for @newOrder.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب جديد'**
+  String get newOrder;
+
+  /// No description provided for @inCashShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'{currency} نقدًا'**
+  String inCashShort(String currency);
+
+  /// No description provided for @secondsLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{انتهى الوقت} =1{بقيت ثانية واحدة} =2{بقيت ثانيتان} few{بقيت {count} ثوانٍ} many{بقيت {count} ثانية} other{بقيت {count} ثانية}}'**
+  String secondsLeft(int count);
+
+  /// No description provided for @awayAndLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبعد عنك {far}، {minutes}'**
+  String awayAndLong(String far, String minutes);
+
+  /// No description provided for @rideFar.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة {far}، {minutes}'**
+  String rideFar(String far, String minutes);
+
+  /// No description provided for @ridesWithUs.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{أول رحلة معنا} =1{رحلة واحدة معنا} =2{رحلتان معنا} few{{count} رحلات معنا} many{{count} رحلة معنا} other{{count} رحلة معنا}}'**
+  String ridesWithUs(int count);
+
+  /// No description provided for @noteOfCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'«{note}»'**
+  String noteOfCustomer(String note);
+
+  /// No description provided for @acceptRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقبل الرحلة'**
+  String get acceptRide;
+
+  /// No description provided for @checkingFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'نتأكد أنك الأول'**
+  String get checkingFirst;
+
+  /// No description provided for @noThanks.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، شكرًا'**
+  String get noThanks;
+
+  /// No description provided for @refusingIsFree.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرفض لا يؤثر عليك أبدًا.'**
+  String get refusingIsFree;
+
+  /// No description provided for @acceptDidNotArrive.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصل قبولك. اضغط مرة أخرى قبل أن ينتهي الوقت.'**
+  String get acceptDidNotArrive;
+
+  /// No description provided for @someoneFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبقك كابتن آخر'**
+  String get someoneFirst;
+
+  /// No description provided for @someoneFirstWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا لا يؤثر عليك. تعود إلى الانتظار وحدك.'**
+  String get someoneFirstWhat;
+
+  /// No description provided for @newOrderFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب جديد، {amount} نقدًا'**
+  String newOrderFor(String amount);
+
+  /// No description provided for @orderFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {place}، يبعد {far}'**
+  String orderFrom(String place, String far);
+
+  /// No description provided for @pressToSee.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط لترى الطلب'**
+  String get pressToSee;
+
+  /// No description provided for @arriveAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصل {time}'**
+  String arriveAt(String time);
+
+  /// No description provided for @nameWaitsAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينتظرك عند {place}'**
+  String nameWaitsAt(String place);
+
+  /// No description provided for @nameWaitsShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} ينتظرك'**
+  String nameWaitsShort(String name);
+
+  /// No description provided for @nameWaitsMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} ينتظرك، {minutes}'**
+  String nameWaitsMinutes(String name, String minutes);
+
+  /// No description provided for @meetsAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'عند {place}'**
+  String meetsAt(String place);
+
+  /// No description provided for @iArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت'**
+  String get iArrived;
+
+  /// No description provided for @comeCloser.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقترب من المكان أولًا'**
+  String get comeCloser;
+
+  /// No description provided for @cannotReach.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا أستطيع الوصول'**
+  String get cannotReach;
+
+  /// No description provided for @cannotReachQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تستطيع الوصول؟'**
+  String get cannotReachQuestion;
+
+  /// No description provided for @cannotReachWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبحث ل{name} عن كابتن آخر فورًا، بالسعر نفسه.'**
+  String cannotReachWhat(String name);
+
+  /// No description provided for @withdrawOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يصل اعتذارك الآن، و{name} ما زال ينتظرك.'**
+  String withdrawOffline(String name);
+
+  /// No description provided for @withdrawOfflineCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يصل اعتذارك الآن، و{name} ما زال ينتظرك. إن استطعت فاتصل بنا.'**
+  String withdrawOfflineCall(String name);
+
+  /// No description provided for @withdraw.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعتذر عن الرحلة'**
+  String get withdraw;
+
+  /// No description provided for @goOnDriving.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل الطريق'**
+  String get goOnDriving;
+
+  /// No description provided for @showWholeWay.
+  ///
+  /// In ar, this message translates to:
+  /// **'أظهر الطريق كله'**
+  String get showWholeWay;
+
+  /// No description provided for @followMyCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتبع سيارتي'**
+  String get followMyCar;
+
+  /// No description provided for @askForCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطلب الرمز من {name}'**
+  String askForCode(String name);
+
+  /// No description provided for @notBeforeHeSits.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تبدأ حتى يركب.'**
+  String get notBeforeHeSits;
+
+  /// No description provided for @waitingSince.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنتظره منذ {time}'**
+  String waitingSince(String time);
+
+  /// No description provided for @startCodeDigits.
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز البدء، كتبت {count} من 4'**
+  String startCodeDigits(int count);
+
+  /// No description provided for @notThisCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليس هذا الرمز. تأكد أنه {name}. {count, plural, =1{بقيت محاولة واحدة} =2{بقيت محاولتان} few{بقيت {count} محاولات} many{بقيت {count} محاولة} other{بقيت {count} محاولة}}.'**
+  String notThisCode(String name, int count);
+
+  /// No description provided for @startCodeDead.
+  ///
+  /// In ar, this message translates to:
+  /// **'توقف الرمز بعد 5 محاولات. يظهر الآن رمز جديد عند الزبون.'**
+  String get startCodeDead;
+
+  /// No description provided for @typeAndGo.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب الرمز وانطلق. نتأكد منه حين يعود الإنترنت.'**
+  String get typeAndGo;
+
+  /// No description provided for @nobodyCame.
+  ///
+  /// In ar, this message translates to:
+  /// **'الزبون لم يأتِ'**
+  String get nobodyCame;
+
+  /// No description provided for @nobodyCameQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} لم يأتِ؟'**
+  String nobodyCameQuestion(String name);
+
+  /// No description provided for @nobodyCameWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتظره {minutes} على الأقل. بعدها تذهب ولا يؤثر هذا عليك.'**
+  String nobodyCameWhat(String minutes);
+
+  /// No description provided for @leftToWait.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي {time}'**
+  String leftToWait(String time);
+
+  /// No description provided for @nobodyCameGo.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يأتِ، أذهب'**
+  String get nobodyCameGo;
+
+  /// No description provided for @iWait.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنتظر'**
+  String get iWait;
+
+  /// No description provided for @rideTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرحلة إلى {place}'**
+  String rideTo(String place);
+
+  /// No description provided for @withAndPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'مع {name}، {amount} نقدًا'**
+  String withAndPrice(String name, String amount);
+
+  /// No description provided for @codeWasWrong.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرمز الذي كتبته غير صحيح. قف في مكان آمن. سألنا {name} إن كان معك.'**
+  String codeWasWrong(String name);
+
+  /// No description provided for @codeCheckedLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'نتأكد من الرمز حين يعود الإنترنت. أكمل الرحلة.'**
+  String get codeCheckedLater;
+
+  /// No description provided for @nameChangedDestination.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّر {name} الوجهة'**
+  String nameChangedDestination(String name);
+
+  /// No description provided for @newPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر الجديد {amount}'**
+  String newPrice(String amount);
+
+  /// No description provided for @weArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا'**
+  String get weArrived;
+
+  /// No description provided for @endsAtArrival.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر الإنهاء عند الوصول'**
+  String get endsAtArrival;
+
+  /// No description provided for @stoppedEarly.
+  ///
+  /// In ar, this message translates to:
+  /// **'توقفنا قبل الوجهة'**
+  String get stoppedEarly;
+
+  /// No description provided for @whyStopped.
+  ///
+  /// In ar, this message translates to:
+  /// **'لماذا توقفتم؟'**
+  String get whyStopped;
+
+  /// No description provided for @wantsOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'الزبون يريد النزول هنا'**
+  String get wantsOut;
+
+  /// No description provided for @wantsOutWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'يدفع سعر الطريق المقطوع، ونسأله إن كان هذا صحيحًا'**
+  String get wantsOutWhat;
+
+  /// No description provided for @carBrokeHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعطلت السيارة أو لا أستطيع الإكمال'**
+  String get carBrokeHere;
+
+  /// No description provided for @carBrokeHereWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يدفع الزبون شيئًا'**
+  String get carBrokeHereWhat;
+
+  /// No description provided for @customerSeesWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرى الزبون السبب الذي تختاره.'**
+  String get customerSeesWhy;
+
+  /// No description provided for @goOnRiding.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل الرحلة'**
+  String get goOnRiding;
+
+  /// No description provided for @receiveFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلم من {name}'**
+  String receiveFrom(String name);
+
+  /// No description provided for @poundsCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليرة سورية، نقدًا'**
+  String get poundsCash;
+
+  /// No description provided for @gotOutEarly.
+  ///
+  /// In ar, this message translates to:
+  /// **'نزل الزبون قبل الوجهة. هذا سعر الطريق المقطوع.'**
+  String get gotOutEarly;
+
+  /// No description provided for @keptOnPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحفظها على هاتفك ونرسلها وحدنا.'**
+  String get keptOnPhone;
+
+  /// No description provided for @iReceived.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت {amount}'**
+  String iReceived(String amount);
+
+  /// No description provided for @iReceivedOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت مبلغًا آخر'**
+  String get iReceivedOther;
+
+  /// No description provided for @howMuch.
+  ///
+  /// In ar, this message translates to:
+  /// **'كم استلمت؟'**
+  String get howMuch;
+
+  /// No description provided for @farAbovePrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا أكثر بكثير من السعر {amount}. هل كتبته صحيحًا؟'**
+  String farAbovePrice(String amount);
+
+  /// No description provided for @lockedPriceIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر المقفل {amount}'**
+  String lockedPriceIs(String amount);
+
+  /// No description provided for @belowPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل من السعر بـ {amount}'**
+  String belowPrice(String amount);
+
+  /// No description provided for @abovePrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكثر من السعر بـ {amount}'**
+  String abovePrice(String amount);
+
+  /// No description provided for @samePrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'يساوي السعر المقفل'**
+  String get samePrice;
+
+  /// No description provided for @customerSeesAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرى الزبون المبلغ على وصله كما تكتبه.'**
+  String get customerSeesAmount;
+
+  /// No description provided for @recordAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّل {amount}'**
+  String recordAmount(String amount);
+
+  /// No description provided for @amountFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب المبلغ أولًا'**
+  String get amountFirst;
+
+  /// No description provided for @amountTyped.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ {amount}'**
+  String amountTyped(String amount);
+
+  /// No description provided for @rideDone.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتملت الرحلة'**
+  String get rideDone;
+
+  /// No description provided for @received.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت'**
+  String get received;
+
+  /// No description provided for @goOnWorking.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل العمل'**
+  String get goOnWorking;
+
+  /// No description provided for @nameCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغى {name} الرحلة'**
+  String nameCancelled(String name);
+
+  /// No description provided for @nameCancelledWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تكمل الطريق إليه. هذا لا يؤثر عليك.'**
+  String get nameCancelledWhat;
+
+  /// No description provided for @weStoppedRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقفنا هذه الرحلة'**
+  String get weStoppedRide;
+
+  /// No description provided for @weStoppedRideWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'قال {name} إنه ليس في سيارتك. إن كان معك أحد فأنزله في مكان آمن. نراجع ما حدث.'**
+  String weStoppedRideWhat(String name);
+
+  /// No description provided for @weStoppedRideCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'قال {name} إنه ليس في سيارتك. إن كان معك أحد فأنزله في مكان آمن. نراجع ما حدث ونتصل بك.'**
+  String weStoppedRideCall(String name);
+
+  /// No description provided for @rideOver.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت الرحلة'**
+  String get rideOver;
+
+  /// No description provided for @rideOverNoShow.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتظرت {minutes} ولم يأتِ {name}. سجّلنا أنك كنت هناك، ولا يؤثر هذا عليك.'**
+  String rideOverNoShow(String minutes, String name);
+
+  /// No description provided for @rideOverWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت من دونك. هذا لا يؤثر عليك.'**
+  String get rideOverWhat;
+
+  /// No description provided for @staySafe.
+  ///
+  /// In ar, this message translates to:
+  /// **'سلامتك'**
+  String get staySafe;
+
+  /// No description provided for @staySafeWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخبرنا {name} أن السيارة تعطلت. لا يدفع شيئًا، ونطلب له سيارة أخرى إن أراد.'**
+  String staySafeWhat(String name);
+
+  /// No description provided for @staySafeOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'نخبر {name} حين يعود الإنترنت أن السيارة تعطلت. لا يدفع شيئًا.'**
+  String staySafeOffline(String name);
+
+  /// No description provided for @stopUntilFixed.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقف العمل حتى أصلحها'**
+  String get stopUntilFixed;
+
+  /// No description provided for @carIsReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'السيارة جاهزة، أكمل العمل'**
+  String get carIsReady;
+
+  /// No description provided for @stillHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل ما زلت هنا؟'**
+  String get stillHere;
+
+  /// No description provided for @stillHereWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'فاتك طلبان متتاليان. لا يؤثر هذا عليك، لكن الزبون ينتظر.'**
+  String get stillHereWhat;
+
+  /// No description provided for @yesHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، أنا هنا'**
+  String get yesHere;
+
+  /// No description provided for @stillHereEnds.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن لم تجب خلال {time}، نوقف العمل بدلًا عنك.'**
+  String stillHereEnds(String time);
+
+  /// No description provided for @noRidesCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل رحلة تكملها تجدها هنا مع ما استلمته.'**
+  String get noRidesCaptain;
+
+  /// No description provided for @ridesKeptHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه رحلاتك المحفوظة على هاتفك.'**
+  String get ridesKeptHere;
+
+  /// No description provided for @countOfRides.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لا رحلات} =1{رحلة واحدة} =2{رحلتان} few{{count} رحلات} many{{count} رحلة} other{{count} رحلة}}'**
+  String countOfRides(int count);
+
+  /// No description provided for @ridesAndSum.
+  ///
+  /// In ar, this message translates to:
+  /// **'{rides}، {amount}'**
+  String ridesAndSum(String rides, String amount);
+
+  /// No description provided for @timeAndName.
+  ///
+  /// In ar, this message translates to:
+  /// **'{time}، {name}'**
+  String timeAndName(String time, String name);
+
+  /// No description provided for @timeAndCancelled.
+  ///
+  /// In ar, this message translates to:
+  /// **'{time}، ألغاها الزبون'**
+  String timeAndCancelled(String time);
+
+  /// No description provided for @timeAndNoShow.
+  ///
+  /// In ar, this message translates to:
+  /// **'{time}، لم يأتِ الزبون'**
+  String timeAndNoShow(String time);
+
+  /// No description provided for @timeAndBroken.
+  ///
+  /// In ar, this message translates to:
+  /// **'{time}، توقفت السيارة'**
+  String timeAndBroken(String time);
+
+  /// No description provided for @timeAndEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'{time}، لم تكتمل'**
+  String timeAndEnded(String time);
+
+  /// No description provided for @theCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'الزبون'**
+  String get theCustomer;
+
+  /// No description provided for @cancelledByCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغى الزبون هذه الرحلة. لا يؤثر هذا عليك.'**
+  String get cancelledByCustomer;
+
+  /// No description provided for @endedNoShow.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يأتِ الزبون. لا يؤثر هذا عليك.'**
+  String get endedNoShow;
+
+  /// No description provided for @endedBroken.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعطلت السيارة، ولم يدفع الزبون شيئًا.'**
+  String get endedBroken;
+
+  /// No description provided for @endedOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تكتمل هذه الرحلة.'**
+  String get endedOther;
+
+  /// No description provided for @noOrdersCome.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تصلني طلبات'**
+  String get noOrdersCome;
+
+  /// No description provided for @noOrdersComeWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نفحص هاتفك خطوة خطوة'**
+  String get noOrdersComeWhat;
+
+  /// No description provided for @questionsOfCaptains.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسئلة الكباتن'**
+  String get questionsOfCaptains;
+
+  /// No description provided for @askRefuse.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل يضرني رفض طلب؟'**
+  String get askRefuse;
+
+  /// No description provided for @askRefuseAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا. الرفض وانتهاء الوقت لا ينقصان شيئًا ولا يؤخران طلبك التالي.'**
+  String get askRefuseAnswer;
+
+  /// No description provided for @askThree.
+  ///
+  /// In ar, this message translates to:
+  /// **'لماذا تصل الطلبات إلى أكثر من كابتن؟'**
+  String get askThree;
+
+  /// No description provided for @askThreeAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسأل الأقرب إلى الزبون في الوقت نفسه، وأول من يقبل يأخذ الرحلة. هكذا لا ينتظر الزبون.'**
+  String get askThreeAnswer;
+
+  /// No description provided for @askOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا لو انقطع الإنترنت؟'**
+  String get askOffline;
+
+  /// No description provided for @askOfflineAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل رحلتك. الطريق محفوظ على هاتفك، والرمز والمبلغ يصلان إلينا حين يعود.'**
+  String get askOfflineAnswer;
+
+  /// No description provided for @askTraffic.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا لو طال الطريق بسبب الزحام؟'**
+  String get askTraffic;
+
+  /// No description provided for @askTrafficAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر مقفل للطرفين. يتغيّر فقط إن غيّر الزبون وجهته، وترى السعر الجديد فورًا.'**
+  String get askTrafficAnswer;
+
+  /// No description provided for @askUnpaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا لو لم يدفع الزبون؟'**
+  String get askUnpaid;
+
+  /// No description provided for @askUnpaidAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب المبلغ الذي استلمته فعلًا، ولو كان صفرًا. نراه إلى جانب السعر، ويراه الزبون على وصله.'**
+  String get askUnpaidAnswer;
+
+  /// No description provided for @myCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيارتي'**
+  String get myCar;
+
+  /// No description provided for @isPhoneReadyForWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'هاتفي جاهز للعمل؟'**
+  String get isPhoneReadyForWork;
+
+  /// No description provided for @allReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل شيء جاهز'**
+  String get allReady;
+
+  /// No description provided for @couldBeBetter.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوجد ما يمكن تحسينه'**
+  String get couldBeBetter;
+
+  /// No description provided for @nightLookWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'أريح لعينيك في القيادة ليلًا'**
+  String get nightLookWhy;
+
+  /// No description provided for @loudRing.
+  ///
+  /// In ar, this message translates to:
+  /// **'رنين الطلب العالي'**
+  String get loudRing;
+
+  /// No description provided for @loudRingWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدونه يهتز الهاتف فقط'**
+  String get loudRingWhy;
+
+  /// No description provided for @carModel.
+  ///
+  /// In ar, this message translates to:
+  /// **'النوع'**
+  String get carModel;
+
+  /// No description provided for @carColour.
+  ///
+  /// In ar, this message translates to:
+  /// **'اللون'**
+  String get carColour;
+
+  /// No description provided for @worksAs.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعمل كـ'**
+  String get worksAs;
+
+  /// No description provided for @carReviewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتأكد الزبون من اللوحة قبل أن يركب، لذلك نراجع أي تغيير أولًا.'**
+  String get carReviewed;
+
+  /// No description provided for @loadingCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'نفتح بيانات سيارتك'**
+  String get loadingCar;
+
+  /// No description provided for @carOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'تظهر سيارتك هنا حين يعود الإنترنت.'**
+  String get carOffline;
+
+  /// No description provided for @netStripRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل رحلتك كالعادة.'**
+  String get netStripRide;
+
+  /// No description provided for @wentBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يقبل الخادم هذه الخطوة. تابع من هنا.'**
+  String get wentBack;
+
+  /// No description provided for @retriesAlone.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعيد المحاولة وحدنا.'**
+  String get retriesAlone;
+
+  /// No description provided for @locationOffOnRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموقع مغلق. شغّله ليعرف الزبون أين أنت.'**
+  String get locationOffOnRide;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

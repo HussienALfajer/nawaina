@@ -162,6 +162,14 @@ export const type = {
   captain: { size: 22, weight: 700, line: 1.4 },
   plate: { size: 17, weight: 700, line: 1.4 },
   largePlate: { size: 30, weight: 700, line: 1.4 },
+  /** What a captain reads while driving: nothing there is smaller (AC-4 of S-014). */
+  driving: { size: 18, weight: 400, line: 1.5 },
+  /** The price of an order, the minutes of a way, and the cash. The second one of each is for a short phone. */
+  orderPrice: { size: 60, weight: 700, line: 1.1 },
+  orderPriceLow: { size: 46, weight: 700, line: 1.1 },
+  wayMinutes: { size: 40, weight: 700, line: 1.2 },
+  wayMinutesLow: { size: 31, weight: 700, line: 1.2 },
+  cash: { size: 96, weight: 700, line: 1.1 },
   /** Who made the map. Nobody has to read it to use the app, but it has to stand there. */
   credit: { size: 11, weight: 400, line: 1.5 },
 } as const satisfies Record<string, Type>;
@@ -321,6 +329,8 @@ export const motion = {
   routeDraws: 850,
   /** Something small springs up: a pin, a plate, a car on the map. */
   pops: 500,
+  /** Another captain was first: it is read, and then the waiting goes on by itself. */
+  readsLate: 5000,
   /** The circles around somebody for whom a captain is looked for. */
   pulse: 2400,
 } as const;

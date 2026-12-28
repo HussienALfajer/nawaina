@@ -172,3 +172,9 @@ class Api {
     },
   );
 }
+
+/// Our server cannot answer at the moment. The same request may work a little later.
+bool isPassing(Failed<Object?> failed) => switch (failed) {
+  NotReachable() => true,
+  Refused(:final problem) => problem.status >= 500,
+};

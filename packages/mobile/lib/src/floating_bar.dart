@@ -1,20 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../generated/look.dart';
-import '../look_icon.dart';
-import '../l10n/texts.dart';
-import '../press_motion.dart';
-import '../pressable.dart';
-import '../theme.dart';
+import 'generated/look.dart';
+import 'look_icon.dart';
+import 'pressable.dart';
 
-enum CustomerTab { home, rides, help, account }
+typedef BarTab = ({String word, LookShape icon});
 
 /// The bar that floats over the pages: the way home alone in a circle, and the other three beside it.
 class FloatingBar extends StatefulWidget {
-  const FloatingBar({required this.chosen, required this.onChoose, required this.isShown, super.key});
+  const FloatingBar({
+    required this.tabs,
+    required this.chosen,
+    required this.onChoose,
+    required this.isShown,
+    super.key,
+  });
 
-  final CustomerTab chosen;
-  final ValueChanged<CustomerTab> onChoose;
+  /// The way home first.
+  final List<BarTab> tabs;
+
+  final int chosen;
+  final ValueChanged<int> onChoose;
   final bool isShown;
 
   @override
@@ -23,7 +29,7 @@ class FloatingBar extends StatefulWidget {
 
 class _FloatingBarState extends State<FloatingBar> with SingleTickerProviderStateMixin {
   late final _time = AnimationController(vsync: this, duration: LookMotion.tabIcon, value: 1);
-  late CustomerTab _before = widget.chosen;
+  late int _before = widget.chosen;
 
   static const _circle = 82.0;
   static const _gap = 9.0;
@@ -48,22 +54,15 @@ class _FloatingBarState extends State<FloatingBar> with SingleTickerProviderStat
   }
 
   /// The middle of a tab from the start of the bar.
-  static double _middle(CustomerTab tab, double width) {
-    if (tab == CustomerTab.home) return _circle / 2;
+  static double _middle(int tab, double width) {
+    if (tab == 0) return _circle / 2;
     final one = (width - _circle - _gap) / 3;
-    return _circle + _gap + one * (tab.index - .5);
+    return _circle + _gap + one * (tab - .5);
   }
 
   @override
   Widget build(BuildContext context) {
-    final texts = Texts.of(context);
     final isNight = Theme.brightnessOf(context) == Brightness.dark;
-    final words = {
-      CustomerTab.home: (texts.tabHome, LookIcons.home),
-      CustomerTab.rides: (texts.tabRides, LookIcons.time),
-      CustomerTab.help: (texts.tabHelp, LookIcons.messages),
-      CustomerTab.account: (texts.myAccount, LookIcons.account),
-    };
     Widget ground(Widget child) => DecoratedBox(
       decoration: BoxDecoration(
         // Black by day and by night, as the drawing has it.
@@ -80,9 +79,9 @@ class _FloatingBarState extends State<FloatingBar> with SingleTickerProviderStat
       ),
       child: child,
     );
-    Widget tab(CustomerTab id) => _Tab(
-      word: words[id]!.$1,
-      icon: words[id]!.$2,
+    Widget tab(int id) => _Tab(
+      word: widget.tabs[id].word,
+      icon: widget.tabs[id].icon,
       isChosen: id == widget.chosen,
       time: _time,
       onPress: () => widget.onChoose(id),
@@ -98,13 +97,15 @@ class _FloatingBarState extends State<FloatingBar> with SingleTickerProviderStat
               Row(
                 spacing: _gap,
                 children: [
-                  SizedBox(width: _circle, height: _height, child: ground(tab(CustomerTab.home))),
+                  SizedBox(width: _circle, height: _height, child: ground(tab(0))),
                   Expanded(
                     child: SizedBox(
                       height: _height,
                       child: ground(
                         Row(
-                          children: [for (final id in CustomerTab.values.skip(1)) Expanded(child: tab(id))],
+                          children: [
+                            for (var id = 1; id < widget.tabs.length; id += 1) Expanded(child: tab(id)),
+                          ],
                         ),
                       ),
                     ),
@@ -242,70 +243,4 @@ class _Tab extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// Leads back to the ride from every other page.
-class RideBanner extends StatelessWidget {
-  const RideBanner({required this.picture, required this.text, required this.onPress, super.key});
-
-  final Widget picture;
-  final String text;
-  final VoidCallback onPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = Texts.of(context);
-    final colours = coloursOf(context);
-    final isNight = Theme.brightnessOf(context) == Brightness.dark;
-    return TweenAnimationBuilder(
-      tween: Tween(begin: 1.0, end: 0.0),
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.lineComes,
-      curve: comes,
-      builder: (context, below, child) => Transform.translate(
-        offset: Offset(0, 60 * below),
-        child: Opacity(opacity: 1 - below, child: child),
-      ),
-      child: Pressable(
-        label: '$text${texts.comma}${texts.backToRide}',
-        onPress: onPress,
-        isWide: true,
-        corners: const BorderRadius.all(LookCorner.card),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 66),
-          padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: 9),
-          decoration: BoxDecoration(
-            color: colours.card,
-            borderRadius: const BorderRadius.all(LookCorner.card),
-            border: Border.all(color: isNight ? LookColours.day.brand : LookColours.day.onBrand, width: 2.5),
-            boxShadow: [
-              BoxShadow(
-                color: LookColours.day.onBrand.withValues(alpha: .27),
-                offset: const Offset(0, 10),
-                blurRadius: 26,
-              ),
-            ],
-          ),
-          child: Row(
-            spacing: LookSpace.close,
-            children: [
-              picture,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      text,
-                      style: LookType.label.copyWith(color: colours.ink, fontWeight: FontWeight.w700),
-                    ),
-                    Text(texts.backToRide, style: LookType.small.copyWith(color: colours.soft)),
-                  ],
-                ),
-              ),
-              LookIcon(LookIcons.onward, colour: colours.ink, size: 20, line: 2.5),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }

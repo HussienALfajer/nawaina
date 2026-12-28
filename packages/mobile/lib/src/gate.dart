@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
 import 'app.dart';
+import 'captain/kept.dart';
+import 'captain/shell.dart';
 import 'customer/kept.dart';
 import 'customer/shell.dart';
 import 'generated/look.dart';
-import 'home.dart';
 import 'l10n/texts.dart';
 import 'look_choice.dart';
+import 'personal_shelf.dart';
 import 'press_motion.dart';
 import 'sign_in/sign_in.dart';
 import 'signed_in.dart';
@@ -31,7 +33,7 @@ class Gate extends StatefulWidget {
 
   /// Who was signed in when the app was closed.
   final SignedIn? person;
-  final KeptCustomer kept;
+  final Kept kept;
   final LookChoice? look;
 
   @override
@@ -55,11 +57,11 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
   /// Counts the sign-ins, so that each begins with an empty page.
   int _round = 0;
 
-  /// The pages of the customer, which stay the same ones while they fall away.
+  /// The pages of the person, which stay the same ones while they fall away.
   GlobalKey _pages = GlobalKey();
   GlobalKey _leavingPages = GlobalKey();
-  KeptCustomer? _leavingKept;
-  late KeptCustomer _kept = widget.kept;
+  Kept? _leavingKept;
+  late Kept _kept = widget.kept;
 
   /// The phone is still forgetting the person before.
   Future<void> _forgotten = Future.value();
@@ -169,13 +171,19 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
 
   Widget _home(SignedIn person, {required bool isLeaving}) {
     final after = _isEntering && !isLeaving ? LookMotion.entranceContents : Duration.zero;
-    if (widget.app == MobileApp.captain) {
-      return Home(
-        key: ValueKey(isLeaving ? 'leaving' : 'home $_round'),
-        app: widget.app,
+    final kept = isLeaving ? _leavingKept! : _kept;
+    if (kept is KeptCaptain) {
+      return CaptainShell(
+        key: isLeaving ? _leavingPages : _pages,
+        api: _api,
+        client: widget.client,
         person: person,
+        kept: kept,
+        look: widget.look,
         after: after,
-        onSignOut: isLeaving ? () {} : _signOut,
+        isLeaving: isLeaving,
+        onSignedOut: () => unawaited(_ask()),
+        onSignOut: _signOut,
       );
     }
     return CustomerShell(
@@ -183,7 +191,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
       api: _api,
       client: widget.client,
       person: person,
-      kept: isLeaving ? _leavingKept! : _kept,
+      kept: kept as KeptCustomer,
       look: widget.look,
       after: after,
       isLeaving: isLeaving,

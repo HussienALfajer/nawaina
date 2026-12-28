@@ -64,6 +64,8 @@ Solar has none that is right for Syria. They keep its square of 24 and its line 
 | `day.svg`, `night.svg` | Admin panel: turn it light or dark (D-054) |
 | `calendar.svg`, `onward.svg` | Apps: the date of birth, and a line that opens something (D-052) |
 | `erase.svg` | Apps: takes back a digit of the code. Drawn with S-009 in place of a letter that the font lacks |
+| `battery.svg`, `bell.svg` | Captain app: what the phone has to allow. Made for the drawing of the captain app (S-014) |
+| `whole-way.svg`, `my-car-here.svg` | Captain app: the map shows the whole way, or follows the car. From the same drawing |
 | `leave.svg` | Admin panel: sign out. Not in the drawing; made with S-008 |
 
 ## The layers of a file

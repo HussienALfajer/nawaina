@@ -1,0 +1,963 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainCar, RideSummary;
+import 'package:uuid/uuid.dart';
+
+import '../amount.dart';
+import '../api.dart';
+import '../customer/map_scene.dart';
+import '../customer/pieces.dart' show farText, placeText;
+import '../customer/places.dart';
+import '../customer/ride.dart' show RideStage;
+import '../l10n/texts_ar.dart';
+import '../live_line.dart';
+import '../syrian_time.dart';
+import 'captain_api.dart';
+import 'kept.dart';
+import 'work.dart';
+import 'work_phone.dart';
+
+/// How the last order ended, for the page that waits for the next one.
+enum LastWord { taken, expired, cancelled, withdrew }
+
+/// All that the pages of a captain show, kept on the phone and brought up to date behind them, also while the
+/// screen is dark. What the captain does counts at once: without internet it waits here and is sent in its order
+/// (AC-5 of S-014).
+class CaptainSession extends ChangeNotifier {
+  CaptainSession(this.api, this.kept);
+
+  final CaptainApi api;
+  final KeptCaptain kept;
+
+  static final _texts = TextsAr();
+
+  static const _beat = Duration(seconds: 3);
+
+  /// How long a page waits for an answer before it goes on as it does without internet.
+  static const _patience = Duration(seconds: 6);
+
+  /// A place that is older says nothing about where the car is.
+  static const _fresh = Duration(seconds: 30);
+
+  late final phone = WorkPhone(onFound: _onFound, onChanged: () => unawaited(look()));
+  late final _line = LiveLine(
+    open: api.live,
+    onState: (state) {
+      _heard(const Got(null));
+      _take(state);
+    },
+    onLost: () => unawaited(_onBeat()),
+  );
+
+  Timer? _timer;
+  bool _isAsking = false;
+  bool _isOver = false;
+  bool _isAway = false;
+  int _beats = 0;
+
+  /// The network did not answer the last time.
+  bool isOffline = false;
+
+  /// What the phone allows. Until it has said it nothing stands in the way.
+  Allowed allowed = (location: 'always', notifications: true, battery: true);
+  bool get canWork => allowed.location == 'always' || allowed.location == 'using';
+  bool get isPhoneReady => allowed.location == 'always' && allowed.notifications && allowed.battery;
+
+  /// The server's present moment, as well as this phone knows it.
+  DateTime get now => clock.now().add(kept.ahead);
+
+  bool get atWork => kept.atWork;
+
+  // --- opening, leaving and coming back
+
+  void start() {
+    phone.listen();
+    _count();
+    unawaited(refresh());
+    _follow();
+  }
+
+  @override
+  void dispose() {
+    _isOver = true;
+    for (final timer in [_timer, _patient, _offerEnds, _workEnds, _greenEnds]) {
+      timer?.cancel();
+    }
+    phone.hangUp();
+    _line.hangUp();
+    super.dispose();
+  }
+
+  /// The person signed out of this phone.
+  void leave() {
+    _isOver = true;
+    _timer?.cancel();
+    _line.hangUp();
+    unawaited(phone.quiet());
+    unawaited(phone.stop());
+  }
+
+  /// The app went out of sight. At work and on a ride it goes on all the same.
+  void rest() {
+    _isAway = true;
+    _follow();
+  }
+
+  void wake() {
+    if (!_isAway) return;
+    _isAway = false;
+    unawaited(refresh());
+    _follow();
+  }
+
+  Future<void> refresh() async {
+    unawaited(look());
+    // What waits here comes first: whoever asks was heard, and then nobody believes that they had no internet.
+    if (kept.steps.isNotEmpty) await _drain();
+    if (_isOver) return;
+    await [
+      if (kept.steps.isEmpty && kept.workKey == null) _askWork(),
+      _askHome(),
+      _askAbout(),
+      askRides(),
+    ].wait;
+    if (_isOver) return;
+    await _askLandmarks();
+  }
+
+  /// What the phone allows now.
+  Future<void> look() async => _allow(await phone.check());
+  Future<void> allow(String what) async => _allow(await phone.ask(what));
+  void _allow(Allowed now) {
+    if (_isOver) return;
+    allowed = now;
+    _tell();
+  }
+
+  /// Everybody hears it, and the phone does what belongs to it.
+  void _tell() {
+    if (_isOver) return;
+    _count();
+    _follow();
+    notifyListeners();
+  }
+
+  /// Notes whether the network answered, and what it answered.
+  Answer<T> _heard<T>(Answer<T> answer) {
+    if (_isOver) return answer;
+    final wasOffline = isOffline;
+    isOffline = answer is NotReachable<T>;
+    if (wasOffline != isOffline) {
+      _tell();
+      if (!isOffline) unawaited(_afterSilence());
+    }
+    return answer;
+  }
+
+  bool _isCatchingUp = false;
+
+  /// What could not be sent or asked for without internet. One at a time: where only some questions are answered,
+  /// each answer would otherwise begin it again.
+  Future<void> _afterSilence() async {
+    if (_isCatchingUp) return;
+    _isCatchingUp = true;
+    try {
+      await _onBeat();
+      if (_isOver || kept.steps.isNotEmpty) return;
+      await [_askHome(), _askAbout(), askRides()].wait;
+      if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
+    } finally {
+      _isCatchingUp = false;
+    }
+  }
+
+  Future<void> _askHome() async {
+    if (_heard(await api.home()) case Got(:final value) when !_isOver) {
+      unawaited(kept.keepHome(value));
+      _tell();
+    }
+  }
+
+  Future<void> _askAbout() async {
+    if (_heard(await api.about()) case Got(:final value) when !_isOver) {
+      unawaited(kept.keepAbout(value));
+      _tell();
+    }
+  }
+
+  CaptainCar? get car =>
+      kept.about == null ? null : CaptainCar.fromJson(kept.about!['car'] as Map<String, dynamic>);
+  int get _nearMetres => kept.about?['nearMetres'] as int? ?? 150;
+  int get noShowMinutes => kept.about?['noShowMinutes'] as int? ?? 5;
+
+  /// Whether the server was asked for the rides since the app opened.
+  bool hasRides = false;
+
+  Future<void> askRides() async {
+    if (_heard(await api.rides()) case Got(:final value) when !_isOver) {
+      hasRides = true;
+      // One that ended here a moment ago may not have arrived there yet.
+      if (kept.steps.isEmpty) unawaited(kept.keepRides(value));
+      _tell();
+    }
+  }
+
+  Future<void> _askLandmarks() async {
+    if (_heard(await api.landmarks(kept.landmarks.isEmpty ? null : kept.landmarksMark))
+        case Got(value: (:final places, :final mark)?) when !_isOver) {
+      unawaited(kept.keepLandmarks(places, mark));
+      _places = null;
+      _tell();
+    }
+  }
+
+  PlaceList? _places;
+  PlaceList get places => _places ??= PlaceList(kept.landmarks);
+
+  /// The type of a place that we know, for its icon.
+  String typeOf(Place place) => places.near(place.spot)?.place.type ?? place.type;
+
+  // --- the clock behind the pages
+
+  bool get _isWatching => atWork || (_shown?.stage.isOn ?? false);
+  bool get _hasWaiting => kept.steps.isNotEmpty || kept.workKey != null;
+
+  /// What has to go on for what is known now: the questions, the open connection, the service of the phone, the
+  /// ringing, and what ends by itself.
+  void _follow() {
+    if (_isOver) return;
+    if (_isWatching || _hasWaiting || isOffline && !_isAway) {
+      _timer ??= Timer.periodic(_beat, (_) {
+        // The minutes and the age of a place go on also when nothing comes.
+        _tell();
+        unawaited(_onBeat());
+      });
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+    if (_isWatching) {
+      unawaited(_line.keep());
+    } else {
+      _line.hangUp();
+    }
+    _followPhone();
+    _followOffer();
+    _followQuestion();
+  }
+
+  Future<void> _onBeat() async {
+    _beats += 1;
+    if (_isAsking || _isOver) return;
+    _isAsking = true;
+    try {
+      if (kept.steps.isNotEmpty) {
+        await _drain();
+      } else if (kept.workKey != null) {
+        await _sendStop();
+      } else if (_isWatching && (!_line.isOpen || isOffline)) {
+        await _askWork();
+      } else if (isOffline && !_isWatching && _beats.isEven) {
+        await _askHome();
+      }
+    } finally {
+      _isAsking = false;
+    }
+  }
+
+  // --- where the car is
+
+  Found? _found;
+  DateTime? _sentPlaceAt;
+  bool _isSendingPlace = false;
+
+  /// The server said that the car is too far. Until the phone finds itself again that counts.
+  bool _isFar = false;
+
+  /// Where the car is, for the map.
+  Spot? get here => _found?.spot;
+  bool get isPlaceOld => _found == null || clock.now().difference(_found!.at) > _fresh;
+
+  Found? get _known => isPlaceOld ? null : _found;
+
+  /// Whether the phone knows that it is not there yet. What it does not know keeps nobody back: the server marks
+  /// such a ride (RIDE-19).
+  bool isTooFarFrom(Place place) {
+    if (_isFar) return true;
+    final known = _known;
+    return known != null &&
+        known.accuracy <= _nearMetres &&
+        metresBetween(known.spot, place.spot) > _nearMetres;
+  }
+
+  void _onFound(Spot spot, double accuracy, Duration age) {
+    if (_isOver) return;
+    final at = clock.now().subtract(age);
+    final before = _known;
+    // A guess does not replace what the phone knew well a moment ago.
+    if (before != null && accuracy > _nearMetres && before.accuracy <= _nearMetres) return;
+    _found = (spot: spot, accuracy: accuracy, at: at);
+    _isFar = false;
+    unawaited(_sendPlace());
+    _tell();
+  }
+
+  Future<void> _sendPlace() async {
+    final found = _found!;
+    final isOnRide = kept.ride?.stage.isOn ?? false;
+    final every = Duration(seconds: isOnRide ? 3 : 10) - const Duration(milliseconds: 200);
+    final sentAt = clock.now();
+    if (!_isWatching || _hasWaiting || _isSendingPlace) return;
+    if (_sentPlaceAt != null && sentAt.difference(_sentPlaceAt!) < every) return;
+    _sentPlaceAt = sentAt;
+    _isSendingPlace = true;
+    try {
+      _heard(
+        await api.position({
+          'place': {'longitude': found.spot.longitude, 'latitude': found.spot.latitude},
+          'accuracy': found.accuracy,
+          'takenAt': found.at.toUtc().toIso8601String(),
+          'sentAt': sentAt.toUtc().toIso8601String(),
+        }),
+      );
+    } finally {
+      _isSendingPlace = false;
+    }
+  }
+
+  // --- going to work and leaving it
+
+  bool isStartingWork = false;
+
+  /// Why the work did not begin, or what the server refused. Gone with the next press.
+  Failed<Object?>? trouble;
+
+  final _startIntention = Intention();
+
+  Future<void> startWork() async {
+    if (isStartingWork || !canWork) return;
+    isStartingWork = true;
+    trouble = null;
+    said = null;
+    _tell();
+    // A stop that has not arrived yet would end the work that begins now.
+    if (kept.workKey != null) await _sendStop();
+    final answer = kept.workKey != null
+        ? const NotReachable<Map<String, dynamic>>()
+        : _heard(await api.setWork(atWork: true, key: _startIntention.keyFor('start')));
+    if (_isOver) return;
+    isStartingWork = false;
+    switch (answer) {
+      case Got(:final value):
+        _startIntention.end();
+        _take(value);
+      case final Failed<Map<String, dynamic>> failed:
+        trouble = failed;
+    }
+    _tell();
+  }
+
+  /// At once, also without internet: from here on nobody knows where the captain is.
+  void stopWork() {
+    if (_shown?.stage.isOn ?? false) return;
+    kept
+      ..atWork = false
+      ..workKey = const Uuid().v4();
+    unawaited(kept.keepWork());
+    _offer = null;
+    _asksUntil = null;
+    said = null;
+    trouble = null;
+    _tell();
+    unawaited(_onBeat());
+  }
+
+  Future<void> _sendStop() async {
+    final key = kept.workKey!;
+    final answer = _heard(await api.setWork(atWork: false, key: key));
+    if (_isOver || kept.workKey != key) return;
+    if (answer case final Failed<Map<String, dynamic>> failed when isPassing(failed)) return;
+    kept.workKey = null;
+    unawaited(kept.keepWork());
+    if (answer case Got(:final value)) {
+      _take(value);
+    } else {
+      await _askWork();
+    }
+  }
+
+  /// Is somebody still there, until when. The work ends then by itself.
+  DateTime? get asksUntil => atWork && _shown == null && _asksUntil != _answeredUntil ? _asksUntil : null;
+  DateTime? _asksUntil;
+  DateTime? _answeredUntil;
+  Timer? _workEnds;
+  DateTime? _workEndsAt;
+
+  Future<void> sayHere() async {
+    final until = _answeredUntil = _asksUntil;
+    if (until == null) return;
+    _tell();
+    final answer = _heard(await api.setWork(atWork: true, key: const Uuid().v4()));
+    if (_isOver) return;
+    switch (answer) {
+      case Got(:final value):
+        _take(value);
+      case Failed():
+        // Nobody heard it, so it is still asked.
+        _answeredUntil = null;
+        _tell();
+    }
+  }
+
+  /// An order rings, or the phone only shakes.
+  void ringLoud({required bool isLoud}) {
+    unawaited(kept.keepLoud(isLoud: isLoud));
+    _tell();
+  }
+
+  /// How an order sounds on this phone, for some seconds.
+  Future<void> tryRing() => phone.ring(
+    id: 'try',
+    title: _texts.newOrder,
+    lines: [_texts.ringTried],
+    left: const Duration(seconds: 5),
+    isLoud: kept.isLoud,
+  );
+
+  void _followQuestion() {
+    final until = asksUntil;
+    if (until == _workEndsAt) return;
+    _workEndsAt = until;
+    _workEnds?.cancel();
+    if (until == null) return;
+    // The server ends it by itself. The phone does it when nobody tells it so.
+    _workEnds = Timer(until.difference(now) + const Duration(seconds: 2), stopWork);
+  }
+
+  // --- what the phone does by itself
+
+  bool _isWorking = false;
+  (String, String)? _standing;
+
+  void _followPhone() {
+    final works = _isWatching && canWork;
+    final ride = _shown;
+    final minutes = ride?.stage == RideStage.accepted ? wayTo(ride!).minutes : null;
+    final words = switch (ride?.stage) {
+      RideStage.accepted => (
+        minutes == null
+            ? _texts.nameWaitsShort(ride!.name)
+            : _texts.nameWaitsMinutes(ride!.name, _texts.minutes(minutes)),
+        _texts.meetsAt(placeText(_texts, ride.from)),
+      ),
+      RideStage.arrived => (_texts.askForCode(ride!.name), _texts.notBeforeHeSits),
+      RideStage.inProgress => (
+        _texts.rideTo(placeText(_texts, ride!.to)),
+        _texts.withAndPrice(ride.name, amount(ride.price)),
+      ),
+      _ => (_texts.atWorkLong, _texts.ringsWhenOrder),
+    };
+    if (works && !_isWorking) {
+      unawaited(phone.start(words.$1, words.$2));
+    } else if (!works && _isWorking) {
+      unawaited(phone.stop());
+    } else if (works && words != _standing) {
+      unawaited(phone.tell(words.$1, words.$2));
+    }
+    _isWorking = works;
+    _standing = words;
+  }
+
+  // --- an order that this phone is asked for
+
+  Offer? _offer;
+
+  /// Those that this captain has answered, or that are over. An older message must not bring them back.
+  final _answered = <String>{};
+  final _acceptKeys = <String, String>{};
+  String? _toldOffer;
+  LastWord? said;
+  bool isAccepting = false;
+
+  /// Another captain was first, although this one had accepted. Gone after some seconds.
+  bool wasLate = false;
+
+  Offer? get offer => _shown == null ? _offer : null;
+
+  String? _rung;
+  bool _isRinging = false;
+  Timer? _offerEnds;
+  String? _offerEndsFor;
+
+  void _followOffer() {
+    final offer = this.offer;
+    if (offer == null || isAccepting) {
+      if (_isRinging) unawaited(phone.quiet());
+      _isRinging = false;
+    } else if (_rung != offer.id) {
+      _rung = offer.id;
+      _isRinging = true;
+      unawaited(
+        phone.ring(
+          id: offer.id,
+          title: _texts.newOrderFor(amount(offer.price)),
+          lines: [
+            _texts.orderFrom(placeText(_texts, offer.from), farText(_texts, offer.metresToPickup)),
+            _texts.toPlace(placeText(_texts, offer.to)),
+            _texts.pressToSee,
+          ],
+          left: offer.endsAt.difference(now),
+          isLoud: kept.isLoud,
+        ),
+      );
+    }
+    if (offer?.id == _offerEndsFor) return;
+    _offerEndsFor = offer?.id;
+    _offerEnds?.cancel();
+    if (offer == null) return;
+    // The server tells how it ended. Whoever hears nothing sees that its time is over.
+    _offerEnds = Timer(offer.endsAt.difference(now) + const Duration(milliseconds: 2500), _expire);
+  }
+
+  void _expire() {
+    final over = _offer;
+    if (over == null || isAccepting || over.endsAt.isAfter(now)) return;
+    _toldOffer = over.id;
+    _answered.add(over.id);
+    _offer = null;
+    said = LastWord.expired;
+    _tell();
+  }
+
+  /// Not kept for later: another captain may have it by then.
+  Future<void> accept() async {
+    final offer = this.offer;
+    if (offer == null || isAccepting) return;
+    isAccepting = true;
+    trouble = null;
+    _tell();
+    final key = _acceptKeys[offer.id] ??= const Uuid().v4();
+    final answer = _heard(await api.accept(offer.id, key: key));
+    if (_isOver) return;
+    isAccepting = false;
+    switch (answer) {
+      case Got(:final value):
+        _answered.add(offer.id);
+        _offer = null;
+        said = null;
+        _takeRide(value);
+      case final Failed<CaptainRide> failed when isPassing(failed):
+        // It may have arrived. Then the ride comes with the next state.
+        trouble = failed;
+        _expire();
+        unawaited(_onBeat());
+      case Refused(:final problem):
+        _answered.add(offer.id);
+        _toldOffer = offer.id;
+        _offer = null;
+        switch (problem.reason) {
+          case 'taken':
+            wasLate = true;
+          case 'cancelled':
+            said = LastWord.cancelled;
+          case 'expired':
+            said = LastWord.expired;
+          default:
+            trouble = Refused(problem);
+            unawaited(_askWork());
+        }
+      case Failed():
+        break;
+    }
+    _tell();
+  }
+
+  void closeLate() {
+    wasLate = false;
+    _tell();
+  }
+
+  /// A refusal. Nobody waits for the answer.
+  Future<void> refuse() async {
+    final offer = this.offer;
+    if (offer == null || isAccepting) return;
+    _answered.add(offer.id);
+    _offer = null;
+    trouble = null;
+    _tell();
+    final key = const Uuid().v4();
+    while (!_isOver) {
+      final answer = _heard(await api.refuse(offer.id, key: key));
+      if (answer case Got(:final value)) return _take(value);
+      if (!isPassing(answer as Failed) || !offer.endsAt.isAfter(now)) return;
+      await Future<void>.delayed(_beat);
+    }
+  }
+
+  // --- the ride
+
+  /// The ride as this captain has left it, also when the server has not heard of it yet.
+  CaptainRide? get ride => _shown;
+  CaptainRide? _shown;
+
+  /// The step whose answer a page is waiting for.
+  String? get acting => kept.steps.where((step) => step.key == _held).firstOrNull?.what;
+  String? _held;
+  Timer? _patient;
+  bool _isDraining = false;
+
+  /// The code was typed without internet, and nobody has checked it.
+  bool get isCodeUnchecked =>
+      _shown?.stage == RideStage.inProgress &&
+      kept.steps.any((step) => step.what == 'start' && step.rideId == _shown!.id);
+
+  /// The last code was wrong: how many tries are left, and 0 when the customer has another one now.
+  int? codeTriesLeft;
+  int wrongCodes = 0;
+
+  /// The right one shows itself for a moment before the ride begins.
+  bool isCodeRight = false;
+  String? _greenFor;
+  Timer? _greenEnds;
+
+  /// The customer goes somewhere else now, and the captain has not read it yet.
+  bool hasNewDestination = false;
+
+  /// The captain takes the cash.
+  bool get isAtCash {
+    final ride = _shown;
+    return ride?.stage == RideStage.inProgress && (ride!.isStopped || kept.reached?.rideId == ride.id);
+  }
+
+  void _count() {
+    var ride = kept.ride;
+    if (ride == null || ride.id == kept.closedRide) {
+      _shown = null;
+      return;
+    }
+    for (final step in kept.steps) {
+      if (step.rideId != ride!.id || step.key == _held) break;
+      ride =
+          step.on(
+            ride,
+            ahead: kept.ahead,
+            noShowAfter: Duration(minutes: noShowMinutes),
+          ) ??
+          ride;
+    }
+    _shown = ride;
+  }
+
+  Future<void> arrive() => _do('arrive');
+  Future<void> begin(String code) => _do('start', more: {'code': code});
+  Future<void> sayNobodyCame() => _do('no-show');
+  Future<void> stopForCustomer() =>
+      _do('stop', more: {'reason': 'customer_wants_out', 'shownPrice': _shown!.stopPrice(_known?.spot)});
+  Future<void> stopForCar() => _do('stop', more: {'reason': 'car_broken'});
+  Future<void> finish(int received) {
+    final reached = _shown!.isStopped ? null : kept.reached;
+    return _do(
+      'finish',
+      more: {'received': received},
+      at: reached == null ? null : (spot: reached.spot, accuracy: reached.accuracy),
+    );
+  }
+
+  /// The destination is reached: only this phone knows it, until the amount is written.
+  void reach() {
+    final found = _known;
+    kept.reached = (rideId: _shown!.id, spot: found?.spot, accuracy: found?.accuracy ?? 0);
+    unawaited(kept.keepWork());
+    _tell();
+  }
+
+  Future<void> _do(
+    String what, {
+    Map<String, dynamic> more = const {},
+    ({Spot? spot, double accuracy})? at,
+  }) async {
+    final ride = _shown;
+    if (ride == null || _held != null) return;
+    final known = _known;
+    final place = at == null
+        ? (known == null ? null : (spot: known.spot, accuracy: known.accuracy))
+        : (at.spot == null ? null : (spot: at.spot!, accuracy: at.accuracy));
+    final step = Step.now(
+      key: const Uuid().v4(),
+      rideId: ride.id,
+      what: what,
+      more: more,
+      at: place,
+      happenedAt: clock.now(),
+    );
+    trouble = null;
+    codeTriesLeft = null;
+    if (!isOffline && kept.steps.isEmpty) {
+      _held = step.key;
+      _patient = Timer(_patience, () {
+        _release();
+        _tell();
+      });
+    }
+    // Before it leaves, so that an app that is closed now sends the same one again.
+    final written = kept.keepSteps([...kept.steps, step]);
+    _tell();
+    await written;
+    if (!_isOver) await _drain();
+  }
+
+  void _release() {
+    _held = null;
+    _patient?.cancel();
+    _patient = null;
+  }
+
+  /// Sends what waits, one after the other, each only when the one before it was answered.
+  Future<void> _drain() async {
+    if (_isDraining) return;
+    _isDraining = true;
+    try {
+      while (kept.steps.isNotEmpty && !_isOver) {
+        final step = kept.steps.first;
+        final answer = _heard(await api.send(step, clock.now()));
+        if (_isOver) return;
+        final wasHeld = _held == step.key;
+        if (wasHeld) _release();
+        switch (answer) {
+          case Got(:final value):
+            unawaited(kept.keepSteps(kept.steps.skip(1).toList()));
+            if (step.what == 'start' && wasHeld) _showGreen(step.key);
+            _takeRide(value);
+          case final Failed<CaptainRide> failed when isPassing(failed):
+            _tell();
+            return;
+          case Refused(:final problem):
+            if (problem.code == 'signed_out') return;
+            await _refused(step, Refused(problem));
+          case Failed():
+            break;
+        }
+        _tell();
+      }
+    } finally {
+      _isDraining = false;
+    }
+    if (!_isOver && !(kept.ride?.stage.isOn ?? false)) unawaited(askRides());
+  }
+
+  /// The server does not take this step, so none that followed it happened either.
+  Future<void> _refused(Step step, Refused<CaptainRide> refusal) async {
+    unawaited(
+      kept.keepSteps([
+        for (final one in kept.steps)
+          if (one.rideId != step.rideId) one,
+      ]),
+    );
+    if (kept.closedRide == step.rideId) kept.closedRide = null;
+    if (step.what != 'finish') kept.reached = null;
+    switch (refusal.problem.code) {
+      case 'code_wrong' || 'too_many_tries':
+        codeTriesLeft = refusal.problem.triesLeft ?? 0;
+        wrongCodes += 1;
+      case 'too_far':
+        _isFar = true;
+        kept.reached = null;
+      default:
+        trouble = refusal;
+        await _askWork();
+    }
+    unawaited(kept.keepWork());
+  }
+
+  void _showGreen(String key) {
+    if (_greenFor == key) return;
+    _greenFor = key;
+    isCodeRight = true;
+    _greenEnds?.cancel();
+    _greenEnds = Timer(const Duration(milliseconds: 520), () {
+      isCodeRight = false;
+      _tell();
+    });
+  }
+
+  /// Only with a connection: until then the customer would wait for somebody who does not come.
+  Future<Failed<Object?>?> withdraw(String key) async {
+    final ride = kept.ride;
+    if (ride == null) return null;
+    final answer = _heard(await api.withdraw(ride.id, key: key));
+    if (_isOver) return null;
+    switch (answer) {
+      case Got(:final value):
+        if (kept.ride?.id == ride.id) kept.ride = null;
+        said = LastWord.withdrew;
+        _take(value);
+        unawaited(kept.keepWork());
+        return null;
+      case final Failed<Map<String, dynamic>> failed:
+        if (!isPassing(failed)) unawaited(_askWork());
+        return failed;
+    }
+  }
+
+  void readDestination() {
+    hasNewDestination = false;
+    _tell();
+  }
+
+  /// The captain has seen how the ride ended.
+  void closeRide() {
+    final ride = _shown;
+    if (ride == null || ride.stage.isOn) return;
+    kept
+      ..closedRide = ride.id
+      ..reached = null;
+    if (kept.rides.every((one) => one.id != ride.id)) {
+      unawaited(kept.keepRides([summaryOf(ride), ...kept.rides]));
+    }
+    if (kept.steps.isEmpty) kept.ride = null;
+    unawaited(kept.keepWork());
+    trouble = null;
+    _tell();
+  }
+
+  RideSummary summaryOf(CaptainRide ride) => RideSummary.fromJson({
+    for (final part in const [
+      'id',
+      'number',
+      'state',
+      'vehicleType',
+      'from',
+      'to',
+      'price',
+      'createdAt',
+      'endedBy',
+    ])
+      part: ride.json[part],
+    'received': ride.received,
+    'startedAt': ride.since(RideStage.inProgress)?.toUtc().toIso8601String(),
+    'endedAt': (ride.since(ride.stage) ?? now).toUtc().toIso8601String(),
+    'stopReason': ride.stopReason,
+    'captain': null,
+    'customer': ride.name,
+  });
+
+  /// What was taken today and with how many rides, by the clock of Syria. [without] a ride: as it was before it.
+  ({int received, int count}) today({String? without}) {
+    final done = [
+      for (final ride in kept.rides)
+        if (ride.id != without && ride.state.toJson() == 'completed' && isToday(ride)) ride.received ?? 0,
+    ];
+    return (received: done.fold(0, (sum, one) => sum + one), count: done.length);
+  }
+
+  bool isToday(RideSummary ride) => syrianDay(_texts, ride.endedAt ?? ride.createdAt, now) == _texts.today;
+
+  /// How far it still is and how long it takes, worked out here between two answers and without internet.
+  ({double metres, int? minutes}) wayTo(CaptainRide ride) {
+    final isRiding = ride.stage == RideStage.inProgress;
+    final line = isRiding ? ride.line : ride.lineToPickup;
+    final target = isRiding ? ride.to.spot : ride.from.spot;
+    final whole = isRiding ? ride.minutes : ride.minutesToPickup;
+    if (line.length < 2) {
+      final straight = here == null ? 0.0 : metresBetween(here!, target);
+      return (metres: straight, minutes: whole);
+    }
+    final rest = restOf(line, here);
+    return (
+      metres: rest.metres,
+      minutes: whole == null ? null : (whole * rest.share).ceil().clamp(1, 24 * 60),
+    );
+  }
+
+  // --- what the server says
+
+  DateTime? _toldAt;
+
+  Future<void> _askWork() async {
+    if (_heard(await api.work()) case Got(:final value)) _take(value);
+  }
+
+  /// Brings a whole state, from whichever way. One that was written before another is too old.
+  void _take(Map<String, dynamic> work) {
+    if (_isOver) return;
+    final at = DateTime.parse(work['now'] as String);
+    if (_toldAt?.isAfter(at) ?? false) return;
+    _toldAt = at;
+    kept.ahead = at.difference(clock.now());
+    final (wasAtWork, before) = (kept.atWork, kept.ride);
+
+    if (kept.workKey == null) kept.atWork = work['atWork'] as bool;
+    _asksUntil = switch (work['asksIfHere']) {
+      {'until': final String until} => DateTime.parse(until),
+      _ => null,
+    };
+    if (work['ride'] case final Map<String, dynamic> json) {
+      final ride = CaptainRide(json);
+      // One that has ended belongs to the past, unless this phone followed it.
+      if (ride.stage.isOn || ride.id == before?.id) _takeRide(ride);
+    } else if (before != null && before.stage.isOn && kept.steps.isEmpty && !isAccepting) {
+      final since = before.since(RideStage.accepted);
+      if (since == null || at.isAfter(since)) kept.ride = null;
+    }
+
+    _offer = switch (work['offer']) {
+      final Map<String, dynamic> json when !_answered.contains(json['id']) && kept.workKey == null => Offer(
+        json,
+      ),
+      _ when isAccepting => _offer,
+      _ => null,
+    };
+    if (_offer != null) said = null;
+    if (work['lastOffer'] case {'id': final String id, 'answer': final String how}
+        when id != _toldOffer && !_answered.contains(id) && kept.atWork) {
+      _toldOffer = id;
+      _answered.add(id);
+      said = switch (how) {
+        'taken' => LastWord.taken,
+        'expired' => LastWord.expired,
+        'cancelled' => LastWord.cancelled,
+        _ => said,
+      };
+    }
+    if (!kept.atWork) said = null;
+    if (wasAtWork != kept.atWork || (before == null) != (kept.ride == null)) unawaited(kept.keepWork());
+    _tell();
+  }
+
+  /// The newest that the server knows of a ride.
+  void _takeRide(CaptainRide news) {
+    final old = kept.ride?.id == news.id ? kept.ride : null;
+    if (old != null && news.version < old.version) return;
+    if (kept.closedRide == news.id && kept.steps.isEmpty && !news.stage.isOn) {
+      kept.ride = null;
+      return;
+    }
+    final now = news.withWayOf(old);
+    if (_held != null &&
+        old?.stage == RideStage.arrived &&
+        now.stage == RideStage.inProgress &&
+        acting == 'start') {
+      // The open connection was faster than the answer.
+      _showGreen(_held!);
+    }
+    if (old != null &&
+        old.stage == RideStage.inProgress &&
+        now.stage == RideStage.inProgress &&
+        !now.to.isAt(old.to)) {
+      hasNewDestination = true;
+      if (kept.reached?.rideId == now.id) kept.reached = null;
+    }
+    if (old == null || !now.stage.isOn) hasNewDestination = false;
+    kept.ride = now;
+    // Every place of the car raises the version. Only what the captain would miss is written down.
+    if (old == null || _worth(old) != _worth(now)) unawaited(kept.keepWork());
+    if (old != null && old.stage.isOn && !now.stage.isOn && kept.steps.isEmpty) unawaited(askRides());
+  }
+
+  static String _worth(CaptainRide ride) => [
+    for (final part in const ['state', 'price', 'to', 'stop', 'wrongCode', 'noShowAt']) ride.json[part],
+    ride.lineToPickup.length,
+  ].join('|');
+}

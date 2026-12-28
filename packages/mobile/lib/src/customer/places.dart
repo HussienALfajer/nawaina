@@ -127,6 +127,12 @@ class PlaceList {
     return nearest == null || best > _near ? null : (place: nearest, isThere: best <= _at);
   }
 
+  /// The names around a point, for a map.
+  List<NamedSpot> namesNear(Spot spot) => [
+    for (final place in find('', from: spot).take(16))
+      (spot: Place.landmark(place).spot, name: place.name, type: place.type),
+  ];
+
   /// Those with every word of [text] in a name or a nickname. The ones that begin with it come first, then the
   /// nearest.
   List<Landmark> find(String text, {Spot? from, Set<String>? types}) {

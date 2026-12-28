@@ -88,9 +88,17 @@ async function askForCode() {
 /** The page with the way out. For a customer it is behind a tab (S-013). */
 async function account({ name }) {
   if (name === 'customer') {
-    await shows('حسابي');
-    // The city still covers the page at first.
-    await sleep(3_000);
+    // Android asks about the location first, over the whole page. The page is reached without it as well.
+    const isRefusal = (text) => /^Don.t allow$/.test(text);
+    const isTab = (text) => text === 'حسابي';
+    for (let asked = 0; asked < 3; asked += 1) {
+      await shows('حسابي', (text) => isTab(text) || isRefusal(text));
+      // The city still covers the page at first, and the question can come a moment after it.
+      await sleep(3_000);
+      const refusal = (await onScreen()).find((item) => isRefusal(item.text));
+      if (!refusal) break;
+      await tap(refusal);
+    }
     await press('حسابي');
   }
   await shows('تسجيل الخروج');

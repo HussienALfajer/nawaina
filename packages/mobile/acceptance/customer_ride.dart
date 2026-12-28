@@ -68,6 +68,12 @@ Future<void> _press(WidgetTester tester, String button) async {
   await tester.pump(const Duration(milliseconds: 700));
 }
 
+/// Writes into the field of the page that a press has just opened. On a slow phone it is not there at once.
+Future<void> _write(WidgetTester tester, String text) async {
+  await _until(tester, 'a field to write in', () => find.byType(EditableText).evaluate().isNotEmpty);
+  await tester.enterText(find.byType(EditableText).last, text);
+}
+
 Future<void> _pull(WidgetTester tester) async {
   await _shows(tester, 'اسحب لتطلب');
   await tester.pump(const Duration(milliseconds: 800));
@@ -143,7 +149,7 @@ void customerRideOn(void Function() main) {
   /// As far as the page of the price. The phone of the tests does not say where it is.
   Future<void> choose(WidgetTester tester) async {
     await _press(tester, 'ابحث عن مكان أو معلم');
-    await tester.enterText(find.byType(EditableText).last, 'مشفى الحكمه');
+    await _write(tester, 'مشفى الحكمه');
     await _shows(tester, 'مستشفى الحكمة التخصصي');
     await _press(tester, 'مستشفى الحكمة التخصصي');
     await _shows(tester, 'أين يلتقيك الكابتن؟');
@@ -175,7 +181,7 @@ void customerRideOn(void Function() main) {
     await _ask('captain-works');
     await choose(tester);
     await _press(tester, 'ملاحظة للكابتن');
-    await tester.enterText(find.byType(EditableText).last, 'معي أغراض كثيرة');
+    await _write(tester, 'معي أغراض كثيرة');
     await _press(tester, 'تمام');
     await _ask('screenshot', {'name': 'customer-order'});
     await _pull(tester);

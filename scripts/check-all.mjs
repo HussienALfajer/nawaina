@@ -10,7 +10,8 @@ import { copyMobile, dart, dartPackages, flutter, flutterIsInstalled, projectFil
 import { failedParts, part } from './parts.mjs';
 import { buildServer, dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
 
-const wanted = onlyOne('pnpm check', ['documents', 'server', 'web', 'commands', 'mobile']);
+const GROUPS = ['documents', 'server', 'web', 'commands', 'mobile'];
+const wanted = onlyOne('pnpm check', GROUPS);
 
 let failed = false;
 let testsRan = false;
@@ -301,7 +302,9 @@ if (failed) {
     console.error(`  Pictures of failed browser tests: apps/*/${process.env.BUILD_FOLDER}/test-results`);
   process.exitCode = 1;
 } else {
-  const all = ['documents', 'web', 'commands', 'mobile'].filter(wanted);
-  console.log(all.length === 4 ? '✓ Everything passed.' : `✓ Everything in "${all.join(', ')}" passed.`);
+  const all = GROUPS.filter(wanted);
+  console.log(
+    all.length === GROUPS.length ? '✓ Everything passed.' : `✓ Everything in "${all.join(', ')}" passed.`,
+  );
 }
 console.log('Not run: the mobile apps on a phone. `pnpm check:phone` does that on a running emulator.');

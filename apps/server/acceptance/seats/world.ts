@@ -102,6 +102,9 @@ export async function startSeats() {
         [claims.map(({ id }) => id)],
       );
       expect(rows.length).toBe(claims.length);
+      // The clock of a virtual machine is set back by some milliseconds now and then. Whatever reads it from
+      // here on still finds the end in the past.
+      await query('select pg_sleep(0.02)');
     },
     /** Everything about these claims happened that much earlier. */
     async timePasses(claims: SeatClaim[], interval: string): Promise<void> {

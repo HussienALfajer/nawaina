@@ -94,9 +94,8 @@ test('AC-3 it is there in under a second, and neither the price nor the ride cha
 
 test('AC-3 the direction of the car counts: the new way does not begin with turning around', async () => {
   const { id } = await rideIn(world.nawaina, 'in_progress', { customer, captain });
-  // A road with both directions, west of the destination.
-  const open = await wayFrom(id, around(4));
-  const middle = open.line[Math.floor(open.line.length / 2)] as Spot;
+  // On a street with both directions, 1.7 km before the destination.
+  const middle = { longitude: 37.0345, latitude: 36.58166 };
   const best = directionOf(await wayFrom(id, middle));
   const same = await wayFrom(id, middle, { heading: Math.round(best) % 360 });
   expect(turned(directionOf(same), best)).toBeLessThan(60);
@@ -113,7 +112,9 @@ test('AC-3 only the captain of the ride gets it, and only while it is on', async
   const other = await newCaptain(nawaina);
   expect((await askWay(id, HERE, { token: other.token })).status).toBe(404);
   expect((await askWay(id, HERE, { token: customer.token })).status).toBe(404);
-  expect((await askWay(id, HERE, { token: 'nobody' })).status).toBe(401);
+  // Whoever was signed out hears at a ride what every stranger hears (AC-18 of the first ride).
+  expect((await askWay(id, HERE, { token: 'nobody' })).status).toBe(404);
+  expect((await askWay(id, HERE, { token: '' })).status).toBe(401);
   expect((await askWay(id, { longitude: 500, latitude: 3 })).status).toBe(400);
   expect((await askWay(id, HERE, { heading: 400 })).status).toBe(400);
   good(await act(nawaina, captain, id, 'finish', { place: THERE, received: price }));

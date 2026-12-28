@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
 import { ProblemError } from '../http/problem.ts';
-import { type City, type Point, routeBetween } from '../routes/routes.ts';
+import { type City, type Point, type Route, routeBetween } from '../routes/routes.ts';
 import { numbersNow } from '../settings/settings.ts';
 import { Secrets } from '../staff/secrets.ts';
 import { type Outcome, onceForPhone } from './once.ts';
@@ -21,6 +21,8 @@ import {
   lockRide,
   type Moment,
   move,
+  notFound,
+  placeOf,
   pointIn,
   priceNow,
   type Ride,
@@ -135,6 +137,20 @@ export class CaptainRides {
       return isDue ? ride : undefined;
     });
     if (asksArrival) await this.#arrival(asksArrival, place);
+  }
+
+  /** From here to the customer, or to the destination once the captain stands there. Nothing of it is saved. */
+  async wayFrom(captainId: string, rideId: string, place: Point, heading: number | null): Promise<Route> {
+    const ride = await this.#database
+      .selectFrom('rides')
+      .select(['state', placeOf('from_place').as('from'), placeOf('to_place').as('to')])
+      .where('id', '=', rideId)
+      .where('captain_id', '=', captainId)
+      .executeTakeFirst();
+    if (!ride?.from || !ride.to) throw notFound();
+    if (!(DRIVEN as readonly string[]).includes(ride.state)) throw refused('This ride is over');
+    const to = ride.state === 'accepted' ? ride.from : ride.to;
+    return routeBetween(this.#city, place, to, { isFromCar: true, heading });
   }
 
   /** A phone that asks was heard, too: whoever asks is not without internet. */

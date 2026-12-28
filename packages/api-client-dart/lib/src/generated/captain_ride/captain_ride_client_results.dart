@@ -4,6 +4,7 @@ import '../customer_ride/models/ride_list.dart' as models show RideList;
 import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'models/about_captain.dart' as models show AboutCaptain;
 import 'models/captain_ride.dart' as models show CaptainRide;
+import 'models/captain_way.dart' as models show CaptainWay;
 import 'models/work.dart' as models show Work;
 
 sealed class GetAboutCaptainResult {}
@@ -142,6 +143,22 @@ final class WithdrawFromRide200 implements WithdrawFromRideResult {
 
 final class WithdrawFromRideDefault implements WithdrawFromRideResult {
   const WithdrawFromRideDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}
+
+sealed class GetWayFromHereResult {}
+
+final class GetWayFromHere200 implements GetWayFromHereResult {
+  const GetWayFromHere200(this.value);
+
+  final models.CaptainWay value;
+}
+
+final class GetWayFromHereDefault implements GetWayFromHereResult {
+  const GetWayFromHereDefault(this.statusCode, this.value);
 
   final int statusCode;
 

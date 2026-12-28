@@ -253,8 +253,8 @@ void signInOn(void Function() main, {required String app}) {
   });
 
   testWidgets('the licences of the font, the icons and the numbers are inside the app', (tester) async {
-    main();
-    await tester.pump();
+    // On a slow phone the app would otherwise come only after the test had ended, and then its city moves on.
+    await open(tester);
     final entries = await tester.runAsync(() => LicenseRegistry.licenses.toList()) ?? [];
     String textOf(String package) => entries
         .where((entry) => entry.packages.contains(package))

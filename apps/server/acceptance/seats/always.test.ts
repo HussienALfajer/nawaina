@@ -301,10 +301,12 @@ class Sequence {
   /**
    * What the database holds, read past our code, in the words of the model. A claim counts until its end has
    * passed, and also when the clock was set back behind its beginning, as Docker does by some milliseconds.
+   * One that begins later than that is a fault.
    */
   async inDatabase(): Promise<string> {
     const [row] = await seats.query<{ claims: SavedClaim[]; lines: number; twice: number }>(
-      `with mine as (select *, valid && tstzrange(clock_timestamp(), null) as now
+      `with mine as (select *, valid && tstzrange(clock_timestamp(), null)
+           and lower(valid) < clock_timestamp() + interval '1 second' as now
          from seat_claims where departure_id = $1)
        select
          (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'seat', seat, 'first', lower(segments),

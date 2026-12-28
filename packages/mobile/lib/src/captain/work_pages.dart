@@ -366,26 +366,28 @@ class OfferPage extends StatelessWidget {
               ],
             ),
           ),
-          one(
-            ClipRRect(
-              borderRadius: const BorderRadius.all(LookCorner.journey),
-              child: SizedBox(
-                height: isLow ? 84 : 150,
-                child: CityMap(
-                  MapScene(
-                    view: [?here, offer.from.spot, offer.to.spot, ...offer.line],
-                    room: EdgeInsets.all(isLow ? 22 : 36),
-                    me: here,
-                    start: offer.from.spot,
-                    end: offer.to.spot,
-                    route: offer.line,
-                    drawsRoute: true,
-                    names: session.places.namesNear(offer.to.spot),
+          // Large letters need the room: where it goes comes before its picture.
+          if (!isLarge)
+            one(
+              ClipRRect(
+                borderRadius: const BorderRadius.all(LookCorner.journey),
+                child: SizedBox(
+                  height: isLow ? 84 : 150,
+                  child: CityMap(
+                    MapScene(
+                      view: [?here, offer.from.spot, offer.to.spot, ...offer.line],
+                      room: EdgeInsets.all(isLow ? 22 : 36),
+                      me: here,
+                      start: offer.from.spot,
+                      end: offer.to.spot,
+                      route: offer.line,
+                      drawsRoute: true,
+                      names: session.places.namesNear(offer.to.spot),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           one(
             JourneyFrame(
               from: EndOfOffer(

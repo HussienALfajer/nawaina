@@ -42,7 +42,9 @@ class WorkService : Service() {
             return START_NOT_STICKY
         }
         try {
-            stand()
+            // Once is enough: what stands already may not be allowed to begin again behind a dark screen.
+            if (!isStanding) stand()
+            isStanding = true
         } catch (error: RuntimeException) {
             // Without the location, or from behind another app, Android may not allow it. The app says what is missing.
             Log.w("Nawaina", "The service of the work could not begin: ${error.javaClass.simpleName}")
@@ -56,30 +58,7 @@ class WorkService : Service() {
     }
 
     private fun stand() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, getString(R.string.at_work), NotificationManager.IMPORTANCE_LOW).apply {
-                    setShowBadge(false)
-                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                },
-            )
-        }
-        val opens = PendingIntent.getActivity(this, 0, WorkPhone.opens(this), PendingIntent.FLAG_IMMUTABLE)
-        val words = memory(this)
-        val what = Bell.builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_work)
-            .setContentTitle(words.getString(TITLE, null))
-            .setContentText(words.getString(TEXT, null))
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setContentIntent(opens)
-            .setOngoing(true)
-            .setShowWhen(false)
-            .apply {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-                }
-            }
-            .build()
+        val what = sign(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(NUMBER, what, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } else {
@@ -88,6 +67,7 @@ class WorkService : Service() {
     }
 
     override fun onDestroy() {
+        isStanding = false
         unregisterReceiver(switched)
         if (awake.isHeld) awake.release()
         super.onDestroy()
@@ -99,29 +79,66 @@ class WorkService : Service() {
         private const val TITLE = "title"
         private const val TEXT = "text"
 
-        /** Renewed with every word that changes. Nobody drives longer without one. */
+        /** Nobody drives longer without a stop. */
         private const val LONGEST_WORK = 24 * 3_600_000L
+
+        /** The phone shows it. */
+        private var isStanding = false
 
         private fun memory(context: Context) = context.getSharedPreferences("work", Context.MODE_PRIVATE)
 
-        fun start(context: Context, title: String, text: String) {
-            // Written down, because the service may begin again without anybody who knows the words.
+        /** Written down, because the service may begin again without anybody who knows the words. */
+        private fun remember(context: Context, title: String, text: String) =
             memory(context).edit().putString(TITLE, title).putString(TEXT, text).apply()
-            val service = Intent(context, WorkService::class.java)
+
+        fun start(context: Context, title: String, text: String) {
+            remember(context, title, text)
+            if (isStanding) return tell(context, title, text)
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(service)
-                } else {
-                    context.startService(service)
-                }
+                // Not `startForegroundService`: Android ends an app that promised to stand there and then may not. The
+                // work begins on the screen, where this is allowed.
+                context.startService(Intent(context, WorkService::class.java))
             } catch (error: IllegalStateException) {
                 Log.w("Nawaina", "The service of the work could not begin: ${error.javaClass.simpleName}")
             }
         }
 
+        /** Other words on what stands there. Beginning anew is what Android may refuse behind a dark screen. */
+        fun tell(context: Context, title: String, text: String) {
+            remember(context, title, text)
+            if (isStanding) context.getSystemService(NotificationManager::class.java).notify(NUMBER, sign(context))
+        }
+
         fun stop(context: Context) {
             memory(context).edit().clear().apply()
             context.stopService(Intent(context, WorkService::class.java))
+        }
+
+        private fun sign(context: Context): Notification {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                    NotificationChannel(CHANNEL, context.getString(R.string.at_work), NotificationManager.IMPORTANCE_LOW).apply {
+                        setShowBadge(false)
+                        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    },
+                )
+            }
+            val opens = PendingIntent.getActivity(context, 0, WorkPhone.opens(context), PendingIntent.FLAG_IMMUTABLE)
+            val words = memory(context)
+            return Bell.builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_work)
+                .setContentTitle(words.getString(TITLE, null))
+                .setContentText(words.getString(TEXT, null))
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(opens)
+                .setOngoing(true)
+                .setShowWhen(false)
+                .apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+                    }
+                }
+                .build()
         }
     }
 }

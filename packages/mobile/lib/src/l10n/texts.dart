@@ -670,6 +670,12 @@ abstract class Texts {
   /// **'لا تصلك طلبات على هذا الهاتف حتى تدخل من جديد. رحلاتك تبقى محفوظة.'**
   String get signOutWhatCaptain;
 
+  /// No description provided for @signOutWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف فقط. نرسلهما وحدنا حين يعود الإنترنت، وبعدها تستطيع الخروج.'**
+  String get signOutWaits;
+
   /// No description provided for @stayHere.
   ///
   /// In ar, this message translates to:
@@ -2494,6 +2500,12 @@ abstract class Texts {
   /// **'لنرسل إليك أقرب الطلبات والشاشة مطفأة'**
   String get allowLocationWhy;
 
+  /// No description provided for @allowAlwaysHow.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقيت خطوة: اضغط «اسمح»، ثم اختر «السماح طوال الوقت» أو «دائمًا»، وارجع.'**
+  String get allowAlwaysHow;
+
   /// No description provided for @allowNotifications.
   ///
   /// In ar, this message translates to:
@@ -2671,7 +2683,7 @@ abstract class Texts {
   /// No description provided for @backToWorkAlone.
   ///
   /// In ar, this message translates to:
-  /// **'لا تصلك طلبات حتى يعود الإنترنت. تعود إلى العمل وحدك.'**
+  /// **'لا تصلك طلبات حتى يعود الإنترنت. بعدها نعيدك إلى العمل تلقائيًا.'**
   String get backToWorkAlone;
 
   /// No description provided for @waitForNext.
@@ -2767,7 +2779,7 @@ abstract class Texts {
   /// No description provided for @noteOfCustomer.
   ///
   /// In ar, this message translates to:
-  /// **'«{note}»'**
+  /// **'ملاحظة الزبون: {note}'**
   String noteOfCustomer(String note);
 
   /// No description provided for @acceptRide.
@@ -2809,7 +2821,7 @@ abstract class Texts {
   /// No description provided for @someoneFirstWhat.
   ///
   /// In ar, this message translates to:
-  /// **'هذا لا يؤثر عليك. تعود إلى الانتظار وحدك.'**
+  /// **'هذا لا يؤثر عليك. نعيدك إلى الانتظار تلقائيًا.'**
   String get someoneFirstWhat;
 
   /// No description provided for @newOrderFor.
@@ -3049,7 +3061,7 @@ abstract class Texts {
   /// No description provided for @endsAtArrival.
   ///
   /// In ar, this message translates to:
-  /// **'يظهر الإنهاء عند الوصول'**
+  /// **'اقترب من الوجهة أولًا'**
   String get endsAtArrival;
 
   /// No description provided for @stoppedEarly.
@@ -3111,6 +3123,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'ليرة سورية، نقدًا'**
   String get poundsCash;
+
+  /// No description provided for @notThereYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نصل بعد، أعد الطريق'**
+  String get notThereYet;
 
   /// No description provided for @gotOutEarly.
   ///
@@ -3565,7 +3583,7 @@ abstract class Texts {
   /// No description provided for @wentBack.
   ///
   /// In ar, this message translates to:
-  /// **'لم يقبل الخادم هذه الخطوة. تابع من هنا.'**
+  /// **'لم تُسجَّل هذه الخطوة. تابع من هنا.'**
   String get wentBack;
 
   /// No description provided for @retriesAlone.

@@ -99,7 +99,7 @@ object WorkPhone {
                 WorkService.start(context, call.argument<String>("title")!!, call.argument<String>("text")!!)
                 follow()
             }
-            "tell" -> WorkService.start(context, call.argument<String>("title")!!, call.argument<String>("text")!!)
+            "tell" -> WorkService.tell(context, call.argument<String>("title")!!, call.argument<String>("text")!!)
             "stop" -> {
                 isWorking = false
                 locations.removeUpdates(places)

@@ -381,6 +381,10 @@ class TextsAr extends Texts {
   String get signOutWhatCaptain => 'لا تصلك طلبات على هذا الهاتف حتى تدخل من جديد. رحلاتك تبقى محفوظة.';
 
   @override
+  String get signOutWaits =>
+      'رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف فقط. نرسلهما وحدنا حين يعود الإنترنت، وبعدها تستطيع الخروج.';
+
+  @override
   String get stayHere => 'أبقى هنا';
 
   @override
@@ -1444,6 +1448,9 @@ class TextsAr extends Texts {
   String get allowLocationWhy => 'لنرسل إليك أقرب الطلبات والشاشة مطفأة';
 
   @override
+  String get allowAlwaysHow => 'بقيت خطوة: اضغط «اسمح»، ثم اختر «السماح طوال الوقت» أو «دائمًا»، وارجع.';
+
+  @override
   String get allowNotifications => 'الإشعارات';
 
   @override
@@ -1535,7 +1542,7 @@ class TextsAr extends Texts {
   String get locationOffAtWork => 'الموقع مغلق، فلا تصلك طلبات.';
 
   @override
-  String get backToWorkAlone => 'لا تصلك طلبات حتى يعود الإنترنت. تعود إلى العمل وحدك.';
+  String get backToWorkAlone => 'لا تصلك طلبات حتى يعود الإنترنت. بعدها نعيدك إلى العمل تلقائيًا.';
 
   @override
   String get waitForNext => 'تنتظر الطلب التالي';
@@ -1614,7 +1621,7 @@ class TextsAr extends Texts {
 
   @override
   String noteOfCustomer(String note) {
-    return '«$note»';
+    return 'ملاحظة الزبون: $note';
   }
 
   @override
@@ -1636,7 +1643,7 @@ class TextsAr extends Texts {
   String get someoneFirst => 'سبقك كابتن آخر';
 
   @override
-  String get someoneFirstWhat => 'هذا لا يؤثر عليك. تعود إلى الانتظار وحدك.';
+  String get someoneFirstWhat => 'هذا لا يؤثر عليك. نعيدك إلى الانتظار تلقائيًا.';
 
   @override
   String newOrderFor(String amount) {
@@ -1809,7 +1816,7 @@ class TextsAr extends Texts {
   String get weArrived => 'وصلنا';
 
   @override
-  String get endsAtArrival => 'يظهر الإنهاء عند الوصول';
+  String get endsAtArrival => 'اقترب من الوجهة أولًا';
 
   @override
   String get stoppedEarly => 'توقفنا قبل الوجهة';
@@ -1842,6 +1849,9 @@ class TextsAr extends Texts {
 
   @override
   String get poundsCash => 'ليرة سورية، نقدًا';
+
+  @override
+  String get notThereYet => 'لم نصل بعد، أعد الطريق';
 
   @override
   String get gotOutEarly => 'نزل الزبون قبل الوجهة. هذا سعر الطريق المقطوع.';
@@ -2124,7 +2134,7 @@ class TextsAr extends Texts {
   String get netStripRide => 'أكمل رحلتك كالعادة.';
 
   @override
-  String get wentBack => 'لم يقبل الخادم هذه الخطوة. تابع من هنا.';
+  String get wentBack => 'لم تُسجَّل هذه الخطوة. تابع من هنا.';
 
   @override
   String get retriesAlone => 'نعيد المحاولة وحدنا.';

@@ -87,7 +87,7 @@ class _ReadyPageState extends State<ReadyPage> {
                 row(
                   LookIcons.place,
                   texts.allowLocation,
-                  texts.allowLocationWhy,
+                  location == 'using' ? texts.allowAlwaysHow : texts.allowLocationWhy,
                   'location',
                   isOn: location == 'always',
                 ),

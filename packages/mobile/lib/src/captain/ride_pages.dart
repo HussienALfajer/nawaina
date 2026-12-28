@@ -148,6 +148,7 @@ class GoPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
+    final cannot = _Link(texts.cannotReach, onPress: () => unawaited(_withdraw(context)));
     return Driving(
       child: Builder(
         builder: (context) => MapPage(
@@ -159,13 +160,15 @@ class GoPage extends StatelessWidget {
               missing: session.isTooFarFrom(ride.from) ? texts.comeCloser : null,
               onPress: () => unawaited(session.arrive()),
             ),
-            _Link(texts.cannotReach, onPress: () => unawaited(_withdraw(context))),
+            if (!hasLargeText(context)) cannot,
           ],
           children: [
             ..._troubles(context, session),
             StillToGo(session: session, ride: ride),
             Who(name: ride.name, more: Text(texts.nameWaitsAt(placeText(texts, ride.from)))),
             if (ride.note case final note?) NoteOfCustomer(note),
+            // What is read has to be seen beside the main button, and large letters leave little room.
+            if (hasLargeText(context)) cannot,
           ],
         ),
       ),
@@ -186,13 +189,13 @@ class ArrivedPage extends StatefulWidget {
 class _ArrivedPageState extends State<ArrivedPage> {
   static const _length = 4;
   String _code = '';
-  late int _wrongCodes = widget.session.wrongCodes;
+  late int _refusals = widget.session.refusals;
 
   @override
   void didUpdateWidget(ArrivedPage old) {
     super.didUpdateWidget(old);
-    if (_wrongCodes != widget.session.wrongCodes) {
-      _wrongCodes = widget.session.wrongCodes;
+    if (_refusals != widget.session.refusals) {
+      _refusals = widget.session.refusals;
       _code = '';
     }
   }
@@ -255,7 +258,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
               code: _code,
               isRight: isRight,
               isWrong: triesLeft != null && _code.isEmpty,
-              wrongTimes: _wrongCodes,
+              wrongTimes: session.wrongCodes,
               height: isLow ? 54 : 62,
             ),
           ),
@@ -275,7 +278,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
           if (!isLarge) one(title),
           if (triesLeft != null)
             LineComes(
-              key: ValueKey('wrong $_wrongCodes'),
+              key: ValueKey('wrong ${session.wrongCodes}'),
               child: Notice(
                 kind: NoticeKind.error,
                 text: triesLeft == 0 ? texts.startCodeDead : texts.notThisCode(ride.name, triesLeft),
@@ -322,20 +325,32 @@ class RidingPage extends StatelessWidget {
       session,
       title: texts.whyStopped,
       children: (context) => [
-        LineRow(
-          icon: LookIcons.man,
-          isAlone: true,
-          title: texts.wantsOut,
-          text: texts.wantsOutWhat,
-          onPress: () => Navigator.of(context).pop(true),
-        ),
-        LineRow(
-          icon: LookIcons.taxi,
-          isAlone: true,
-          title: texts.carBrokeHere,
-          text: texts.carBrokeHereWhat,
-          onPress: () => Navigator.of(context).pop(false),
-        ),
+        // With large text both reasons come first, so that nobody takes the one that is seen for the only one.
+        if (hasLargeText(context)) ...[
+          for (final (title, isCustomer) in [(texts.wantsOut, true), (texts.carBrokeHere, false)])
+            Button(
+              text: title,
+              kind: ButtonKind.secondary,
+              onPress: () => Navigator.of(context).pop(isCustomer),
+            ),
+          Say('${texts.wantsOut}: ${texts.wantsOutWhat}.'),
+          Say('${texts.carBrokeHere}: ${texts.carBrokeHereWhat}.'),
+        ] else ...[
+          LineRow(
+            icon: LookIcons.man,
+            isAlone: true,
+            title: texts.wantsOut,
+            text: texts.wantsOutWhat,
+            onPress: () => Navigator.of(context).pop(true),
+          ),
+          LineRow(
+            icon: LookIcons.taxi,
+            isAlone: true,
+            title: texts.carBrokeHere,
+            text: texts.carBrokeHereWhat,
+            onPress: () => Navigator.of(context).pop(false),
+          ),
+        ],
         Say(texts.customerSeesWhy),
         Button(text: texts.goOnRiding, kind: ButtonKind.quiet, onPress: () => Navigator.of(context).pop()),
       ],
@@ -348,18 +363,23 @@ class RidingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
+    final isLarge = hasLargeText(context);
+    final stopped = _Link(texts.stoppedEarly, onPress: () => unawaited(_stop(context)));
     return Driving(
       child: Builder(
         builder: (context) => MapPage(
           map: DriveMap(session: session, ride: ride, line: ride.line),
           foot: [
-            Button(
-              text: texts.weArrived,
-              busy: session.acting != null,
-              missing: session.isTooFarFrom(ride.to) ? texts.endsAtArrival : null,
-              onPress: session.reach,
-            ),
-            _Link(texts.stoppedEarly, onPress: () => unawaited(_stop(context))),
+            if (isLarge && session.hasNewDestination)
+              Button(text: texts.understood, onPress: session.readDestination)
+            else
+              Button(
+                text: texts.weArrived,
+                busy: session.acting != null,
+                missing: session.isTooFarFrom(ride.to) ? texts.endsAtArrival : null,
+                onPress: session.reach,
+              ),
+            if (!isLarge) stopped,
           ],
           children: [
             if (ride.wrongCode == 'asked')
@@ -394,6 +414,7 @@ class RidingPage extends StatelessWidget {
                 ),
               ),
             ),
+            if (isLarge) stopped,
           ],
         ),
       ),
@@ -434,7 +455,8 @@ class _NewDestination extends StatelessWidget {
               ),
             ),
           ),
-          Button(text: texts.understood, kind: ButtonKind.onBrand, onPress: session.readDestination),
+          if (!hasLargeText(context))
+            Button(text: texts.understood, kind: ButtonKind.onBrand, onPress: session.readDestination),
         ],
       ),
     );
@@ -488,6 +510,7 @@ class CashPage extends StatelessWidget {
               kind: ButtonKind.secondary,
               onPress: isBusy ? () {} : () => unawaited(_other(context)),
             ),
+            if (!ride.isStopped && !isBusy) _Link(texts.notThereYet, onPress: session.goBackToWay),
           ],
           children: [
             one(
@@ -553,6 +576,12 @@ class _OtherAmountState extends State<_OtherAmount> {
     final price = widget.price;
     final isLow = isLowScreen(context);
     final isTyped = _typed.isNotEmpty;
+    final isLarge = hasLargeText(context);
+    final seen = Text(
+      texts.customerSeesAmount,
+      textAlign: TextAlign.center,
+      style: LookType.small.copyWith(color: colours.soft),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: isLow ? LookSpace.tight : LookSpace.close,
@@ -597,16 +626,13 @@ class _OtherAmountState extends State<_OtherAmount> {
           onDigit: _type,
           onErase: isTyped ? () => setState(() => _typed = _typed.substring(0, _typed.length - 1)) : null,
         ),
-        Text(
-          texts.customerSeesAmount,
-          textAlign: TextAlign.center,
-          style: LookType.small.copyWith(color: colours.soft),
-        ),
+        if (!isLarge) seen,
         Button(
           text: texts.recordAmount(amount(_minor)),
           missing: isTyped ? null : texts.amountFirst,
           onPress: () => Navigator.of(context).pop(_minor),
         ),
+        if (isLarge) seen,
       ],
     );
   }

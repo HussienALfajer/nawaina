@@ -572,6 +572,53 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('AC-5 nobody signs out while the cash of a ride waits on the phone', (tester) async {
+      final CaptainApp(:world) = await atTheEnd(tester, isCut: true);
+      await press(tester, 'استلمت 160 ل.س');
+      await wait(tester, 2500);
+      await press(tester, 'أكمل العمل');
+      await press(tester, 'حسابي');
+      await press(tester, 'تسجيل الخروج');
+      expect(screen(tester), contains('رحلتك الأخيرة ومبلغها ما زالا على هذا الهاتف'));
+      expect(shows('تسجيل الخروج'), findsOneWidget);
+      world.restore();
+      await wait(tester, 12000);
+      expect(world.steps.last, 'finish');
+      expect(shows('تسجيل الخروج'), findsNWidgets(2));
+    });
+
+    testWidgets('AC-4 «وصلنا» pressed too early leads back to the way', (tester) async {
+      final CaptainApp(:world) = await atTheEnd(tester);
+      await press(tester, 'لم نصل بعد، أعد الطريق');
+      expect(screen(tester), contains('توقفنا قبل الوجهة'));
+      expect(world.steps, isNot(contains('finish')));
+    });
+
+    testWidgets('AC-4 a code that was refused for another reason can be typed again', (tester) async {
+      final CaptainApp(:world) = await arrived(tester);
+      world.refusals['POST captain/rides/ID/start'] = (409, {'code': 'refused'});
+      await typeCode(tester, world.code);
+      world.refusals.clear();
+      await wait(tester, 1000);
+      await typeCode(tester, world.code);
+      expect(screen(tester), contains('توقفنا قبل الوجهة'));
+    });
+
+    testWidgets('INV-11 a start whose answer was lost does not swallow the next one', (tester) async {
+      final world = CaptainWorld()..losesAnswerTo = 'POST captain/work';
+      await open(tester, world: world);
+      await press(tester, 'ابدأ العمل');
+      await wait(tester, 8000);
+      expect(world.atWork, isTrue);
+      await press(tester, 'أوقف العمل');
+      await wait(tester, 1000);
+      expect(world.atWork, isFalse);
+      await press(tester, 'ابدأ العمل');
+      await wait(tester, 1500);
+      expect(world.atWork, isTrue);
+      expect(screen(tester), contains('أوقف العمل'));
+    });
+
     testWidgets('INV-11 a step whose answer was lost goes again with its key and its time', (tester) async {
       final CaptainApp(:world, :phone) = await onTheWay(tester);
       await phone.standAt(meeting);

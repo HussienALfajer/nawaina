@@ -55,7 +55,8 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         if (WorkPhone.screen === this) WorkPhone.screen = null
-        if (shouldDestroyEngineWithHost() && isFinishing) WorkPhone.letGo()
+        // Flutter ends the engine now, whatever ends the activity. The next one must not get it.
+        if (shouldDestroyEngineWithHost()) WorkPhone.letGo()
         super.onDestroy()
     }
 

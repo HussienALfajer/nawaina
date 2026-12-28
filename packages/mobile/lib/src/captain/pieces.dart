@@ -363,7 +363,7 @@ class _DriveMapState extends State<DriveMap> {
         ),
         PositionedDirectional(
           end: 12,
-          bottom: 38,
+          bottom: 52,
           child: IconPress(
             label: _showsAll ? texts.followMyCar : texts.showWholeWay,
             onPress: () => setState(() => _showsAll = !_showsAll),
@@ -443,7 +443,7 @@ class EndOfOffer extends StatelessWidget {
             placeText(Texts.of(context), place),
             style: LookType.strong.copyWith(color: coloursOf(context).ink),
           ),
-          Text(how, style: LookType.small.copyWith(color: coloursOf(context).soft)),
+          Text(how, style: LookType.driving.copyWith(color: coloursOf(context).ink, height: 1.35)),
         ],
       ),
     ),

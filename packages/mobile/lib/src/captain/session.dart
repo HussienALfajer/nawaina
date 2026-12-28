@@ -629,6 +629,12 @@ class CaptainSession extends ChangeNotifier {
   int? codeTriesLeft;
   int wrongCodes = 0;
 
+  /// So many steps were not taken by the server. What was typed for one of them is empty again.
+  int refusals = 0;
+
+  /// Something the captain did has not arrived yet. Whoever signs out now would lose it.
+  bool get hasUnsent => kept.steps.isNotEmpty;
+
   /// The right one shows itself for a moment before the ride begins.
   bool isCodeRight = false;
   String? _greenFor;
@@ -681,6 +687,13 @@ class CaptainSession extends ChangeNotifier {
   void reach() {
     final found = _known;
     kept.reached = (rideId: _shown!.id, spot: found?.spot, accuracy: found?.accuracy ?? 0);
+    unawaited(kept.keepWork());
+    _tell();
+  }
+
+  /// The captain is still looking for the door. Only this phone knows the end so far.
+  void goBackToWay() {
+    kept.reached = null;
     unawaited(kept.keepWork());
     _tell();
   }
@@ -767,6 +780,7 @@ class CaptainSession extends ChangeNotifier {
           if (one.rideId != step.rideId) one,
       ]),
     );
+    refusals += 1;
     if (kept.closedRide == step.rideId) kept.closedRide = null;
     if (step.what != 'finish') kept.reached = null;
     switch (refusal.problem.code) {
@@ -901,6 +915,8 @@ class CaptainSession extends ChangeNotifier {
     final (wasAtWork, before) = (kept.atWork, kept.ride);
 
     if (kept.workKey == null) kept.atWork = work['atWork'] as bool;
+    // It began, also when the answer to the press was lost. The next start is another one.
+    if (kept.atWork) _startIntention.end();
     _asksUntil = switch (work['asksIfHere']) {
       {'until': final String until} => DateTime.parse(until),
       _ => null,
@@ -914,6 +930,7 @@ class CaptainSession extends ChangeNotifier {
       if (since == null || at.isAfter(since)) kept.ride = null;
     }
 
+    final offerBefore = _offer?.id;
     _offer = switch (work['offer']) {
       final Map<String, dynamic> json when !_answered.contains(json['id']) && kept.workKey == null => Offer(
         json,
@@ -922,6 +939,7 @@ class CaptainSession extends ChangeNotifier {
       _ => null,
     };
     if (_offer != null) said = null;
+    if (_offer != null && _offer!.id != offerBefore) trouble = null;
     if (work['lastOffer'] case {'id': final String id, 'answer': final String how}
         when id != _toldOffer && !_answered.contains(id) && kept.atWork) {
       _toldOffer = id;

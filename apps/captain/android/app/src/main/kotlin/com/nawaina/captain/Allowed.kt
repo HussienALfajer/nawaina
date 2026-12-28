@@ -116,9 +116,8 @@ class Allowed(private val context: Context) {
     }
 
     fun onAnswer(question: Int) {
-        val screen = WorkPhone.screen
-        // «Always» can only be asked for by itself, once the place is allowed at all.
-        if (question == LOCATION && location() == "using" && screen != null) return askAlways(screen)
+        // «Always» comes with the next press: Android opens a page of its settings for it, where another answer stands
+        // chosen already, and the app says first what to choose there.
         if (question in LOCATION..NOTIFICATIONS) done()
     }
 

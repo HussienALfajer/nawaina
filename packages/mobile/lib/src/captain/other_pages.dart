@@ -392,9 +392,30 @@ class CaptainAccountPage extends StatelessWidget {
       context,
       title: texts.signOutQuestion,
       children: (context) => [
-        Say(texts.signOutWhatCaptain),
-        Button(text: texts.signOut, kind: ButtonKind.danger, onPress: () => Navigator.of(context).pop(true)),
-        Button(text: texts.stayHere, kind: ButtonKind.quiet, onPress: () => Navigator.of(context).pop(false)),
+        ListenableBuilder(
+          listenable: session,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: LookSpace.close,
+            children: [
+              if (session.hasUnsent)
+                Notice(kind: NoticeKind.offline, text: texts.signOutWaits)
+              else
+                Say(texts.signOutWhatCaptain),
+              Button(
+                text: texts.signOut,
+                kind: ButtonKind.danger,
+                missing: session.hasUnsent ? texts.waitsForInternet : null,
+                onPress: () => Navigator.of(context).pop(true),
+              ),
+              Button(
+                text: texts.stayHere,
+                kind: ButtonKind.quiet,
+                onPress: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
+        ),
       ],
     );
     if (leaves ?? false) onSignOut();

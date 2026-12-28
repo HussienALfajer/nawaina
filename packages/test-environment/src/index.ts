@@ -184,6 +184,8 @@ export type Routing = {
 };
 
 export type TestDatabase = {
+  /** The migrations have run already. */
+  isReady?: boolean;
   /** Connects as the owner of the tables. */
   ownerUrl: string;
   /** Connects as the role of the server, which exists once the migrations ran. */
@@ -352,8 +354,81 @@ const askAt = (connectionString: string, connectionTimeoutMillis = 2_000): TestD
   };
 };
 
+/** What all test files of one run use together: `shareServers` writes it, and their processes read it. */
+type Shared = { ownerUrl: string; routing: { url: string; mapFolder: string } };
+const shared = (): Shared | undefined => {
+  const { NAWAINA_SHARED, NAWAINA_ALONE } = process.env;
+  return NAWAINA_SHARED && !NAWAINA_ALONE ? JSON.parse(NAWAINA_SHARED) : undefined;
+};
+const disturbsOthers = async () => {
+  throw new Error(
+    'This would disturb the tests beside this one. apps/server/test/alone.ts says who gets a server alone.',
+  );
+};
+const undisturbed = {
+  stop: disturbsOthers,
+  start: disturbsOthers,
+  freeze: disturbsOthers,
+  thaw: disturbsOthers,
+};
+
+/**
+ * One PostgreSQL and one routing server for a whole run of tests. Starting them for each of forty files, all at the
+ * same moment, took longer than the tests themselves and ran out of time on a busy computer (D-060).
+ * @returns how to end them
+ */
+export async function shareServers(): Promise<() => Promise<void>> {
+  if (OWN_POSTGRES) return async () => {};
+  const started = await Promise.allSettled([
+    startTestDatabase(['-c', 'max_connections=1000']),
+    startRouting(),
+  ]);
+  const close = async () => {
+    await Promise.all(started.map((one) => (one.status === 'fulfilled' ? one.value.close() : undefined)));
+  };
+  try {
+    const [database, routing] = started;
+    if (database.status === 'rejected') throw database.reason;
+    if (routing.status === 'rejected') throw routing.reason;
+    const { ownerUrl, serverUrl } = database.value;
+    await migrationsOf(ownerUrl, serverUrl).finish();
+    // PostgreSQL copies a database only while nobody is connected to it.
+    const ask = askAt(ownerUrl.replace(/nawaina$/, 'postgres'));
+    await ask('alter database nawaina allow_connections false');
+    await ask(`select pg_terminate_backend(pid) from pg_stat_activity where datname = 'nawaina'`);
+    const { url, mapFolder } = routing.value;
+    process.env.NAWAINA_SHARED = JSON.stringify({ ownerUrl, routing: { url, mapFolder } } satisfies Shared);
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  return close;
+}
+
+/** A database of its own in the PostgreSQL that the run shares, as the migrations leave it. */
+async function copyDatabase(sharedUrl: string): Promise<TestDatabase> {
+  const name = `nawaina_${randomUUID().replaceAll('-', '')}`;
+  const ask = askAt(sharedUrl.replace(/nawaina$/, 'postgres'), 30_000);
+  await ask(`create database ${name} template nawaina`);
+  const ownerUrl = sharedUrl.replace(/nawaina$/, name);
+  return {
+    isReady: true,
+    ownerUrl,
+    serverUrl: ownerUrl.replace('nawaina_owner', 'nawaina_server'),
+    query: askAt(ownerUrl),
+    ...undisturbed,
+    close: async () => void (await ask(`drop database ${name} with (force)`)),
+  };
+}
+
+const migrationsOf = (ownerUrl: string, serverUrl: string) =>
+  new Program('the migrations', [`${serverBuild}/migrate.js`], 'apps/server', {
+    MIGRATION_DATABASE_URL: ownerUrl,
+    DATABASE_URL: serverUrl,
+  });
+
 /** An empty PostgreSQL that is thrown away afterwards. */
-export async function startTestDatabase(): Promise<TestDatabase> {
+export async function startTestDatabase(more: string[] = []): Promise<TestDatabase> {
   if (OWN_POSTGRES) return startOwnDatabase(OWN_POSTGRES);
   const image = /^\s*image: (postgis\/\S+)$/m.exec(readFileSync(resolve(root, 'compose.yaml'), 'utf8'))?.[1];
   if (!image) throw new Error('compose.yaml names no PostGIS image');
@@ -382,7 +457,7 @@ export async function startTestDatabase(): Promise<TestDatabase> {
       ...['--env', 'POSTGRES_DB=nawaina', '--env', 'POSTGRES_USER=nawaina_owner'],
       ...['--env', 'POSTGRES_PASSWORD=test', '--entrypoint', 'timeout', image],
       // A test database may lose its data in a power cut, and is faster for it.
-      ...[String(LONGEST_RUN), 'docker-entrypoint.sh', 'postgres', '-c', 'fsync=off', ...settings],
+      ...[String(LONGEST_RUN), 'docker-entrypoint.sh', 'postgres', '-c', 'fsync=off', ...settings, ...more],
     );
     await answers();
   } catch (error) {
@@ -464,7 +539,12 @@ async function startRouting(): Promise<Routing> {
 }
 
 const routingFor = (city: true | 'straight streets') =>
-  OWN_POSTGRES || city === 'straight streets' ? startOwnRouting() : startRouting();
+  OWN_POSTGRES || city === 'straight streets' ? startOwnRouting() : (sharedRouting() ?? startRouting());
+
+function sharedRouting(): Routing | undefined {
+  const routing = shared()?.routing;
+  return routing && { ...routing, ...undisturbed, close: async () => {} };
+}
 
 /** Needs the built server and, when one is asked for, the built web application. */
 export async function startTestEnvironment({
@@ -483,7 +563,11 @@ export async function startTestEnvironment({
    */
   city?: boolean | 'straight streets';
 } = {}): Promise<TestEnvironment> {
-  const [database, routing] = await Promise.all([startTestDatabase(), city ? routingFor(city) : undefined]);
+  const sharedUrl = shared()?.ownerUrl;
+  const [database, routing] = await Promise.all([
+    sharedUrl ? copyDatabase(sharedUrl) : startTestDatabase(),
+    city ? routingFor(city) : undefined,
+  ]);
   const [serverPort, secondPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
   const apiUrl = `http://127.0.0.1:${serverPort}`;
   const webUrl = `http://127.0.0.1:${webPort}`;
@@ -508,10 +592,6 @@ export async function startTestEnvironment({
     });
   const server = serverOn(serverPort);
   const secondServer = serverOn(secondPort);
-  const migrations = new Program('the migrations', [`${serverBuild}/migrate.js`], 'apps/server', {
-    MIGRATION_DATABASE_URL: database.ownerUrl,
-    DATABASE_URL: database.serverUrl,
-  });
   // Vite allows one process per project unless told otherwise, and each test worker needs its own.
   const preview = ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock'];
   const page = web
@@ -539,7 +619,7 @@ export async function startTestEnvironment({
   };
 
   try {
-    await migrations.finish();
+    if (!database.isReady) await migrationsOf(database.ownerUrl, database.serverUrl).finish();
     await Promise.all([startServer(), page?.startAndAnswer(webUrl)]);
   } catch (error) {
     await close();

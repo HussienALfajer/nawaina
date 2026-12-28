@@ -25,10 +25,11 @@ test('the table of colours in a spec is compared with the source, which the web 
 test('a web application needs everything except the mobile apps', () => {
   assert.deepEqual(partsFor(['apps/admin/src/main.tsx', 'docs/roadmap.md']), [
     'documents',
+    'server',
     'web',
     'commands',
   ]);
-  assert.deepEqual(partsFor(['packages/web/vite.ts']), ['documents', 'web', 'commands']);
+  assert.deepEqual(partsFor(['packages/web/vite.ts']), ['documents', 'server', 'web', 'commands']);
   for (const app of mobileApps()) assert.deepEqual(partsFor([`${app}/pubspec.yaml`]), BEFORE_MERGE);
 });
 

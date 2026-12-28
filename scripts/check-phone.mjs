@@ -3,6 +3,7 @@
 // runs the same command, one part per job (.github/workflows/check.yml):
 //   --only captain, --only customer   the flow of that app
 //   --only installed                  both apps as they are installed
+//   --only rings                      an order that rings on the installed captain app
 // With --iphone, on a Mac with Xcode, the flow of the apps runs on a virtual iPhone instead.
 import { createHash, randomUUID } from 'node:crypto';
 import { globSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -35,7 +36,9 @@ const apps = mobileApps().map((path) => ({
   name: path.split('/')[1],
   id: `com.nawaina.${path.split('/')[1]}`,
 }));
-const PARTS = [...apps.map(({ name }) => name), 'installed'];
+const PARTS = [...apps.map(({ name }) => name), 'installed', 'rings'];
+/** The test files of the parts that install an app. A new one belongs to `installed` until it is named here. */
+const RINGS = 'acceptance/phone/captain-rings.test.mjs';
 
 const { device: wanted, only, iphone } = options();
 function options() {
@@ -48,7 +51,7 @@ function options() {
         iphone: { type: 'boolean', default: false },
       },
     });
-    const parts = values.iphone ? PARTS.filter((name) => name !== 'installed') : PARTS;
+    const parts = values.iphone ? PARTS.filter((name) => !['installed', 'rings'].includes(name)) : PARTS;
     if (values.only === undefined || parts.includes(values.only)) return values;
   } catch {}
   return stop(usage);
@@ -96,11 +99,16 @@ const prepare = () =>
   });
 
 /** The two builds of an app that the last part installs. */
+const addressOfBuild = () => `http://127.0.0.1:${releasePort}`;
+const buildDevelopment = (app, platform) =>
+  part(`${app.name}: a development build`, async () => {
+    app.development ??= await buildApp(platform, join(copy, app.path), 'debug', addressOfBuild());
+  });
 const buildBoth = (app, platform) =>
   part(`${app.name}: a development and a release build`, async () => {
-    const address = `http://127.0.0.1:${releasePort}`;
+    const address = addressOfBuild();
     const cwd = join(copy, app.path);
-    app.development = await buildApp(platform, cwd, 'debug', address);
+    app.development ??= await buildApp(platform, cwd, 'debug', address);
     app.release = await buildApp(platform, cwd, 'release', address);
     const about = await output(aapt(), ['dump', 'badging', app.release]);
     app.label = /^application-label:'(.*)'$/m.exec(about)?.[1];
@@ -110,6 +118,11 @@ const buildBoth = (app, platform) =>
 const problem = await dockerProblem();
 if (problem) stop(problem);
 const { serial } = iphone ? await chooseIphone(wanted).catch(({ message }) => stop(message)) : await choose();
+
+const testInstalled = (files) =>
+  node(['--test', '--test-concurrency=1', ...files], {
+    env: { PHONE_SERIAL: serial, APP_PORT: String(releasePort), APPS: JSON.stringify(apps) },
+  });
 
 /** Where only one process can listen. A Mac has no such names, so there a port stands for the name. */
 function placeOf(name) {
@@ -204,15 +217,16 @@ try {
       let built = true;
       for (const app of apps) built = (await buildBoth(app, platform)) && built;
       if (built) {
+        const files = globSync('acceptance/phone/*.test.mjs', { cwd: root });
         await part('The installed apps', () =>
-          node(
-            ['--test', '--test-concurrency=1', ...globSync('acceptance/phone/*.test.mjs', { cwd: root })],
-            {
-              env: { PHONE_SERIAL: serial, APP_PORT: String(releasePort), APPS: JSON.stringify(apps) },
-            },
-          ),
+          testInstalled(files.filter((file) => file.replaceAll('\\', '/') !== RINGS)),
         );
       }
+    }
+    if (!iphone && runs('rings')) {
+      const captain = apps.find(({ name }) => name === 'captain');
+      if (await buildDevelopment(captain, await platformOf(serial)))
+        await part('An order rings on the installed captain app', () => testInstalled([RINGS]));
     }
   }
 } finally {

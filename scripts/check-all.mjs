@@ -1,6 +1,6 @@
 // pnpm check
 // Everything that decides whether a change is good. GitHub runs the same command, one group per job:
-// `pnpm check --only documents`, `web`, `commands` or `mobile` (.github/workflows/check.yml).
+// `pnpm check --only documents`, `server`, `web`, `commands` or `mobile` (.github/workflows/check.yml).
 // What needs a phone is `pnpm check:phone`.
 import { randomUUID } from 'node:crypto';
 import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { copyMobile, dart, dartPackages, flutter, flutterIsInstalled, projectFil
 import { failedParts, part } from './parts.mjs';
 import { buildServer, dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
 
-const wanted = onlyOne('pnpm check', ['documents', 'web', 'commands', 'mobile']);
+const wanted = onlyOne('pnpm check', ['documents', 'server', 'web', 'commands', 'mobile']);
 
 let failed = false;
 let testsRan = false;
@@ -133,7 +133,17 @@ const generatedPart = () => {
   return generated;
 };
 
-async function web() {
+const SERVER = 'apps/server';
+/** Apart from the browser tests, because both together take longest on GitHub (D-060). */
+async function server() {
+  // They start the built server, which this also builds.
+  if (!(await generatedPart())) return console.error('✗ The tests of the server did not run.');
+  testsRan = true;
+  await part(`Tests of ${SERVER}`, testsOf(SERVER).run);
+}
+
+/** @param {Promise<void> | undefined} before what the browser tests wait for */
+async function web(before) {
   const apps = folders('apps');
   const all = [...apps, ...folders('packages')];
   const tests = new Map(all.map((folder) => [folder, testsOf(folder)]));
@@ -178,11 +188,12 @@ async function web() {
     return;
   }
 
+  await before;
   testsRan = true;
   // Each part starts its own PostgreSQL and its own applications on free ports.
   await Promise.all(
     all
-      .filter((folder) => tests.get(folder).run)
+      .filter((folder) => folder !== SERVER && tests.get(folder).run)
       .map((folder) => part(`Tests of ${folder}`, tests.get(folder).run)),
   );
 }
@@ -263,16 +274,20 @@ delete process.env.NODE_ENV;
 
 /** Everything except the documents needs Docker, because the contract comes out of the server. */
 async function applications() {
-  if (!wanted('web') && !wanted('commands') && !wanted('mobile')) return;
+  if (!['server', 'web', 'commands', 'mobile'].some(wanted)) return;
   const problem = await dockerProblem();
   if (problem) return impossible(problem);
-  const webTests = wanted('web') ? web() : undefined;
+  // The tests of the server measure seconds, such as the 15 of an offer. Beside browsers, builds and Flutter they
+  // fail on a computer that has too much to do, so the heavy parts wait for them (D-060).
+  const serverTests = wanted('server') ? server() : undefined;
+  const webTests = wanted('web') ? web(serverTests) : undefined;
   // `pnpm start` runs its database as Compose does. On Linux that changes the network of the computer,
   // and Chromium drops what it is loading, so the browser tests end first there.
   const afterThem = async () => {
     if (process.platform === 'linux') await webTests;
     await commands();
   };
+  await serverTests;
   await Promise.all([webTests, wanted('commands') && afterThem(), wanted('mobile') && mobile()]);
 }
 

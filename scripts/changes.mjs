@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 
-export const PARTS = ['documents', 'web', 'commands', 'mobile', 'phone', 'iphone'];
+export const PARTS = ['documents', 'server', 'web', 'commands', 'mobile', 'phone', 'iphone'];
 
 /** What waits for main. A failure there is repaired before anything else is built. */
 export const AFTER_MERGE = ['iphone'];
@@ -22,7 +22,10 @@ const NARROW = [
   // `documents` reads these, and no other part does. Not all of docs/: Biome reads what is code there.
   { files: /^\.claude\/|\.md$|^docs\/.*\.pdf$/, parts: ['documents'] },
   // No mobile app contains any of this.
-  { files: /^(apps\/(admin|office|customer-web)|packages\/web)\//, parts: ['documents', 'web', 'commands'] },
+  {
+    files: /^(apps\/(admin|office|customer-web)|packages\/web)\//,
+    parts: ['documents', 'server', 'web', 'commands'],
+  },
 ];
 
 /** What a pull request runs.

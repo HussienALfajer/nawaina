@@ -1,7 +1,9 @@
 // pnpm try <what> ... : an emulator and an invented customer, driven from the command line, for `/verify`.
 // It needs `pnpm start` running, with its output in build/try/start.log. Pictures and what it remembers stay in
-// build/try. It never touches a real phone.
+// build/try. A real phone is somebody's own: it has to be borrowed first, and given back at the end.
 //
+//   pnpm try borrow --device <serial>          before the apps are installed: from now on its place is invented
+//   pnpm try return --device <serial>          its own place again, and the apps of Nawaina are gone
 //   pnpm try enter --device emulator-5580      the captain app: from the number to work
 //   pnpm try ride --device emulator-5580       one whole ride with a picture of every state, and one sheet of all
 //   pnpm try ride --device … --offline         the same without internet from the arrival to the cash
@@ -17,12 +19,13 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { androidPhone } from './android-phone.mjs';
+import { borrowedPhone, borrowPhone, returnPhone } from './borrowed-phone.mjs';
 import { databaseUrl, setting } from './environment.mjs';
 import { adb } from './mobile.mjs';
 import { buildServer, node, root, serverBuild } from './run.mjs';
 
 const HELP =
-  'Say what: `pnpm try enter|ride|phone|customer|sheet`. The head of scripts/try.mjs explains each.';
+  'Say what: `pnpm try borrow|return|enter|ride|phone|customer|sheet`. The head of scripts/try.mjs explains each.';
 const folder = resolve(root, 'build/try');
 const picture = (name) => join(folder, `${name}.png`);
 mkdirSync(folder, { recursive: true });
@@ -58,16 +61,30 @@ const plain = (text) =>
     .replaceAll('\u00a0', ' ');
 
 async function openPhone() {
-  const serial = values.device ?? stop('Say which emulator: --device emulator-5580.');
-  if (!serial.startsWith('emulator-'))
-    stop(`${serial} is a real phone, which is somebody's own. Take an emulator.`);
+  const serial = values.device ?? stop('Say which phone: --device emulator-5580.');
   const { phone } = await androidPhone(serial, folder);
+  const borrowed = serial.startsWith('emulator-') ? undefined : await borrowedPhone(serial, folder);
+  if (borrowed) {
+    phone.standAt = borrowed.standAt;
+    const { screenshot } = phone;
+    phone.screenshot = async (name) => {
+      await borrowed.onlyOurs();
+      await screenshot(name);
+    };
+  }
   const shell = (...args) => adb(serial, ['shell', ...args]);
+  /** A call can come at any moment, and what is meant for Nawaina must not answer it. */
+  async function input(...args) {
+    await borrowed?.onlyOurs();
+    await shell('input', ...args);
+  }
 
   /** Every text on the screen with its middle. */
   async function look() {
     const page = await adb(serial, ['exec-out', 'uiautomator', 'dump', '/dev/tty']).catch(() => '');
     return [...page.matchAll(/<node [^>]*>/g)].flatMap(([one]) => {
+      // What else is on a borrowed phone is neither read, printed nor tapped.
+      if (borrowed && !borrowed.isOurs(/ package="([^"]*)"/.exec(one)?.[1])) return [];
       const box = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(one)?.slice(1).map(Number);
       return ['text', 'content-desc', 'hint'].flatMap((name) => {
         const text = plain(new RegExp(` ${name}="([^"]*)"`).exec(one)?.[1] ?? '');
@@ -97,17 +114,17 @@ async function openPhone() {
   }
   async function tap(text, seconds) {
     const { x, y } = await has(text, seconds);
-    await shell('input', 'tap', String(x), String(y));
+    await input('tap', String(x), String(y));
   }
   return {
-    ...{ serial, phone, shell, look, has, tap },
+    ...{ serial, borrowed, phone, shell, input, look, has, tap },
     async digits(number) {
       // The keys stand still, so one look is enough for all of them: each look takes about two seconds.
       await has('0');
       const keys = await look();
       for (const digit of number) {
         const { x, y } = keys.find(({ text }) => text === digit) ?? stop(`There is no key ${digit}.`);
-        await shell('input', 'tap', String(x), String(y));
+        await input('tap', String(x), String(y));
       }
     },
     connect: () => phone.connect(port),
@@ -119,7 +136,7 @@ async function openPhone() {
  * A line to the server that can really be cut. Taking the way of `adb reverse` away leaves the connections that are
  * open, and the app has one open all the time.
  */
-async function openLine({ serial, shell }) {
+async function openLine({ serial, borrowed, shell }) {
   const open = new Set();
   let isCut = false;
   const line = createServer((phone) => {
@@ -144,8 +161,10 @@ async function openLine({ serial, shell }) {
   await new Promise((done) => line.listen(0, '127.0.0.1', done));
   await adb(serial, ['reverse', `tcp:${port}`, `tcp:${line.address().port}`]);
   // The connections from before go another way, and end with the app. At work it goes on where it was.
+  await borrowed?.onlyOurs();
   await shell('am', 'force-stop', 'com.nawaina.captain');
-  await shell('monkey', '-p', 'com.nawaina.captain', '1');
+  // Not `monkey`, which switches the turning of the screen on for good.
+  await shell('am', 'start', '-n', 'com.nawaina.captain/com.nawaina.captain.MainActivity');
   const cut = () => {
     isCut = true;
     for (const one of open) one.destroy();
@@ -183,20 +202,23 @@ async function codeFor(number) {
 
 /** The captain app is installed (`pnpm phone captain`) and open. Afterwards the captain waits for an order. */
 async function enter() {
-  const { phone, shell, has, tap, connect, digits } = await openPhone();
+  const { borrowed, phone, shell, input, has, tap, connect, digits } = await openPhone();
   await connect();
+  // An emulator stands somewhere already.
+  if (borrowed) await phone.standAt((await twoPlaces())[0]);
   await phone.allowEverything();
-  const steps = [texts.numberFirst, texts.phoneReady, texts.startWork, texts.waitForNext];
+  // Not its button: on a phone the keyboard opens by itself and covers it.
+  const steps = [texts.phoneNumber, texts.phoneReady, texts.startWork, texts.waitForNext];
   for (;;) {
     const { wanted } = await has(steps, 40);
     if (wanted === texts.waitForNext) return console.log('✓ The captain is at work.');
-    if (wanted === texts.numberFirst) {
+    if (wanted === texts.phoneNumber) {
       const field = await has('+963');
       const { width } = await sizeOf(shell);
-      await shell('input', 'tap', String(width >> 1), String(field.y));
-      await shell('input', 'text', values.captain);
+      await input('tap', String(width >> 1), String(field.y));
+      await input('text', values.captain);
       // The keyboard covers the button.
-      await shell('input', 'keyevent', 'BACK');
+      await input('keyevent', 'BACK');
       await tap(texts.sendCode);
       await sleep(1_500);
       await digits(await codeFor(values.captain));
@@ -372,13 +394,13 @@ async function sheet(name, files) {
 }
 
 async function phoneSteps(steps) {
-  const { phone, shell, look, has, tap, digits, connect, cut } = await openPhone();
+  const { phone, input, look, has, tap, digits, connect, cut } = await openPhone();
   const doing = {
     tap,
     digits,
     has: async (text) => console.log((await has(text)).text),
-    type: (text) => shell('input', 'text', text),
-    key: (name) => shell('input', 'keyevent', name),
+    type: (text) => input('text', text),
+    key: (name) => input('keyevent', name),
     shot: (name) => phone.screenshot(name),
     at: (place) => phone.standAt(point(place)),
     sleep: (seconds) => sleep(Number(seconds) * 1_000),
@@ -397,15 +419,22 @@ async function phoneSteps(steps) {
   }
 }
 
+const realPhone = () =>
+  values.device && !values.device.startsWith('emulator-')
+    ? values.device
+    : stop('Say which phone: --device and its serial number. An emulator is not borrowed.');
+
 try {
-  if (what === 'enter') await enter();
+  if (what === 'borrow') await borrowPhone(realPhone(), folder);
+  else if (what === 'return') await returnPhone(realPhone(), folder, port);
+  else if (what === 'enter') await enter();
   else if (what === 'ride') await ride();
   else if (what === 'phone' && rest.length > 0) await phoneSteps(rest);
   else if (what === 'customer') await customer(rest);
   else if (what === 'sheet' && rest.length > 1) await sheet(rest[0], rest.slice(1));
   else stop(HELP);
 } catch (error) {
-  if (!(error instanceof Stop)) throw error;
+  if (!(error instanceof Stop) && error.name !== 'PhoneProblem') throw error;
   console.error(`✗ ${error.message}`);
   process.exitCode = 1;
 }

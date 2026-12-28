@@ -654,6 +654,43 @@ void main() {
       expect(phone.isWorking, isFalse);
     });
 
+    testWidgets('AC-2 AC-5 an order comes while the end of a ride made without internet still stands there', (
+      tester,
+    ) async {
+      final CaptainApp(:world) = await atTheEnd(tester, isCut: true);
+      await press(tester, 'استلمت 160 ل.س');
+      await wait(tester, 30000);
+      world.restore();
+      await wait(tester, 20000);
+      expect(world.steps.last, 'finish');
+      expect(screen(tester), contains('اكتملت الرحلة'));
+      world.order();
+      await wait(tester, 2000);
+      expect(shows('أقبل الرحلة').hitTestable(), findsOneWidget);
+      await press(tester, 'أقبل الرحلة');
+      await wait(tester, 1500);
+      expect(screen(tester), contains('لا أستطيع الوصول'));
+    });
+
+    testWidgets('AC-7 an order comes before the captain has read that the ride was cancelled', (
+      tester,
+    ) async {
+      final CaptainApp(:world, :phone) = await onTheWay(tester);
+      world.cancel();
+      await wait(tester, 1500);
+      expect(screen(tester), contains('ألغى خالد الرحلة'));
+      world.order();
+      await wait(tester, 2000);
+      expect(phone.ringing, isNotNull);
+      expect(shows('أقبل الرحلة').hitTestable(), findsOneWidget);
+      expect(screen(tester), contains('ألغى خالد الرحلة'));
+      await press(tester, 'لا، شكرًا');
+      await wait(tester, 1500);
+      expect(screen(tester), contains('ألغى خالد الرحلة'));
+      await press(tester, 'أكمل العمل');
+      expect(screen(tester), contains(_waiting));
+    });
+
     testWidgets('AC-5 nobody signs out while the cash of a ride waits on the phone', (tester) async {
       final CaptainApp(:world) = await atTheEnd(tester, isCut: true);
       await press(tester, 'استلمت 160 ل.س');

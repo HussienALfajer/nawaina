@@ -315,6 +315,10 @@ class OfferPage extends StatelessWidget {
       builder: (context, one) => PaperPage(
         gap: isLow ? LookSpace.tight : LookSpace.close,
         foot: [
+          if (session.cancelledBefore case final ride?)
+            LineComes(
+              child: Notice(kind: NoticeKind.error, text: texts.nameCancelled(ride.name)),
+            ),
           if (session.trouble != null)
             LineComes(
               child: Notice(

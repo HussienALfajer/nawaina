@@ -514,7 +514,13 @@ class CaptainSession extends ChangeNotifier {
   /// Another captain was first, although this one had accepted. Gone after some seconds.
   bool wasLate = false;
 
-  Offer? get offer => _shown == null ? _offer : null;
+  /// Also while the end of a ride still stands there: for the server this captain is free, and an order that nobody
+  /// sees would count as missed.
+  Offer? get offer => _shown?.stage.isOn ?? false ? null : _offer;
+
+  /// The ride that the customer has just cancelled, when an order comes before the captain has read it.
+  CaptainRide? get cancelledBefore =>
+      _offer != null && _shown?.stage == RideStage.cancelled && _shown?.endedBy == 'customer' ? _shown : null;
 
   String? _rung;
   bool _isRinging = false;

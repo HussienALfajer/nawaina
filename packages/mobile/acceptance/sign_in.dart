@@ -10,6 +10,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'iphone_messages.dart';
+
 const _control = String.fromEnvironment('CONTROL_URL');
 const _notReachable = 'تعذّر الوصول إلى نوينا. تحقق من الإنترنت ثم أعد المحاولة.';
 const _signOut = 'تسجيل الخروج';
@@ -75,6 +77,7 @@ void signInOn(void Function() main, {required String app}) {
   // As in use: a frame when something changes, not only when the test asks for one.
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   final captain = app == 'captain';
+  if (captain && Platform.isIOS) allowMessages(binding.defaultBinaryMessenger);
 
   Future<void> asAtFirst() async {
     await _ask('reset');

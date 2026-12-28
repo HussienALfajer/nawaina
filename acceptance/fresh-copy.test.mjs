@@ -28,7 +28,8 @@ async function command(line, env = {}) {
     cwd: copy,
     shell: true,
     windowsHide: true,
-    env: { ...process.env, NAWAINA_FRESH_COPY: '1', ...env },
+    // The check in the copy never waits for another one on this computer (scripts/machine-queue.mjs).
+    env: { ...process.env, HEAVY_CHECK_HELD: '1', NAWAINA_FRESH_COPY: '1', ...env },
   });
   let output = '';
   for (const stream of [child.stdout, child.stderr]) {

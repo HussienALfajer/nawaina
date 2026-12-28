@@ -2,6 +2,8 @@
 // on it, and how it gets back what it had. It shares the network of the computer, so there is no line
 // to put up or to cut: packages/test-environment refuses its connections instead.
 import { createWriteStream } from 'node:fs';
+import { copyFile, readdir, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { flutter } from './mobile.mjs';
 import { output } from './run.mjs';
@@ -65,7 +67,29 @@ export async function virtualIphone(id, pictures) {
     },
     screenshot: async (name) => void (await simctl('io', id, 'screenshot', join(pictures, `${name}.png`))),
   };
-  return { phone, async prepare() {}, restore: [() => phone.restoreScreen()] };
+  const began = Date.now();
+  return {
+    phone,
+    async prepare() {},
+    restore: [() => phone.restoreScreen(), () => keepCrashes(pictures, began)],
+  };
+}
+
+/**
+ * macOS writes down why an app ended, and Flutter says no more than "did not complete". Nothing in it is
+ * secret: the app and its people are invented. It stands beside the pictures, which GitHub keeps after a failure.
+ */
+export async function keepCrashes(
+  pictures,
+  since,
+  reports = join(homedir(), 'Library/Logs/DiagnosticReports'),
+) {
+  for (const name of await readdir(reports).catch(() => [])) {
+    if (!name.endsWith('.ips')) continue;
+    if ((await stat(join(reports, name))).mtimeMs < since) continue;
+    await copyFile(join(reports, name), join(pictures, `crash-${name}`));
+    console.log(`  The report of a crash was kept: crash-${name}`);
+  }
 }
 
 /**

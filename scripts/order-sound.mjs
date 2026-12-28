@@ -29,7 +29,8 @@ function wave() {
       const begins = Math.min(1, time / 0.004);
       for (const [times, loud] of PARTS) {
         const fades = Math.exp((-4.5 * times ** 0.5 * time) / long);
-        all[Math.round(from * RATE) + at] += begins * fades * loud * Math.sin(2 * Math.PI * note * times * time);
+        all[Math.round(from * RATE) + at] +=
+          begins * fades * loud * Math.sin(2 * Math.PI * note * times * time);
       }
     }
   }

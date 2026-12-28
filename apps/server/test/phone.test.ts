@@ -26,7 +26,7 @@ test('what `pnpm check:phone` prepares in the database still fits it, also witho
   const nothing = async () => {};
   const phone = {
     ...{ connect: nothing, disconnect: nothing, makeSmall: nothing, setNight: nothing },
-    ...{ restoreScreen: nothing, screenshot: nothing },
+    ...{ restoreScreen: nothing, screenshot: nothing, allowEverything: nothing, standAt: nothing },
   };
   const line = await startPhoneLine(nawaina, phone);
   try {

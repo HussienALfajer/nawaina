@@ -5,6 +5,7 @@ import { CityPlace } from '../city/place.ts';
 import { Database } from '../database/database.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
+import { AboutCaptain, aboutCaptain } from './about-captain.ts';
 import { type Action, CaptainRides, type Sent } from './captain-rides.ts';
 import { idIn, OneRide } from './customer.controller.ts';
 import { Bearer, ForPhones, personAtRide, personIn } from './person.ts';
@@ -70,6 +71,14 @@ export class CaptainRideController {
     this.#database = database;
     this.#sessions = sessions;
     this.#rides = rides;
+  }
+
+  @Get('about')
+  @ForPhones()
+  @ApiOperation({ operationId: 'getAboutCaptain' })
+  @ApiResponse({ status: 200, description: 'What the app keeps', standardSchema: AboutCaptain })
+  async about(@Bearer() token: string | undefined): Promise<AboutCaptain> {
+    return aboutCaptain(this.#database, await personIn(this.#sessions, token, 'captain'));
   }
 
   @Get('work')

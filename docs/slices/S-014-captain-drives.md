@@ -36,3 +36,4 @@ Ahmad goes to work, the phone rings with an order that says everything, he accep
 
 - Runs on the owner's computer. `pnpm play` drives the customers.
 - Both apps side by side on two emulators: the first ride played by hand from beginning to end belongs to the report.
+- The acceptance tests were committed first, as `30e8578`.

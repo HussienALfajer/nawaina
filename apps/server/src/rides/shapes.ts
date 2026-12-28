@@ -126,16 +126,25 @@ const RideCustomer = z
   .meta({ id: 'RideCustomer' });
 const Payment = z.enum(['cash']);
 
+const ONCE = 'The open connection leaves it out while it is the one it sent before.';
 export const CaptainRide = z
   .object({
     ...Both,
     payment: Payment,
     customer: RideCustomer,
-    line: z.array(CityPlace),
-    turns: z.array(RideTurn),
+    line: z.array(CityPlace).optional().describe(`The way of the ride. ${ONCE}`),
+    turns: z.array(RideTurn).optional().describe(ONCE),
     priceAlong: z
       .array(CityPlace.extend({ price: Money }).meta({ id: 'PriceHere' }))
-      .describe('What a stop costs along the way, for a phone without internet: take the nearest point.'),
+      .optional()
+      .describe(
+        `What a stop costs along the way, for a phone without internet: take the nearest point. ${ONCE}`,
+      ),
+    toPickup: z
+      .object({ minutes: z.int(), line: z.array(CityPlace) })
+      .meta({ id: 'WayToPickup' })
+      .nullable()
+      .describe('From where the car was last to the customer, until the arrival. Empty until it is known.'),
     wrongCode: z
       .enum(['asked', 'in_his_car', 'not_in_his_car'])
       .nullable()
@@ -162,6 +171,7 @@ export const Offer = z
     minutes: z.int(),
     metresToPickup: z.int(),
     minutesToPickup: z.int(),
+    line: z.array(CityPlace).describe('The way of the ride.'),
     customer: RideCustomer,
   })
   .meta({ id: 'Offer' });
@@ -211,6 +221,7 @@ export const RideSummary = z
     endedBy: z.enum(['customer', 'captain', 'system']).nullish(),
     stopReason: z.enum(['customer_wants_out', 'car_broken']).nullish(),
     captain: z.string().nullish().describe('The first name.'),
+    customer: z.string().nullish().describe('The first name, for the captain alone.'),
   })
   .meta({ id: 'RideSummary' });
 export const RideList = z.object({ rides: z.array(RideSummary) }).meta({ id: 'RideList' });
@@ -383,6 +394,13 @@ const forCaptain = (row: Row): CaptainRide => ({
   line: lineIn(row.line),
   turns: row.turns as unknown as Turn[],
   priceAlong: row.price_along as unknown as CaptainRide['priceAlong'],
+  toPickup:
+    row.state === 'accepted'
+      ? {
+          minutes: minutesOf(row.arrival_seconds ?? 0),
+          line: row.arrival_line ? lineIn(row.arrival_line) : [],
+        }
+      : null,
   wrongCode: row.marks.includes('code_wrong_offline')
     ? ((row.said_about_car ?? 'asked') as CaptainRide['wrongCode'])
     : null,
@@ -445,6 +463,7 @@ export async function listRides(
   const rows = await db
     .selectFrom('rides as r')
     .leftJoin('captains as k', 'k.id', 'r.captain_id')
+    .innerJoin('customers as c', 'c.id', 'r.customer_id')
     .select(['r.id', 'r.number', 'r.state', 'r.vehicle_type', 'r.from_name', 'r.to_name', 'r.received'])
     .select([
       'r.created_at',
@@ -452,6 +471,7 @@ export async function listRides(
       placeOf('r.to_place').$notNull().as('to'),
       sql<string>`(select price from ride_prices where ride_id = r.id order by id desc limit 1)`.as('price'),
       ...(['r.ended_by', 'r.stop_reason', 'r.state_since', 'k.first_name'] as const),
+      'c.first_name as customer_name',
       sql<Date | null>`(select max(happened_at) from ride_events
         where ride_id = r.id and to_state = 'in_progress')`.as('started_at'),
     ])
@@ -485,6 +505,7 @@ export async function listRides(
       endedBy: row.ended_by as Ride['endedBy'],
       stopReason: row.stop_reason as z.infer<typeof Stop>['reason'] | null,
       captain: row.first_name,
+      customer: whose === 'r.captain_id' ? row.customer_name : null,
     })),
   };
 }
@@ -517,6 +538,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
       sql<number>`(select count(*)::int from rides d where d.customer_id = r.customer_id and d.state = 'completed')`.as(
         'customer_rides',
       ),
+      sql<{ coordinates: [number, number][] }>`st_asgeojson(q.line)::json`.as('line'),
       sql<boolean>`o.answer is null and o.ends_at > clock_timestamp()`.as('is_open'),
       sql<boolean>`coalesce(o.answered_at, o.ends_at) > clock_timestamp() - interval '1 minute'`.as(
         'is_recent',
@@ -558,6 +580,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           minutes: minutesOf(offer.ride_seconds),
           metresToPickup: offer.metres,
           minutesToPickup: minutesOf(offer.seconds),
+          line: lineIn(offer.line),
           customer: { firstName: offer.first_name, rides: offer.customer_rides },
         }
       : null,

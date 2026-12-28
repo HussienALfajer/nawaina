@@ -991,5 +991,18 @@ void main() {
       expect(shows('أقبل الرحلة').hitTestable(), findsOneWidget);
       expect(shows(_waiting).hitTestable(), findsNothing);
     });
+
+    testWidgets('AC-12 with "reduce motion" the word about the lost line comes and goes', (tester) async {
+      final CaptainApp(:world) = await atWork(tester, still: true);
+      world.order();
+      await wait(tester, 100);
+      await press(tester, 'أقبل الرحلة');
+      world.cut();
+      await wait(tester, 12000);
+      expect(screen(tester), contains('بلا إنترنت'));
+      world.restore();
+      await wait(tester, 12000);
+      expect(screen(tester), isNot(contains('بلا إنترنت')));
+    });
   });
 }

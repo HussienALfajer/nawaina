@@ -42,7 +42,7 @@ const server = createServer(async (request, response) => {
       return say(200, PERSON);
     case 'GET /v1/captain/about': {
       const car = { vehicleType: 'taxi', model: 'كيا ريو', colour: 'أصفر', plate: 'حلب 000000' };
-      return say(200, { car, nearMetres: 150 });
+      return say(200, { car, nearMetres: 150, noShowMinutes: 5 });
     }
     case 'GET /v1/captain/work':
       return say(200, work());
@@ -115,6 +115,14 @@ async function shows(text, isWhole = false) {
   }
   assert.fail(`«${text}» did not appear. On the screen: ${last.map((item) => item.text).join(' | ')}`);
 }
+/** The one field of the page. Android before 14 does not say what it is for in this list. */
+async function field() {
+  const xml = await phone('exec-out', 'uiautomator', 'dump', '/dev/tty');
+  const [, left, top, right, bottom] =
+    /class="android\.widget\.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(xml) ??
+    assert.fail('there is no field');
+  return { x: (Number(left) + Number(right)) >> 1, y: (Number(top) + Number(bottom)) >> 1 };
+}
 async function press(text) {
   const { x, y } = await shows(text, true);
   await shell('input', 'tap', String(x), String(y));
@@ -152,7 +160,8 @@ test('AC-1 AC-2 a locked phone rings with destination, fare, distance and cash w
   await phone('install', '-r', app.development);
   await shell('am', 'force-stop', app.id);
   await shell('am', 'start', '-W', '-n', `${app.id}/.MainActivity`);
-  const { x, y } = await shows('رقم الهاتف');
+  await shows('أهلًا بك كابتن');
+  const { x, y } = await field();
   await shell('input', 'tap', String(x), String(y));
   await sleep(1_000);
   await shell('input', 'text', '0944000123');

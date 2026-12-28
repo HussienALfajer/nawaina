@@ -353,7 +353,11 @@ class CaptainWorld {
           ...{'state': 'completed', 'endedBy': 'captain'},
           'receipt': {'price': ride!['price'], 'received': body['received'], 'at': now},
         });
-        rides = [past(1041, hospital, at: clock.now(), received: body['received'] as int), ...rides];
+        final paid = past(1041, hospital, at: clock.now(), received: body['received'] as int);
+        rides = [
+          {...paid, 'id': ride!['id']},
+          ...rides,
+        ];
       default:
         return _problem(404, {'code': 'not_found'});
     }

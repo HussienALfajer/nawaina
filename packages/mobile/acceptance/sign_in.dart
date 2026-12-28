@@ -97,7 +97,7 @@ void signInOn(void Function() main, {required String app}) {
   /// The page with the name of whoever is in and the way out, behind a tab (S-013).
   Future<void> account(WidgetTester tester) async {
     await _until(tester, 'the pages of the app', isIn);
-    if (_text('حسابي').evaluate().isEmpty) await _press(tester, prepared);
+    if (_text(prepared).evaluate().isNotEmpty) await _press(tester, prepared);
     await _press(tester, 'حسابي');
     await _until(tester, 'the account', () => _text(_signOut).evaluate().isNotEmpty);
   }

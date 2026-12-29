@@ -191,7 +191,7 @@ function Joining({ answer: { data, at, failure, again, isLoading }, tabs, onEnde
   return (
     <>
       <OfflineBar at={at} />
-      <div className="filters">
+      <div className="filters captain-tabs">
         {tabs}
         <button type="button" className="small-button with-icon" onClick={() => setOpen(true)}>
           <Icon name="plus" />
@@ -262,7 +262,7 @@ function All({
   return (
     <>
       <OfflineBar at={at} />
-      {tabs && <div className="filters">{tabs}</div>}
+      {tabs && <div className="filters captain-tabs">{tabs}</div>}
       <div className="find-line">
         <Field
           label={<Text id="findCaptain" />}

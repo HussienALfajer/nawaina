@@ -59,7 +59,7 @@ function List<Data>({
   return (
     <>
       <OfflineBar at={at} />
-      <div className="filters">{tabs}</div>
+      <div className="filters captain-tabs">{tabs}</div>
       {what && <Notice kind="information">{what}</Notice>}
       {deciding.meanwhile}
       {data ? (

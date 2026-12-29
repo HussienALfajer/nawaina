@@ -1813,7 +1813,7 @@ h1[tabindex="-1"]:focus {
 }
 
 /* The words are pressed, not what lies unseen above them. */
-:is(.check:has(.tick + span), .sheet .chip, .file-tabs .chip, .filters .chip) input {
+:is(.check:has(.tick + span), .sheet .chip, .file-tabs .chip, .captain-tabs .chip) input {
   pointer-events: none;
 }
 

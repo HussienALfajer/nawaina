@@ -11,6 +11,7 @@
     "./staff": "./acceptance/staff.ts",
     "./captains": "./acceptance/captains.ts",
     "./joining": "./acceptance/joining.ts",
+    "./working": "./acceptance/working.ts",
     "./city": "./acceptance/city.ts",
     "./web-application": "./acceptance/web-application.ts"
   },

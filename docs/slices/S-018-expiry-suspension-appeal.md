@@ -1,6 +1,6 @@
 # S-018: A captain is warned, suspended with a reason and answered
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.2
 - **Features:** F047, F073
 - **Rules:** CAP-3, CAP-6, CAP-8, CAP-20, CAP-24, INV-6, INV-9, INV-11
@@ -36,3 +36,25 @@ Fadi reads in time that his licence ends and sends the new one. When he is suspe
 
 - With a walk on the owner's phone (D-061): warning, new paper, suspension during a ride, appeal and return.
 - The migration fills the car of the rides that exist and replaces `is_active`: every `false` becomes an open suspension.
+
+### Plan (2026-12-29)
+
+**Data and what the database refuses by itself** (migration 0013)
+
+- `suspensions` (one open per captain, the reason never changes), `appeals` (one unanswered per suspension), `document_reminders`, `car_changes` (one open per captain). `documents` get a third holder, the change of car.
+- `captains.is_active` goes. Every `false` becomes an open suspension without a person, which only the migration can write.
+- `rides` get the car as it was at the acceptance, by a trigger and never by the server's hand.
+- A trigger refuses work and a new offer to a suspended captain. A trigger refuses an answer or an end after the 48 hours to everybody but an owner: `is_with_owner` looks at the times of the appeals and at no clock that somebody has to wind.
+- One function of the database, `use_the_new_car`, changes the car: at the decision of the reviewer, or by the trigger on `rides` when the ride ends. The same trigger ends the work of whoever was suspended during the ride.
+
+**Order of the locks:** ride, offer, `captain_work`, `captains`, then papers, suspension and change. Suspending and changing the car look for the ride first without a lock, take the locks in this order and begin again when another ride came in between.
+
+**What a phone hears:** the suspension, the warnings and one number that rises with everything about the account come with `captain/work`, so also over the open connection. During a ride the suspension is left out. Papers and the change of car are in `captain/about`, which the app asks for again when the number has risen.
+
+**Compared:** ending the work after a ride in the server or in the database. The database: a ride ends in six ways and in two files, and a forgotten one would leave a suspended captain at work. The words of the suspension in the log or only in its own table: only in the table, because the log can never be erased (INV-12).
+
+**What could go wrong:** a suspension and an acceptance at the same moment (one lock, tested in rounds); a captain who reads the news while driving (tested on the answer and on the open connection); an old receipt with the new plate; a picture that stays after a renewal; two papers accepted for one kind (unique index).
+
+**How to undo:** the server before this one reads `is_active`, so going back needs the column again: `alter table captains add is_active boolean not null default true`, and `false` for every open suspension. Everything else only adds.
+
+**Order:** tests of the server, server, tests of app and panel, one paper through every layer, the other pages, reviews.

@@ -241,7 +241,9 @@ test('AC-20 support, phone agent and accountant see the rides, a reviewer of cap
   const refused = await send(nawaina, 'GET', 'admin/rides', { cookie: reviewer.cookie });
   expect(refused.status).toBe(403);
   await inside('captainReviewer', '/rides');
-  await expect(page.getByText('لا شيء لك هنا بعد.')).toBeVisible();
+  await expect(title(page, 'الكباتن')).toBeVisible();
+  await expect(page.getByText('الرحلات', { exact: true })).toHaveCount(0);
+  await expect(row(page, 'خالد الحسن')).toHaveCount(0);
 });
 
 test('AC-20 without internet the last rides stay, with a word about it, also on a phone', async ({

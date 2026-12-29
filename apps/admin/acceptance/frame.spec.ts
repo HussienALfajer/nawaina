@@ -16,10 +16,11 @@ const fits = async (page: Page) => {
 const menu = (page: Page) => page.getByRole('navigation', { name: 'الصفحات' });
 
 for (const { role, pages, sees } of [
-  // Since S-012 both see the rides, and only these. Nobody has ordered one here.
-  { role: 'support', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
-  { role: 'accountant', pages: ['الرحلات'], sees: 'لا رحلات بهذا الاختيار.' },
-  { role: 'captainReviewer', pages: [], sees: 'لا شيء لك هنا بعد.' },
+  // Since S-012 both see the rides, since S-016 also the captains, and the reviewer sees only these (M1.2).
+  // Nobody has ordered a ride or applied here.
+  { role: 'support', pages: ['الرحلات', 'الكباتن'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'accountant', pages: ['الرحلات', 'الكباتن'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'captainReviewer', pages: ['الكباتن'], sees: 'لا طلبات تنتظر.' },
 ] as const) {
   test(`AC-5 ${role}: the menu does not show the log, and its address shows nothing`, async ({
     page,

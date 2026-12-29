@@ -427,38 +427,55 @@ function placeOn(line, metres, beside = 0) {
 const longOf = (line) =>
   line.slice(1).reduce((sum, place, index) => sum + metresBetween(line[index], place), 0);
 
-/** Every frame that Flutter draws, from an app in profile or debug mode. */
-async function countFrames(serial) {
-  const log = await adb(serial, ['logcat', '-d', '-s', 'flutter']);
-  const [, port, secret] =
-    [...log.matchAll(/VM service is listening on http:\/\/127\.0\.0\.1:(\d+)\/(\S*)/g)].at(-1) ?? [];
-  if (!port) return undefined;
-  const here = (await adb(serial, ['forward', 'tcp:0', `tcp:${port}`])).trim();
-  const line = new WebSocket(`ws://127.0.0.1:${here}/${secret}ws`);
-  const frames = [];
-  line.addEventListener('message', ({ data }) => {
-    const event = JSON.parse(data).params?.event;
-    if (event?.extensionKind === 'Flutter.Frame') frames.push(event.extensionData);
-  });
-  await new Promise((done, fail) => {
-    line.addEventListener('open', done, { once: true });
-    line.addEventListener('error', () => fail(new Stop('The app does not say how it draws.')), {
-      once: true,
-    });
-  });
-  line.send(
-    JSON.stringify({ jsonrpc: '2.0', id: '1', method: 'streamListen', params: { streamId: 'Extension' } }),
-  );
+/**
+ * When the phone really showed each picture of the app, from the display itself. The app tells when it drew a picture,
+ * which is not the same: one that is a little late is often still shown in time.
+ */
+async function watchFrames({ serial, shell }) {
+  const list = await shell('dumpsys', 'SurfaceFlinger', '--list');
+  const layer = list
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line.startsWith('SurfaceView[com.nawaina.captain/') && line.includes('(BLAST)'));
+  if (!layer) stop('The display does not name the pictures of the app.');
+  const shown = new Set();
+  let refresh = 0;
+  let isOver = false;
+  /** The display remembers the last 127, which are two seconds. */
+  const read = async () => {
+    const answer = await adb(serial, ['shell', `dumpsys SurfaceFlinger --latency '${layer}'`]);
+    const [first, ...lines] = answer.trim().split('\n');
+    refresh = Number(first);
+    for (const line of lines) {
+      const at = Number(line.trim().split(/\s+/)[1]);
+      // One that is still on its way has no time yet.
+      if (at > 0 && at < Number.MAX_SAFE_INTEGER) shown.add(at);
+    }
+  };
+  await read();
+  const begun = Math.max(0, ...shown);
+  const reading = (async () => {
+    while (!isOver) {
+      await read().catch(() => {});
+      await sleep(900);
+    }
+  })();
   return async () => {
-    line.close();
-    await adb(serial, ['forward', '--remove', `tcp:${here}`]);
-    return frames;
+    isOver = true;
+    await reading;
+    const times = [...shown].filter((at) => at > begun).sort((one, other) => one - other);
+    const gaps = times.slice(1).map((at, index) => (at - times[index]) / refresh);
+    // Longer than half a second nothing moved: the car stood.
+    const [moving, still] = [gaps.filter((gap) => gap < 30), gaps.filter((gap) => gap >= 30)];
+    const lost = moving.reduce((sum, gap) => sum + Math.max(0, Math.round(gap) - 1), 0);
+    writeFileSync(join(folder, 'frames.json'), JSON.stringify({ refresh, times }));
+    return { frames: times.length, lost, longest: Math.max(...moving), still: still.length };
   };
 }
 
 async function lead() {
   const opened = await openPhone();
-  const { serial, phone, has, tap, connect } = opened;
+  const { phone, has, tap, connect } = opened;
   const SPEED = 11;
   const taken = [];
   const shot = async (name) => {
@@ -540,18 +557,12 @@ async function lead() {
     await phone.standAt(placeOn(line, from));
     await sleep(8_000);
     await shot('long-begins');
-    const stopCounting = await countFrames(serial);
+    const seen = await watchFrames(opened);
     await drive(line, from, longOf(line) - 20, { at: { [from + far / 2]: () => shot('long-middle') } });
-    const frames = await stopCounting?.();
-    if (!frames) return console.log('The app does not say how it draws: it was built for the shops.');
-    writeFileSync(join(folder, 'frames.json'), JSON.stringify(frames));
-    const late = frames.filter(({ build, raster }) => Math.max(build, raster) > 16_667);
-    const parts = frames
-      .map(({ build, raster }) => Math.max(build, raster))
-      .sort((one, other) => one - other);
-    const at = (share) => (parts[Math.floor((parts.length - 1) * share)] / 1_000).toFixed(1);
+    const { frames, lost, longest, still } = await seen();
+    const share = ((lost / (frames + lost)) * 100).toFixed(2);
     console.log(
-      `${frames.length} frames in ${minutes} minutes, ${late.length} late (${((late.length / frames.length) * 100).toFixed(2)} of 100). Half took up to ${at(0.5)} ms, 99 of 100 up to ${at(0.99)} ms, the longest ${at(1)} ms.`,
+      `${frames} frames in ${minutes} minutes and ${lost} lost, ${share} of 100. At most ${Math.round(longest) - 1} in a row; the picture stood ${still} times.`,
     );
   }
 }

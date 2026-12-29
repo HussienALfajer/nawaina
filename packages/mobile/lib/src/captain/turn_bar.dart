@@ -51,8 +51,9 @@ class TurnBar extends StatelessWidget {
     final texts = Texts.of(context);
     final colours = LookColours.day;
     final isLow = isLowScreen(context);
+    final isNight = Theme.brightnessOf(context) == Brightness.dark;
     final end = ride.stage == RideStage.accepted
-        ? texts.personAt(ride.name, placeText(texts, ride.from))
+        ? (ride.from.name == null ? ride.name : texts.personAt(ride.name, placeText(texts, ride.from)))
         : placeText(texts, ride.to);
     final told = this.told;
     final (sign, large, small) = switch (told) {
@@ -105,9 +106,11 @@ class TurnBar extends StatelessWidget {
       child: Semantics(
         key: const ValueKey('next-turn'),
         container: true,
-        child: DecoratedBox(
+        child: Container(
           decoration: BoxDecoration(
             borderRadius: const BorderRadius.all(LookCorner.turn),
+            // By night the map is as dark as the bar.
+            border: isNight ? Border.all(color: LookColours.night.edge) : null,
             boxShadow: [
               BoxShadow(
                 color: colours.onBrand.withValues(alpha: .27),

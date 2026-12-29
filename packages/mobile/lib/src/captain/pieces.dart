@@ -339,6 +339,11 @@ class DriveMap extends StatefulWidget {
   final CaptainRide ride;
   final List<Spot> line;
 
+  /// So much of the page belongs to the map: the bar with the next turn, the buttons and some street between them stay
+  /// free of the paper, also with the largest text.
+  static double leastOf(BuildContext context) =>
+      MediaQuery.paddingOf(context).top + (hasLargeText(context) ? 316 : 250);
+
   @override
   State<DriveMap> createState() => _DriveMapState();
 }
@@ -379,10 +384,13 @@ class _DriveMapState extends State<DriveMap> {
       street = StreetView(
         next: isOn ? guide.way.spotAt(next) : here,
         heading: isOn ? guide.way.bearingAt(next + 9) : guide.heading ?? guide.way.bearingAt(along),
-        metresWide: _wideFor(switch (told) {
-          NextTurn(:final metres) || ToTheEnd(:final metres) => metres,
-          _ => double.infinity,
-        }),
+        // A short map shows less of the street ahead. From further above it is enough again.
+        metresWide:
+            (isLowScreen(context) ? 1.35 : 1) *
+            _wideFor(switch (told) {
+              NextTurn(:final metres) || ToTheEnd(:final metres) => metres,
+              _ => double.infinity,
+            }),
       );
     }
     return Stack(
@@ -402,7 +410,7 @@ class _DriveMapState extends State<DriveMap> {
             // On the street only what is seen of it.
             driven: isOn ? guide.way.part(street == null ? 0 : max(0, along - 200), along) : const [],
             arrow: switch (told) {
-              NextTurn(:final turn) when street != null => guide!.way.part(turn.at - 20, turn.until + 20),
+              NextTurn(:final turn) when street != null => guide!.way.part(turn.at - 20, turn.until + 32),
               _ => const [],
             },
           ),
@@ -419,7 +427,10 @@ class _DriveMapState extends State<DriveMap> {
         PositionedDirectional(
           end: 12,
           bottom: 52,
-          child: Column(
+          child: Flex(
+            // With large text the bar needs the height.
+            direction: hasLargeText(context) ? Axis.horizontal : Axis.vertical,
+            mainAxisSize: MainAxisSize.min,
             spacing: 10,
             children: [
               if (chosenVoice != null)

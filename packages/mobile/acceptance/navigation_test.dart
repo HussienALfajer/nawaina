@@ -377,6 +377,15 @@ void main() {
       final box = tester.getRect(nextTurn.last);
       expect(box.left, greaterThanOrEqualTo(0));
       expect(box.right, lessThanOrEqualTo(360));
+      // Nothing lies on it: neither the paper below the map nor a button.
+      for (final place in [box.topLeft, box.topRight, box.bottomLeft, box.bottomRight, box.center]) {
+        final inside = Offset.lerp(place, box.center, .1)!;
+        expect(
+          tester.hitTestOnBinding(inside).path.map((entry) => entry.target),
+          contains(tester.renderObject(nextTurn.last)),
+          reason: 'the bar is covered at $inside',
+        );
+      }
     });
   }
 }

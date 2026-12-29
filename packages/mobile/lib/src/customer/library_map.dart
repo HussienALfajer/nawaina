@@ -117,7 +117,10 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     if (from != to) {
       _carFrom = _carAt(from);
       if (from != null && to != null && metresBetween(from, to) > 4) _heading = _bearing(from, to);
-      if (from == null || isStill) {
+      if (_isOnStreet) {
+        // It stands on the screen: the map has none to move sixty times a second.
+        _drives.value = 1;
+      } else if (from == null || isStill) {
         _drives.value = 1;
         _showCar();
       } else {
@@ -146,7 +149,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
 
   /// How far the map lies back, and how far below the upper edge the car stands (Nav.tsx of the drawing).
   static const _tilt = 50 * pi / 180;
-  static const _carAtHeight = .76;
+  double get _carAtHeight => _size.height < 360 ? .84 : .76;
 
   /// The camera of the library stands one and a half heights above the middle of the map.
   CameraPosition _cameraOn(StreetView street) {
@@ -302,7 +305,8 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     _fill('driven', _lineOf(widget.scene.driven, {'width': widget.scene.street == null ? 7 : 18})),
   );
 
-  /// The road through the junction, and a point where it leads to, in metres on the ground.
+  /// The road through the junction, and a point where it leads to, in metres on the ground. The map lies back, so a
+  /// point that is not much longer than wide seems to lead to the other side.
   void _showArrow() {
     final arrow = widget.scene.arrow;
     if (arrow.length < 2) return unawaited(_fill('arrow', _lineOf(const [])));
@@ -314,7 +318,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
       end.longitude + (ahead * sin(turned) + beside * cos(turned)) / wide,
       end.latitude + (ahead * cos(turned) - beside * sin(turned)) / 111195,
     ];
-    final tip = point(10.4, 0);
+    final tip = point(13, 0);
     final line = _lineOf(arrow);
     unawaited(
       _fill('arrow', {
@@ -327,7 +331,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
             'geometry': {
               'type': 'Polygon',
               'coordinates': [
-                [tip, point(-7.2, 11.6), point(-7.2, -11.6), tip],
+                [tip, point(-3, 6.5), point(-3, -6.5), tip],
               ],
             },
           },
@@ -666,13 +670,6 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
         line('route-edge', colours.mapGround, const ['get', 'edge']),
         line('route', colours.route, const ['get', 'width']),
         line('driven', colours.routeDriven, const ['get', 'width'], source: 'driven'),
-        line('arrow-edge', arrowEdge, 14, source: 'arrow', filter: isLine),
-        line('arrow-head-edge', arrowEdge, 9, source: 'arrow', filter: isHead),
-        line('arrow', arrow, 9, source: 'arrow', filter: isLine),
-        {
-          ...{'id': 'arrow-head', 'type': 'fill', 'source': 'arrow', 'filter': isHead},
-          'paint': {'fill-color': colour(arrow)},
-        },
         {
           ...{'id': 'names', 'type': 'symbol', 'source': 'names'},
           'layout': {
@@ -682,6 +679,14 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
             'icon-padding': 3,
             'symbol-sort-key': ['get', 'order'],
           },
+        },
+        // Above the names: at a junction the arrow is what counts.
+        line('arrow-edge', arrowEdge, 14, source: 'arrow', filter: isLine),
+        line('arrow-head-edge', arrowEdge, 9, source: 'arrow', filter: isHead),
+        line('arrow', arrow, 9, source: 'arrow', filter: isLine),
+        {
+          ...{'id': 'arrow-head', 'type': 'fill', 'source': 'arrow', 'filter': isHead},
+          'paint': {'fill-color': colour(arrow)},
         },
         {
           ...{'id': 'points', 'type': 'circle', 'source': 'points'},

@@ -257,7 +257,8 @@ test('no other press comes between two photographs of one paper', async ({ page,
     .click();
   await expect(sheet(page).getByRole('img').first()).toBeVisible();
   const accept = sheet(page).getByRole('button').filter({ hasText: 'اقبلها' });
-  await accept.click({ force: true });
+  // Without the mouse, because the sheet may still be rising.
+  await accept.dispatchEvent('click');
   await page.evaluate(() => (window as unknown as { goOn: () => void }).goOn());
   await page.keyboard.press('Escape');
   await expect(card).toContainText('تنتظر مراجعتك');

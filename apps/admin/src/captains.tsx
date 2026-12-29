@@ -1,5 +1,5 @@
 // What the pages of applications and of captains have in common.
-import type { ApplicationPaper, CaptainRow, OpenedPaper } from '@nawaina/api-client';
+import type { ApplicationPaper, CaptainRow, OpenedPaper, StaffPerson, Suspension } from '@nawaina/api-client';
 import { syrianDay, syrianTime } from '@nawaina/web';
 import { type Kind, Pill } from './parts.tsx';
 import { counted } from './rides.tsx';
@@ -45,6 +45,14 @@ export const shortMoment = (at: string): string => {
   if (day === syrianDay(new Date())) return syrianTime(moment);
   return day === syrianDay(new Date(Date.now() - DAY)) ? textOf('yesterday') : day;
 };
+
+const inNumbers = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' });
+/** The day in Syria, as the server writes one: `2026-12-30`. */
+export const todayInSyria = (): string => inNumbers.format(new Date());
+
+/** After 48 hours without an answer only the owner decides (CAP-24). */
+export const mayDecide = ({ isWithOwner }: Suspension, { role }: StaffPerson): boolean =>
+  !isWithOwner || role === 'owner';
 
 const DAY = 86_400_000;
 /** The number of its day in Syria, to count days between two moments. */

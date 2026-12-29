@@ -1813,7 +1813,7 @@ h1[tabindex="-1"]:focus {
 }
 
 /* The words are pressed, not what lies unseen above them. */
-:is(.check:has(.tick + span), .sheet .chip, .file-tabs .chip) input {
+:is(.check:has(.tick + span), .sheet .chip, .file-tabs .chip, .filters .chip) input {
   pointer-events: none;
 }
 
@@ -1948,6 +1948,126 @@ h1[tabindex="-1"]:focus {
 
 .person-head .quiet {
   flex: 0 1 auto;
+}
+
+/* A button in a row or a head that is pressed as a whole. */
+.people-table .small-button {
+  position: relative;
+}
+
+.small-button.danger {
+  background: var(--bad);
+}
+
+/* Something waits behind this tab. */
+.dot {
+  display: inline-block;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-inline-start: 6px;
+  border-radius: var(--corner-full);
+  background: var(--warn);
+}
+
+.dot[data-kind="bad"] {
+  border-radius: 0;
+  background: var(--bad);
+}
+
+.for-owner {
+  display: grid;
+  flex: 1 0 100%;
+  gap: var(--space-close);
+}
+
+.cards {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards > li {
+  min-inline-size: 0;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) var(--space-close);
+  align-items: center;
+}
+
+.card-head > div {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+}
+
+.card-head h2 {
+  font: var(--type-strong);
+}
+
+/* What somebody wrote, in their own lines and however long a word is. */
+.as-written {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.card-head p,
+.said p {
+  overflow-wrap: anywhere;
+}
+
+.said {
+  display: grid;
+  gap: var(--space-hair);
+  justify-items: start;
+  padding: var(--space-close) var(--space-near);
+  border-radius: var(--corner-choice);
+  background: var(--bone);
+}
+
+.said[data-ours] {
+  background: var(--ground);
+}
+
+.said small {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.paper-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-lines li {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--size-touch);
+  padding-block: var(--space-hair);
+}
+
+.both {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-close);
+}
+
+.both section {
+  display: grid;
+  gap: var(--space-hair);
+  align-content: start;
+}
+
+.both h3 {
+  font: var(--type-label);
 }
 
 .steps {
@@ -2624,7 +2744,8 @@ h1[tabindex="-1"]:focus {
     .joining-table td:nth-child(3),
     .team-table td:nth-child(3):has(bdi),
     .file-table td:nth-child(2):has(bdi),
-    .file-table td:nth-child(3)
+    .file-table td:nth-child(3),
+    .ending-table td:nth-child(4)
   )::before {
     margin-inline-end: 6px;
     color: var(--soft);

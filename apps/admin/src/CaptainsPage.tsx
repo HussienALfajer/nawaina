@@ -3,10 +3,16 @@ import {
   type ApplicationRow,
   type CaptainList,
   type CaptainRow,
+  type ChangeList,
+  type ExpiringList,
   readApplications,
   readCaptains,
+  readChanges,
+  readExpiring,
+  readSuspensions,
+  type SuspensionList,
 } from '@nawaina/api-client';
-import { Button, Field, Icon, Sheet, useOnline } from '@nawaina/web';
+import { Button, Field, Icon, Notice, Sheet, useOnline } from '@nawaina/web';
 import { useCallback, useEffect, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
 import { CaptainState, longMoment, shortMoment, since } from './captains.tsx';
@@ -31,6 +37,7 @@ import { counted } from './rides.tsx';
 import { Text, textOf } from './texts.ts';
 import { useBusy } from './use-intention.ts';
 import { useLastAnswer } from './use-last-answer.ts';
+import { Changes, Ending, Suspended } from './Watching.tsx';
 
 /** Until somebody has stopped typing, in milliseconds. */
 const TYPING = 300;
@@ -38,16 +45,33 @@ const TYPING = 300;
 /** Who wants to drive for us, and who does (F037, F082). */
 export function CaptainsPage({ person, onEnded }: PersonalPageProps) {
   const isReviewer = person.permissions.includes('reviewCaptains');
-  return isReviewer ? <Both onEnded={onEnded} /> : <All onEnded={onEnded} />;
+  return isReviewer ? <Every person={person} onEnded={onEnded} /> : <All onEnded={onEnded} />;
 }
 
 type Props = Pick<PageProps, 'onEnded'>;
 
-function Both({ onEnded }: Props) {
+const SHOWN = ['new', 'all', 'suspended', 'ending', 'changes'] as const;
+type Shown = (typeof SHOWN)[number];
+const showIt = (value: Shown, { instead = true } = {}) =>
+  goTo(value === 'new' ? '/captains' : `/captains?show=${value}`, { instead });
+
+const toSuspensions = (signal: AbortSignal) => readSuspensions({ signal });
+const toExpiring = (signal: AbortSignal) => readExpiring({ signal });
+const toChanges = (signal: AbortSignal) => readChanges({ signal });
+const toApplications = (signal: AbortSignal) => readApplications({ signal });
+
+/** All that waits for whoever reviews captains. The tabs say how much of it there is. */
+function Every({ person, onEnded }: PersonalPageProps) {
   const address = useAddress();
-  const show = address.searchParams.get('show') === 'all' ? 'all' : 'new';
-  const send = useCallback((signal: AbortSignal) => readApplications({ signal }), []);
-  const answer = useLastAnswer<ApplicationList>(send, onEnded);
+  const show = SHOWN.find((one) => one === address.searchParams.get('show')) ?? 'new';
+  const joining = useLastAnswer<ApplicationList>(toApplications, onEnded);
+  const suspended = useLastAnswer<SuspensionList>(toSuspensions, onEnded);
+  const ending = useLastAnswer<ExpiringList>(toExpiring, onEnded);
+  const changes = useLastAnswer<ChangeList>(toChanges, onEnded);
+  const readings = [suspended.again, ending.again, changes.again] as const;
+  // One decision can change all three: a paper that is accepted, or a car.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the array is new each time, what is in it is not
+  const again = useCallback(() => Promise.all(readings.map((read) => read())), readings);
   const [total, setTotal] = useState<number>();
   // Of the captains only their number stands here, until somebody opens that list.
   useEffect(() => {
@@ -56,19 +80,66 @@ function Both({ onEnded }: Props) {
       if (!hasFailed(all)) setTotal(all.total);
     });
   }, [show]);
-  const tabs = (
+  const waiting = suspended.data?.suspensions.filter(({ appeal }) => appeal && !appeal.answeredAt) ?? [];
+  const late = waiting.filter(({ appeal }) => appeal?.isLate);
+  const { cars, portraits } = changes.data ?? {};
+  const words: Record<Shown, React.ReactNode> = {
+    new: <Text id="joining" values={{ count: joining.data?.waiting ?? '' }} />,
+    all: <Text id="allCaptains" values={{ count: total ?? '' }} />,
+    suspended: (
+      <>
+        <Text id="suspendedAndAppeals" />
+        {waiting.length > 0 && (
+          <i className="dot" data-kind={late.length > 0 ? 'bad' : 'warn'}>
+            <span className="only-heard">، {textOf(late.length > 0 ? 'isLateHere' : 'waitsForAnswer')}</span>
+          </i>
+        )}
+      </>
+    ),
+    ending: <Text id="endingPapers" values={{ count: ending.data?.papers.length ?? '' }} />,
+    changes: (
+      <Text id="changeRequests" values={{ count: cars && portraits ? cars.length + portraits.length : '' }} />
+    ),
+  };
+  const chips = (
     <Chips
       label={textOf('whichCaptains')}
-      choices={[
-        { value: 'new', words: <Text id="joining" values={{ count: answer.data?.waiting ?? '' }} /> },
-        { value: 'all', words: <Text id="allCaptains" values={{ count: total ?? '' }} /> },
-      ]}
+      choices={SHOWN.map((value) => ({ value, words: words[value] }))}
       chosen={show}
-      onChoose={(value) => goTo(value === 'all' ? '/captains?show=all' : '/captains', { instead: true })}
+      onChoose={(value) => showIt(value)}
     />
   );
-  if (show === 'all') return <All onEnded={onEnded} onTotal={setTotal} tabs={tabs} />;
-  return <Joining answer={answer} onEnded={onEnded} tabs={tabs} />;
+  const forOwner =
+    person.role === 'owner' && show !== 'suspended'
+      ? late.map(({ id, captain }) => (
+          <Notice
+            key={id}
+            kind="error"
+            action={{ text: <Text id="openAppeal" />, onPress: () => showIt('suspended', { instead: false }) }}
+          >
+            <Text id="lateForOwner" values={{ name: captain.name }} />
+          </Notice>
+        ))
+      : [];
+  const tabs = (
+    <>
+      {forOwner.length > 0 && <div className="for-owner">{forOwner}</div>}
+      {chips}
+    </>
+  );
+  const shared = { tabs, person, onEnded, again };
+  switch (show) {
+    case 'all':
+      return <All onEnded={onEnded} onTotal={setTotal} tabs={tabs} />;
+    case 'suspended':
+      return <Suspended {...shared} answer={suspended} />;
+    case 'ending':
+      return <Ending {...shared} answer={ending} />;
+    case 'changes':
+      return <Changes {...shared} answer={changes} />;
+    default:
+      return <Joining answer={joining} onEnded={onEnded} tabs={tabs} />;
+  }
 }
 
 const STAGES: Record<ApplicationRow['stage'], Kind> = {

@@ -4,14 +4,16 @@ import {
   type CaptainPaper,
   readCaptain,
   readCaptainHistory,
+  type StaffPerson,
   showCaptainNumber,
 } from '@nawaina/api-client';
 import { Button, Icon, Nothing, Notice, Sheet, syrianDay, syrianTime, useOnline } from '@nawaina/web';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import privateCar from '../../../packages/mobile/cars/private.webp';
 import taxi from '../../../packages/mobile/cars/taxi.webp';
 import { goTo } from './address.ts';
-import { CaptainState, paperName, printedDay, since, standsOn } from './captains.tsx';
+import { CaptainState, mayDecide, paperName, printedDay, since, standsOn } from './captains.tsx';
+import { newerPaper, useDeciding } from './deciding.tsx';
 import { PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
 import {
@@ -28,8 +30,9 @@ import {
   useToast,
 } from './parts.tsx';
 import { failureText } from './request.tsx';
+import { counted } from './rides.tsx';
 import { isText, Text, textOf } from './texts.ts';
-import { useLastAnswer } from './use-last-answer.ts';
+import { type LastAnswer, useLastAnswer } from './use-last-answer.ts';
 import { useSend } from './use-send.ts';
 
 /** Who drives, with which car, how it stands, and who let them in (F037, F082). */
@@ -46,7 +49,8 @@ export function CaptainPage({ id, person, onEnded }: OnePageProps) {
           <Captain
             captain={data}
             isReviewer={person.permissions.includes('reviewCaptains')}
-            reader={person.name}
+            person={person}
+            again={again}
             onEnded={onEnded}
           />
         </>
@@ -72,12 +76,102 @@ export function CaptainPage({ id, person, onEnded }: OnePageProps) {
 }
 
 const TABS = ['overview', 'hisPapers', 'hisHistory'] as const;
-type Props = { captain: CaptainFile; isReviewer: boolean; reader: string; onEnded: () => void };
+type Tab = (typeof TABS)[number];
+type Props = {
+  captain: CaptainFile;
+  isReviewer: boolean;
+  person: StaffPerson;
+  again: () => Promise<void>;
+  onEnded: () => void;
+};
 
-function Captain({ captain, isReviewer, reader, onEnded }: Props) {
-  const [chosen, setTab] = useState<(typeof TABS)[number]>('overview');
-  // Whoever loses the permission loses the papers at once (AC-16).
-  const tab = isReviewer ? chosen : 'overview';
+/** Papers, a suspension and what happened are asked for only by whoever may see them. */
+const Captain = (props: Props) =>
+  props.isReviewer ? (
+    <Reviewed {...props} />
+  ) : (
+    <Head {...props} showing={<Overview captain={props.captain} />} />
+  );
+
+function Reviewed(props: Props) {
+  const { captain, person, onEnded } = props;
+  const { id, name } = captain;
+  const toHistory = useCallback((signal: AbortSignal) => readCaptainHistory({ path: { id }, signal }), [id]);
+  const history = useLastAnswer<CaptainHistory>(toHistory, onEnded);
+  const { data } = history;
+  const readings = [props.again, history.again] as const;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the array is new each time, what is in it is not
+  const again = useCallback(() => Promise.all(readings.map((read) => read())), readings);
+  const deciding = useDeciding({ person, onEnded, again });
+  const [chosen, setTab] = useState<Tab>();
+  const waits = data?.papers.some(({ newer }) => newer?.state === 'sent');
+  // Whoever comes while a newer paper waits comes for it. Later the tab stays where it is.
+  useEffect(() => {
+    if (waits) setTab((now) => now ?? 'hisPapers');
+  }, [waits]);
+  const tab = chosen ?? 'overview';
+  const suspension = data?.suspension;
+  const ended = data?.papers.filter(({ daysLeft }) => daysLeft !== null && daysLeft < 0) ?? [];
+  const action = !data ? null : !suspension ? (
+    <button
+      type="button"
+      className="small-button danger"
+      onClick={() => {
+        const paper = ended.length === 1 ? ended[0]?.kind : undefined;
+        deciding.show({ at: 'suspend', captain: { id, name }, ...(paper && { paper }) });
+      }}
+    >
+      <Text id="suspendHim" />
+    </button>
+  ) : mayDecide(suspension, person) ? (
+    <button
+      type="button"
+      className="small-button"
+      onClick={() => deciding.show({ at: 'restore', suspension })}
+    >
+      <Text id="restoreHim" />
+    </button>
+  ) : null;
+  return (
+    <Head
+      {...props}
+      action={action}
+      showing={
+        <>
+          {deciding.meanwhile}
+          {suspension && (
+            <Notice kind="warning">
+              <Text id="reasonAsRead" values={{ reason: suspension.reason }} />
+              {!mayDecide(suspension, person) && (
+                <>
+                  {' '}
+                  <Text id="nowWithOwner" />
+                </>
+              )}
+            </Notice>
+          )}
+          <div className="file-tabs">
+            <Chips
+              label={textOf('captainFile')}
+              choices={TABS.map((value) => ({ value, words: <Text id={value} /> }))}
+              chosen={tab}
+              onChoose={setTab}
+            />
+          </div>
+          {tab === 'overview' ? (
+            <Overview captain={captain} />
+          ) : (
+            <File {...{ captain, tab, history, deciding, onEnded }} reader={person.name} />
+          )}
+          {deciding.sheet}
+        </>
+      }
+    />
+  );
+}
+
+type HeadProps = Props & { action?: React.ReactNode; showing: React.ReactNode };
+function Head({ captain, action, showing, onEnded }: HeadProps) {
   const [number, setNumber] = useState<string>();
   const { send, isBusy, failure } = useSend(onEnded);
   const { say, toast } = useToast();
@@ -104,23 +198,10 @@ function Captain({ captain, isReviewer, reader, onEnded }: Props) {
           isBusy={isBusy}
           onShow={show}
         />
+        {action}
       </div>
       {failure && <Notice kind="error">{failureText(failure)}</Notice>}
-      {isReviewer && (
-        <div className="file-tabs">
-          <Chips
-            label={textOf('captainFile')}
-            choices={TABS.map((value) => ({ value, words: <Text id={value} /> }))}
-            chosen={tab}
-            onChoose={setTab}
-          />
-        </div>
-      )}
-      {tab === 'overview' ? (
-        <Overview captain={captain} />
-      ) : (
-        <File id={id} captain={captain} tab={tab} reader={reader} say={say} onEnded={onEnded} />
-      )}
+      {showing}
       {toast}
     </>
   );
@@ -166,17 +247,17 @@ function Overview({ captain }: { captain: CaptainFile }) {
 }
 
 type FileProps = {
-  id: string;
   captain: CaptainFile;
   tab: 'hisPapers' | 'hisHistory';
+  history: LastAnswer<CaptainHistory>;
+  deciding: ReturnType<typeof useDeciding>;
   reader: string;
-  say: (words: React.ReactNode, isDone?: boolean) => void;
   onEnded: () => void;
 };
 /** Papers and what happened, for whoever may open papers. */
-function File({ id, captain, tab, reader, say, onEnded }: FileProps) {
-  const send = useCallback((signal: AbortSignal) => readCaptainHistory({ path: { id }, signal }), [id]);
-  const { data, failure, again } = useLastAnswer<CaptainHistory>(send, onEnded);
+function File({ captain, tab, history, deciding, reader, onEnded }: FileProps) {
+  const { data, failure, again } = history;
+  const { say, show } = deciding;
   const [opened, setOpened] = useState<CaptainPaper>();
   const online = useOnline();
   if (!data) {
@@ -195,7 +276,7 @@ function File({ id, captain, tab, reader, say, onEnded }: FileProps) {
           look="history-table"
           label={textOf('hisHistory')}
           columns={(['happenedWhen', 'happenedWho', 'happenedWhat'] as const).map((one) => textOf(one))}
-          rows={data.events.map(({ id: line, at, who, action, document }) => {
+          rows={data.events.map(({ id: line, at, who, action, document, words }) => {
             const sentence = `did_${action}`;
             const paper = document && `paper_${document}`;
             return {
@@ -209,7 +290,7 @@ function File({ id, captain, tab, reader, say, onEnded }: FileProps) {
                   <Text
                     key="what"
                     id={sentence}
-                    values={{ document: paper && isText(paper) ? textOf(paper) : document }}
+                    values={{ document: paper && isText(paper) ? textOf(paper) : document, words }}
                   />
                 ) : (
                   action
@@ -248,19 +329,32 @@ function File({ id, captain, tab, reader, say, onEnded }: FileProps) {
                 id="byAndWhen"
                 values={{ name: paper.acceptedBy, when: dayOf(paper.acceptedAt) }}
               />,
-              <Pill key="state" kind={paper.isValid ? 'good' : 'bad'}>
-                <Text id={paper.isValid ? 'valid' : 'over'} />
-              </Pill>,
-              paper.hasPicture && (
+              <StateNow key="state" paper={paper} />,
+              paper.newer?.state === 'sent' ? (
                 <button
                   key="open"
                   type="button"
-                  className="small-button plain"
-                  aria-label={textOf('openPaperOf', { paper: paperName(paper.kind) })}
-                  onClick={() => open(paper)}
+                  className="small-button"
+                  aria-label={textOf('reviewNewerOf', { paper: paperName(paper.kind) })}
+                  onClick={() =>
+                    paper.newer &&
+                    show(newerPaper({ id: captain.id, name: captain.name }, paper.kind, paper.newer, captain))
+                  }
                 >
-                  <Text id="openPaper" />
+                  <Text id="reviewNewer" />
                 </button>
+              ) : (
+                paper.hasPicture && (
+                  <button
+                    key="open"
+                    type="button"
+                    className="small-button plain"
+                    aria-label={textOf('openPaperOf', { paper: paperName(paper.kind) })}
+                    onClick={() => open(paper)}
+                  >
+                    <Text id="openPaper" />
+                  </button>
+                )
               ),
             ],
           }))}
@@ -294,5 +388,42 @@ function File({ id, captain, tab, reader, say, onEnded }: FileProps) {
         )}
       </Sheet>
     </>
+  );
+}
+
+/** From when on a file says how many days are left: the first reminder (CAP-20). */
+const SOON = 30;
+
+/** Whether a paper counts, how long still, and where its newer one stands. */
+function StateNow({ paper: { isValid, daysLeft, newer } }: { paper: CaptainPaper }) {
+  if (newer?.state === 'sent') {
+    return (
+      <Pill kind="info">
+        <Text id="newerCameShort" />
+      </Pill>
+    );
+  }
+  if (newer?.state === 'sentBack') {
+    return (
+      <Pill kind="warn">
+        <Text id="askedForAnother" />
+      </Pill>
+    );
+  }
+  if (isValid && daysLeft !== null && daysLeft <= SOON) {
+    return (
+      <Pill kind="warn">
+        {daysLeft === 0 ? (
+          <Text id="endsToday" />
+        ) : (
+          <Text id="endsAfter" values={{ time: counted('day', daysLeft) }} />
+        )}
+      </Pill>
+    );
+  }
+  return (
+    <Pill kind={isValid ? 'good' : 'bad'}>
+      <Text id={isValid ? 'valid' : 'over'} />
+    </Pill>
   );
 }

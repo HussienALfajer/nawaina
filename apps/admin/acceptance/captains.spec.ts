@@ -282,15 +282,18 @@ test('AC-14 empty, nothing found, loading and with an error', async ({ page, naw
   await expect(page.getByText('لم تفتح هذه الصفحة.')).toBeVisible();
   await page.unroute(applications);
   let answer = () => {};
+  const held = new Promise<void>((done) => {
+    answer = done;
+  });
   await page.route(applications, async (route) => {
-    await new Promise<void>((done) => {
-      answer = done;
-    });
+    await held;
     await route.continue();
   });
   await page.reload();
   await expect(page.getByRole('status').filter({ hasText: 'جارٍ التحميل' }).first()).toBeAttached();
+  const arrived = page.waitForResponse(applications);
   answer();
+  await arrived;
   await page.unroute(applications);
   await page.goto(`${nawaina.webUrl}/captains?show=all`);
   await page.getByLabel('ابحث عن كابتن').fill('لا أحد بهذا الاسم');

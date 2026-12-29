@@ -47,7 +47,7 @@ function directionOf({ line }: Way): number {
 const turned = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
 const askWay = (id: unknown, place: Spot, { heading = null as number | null, token = captain.token } = {}) =>
-  ask(world.nawaina, 'POST', `captain/rides/${id}/way`, { token, body: { place, heading } });
+  ask(world.nawaina, 'POST', 'captain/way', { token, body: { rideId: id, place, heading } });
 const wayFrom = async (...asked: Parameters<typeof askWay>) => good(await askWay(...asked)) as unknown as Way;
 
 test('AC-3 the way from here to the customer, and in the ride to the destination, with every turn', async () => {

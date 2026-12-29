@@ -2557,20 +2557,11 @@
         ]
       }
     },
-    "/v1/captain/rides/{id}/way": {
+    "/v1/captain/way": {
       "post": {
         "description": "For a car that drives another street: to the customer until the arrival, then to the destination. The price stays.",
         "operationId": "getWayFromHere",
         "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
           {
             "name": "Idempotency-Key",
             "in": "header",
@@ -6414,6 +6405,12 @@
       "FromHere": {
         "type": "object",
         "properties": {
+          "rideId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The ride that is on. A late question about another one gets no way."
+          },
           "place": {
             "$ref": "#/components/schemas/CityPlace"
           },
@@ -6426,6 +6423,7 @@
           }
         },
         "required": [
+          "rideId",
           "place",
           "heading"
         ]

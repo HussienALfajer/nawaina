@@ -29,6 +29,7 @@ object WorkPhone {
 
     private lateinit var context: Context
     private lateinit var bell: Bell
+    private lateinit var voice: Voice
     private lateinit var allowed: Allowed
     private var channel: MethodChannel? = null
 
@@ -49,6 +50,7 @@ object WorkPhone {
         if (::context.isInitialized) return
         context = application
         bell = Bell(application)
+        voice = Voice(application)
         allowed = Allowed(application)
         // For as long as the app lives: the location is switched on and off without opening the app, also off work.
         application.registerReceiver(
@@ -117,6 +119,7 @@ object WorkPhone {
                 isWorking = false
                 isFollowing = false
                 forget()
+                voice.hush()
                 WorkService.stop(context)
             }
             // On the way the screen stays lit, and the car is looked for more often.
@@ -135,6 +138,8 @@ object WorkPhone {
                 screen?.show()
             }
             "quiet" -> bell.quiet()
+            "say" -> voice.say(call.argument<List<String>>("files")!!)
+            "hush" -> voice.hush()
             else -> return result.notImplemented()
         }
         result.success(null)
@@ -173,7 +178,7 @@ object WorkPhone {
     }
 
     private fun follow() {
-        val wanted = if (isDriving) 2_000L else 8_000L
+        val wanted = if (isDriving) 1_000L else 8_000L
         val sources = locations.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
         if (wanted == every && sources == followed) return
         locations.removeUpdates(places)

@@ -28,6 +28,7 @@ type NewPosition = z.infer<typeof NewPosition>;
 
 const FromHere = z
   .object({
+    rideId: z.uuid().describe('The ride that is on. A late question about another one gets no way.'),
     place: CityPlace,
     heading: z.int().min(0).max(359).nullable().describe('In degrees from north. Null while the car stands.'),
   })
@@ -200,10 +201,9 @@ export class CaptainRideController {
   }
 
   /** A question, although it is a POST: a place never stands in an address. The key only for the rule. */
-  @Post('rides/:id/way')
+  @Post('way')
   @HttpCode(200)
   @ForPhones()
-  @OneRide()
   @ApiOperation({
     operationId: 'getWayFromHere',
     description:
@@ -213,11 +213,15 @@ export class CaptainRideController {
   async way(
     @IdempotencyKey() _key: string,
     @Bearer() token: string | undefined,
-    @Param('id') id: string,
-    @Body({ schema: FromHere }) { place, heading }: FromHere,
+    @Body({ schema: FromHere }) { rideId, place, heading }: FromHere,
   ): Promise<CaptainWay> {
     const captainId = await personAtRide(this.#sessions, token, 'captain');
-    const { metres, seconds, line, turns } = await this.#rides.wayFrom(captainId, idIn(id), place, heading);
+    const { metres, seconds, line, turns } = await this.#rides.wayFrom(
+      captainId,
+      idIn(rideId),
+      place,
+      heading,
+    );
     return { metres, seconds, line, turns };
   }
 

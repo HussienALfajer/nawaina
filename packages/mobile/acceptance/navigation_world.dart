@@ -150,7 +150,7 @@ final Json asideAt = _spot((_recorded['aside'] as Json)['at']);
 final double asideMetres = ((_recorded['aside'] as Json)['metres'] as num).toDouble();
 final newWay = KnownWay((_recorded['aside'] as Json)['way'] as Json);
 
-/// A Nawaina that also answers `POST captain/rides/ID/way`.
+/// A Nawaina that also answers `POST captain/way`.
 class NavigationWorld extends CaptainWorld {
   /// The next answers, one after the other; the last one stays.
   List<KnownWay> ways = [newWay];
@@ -165,7 +165,7 @@ class NavigationWorld extends CaptainWorld {
   MockClient get client => _client;
   late final _client = MockClient.streaming((request, body) async {
     final bytes = await body.toBytes();
-    if (!isCut && request.url.path.endsWith('/way')) {
+    if (!isCut && request.url.path.endsWith('captain/way')) {
       asked.add(jsonDecode(utf8.decode(bytes)) as Json);
       final answer = ways.length > 1 ? ways.removeAt(0) : ways.single;
       final after = answersAfter;

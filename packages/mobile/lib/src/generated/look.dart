@@ -7,6 +7,7 @@ class LookColours {
     required this.brand,
     required this.onBrand,
     required this.onBrandSoft,
+    required this.turnAfter,
     required this.brandPale,
     required this.onDark,
     required this.onDarkSoft,
@@ -75,6 +76,7 @@ class LookColours {
     brand: Color(0xFFFFCF19),
     onBrand: Color(0xFF1A1920),
     onBrandSoft: Color(0xFF4A4326),
+    turnAfter: Color(0xFF34333D),
     brandPale: Color(0xFFFFF1C0),
     onDark: Color(0xFFFFFFFF),
     onDarkSoft: Color(0xFFE4E5EA),
@@ -143,6 +145,7 @@ class LookColours {
     brand: Color(0xFFFFCF19),
     onBrand: Color(0xFF1A1920),
     onBrandSoft: Color(0xFF4A4326),
+    turnAfter: Color(0xFF34333D),
     brandPale: Color(0xFFFFF1C0),
     onDark: Color(0xFFFFFFFF),
     onDarkSoft: Color(0xFFE4E5EA),
@@ -210,6 +213,7 @@ class LookColours {
   final Color brand;
   final Color onBrand;
   final Color onBrandSoft;
+  final Color turnAfter;
   final Color brandPale;
   final Color onDark;
   final Color onDarkSoft;
@@ -329,6 +333,8 @@ class LookColours {
     (brand, onBrand, isText: true),
     (onDark, onBrand, isText: false),
     (brand, onBrand, isText: false),
+    (onDark, turnAfter, isText: true),
+    (brand, turnAfter, isText: false),
     (noonRest, disc, isText: false),
     (brand, disc, isText: false),
     (ink, infoGround, isText: true),
@@ -384,6 +390,10 @@ abstract final class LookType {
   static const wayMinutes = TextStyle(fontFamily: _family, package: _package, fontSize: 40, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
   static const wayMinutesLow = TextStyle(fontFamily: _family, package: _package, fontSize: 31, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
   static const cash = TextStyle(fontFamily: _family, package: _package, fontSize: 96, fontWeight: FontWeight.w700, height: 1.1, leadingDistribution: TextLeadingDistribution.even);
+  static const turnMetres = TextStyle(fontFamily: _family, package: _package, fontSize: 33, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
+  static const turnMetresLow = TextStyle(fontFamily: _family, package: _package, fontSize: 26, fontWeight: FontWeight.w700, height: 1.2, leadingDistribution: TextLeadingDistribution.even);
+  static const turnWords = TextStyle(fontFamily: _family, package: _package, fontSize: 19, fontWeight: FontWeight.w700, height: 1.35, leadingDistribution: TextLeadingDistribution.even);
+  static const turnWordsLow = TextStyle(fontFamily: _family, package: _package, fontSize: 18, fontWeight: FontWeight.w700, height: 1.35, leadingDistribution: TextLeadingDistribution.even);
   static const credit = TextStyle(fontFamily: _family, package: _package, fontSize: 11, fontWeight: FontWeight.w400, height: 1.5, leadingDistribution: TextLeadingDistribution.even);
 
   static const _family = 'Alexandria';
@@ -402,6 +412,7 @@ abstract final class LookSpace {
 
 abstract final class LookCorner {
   static const card = Radius.circular(26);
+  static const turn = Radius.circular(24);
   static const sheet = Radius.circular(28);
   static const choice = Radius.circular(20);
   static const field = Radius.circular(18);
@@ -509,6 +520,9 @@ abstract final class LookMotion {
   static const tabBarGoes = Duration(milliseconds: 500);
   static const routeWaits = Duration(milliseconds: 520);
   static const routeDraws = Duration(milliseconds: 850);
+  static const turnComes = Duration(milliseconds: 300);
+  static const spins = Duration(milliseconds: 1000);
+  static const street = Duration(milliseconds: 1000);
   static const pops = Duration(milliseconds: 500);
   static const readsLate = Duration(milliseconds: 5000);
   static const pulse = Duration(milliseconds: 2400);
@@ -1287,6 +1301,24 @@ abstract final class LookIcons {
     ..moveTo(16.5, 9.5)
     ..lineTo(11.5, 14.5));
 
+  static final forkLeft = LookShape(line: Path()
+    ..moveTo(16, 21.5)
+    ..lineTo(16, 15)
+    ..lineTo(7, 7)
+    ..moveTo(7, 7)
+    ..lineTo(13.5, 7)
+    ..moveTo(7, 7)
+    ..lineTo(7, 13.5));
+
+  static final forkRight = LookShape(line: Path()
+    ..moveTo(8, 21.5)
+    ..lineTo(8, 15)
+    ..lineTo(17, 7)
+    ..moveTo(17, 7)
+    ..lineTo(10.5, 7)
+    ..moveTo(17, 7)
+    ..lineTo(17, 13.5));
+
   static final forward = LookShape(line: Path()
     ..moveTo(20, 12)
     ..lineTo(4, 12)
@@ -1614,6 +1646,13 @@ abstract final class LookIcons {
     ..lineTo(5.5, 19.5)
     ..close());
 
+  static final newWay = LookShape(line: Path()
+    ..moveTo(20, 12)
+    ..arcToPoint(const Offset(15, 4.5), radius: const Radius.elliptical(8, 8), rotation: 0, largeArc: true, clockwise: true)
+    ..moveTo(15, 1)
+    ..lineTo(15, 5.5)
+    ..lineTo(19.5, 5.5));
+
   static final night = LookShape(line: Path()
     ..moveTo(20, 14.5)
     ..arcToPoint(const Offset(9.5, 4), radius: const Radius.elliptical(8.5, 8.5), rotation: 0, largeArc: false, clockwise: true)
@@ -1823,6 +1862,17 @@ abstract final class LookIcons {
     ..arcToPoint(const Offset(9.5, 4.5), radius: const Radius.elliptical(3, 3), rotation: 0, largeArc: false, clockwise: true)
     ..lineTo(13, 4.5));
 
+  static final roundabout = LookShape(line: Path()
+    ..moveTo(12, 22)
+    ..lineTo(12, 16.5)
+    ..moveTo(12, 16.5)
+    ..arcToPoint(const Offset(16, 10), radius: const Radius.elliptical(4.5, 4.5), rotation: 0, largeArc: true, clockwise: true)
+    ..moveTo(16, 10)
+    ..lineTo(22, 10)
+    ..moveTo(19, 6.5)
+    ..lineTo(22.5, 10)
+    ..lineTo(19, 13.5));
+
   static final school = LookShape(line: Path()
     ..moveTo(7.7942, 4.9346)
     ..cubicTo(7.8779, 4.916, 7.9197, 4.9067, 7.9611, 4.8977)
@@ -1920,6 +1970,13 @@ abstract final class LookIcons {
     ..arcToPoint(const Offset(14.5, 12), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
     ..arcToPoint(const Offset(9.5, 12), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
     ..close());
+
+  static final straightOn = LookShape(line: Path()
+    ..moveTo(12, 21.5)
+    ..lineTo(12, 4)
+    ..moveTo(6, 10)
+    ..lineTo(12, 4)
+    ..lineTo(18, 10));
 
   static final street = LookShape(line: Path()
     ..moveTo(12, 2)
@@ -2172,6 +2229,49 @@ abstract final class LookIcons {
     ..arcToPoint(const Offset(4.179, 3.964), radius: const Radius.elliptical(1.286, 1.286), rotation: 0, largeArc: false, clockwise: true)
     ..close());
 
+  static final turnAround = LookShape(line: Path()
+    ..moveTo(17, 21.5)
+    ..lineTo(17, 10)
+    ..arcToPoint(const Offset(7, 10), radius: const Radius.elliptical(5, 5), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(7, 17)
+    ..moveTo(2.5, 13)
+    ..lineTo(7, 17.5)
+    ..lineTo(11.5, 13));
+
+  static final turnLeft = LookShape(line: Path()
+    ..moveTo(17, 21.5)
+    ..lineTo(17, 12.5)
+    ..arcToPoint(const Offset(13, 8.5), radius: const Radius.elliptical(4, 4), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(5.5, 8.5)
+    ..moveTo(10, 3.5)
+    ..lineTo(5, 8.5)
+    ..lineTo(10, 13.5));
+
+  static final turnRight = LookShape(line: Path()
+    ..moveTo(7, 21.5)
+    ..lineTo(7, 12.5)
+    ..arcToPoint(const Offset(11, 8.5), radius: const Radius.elliptical(4, 4), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(18.5, 8.5)
+    ..moveTo(14, 3.5)
+    ..lineTo(19, 8.5)
+    ..lineTo(14, 13.5));
+
+  static final turnSlightLeft = LookShape(line: Path()
+    ..moveTo(15.5, 21.5)
+    ..lineTo(15.5, 14)
+    ..lineTo(7.5, 6)
+    ..moveTo(14, 5.5)
+    ..lineTo(7, 5.5)
+    ..lineTo(7, 12.5));
+
+  static final turnSlightRight = LookShape(line: Path()
+    ..moveTo(8.5, 21.5)
+    ..lineTo(8.5, 14)
+    ..lineTo(16.5, 6)
+    ..moveTo(10, 5.5)
+    ..lineTo(17, 5.5)
+    ..lineTo(17, 12.5));
+
   static final umrah = LookShape(line: Path()
     ..moveTo(12, 7.5)
     ..lineTo(4, 4.75)
@@ -2225,6 +2325,32 @@ abstract final class LookIcons {
     ..cubicTo(10.204, 21, 7.8537, 19.8787, 6.3853, 19.0656)
     ..cubicTo(5.5035, 18.5772, 5, 17.6334, 5, 16.6254)
     ..lineTo(5, 11.5));
+
+  static final voiceOff = LookShape(line: Path()
+    ..moveTo(4, 9.5)
+    ..lineTo(4, 14.5)
+    ..lineTo(7.5, 14.5)
+    ..lineTo(12, 18.5)
+    ..lineTo(12, 5.5)
+    ..lineTo(7.5, 9.5)
+    ..close()
+    ..moveTo(16, 9.5)
+    ..lineTo(21, 14.5)
+    ..moveTo(21, 9.5)
+    ..lineTo(16, 14.5));
+
+  static final voice = LookShape(line: Path()
+    ..moveTo(4, 9.5)
+    ..lineTo(4, 14.5)
+    ..lineTo(7.5, 14.5)
+    ..lineTo(12, 18.5)
+    ..lineTo(12, 5.5)
+    ..lineTo(7.5, 9.5)
+    ..close()
+    ..moveTo(15.5, 9)
+    ..arcToPoint(const Offset(15.5, 15), radius: const Radius.elliptical(4.2, 4.2), rotation: 0, largeArc: false, clockwise: true)
+    ..moveTo(18, 6.5)
+    ..arcToPoint(const Offset(18, 17.5), radius: const Radius.elliptical(8, 8), rotation: 0, largeArc: false, clockwise: true));
 
   static final warning = LookShape(line: Path()
     ..moveTo(11.6363, 21)

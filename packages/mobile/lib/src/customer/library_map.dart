@@ -56,6 +56,11 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
   Size _size = Size.zero;
   Spot? _carFrom;
   double? _heading;
+
+  /// The street lies in front of the car, and the car stands on the screen while the city goes past it. Not yet while
+  /// the view still flies there.
+  late bool _isOnStreet = widget.scene.street != null;
+  Timer? _lands;
   final _pictures = <String>{};
 
   @override
@@ -82,7 +87,23 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     super.didUpdateWidget(old);
     final (was, now) = (old.scene, widget.scene);
     final isStill = MediaQuery.disableAnimationsOf(context);
-    if (!listEquals(was.view, now.view) && now.view.isNotEmpty) unawaited(_glide(isStill));
+    if (now.street != null) {
+      if (was.street == null) {
+        unawaited(_glide(isStill));
+        _land(isStill ? Duration.zero : LookMotion.glide);
+      } else if (was.street != now.street && _lands == null) {
+        unawaited(_driveOn(isStill));
+      }
+    } else if (was.street != null || !listEquals(was.view, now.view) && now.view.isNotEmpty) {
+      _lands?.cancel();
+      _lands = null;
+      _isOnStreet = false;
+      unawaited(_glide(isStill));
+      if (was.street != null) _showCar();
+    }
+    if (!listEquals(was.driven, now.driven) || (was.street == null) != (now.street == null)) _showDriven();
+    if (!listEquals(was.arrow, now.arrow)) _showArrow();
+    if ((was.street == null) != (now.street == null)) _showRoute();
     if (!listEquals(was.route, now.route)) {
       if (now.drawsRoute && !isStill) {
         _draws.forward(from: 0);
@@ -112,6 +133,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
   void dispose() {
     MapFile.path.removeListener(_changeStyle);
     _soon?.cancel();
+    _lands?.cancel();
     _draws.dispose();
     _drives.dispose();
     super.dispose();
@@ -122,8 +144,35 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
   static double _y(double latitude) => (1 - log(tan(pi / 4 + latitude * pi / 360)) / pi) / 2;
   static double _latitude(double y) => (2 * atan(exp((1 - 2 * y) * pi)) - pi / 2) * 180 / pi;
 
+  /// How far the map lies back, and how far below the upper edge the car stands (Nav.tsx of the drawing).
+  static const _tilt = 50 * pi / 180;
+  static const _carAtHeight = .76;
+
+  /// The camera of the library stands one and a half heights above the middle of the map.
+  CameraPosition _cameraOn(StreetView street) {
+    final far = 1.5 * _size.height;
+    final below = (_carAtHeight - .5) * _size.height;
+    // The place in the middle of the screen, measured on the ground from the car.
+    final ahead = far * below / (far * cos(_tilt) + below * sin(_tilt));
+    final larger = far / (far - ahead * sin(_tilt));
+    final latitude = street.next.latitude;
+    final perMetre = max(40, _size.width) / street.metresWide / larger;
+    final metres = ahead / perMetre;
+    final turned = street.heading * pi / 180;
+    return CameraPosition(
+      target: LatLng(
+        latitude + metres * cos(turned) / 111195,
+        street.next.longitude + metres * sin(turned) / (111195 * cos(latitude * pi / 180)),
+      ),
+      zoom: log(perMetre * 40075016.686 * cos(latitude * pi / 180) / 512) / ln2,
+      tilt: 50,
+      bearing: (street.heading + 360) % 360,
+    );
+  }
+
   /// Calculated here and not by the library, so that the first picture is the right one already.
   CameraPosition _cameraFor(MapScene scene) {
+    if (scene.street case final street?) return _cameraOn(street);
     final view = scene.view;
     if (view.isEmpty) return const CameraPosition(target: LatLng(36.586, 37.045), zoom: 13);
     final xs = [for (final spot in view) (spot.longitude + 180) / 360];
@@ -150,6 +199,35 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     }
   }
 
+  /// Evenly, for as long as it takes until the phone finds itself again.
+  Future<void> _driveOn(bool isStill) async {
+    final street = widget.scene.street;
+    if (street == null) return;
+    final camera = CameraUpdate.newCameraPosition(_cameraOn(street));
+    try {
+      await (isStill
+          ? _map?.moveCamera(camera)
+          : _map?.easeCamera(
+              camera,
+              duration: LookMotion.street,
+              interpolation: CameraAnimationInterpolation.linear,
+            ));
+    } on Object catch (error) {
+      debugPrint('The street did not move: ${error.runtimeType}');
+    }
+  }
+
+  void _land(Duration after) {
+    _lands?.cancel();
+    _lands = Timer(after, () {
+      _lands = null;
+      if (!mounted || widget.scene.street == null) return;
+      setState(() => _isOnStreet = true);
+      _showCar();
+      unawaited(_driveOn(MediaQuery.disableAnimationsOf(context)));
+    });
+  }
+
   /// A finger moved it. It also comes to rest after moves of our own, and those choose nothing.
   bool _isByHand = false;
 
@@ -162,13 +240,16 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
 
   // --- what stands on it
 
-  static Map<String, Object?> _lineOf(List<Spot> spots) => {
+  static Map<String, Object?> _lineOf(
+    List<Spot> spots, [
+    Map<String, Object?> properties = const {'edge': 11, 'width': 6},
+  ]) => {
     'type': 'FeatureCollection',
     'features': [
       if (spots.length > 1)
         {
           'type': 'Feature',
-          'properties': const <String, Object?>{},
+          'properties': properties,
           'geometry': {
             'type': 'LineString',
             'coordinates': [
@@ -210,7 +291,49 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     final part = Curves.easeInOutQuad.transform(
       (passed / LookMotion.routeDraws.inMilliseconds).clamp(0.0, 1.0),
     );
-    unawaited(_fill('route', _lineOf(part >= 1 ? route : _until(route, part))));
+    // On the street the way is as wide as the road.
+    final wide = widget.scene.street == null
+        ? const {'edge': 11, 'width': 6}
+        : const {'edge': 25, 'width': 17};
+    unawaited(_fill('route', _lineOf(part >= 1 ? route : _until(route, part), wide)));
+  }
+
+  void _showDriven() => unawaited(
+    _fill('driven', _lineOf(widget.scene.driven, {'width': widget.scene.street == null ? 7 : 18})),
+  );
+
+  /// The road through the junction, and a point where it leads to, in metres on the ground.
+  void _showArrow() {
+    final arrow = widget.scene.arrow;
+    if (arrow.length < 2) return unawaited(_fill('arrow', _lineOf(const [])));
+    final end = arrow.last;
+    final before = arrow.lastWhere((spot) => metresBetween(spot, end) > 2, orElse: () => arrow.first);
+    final turned = _bearing(before, end) * pi / 180;
+    final wide = 111195 * cos(end.latitude * pi / 180);
+    List<double> point(double ahead, double beside) => [
+      end.longitude + (ahead * sin(turned) + beside * cos(turned)) / wide,
+      end.latitude + (ahead * cos(turned) - beside * sin(turned)) / 111195,
+    ];
+    final tip = point(10.4, 0);
+    final line = _lineOf(arrow);
+    unawaited(
+      _fill('arrow', {
+        ...line,
+        'features': [
+          ...line['features']! as List,
+          {
+            'type': 'Feature',
+            'properties': const {'is': 'head'},
+            'geometry': {
+              'type': 'Polygon',
+              'coordinates': [
+                [tip, point(-7.2, 11.6), point(-7.2, -11.6), tip],
+              ],
+            },
+          },
+        ],
+      }),
+    );
   }
 
   static List<Spot> _until(List<Spot> line, double part) {
@@ -273,7 +396,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
       _fill(
         'car',
         _pointsOf([
-          if (car != null && at != null)
+          if (car != null && at != null && !_isOnStreet)
             (
               at,
               {
@@ -443,6 +566,8 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     if (!mounted) return;
     _isReady = true;
     _showRoute();
+    _showDriven();
+    _showArrow();
     _showPoints();
     _showCar();
     await _showNames();
@@ -460,11 +585,31 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
       ...{'id': name, 'type': 'fill', 'source': 'map', 'source-layer': name},
       'paint': {'fill-color': colour(fill)},
     };
-    Map<String, Object?> line(String id, Color stroke, double width) => {
-      ...{'id': id, 'type': 'line', 'source': 'route'},
+    Map<String, Object?> line(
+      String id,
+      Color stroke,
+      Object width, {
+      String source = 'route',
+      List<Object>? filter,
+    }) => {
+      ...{'id': id, 'type': 'line', 'source': source, 'filter': ?filter},
       'layout': {'line-cap': 'round', 'line-join': 'round'},
       'paint': {'line-color': colour(stroke), 'line-width': width},
     };
+    final isNight = colours == LookColours.night;
+    final (arrow, arrowEdge) = isNight
+        ? (colours.onBrand, colours.onDark)
+        : (colours.onDark, colours.onBrand);
+    const isLine = [
+      '==',
+      ['geometry-type'],
+      'LineString',
+    ];
+    const isHead = [
+      '==',
+      ['geometry-type'],
+      'Polygon',
+    ];
     const empty = {
       'type': 'geojson',
       'data': {'type': 'FeatureCollection', 'features': <Object?>[]},
@@ -475,7 +620,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
       'transition': {'duration': 0, 'delay': 0},
       'sources': {
         if (file != null) 'map': {'type': 'vector', 'url': 'pmtiles://${Uri.file(file)}'},
-        for (final name in ['route', 'points', 'car', 'names']) name: empty,
+        for (final name in ['route', 'driven', 'arrow', 'points', 'car', 'names']) name: empty,
       },
       'layers': [
         {
@@ -518,8 +663,16 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
             },
           },
         ],
-        line('route-edge', colours.mapGround, 11),
-        line('route', colours.route, 6),
+        line('route-edge', colours.mapGround, const ['get', 'edge']),
+        line('route', colours.route, const ['get', 'width']),
+        line('driven', colours.routeDriven, const ['get', 'width'], source: 'driven'),
+        line('arrow-edge', arrowEdge, 14, source: 'arrow', filter: isLine),
+        line('arrow-head-edge', arrowEdge, 9, source: 'arrow', filter: isHead),
+        line('arrow', arrow, 9, source: 'arrow', filter: isLine),
+        {
+          ...{'id': 'arrow-head', 'type': 'fill', 'source': 'arrow', 'filter': isHead},
+          'paint': {'fill-color': colour(arrow)},
+        },
         {
           ...{'id': 'names', 'type': 'symbol', 'source': 'names'},
           'layout': {
@@ -620,6 +773,14 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
         fit: StackFit.expand,
         children: [
           map,
+          if (_isOnStreet)
+            IgnorePointer(
+              child: _OnStreet(
+                car: widget.scene.car?.type,
+                isStale: widget.scene.isStale,
+                carAt: _carAtHeight,
+              ),
+            ),
           IgnorePointer(
             child: AnimatedOpacity(
               opacity: _isDrawn ? 0 : 1,
@@ -632,4 +793,66 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
       );
     },
   );
+}
+
+/// What stands still on the screen while the street goes past below it: the car, and the haze over the distance.
+class _OnStreet extends StatelessWidget {
+  const _OnStreet({required this.car, required this.isStale, required this.carAt});
+  final CarType? car;
+  final bool isStale;
+  final double carAt;
+
+  static const _long = 72.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final ground = coloursOf(context).mapGround;
+    final isNight = Theme.brightnessOf(context) == Brightness.dark;
+    return LayoutBuilder(
+      builder: (context, space) {
+        final car = this.car;
+        final shown = car == null ? null : carFromAbove(car, isNight: isNight);
+        return Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: space.maxHeight * .42,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [ground, ground.withValues(alpha: 0)],
+                    stops: const [.12, 1],
+                  ),
+                ),
+              ),
+            ),
+            if (shown != null)
+              Positioned(
+                top: space.maxHeight * carAt - _long * shown.long * shown.middle,
+                left: space.maxWidth / 2 - _long * shown.long * shown.wide / 2,
+                child: Transform(
+                  alignment: Alignment(0, shown.middle * 2 - 1),
+                  // It lies on the map, which lies back.
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 1 / 760)
+                    ..rotateX(-_LibraryMapState._tilt),
+                  child: Image.asset(
+                    'cars/${shown.picture}.webp',
+                    package: 'nawaina_mobile',
+                    width: _long * shown.long * shown.wide,
+                    height: _long * shown.long,
+                    fit: BoxFit.fill,
+                    opacity: AlwaysStoppedAnimation(isStale ? .55 : 1),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }

@@ -4,7 +4,7 @@ import '../customer/map_scene.dart';
 import '../customer/places.dart';
 import '../customer/ride.dart';
 
-List<Spot> _spots(Object? points) => [
+List<Spot> spotsIn(Object? points) => [
   for (final point in (points as List?) ?? const [])
     (
       longitude: ((point as Map)['longitude'] as num).toDouble(),
@@ -36,7 +36,7 @@ class Offer {
   int get minutesToPickup => json['minutesToPickup'] as int;
   int get customerRides => (json['customer'] as Map)['rides'] as int;
   String get name => (json['customer'] as Map)['firstName'] as String;
-  List<Spot> get line => _spots(json['line']);
+  List<Spot> get line => spotsIn(json['line']);
 }
 
 /// A ride as the server shows it to its captain, and as this phone keeps it.
@@ -65,10 +65,11 @@ class CaptainRide {
   String? get wrongCode => json['wrongCode'] as String?;
   DateTime? get noShowAt => _moment(json['noShowAt']);
 
-  late final List<Spot> line = _spots(json['line']);
+  late final List<Spot> line = spotsIn(json['line']);
+  List<Map<String, dynamic>> get turns => (json['turns'] as List? ?? const []).cast<Map<String, dynamic>>();
 
   /// The way to the customer, and how long all of it takes.
-  late final List<Spot> lineToPickup = _spots((json['toPickup'] as Map?)?['line']);
+  late final List<Spot> lineToPickup = spotsIn((json['toPickup'] as Map?)?['line']);
   int? get minutesToPickup => (json['toPickup'] as Map?)?['minutes'] as int?;
 
   /// When this state began. Of two the later one counts: after a withdrawal it may begin again.
@@ -89,7 +90,7 @@ class CaptainRide {
     var best = double.infinity;
     var cost = price;
     for (final point in (json['priceAlong'] as List?) ?? const []) {
-      final away = metresBetween(here, _spots([point]).single);
+      final away = metresBetween(here, spotsIn([point]).single);
       if (away < best) (best, cost) = (away, (point as Map)['price'] as int);
     }
     return min(cost, price);

@@ -2161,4 +2161,117 @@ class TextsAr extends Texts {
 
   @override
   String get locationOffOnRide => 'الموقع مغلق. شغّله ليعرف الزبون أين أنت.';
+
+  @override
+  String get turnRight => 'يمينًا';
+
+  @override
+  String get turnLeft => 'يسارًا';
+
+  @override
+  String get turnSlightRight => 'يمينًا قليلًا';
+
+  @override
+  String get turnSlightLeft => 'يسارًا قليلًا';
+
+  @override
+  String get forkRight => 'يمينًا عند المفترق';
+
+  @override
+  String get forkLeft => 'يسارًا عند المفترق';
+
+  @override
+  String get uTurn => 'استدر للخلف';
+
+  @override
+  String get roundabout => 'عند الدوار';
+
+  @override
+  String roundaboutExit(String exit) {
+    String _temp0 = intl.Intl.selectLogic(exit, {
+      '1': 'عند الدوار، المخرج الأول',
+      '2': 'عند الدوار، المخرج الثاني',
+      '3': 'عند الدوار، المخرج الثالث',
+      '4': 'عند الدوار، المخرج الرابع',
+      '5': 'عند الدوار، المخرج الخامس',
+      '6': 'عند الدوار، المخرج السادس',
+      'other': 'عند الدوار، المخرج $exit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String turnNear(String turn, String place) {
+    return '$turn، قرب $place';
+  }
+
+  @override
+  String thenTurn(String turn) {
+    return 'ثم $turn';
+  }
+
+  @override
+  String get turnNow => 'الآن';
+
+  @override
+  String get inFrontOfYou => 'أمامك';
+
+  @override
+  String personAt(String name, String place) {
+    return '$name عند $place';
+  }
+
+  @override
+  String get followTheLine => 'اتبع الخط على الخريطة';
+
+  @override
+  String get keepGoing => 'أكمل الطريق';
+
+  @override
+  String get weakPlace => 'إشارة الموقع ضعيفة';
+
+  @override
+  String get newWay => 'طريق جديد';
+
+  @override
+  String get newWayFromHere => 'عدّلناه من مكانك';
+
+  @override
+  String get newWayLookedFor => 'نبحث عنه من مكانك';
+
+  @override
+  String get backToSavedWay => 'ارجع إلى الطريق المحفوظ';
+
+  @override
+  String get wayVoice => 'صوت الطريق';
+
+  @override
+  String get voiceAll => 'كل التعليمات';
+
+  @override
+  String get voiceAllWhat => 'قبل المنعطف بمسافة، ثم عنده';
+
+  @override
+  String get voiceAtTurn => 'عند المنعطف فقط';
+
+  @override
+  String get voiceAtTurnWhat => 'لمن يعرف المدينة';
+
+  @override
+  String get voiceNone => 'بلا صوت';
+
+  @override
+  String get voiceNoneWhat => 'تبقى الإشارات على الشاشة';
+
+  @override
+  String get voiceHow => 'يعمل بلا إنترنت، ويخفض صوت الأغاني والمذياع حين يتكلم، ويسكت أثناء المكالمة.';
+
+  @override
+  String get voiceTry => 'جرّب الصوت';
+
+  @override
+  String get voiceTurnOn => 'شغّل صوت الطريق';
+
+  @override
+  String get voiceTurnOff => 'أسكت صوت الطريق';
 }

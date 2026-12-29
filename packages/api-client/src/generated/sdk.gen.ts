@@ -417,7 +417,7 @@ export const withdrawFromRide = <ThrowOnError extends boolean = false>(options: 
  */
 export const getWayFromHere = <ThrowOnError extends boolean = false>(options: Options<GetWayFromHereData, ThrowOnError>): RequestResult<GetWayFromHereResponses, GetWayFromHereErrors, ThrowOnError> => (options.client ?? client).post<GetWayFromHereResponses, GetWayFromHereErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
-    url: '/v1/captain/rides/{id}/way',
+    url: '/v1/captain/way',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -22,6 +22,9 @@ class MapScene {
     this.car,
     this.isStale = false,
     this.names = const [],
+    this.street,
+    this.driven = const [],
+    this.arrow = const [],
   });
 
   /// The points that have to be seen. Without a finger on it the map goes where they are.
@@ -46,6 +49,36 @@ class MapScene {
   /// The car was there a while ago.
   final bool isStale;
   final List<NamedSpot> names;
+
+  /// The street in front of the car instead of [view].
+  final StreetView? street;
+
+  /// The part of the route that lies behind the car.
+  final List<Spot> driven;
+
+  /// The road through the next junction, with a point at its end.
+  final List<Spot> arrow;
+}
+
+/// The street as a captain sees it: ahead is up, and the map lies back.
+class StreetView {
+  const StreetView({required this.next, required this.heading, required this.metresWide});
+
+  /// Where the car will be in a second, so that the street moves evenly until the phone finds itself again.
+  final Spot next;
+
+  /// In degrees from north.
+  final double heading;
+
+  /// So much of the street is seen from one side to the other, beside the car.
+  final double metresWide;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StreetView && other.next == next && other.heading == heading && other.metresWide == metresWide;
+
+  @override
+  int get hashCode => Object.hash(next, heading, metresWide);
 }
 
 typedef MapEngine = Widget Function(BuildContext context, MapScene scene);

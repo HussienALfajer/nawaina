@@ -117,6 +117,11 @@ export async function borrowedPhone(serial, folder, { run = adb } = {}) {
         })();
       await sleep(1_200);
     },
+    /** A car goes by. What speaks every second takes the place along. */
+    async passes(next) {
+      if (!place) return this.standAt(next);
+      place = next;
+    },
     /** Its owner may look at a notification or take a call: that is waited for, without touching anything. */
     async onlyOurs() {
       for (let seconds = 0; seconds < 30; seconds += 1) {

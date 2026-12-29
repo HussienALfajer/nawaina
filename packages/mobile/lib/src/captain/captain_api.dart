@@ -2,6 +2,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' hide CaptainRide, Of
 import 'package:uuid/uuid.dart';
 
 import '../api.dart';
+import '../customer/map_scene.dart' show Spot;
 import '../person_api.dart';
 import 'work.dart';
 
@@ -91,6 +92,24 @@ class CaptainApi extends PersonApi {
     (result) => switch (result) {
       WithdrawFromRide200(:final value) => Got(value.toJson()),
       WithdrawFromRideDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// The best way from here, as `CaptainWay` of the contract. A question that changes nothing.
+  Future<Answer<Map<String, dynamic>>> wayFrom(String rideId, Spot here, int? heading) => ask(
+    (givenUp) => api.server.captainRide.getWayFromHere(
+      idempotencyKey: const Uuid().v4(),
+      body: FromHere(
+        rideId: rideId,
+        place: CityPlace(longitude: here.longitude, latitude: here.latitude),
+        heading: heading,
+      ),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      GetWayFromHere200(:final value) => Got(value.toJson()),
+      GetWayFromHereDefault(:final value) => Refused(value),
     },
   );
 

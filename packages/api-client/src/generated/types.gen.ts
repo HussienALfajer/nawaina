@@ -1066,6 +1066,10 @@ export type NewPosition = {
 };
 
 export type FromHere = {
+    /**
+     * The ride that is on. A late question about another one gets no way.
+     */
+    rideId: string;
     place: CityPlace;
     /**
      * In degrees from north. Null while the car stands.
@@ -2914,11 +2918,9 @@ export type GetWayFromHereData = {
          */
         'Idempotency-Key': string;
     };
-    path: {
-        id: string;
-    };
+    path?: never;
     query?: never;
-    url: '/v1/captain/rides/{id}/way';
+    url: '/v1/captain/way';
 };
 
 export type GetWayFromHereErrors = {

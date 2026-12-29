@@ -562,19 +562,13 @@ class CaptainRideClient {
     },
     Future<void>? abortTrigger,
     HttpRequestOptions? options,
-    required String id,
 
     /// Made once per intention of the user and reused for every retry of it
     required String idempotencyKey,
     required models.FromHere body,
   }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-      throw ArgumentError('Invalid path segment.');
-    }
     final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
-    var _url = Uri.parse(
-      _base + ("/v1/captain/rides/" + Uri.encodeComponent(id) + "/way"),
-    );
+    var _url = Uri.parse(_base + ("/v1/captain/way"));
     final request = http.AbortableRequest(
       "POST",
       _url,

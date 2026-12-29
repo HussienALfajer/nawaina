@@ -10,6 +10,7 @@ import UserNotifications
 class WorkPhone: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDelegate {
   private let manager = CLLocationManager()
   private let messages = UNUserNotificationCenter.current()
+  private let voice = Voice()
   private var channel: FlutterMethodChannel?
 
   /// Answered when the person is back from the question or from the settings.
@@ -41,7 +42,9 @@ class WorkPhone: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDe
     case "start": words["follows"] as? Bool ?? true ? start() : stop()
     // The blue mark of iOS stands above every page while the place is followed. It has no words of its own.
     case "tell": break
-    case "stop": stop()
+    case "stop":
+      stop()
+      voice.hush()
     case "drive":
       let isDriving = call.arguments as? Bool ?? false
       UIApplication.shared.isIdleTimerDisabled = isDriving
@@ -52,6 +55,8 @@ class WorkPhone: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDe
         title: words["title"] as? String ?? "", lines: words["lines"] as? [String] ?? [],
         left: words["left"] as? Int ?? 0, isLoud: words["isLoud"] as? Bool ?? true)
     case "quiet": quiet()
+    case "say": voice.say(words["files"] as? [String] ?? [])
+    case "hush": voice.hush()
     default: return result(FlutterMethodNotImplemented)
     }
     result(nil)

@@ -16,6 +16,8 @@ import '../live_line.dart';
 import '../syrian_time.dart';
 import 'captain_api.dart';
 import 'kept.dart';
+import 'leading.dart';
+import 'way_voice.dart';
 import 'work.dart';
 import 'work_phone.dart';
 
@@ -51,6 +53,17 @@ class CaptainSession extends ChangeNotifier {
     onLost: () => unawaited(_onBeat()),
   );
 
+  /// The next turn, and a new way for whoever drives another street.
+  late final leading = Leading(
+    ask: (rideId, here, heading) async => _heardBeside(await api.wayFrom(rideId, here, heading)),
+    keep: (way) => unawaited(kept.keepWay(way)),
+    places: () => places,
+    isOffline: () => isOffline,
+    say: speak,
+    choice: () => kept.voice,
+    onChanged: _tell,
+  );
+
   Timer? _timer;
   bool _isAsking = false;
   bool _isOver = false;
@@ -75,6 +88,7 @@ class CaptainSession extends ChangeNotifier {
   void start() {
     phone.listen();
     _count();
+    leading.follow(_shown, kept.way);
     unawaited(refresh());
     _follow();
   }
@@ -85,6 +99,7 @@ class CaptainSession extends ChangeNotifier {
     for (final timer in [_timer, _patient, _offerEnds, _workEnds, _greenEnds]) {
       timer?.cancel();
     }
+    leading.end();
     phone.hangUp();
     _line.hangUp();
     super.dispose();
@@ -140,6 +155,7 @@ class CaptainSession extends ChangeNotifier {
   void _tell() {
     if (_isOver) return;
     _count();
+    leading.follow(_shown, kept.way);
     _follow();
     notifyListeners();
   }
@@ -305,6 +321,7 @@ class CaptainSession extends ChangeNotifier {
   void _onFound(Spot spot, double accuracy, Duration age) {
     if (_isOver) return;
     final at = clock.now().subtract(age);
+    leading.found(spot, accuracy, at);
     final before = _known;
     // A guess does not replace what the phone knew well a moment ago.
     if (before != null && accuracy > _nearMetres && before.accuracy <= _nearMetres) return;
@@ -434,6 +451,28 @@ class CaptainSession extends ChangeNotifier {
     unawaited(kept.keepLoud(isLoud: isLoud));
     _tell();
   }
+
+  /// A sentence of the voice of the way.
+  void speak(List<String> sentence) {
+    final files = chosenVoice?.filesOf(sentence) ?? const [];
+    if (files.isNotEmpty) unawaited(phone.say(files));
+  }
+
+  /// Also in the middle of a sentence.
+  void chooseVoice(VoiceChoice choice) {
+    unawaited(kept.keepVoice(choice));
+    if (choice == VoiceChoice.none) unawaited(phone.hush());
+    _tell();
+  }
+
+  /// The button on the map. Pressed again it speaks as it did before.
+  void muteVoice() {
+    if (kept.voice == VoiceChoice.none) return chooseVoice(_voiceBefore);
+    _voiceBefore = kept.voice;
+    chooseVoice(VoiceChoice.none);
+  }
+
+  VoiceChoice _voiceBefore = VoiceChoice.all;
 
   /// How an order sounds on this phone, for some seconds.
   Future<void> tryRing() => phone.ring(
@@ -920,6 +959,9 @@ class CaptainSession extends ChangeNotifier {
 
   /// How far it still is and how long it takes, worked out here between two answers and without internet.
   ({double metres, int? minutes}) wayTo(CaptainRide ride) {
+    if (ride.id == _shown?.id) {
+      if (leading.rest case final rest?) return rest;
+    }
     final isRiding = ride.stage == RideStage.inProgress;
     final line = isRiding ? ride.line : ride.lineToPickup;
     final target = isRiding ? ride.to.spot : ride.from.spot;

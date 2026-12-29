@@ -40,9 +40,14 @@ void main() {
         // In the last metres before a junction the bar may already say what comes behind it. Never the other way.
         final mayBeNext = turn.until - metres < 15;
         final says = barOf(tester);
-        final isNow = says.contains(turn.word);
+        // Two turns one after the other may have the same words. Then the metres say which one is meant.
+        final isTheNext =
+            mayBeNext && next?.word == turn.word && ((metresIn(now) ?? 0) - (next!.at - metres)).abs() < 50;
+        final isNow = says.contains(turn.word) && !isTheNext;
         if (!isNow) {
           expect(mayBeNext, isTrue, reason: 'the turn at ${turn.at.round()} is missing $where');
+          // Two turns five metres apart: the second is told before the first is passed.
+          if (next != null && says.contains(next.word)) seen.add(index + 1);
           continue;
         }
         seen.add(index);
@@ -213,6 +218,9 @@ void main() {
         expect(world.asked, isNotEmpty);
         if (after == null) {
           expect(bar(tester), contains(_back));
+          // The question that is still open ends by itself.
+          await close(tester);
+          await tester.pump(const Duration(seconds: 16));
         } else {
           expect(app.map.scene!.route, hasLength(newWay.line.length));
         }

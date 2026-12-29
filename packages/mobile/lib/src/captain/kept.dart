@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../customer/map_scene.dart';
 import '../personal_shelf.dart';
+import 'way_voice.dart' show VoiceChoice;
 import 'work.dart';
 
 /// What the phone of a captain still knows without internet, and after the system has closed the app: the ride with
@@ -35,6 +36,10 @@ class KeptCaptain implements Kept {
   /// The destination is reached: the captain stands at the destination and takes the cash.
   ({String rideId, Spot? spot, double accuracy})? reached;
 
+  /// The way that is followed: for which leg of which ride, how far along it the car was, and all of it when it is
+  /// another one than the way of the ride.
+  Map<String, dynamic>? way;
+
   List<Step> steps = const [];
   List<RideSummary> rides = const [];
   Map<String, dynamic>? about;
@@ -49,13 +54,17 @@ class KeptCaptain implements Kept {
   /// An order rings. Otherwise the phone only shakes.
   bool isLoud = true;
 
+  /// How much the voice of the way says.
+  VoiceChoice voice = VoiceChoice.all;
+
   @override
   KeptCaptain fresh() => KeptCaptain._(_open)
     ..home = home
     ..landmarks = landmarks
     ..landmarksMark = landmarksMark
     ..isPrepared = isPrepared
-    ..isLoud = isLoud;
+    ..isLoud = isLoud
+    ..voice = voice;
 
   static const _work = 'nawaina-work';
   static const _steps = 'nawaina-steps';
@@ -65,6 +74,8 @@ class KeptCaptain implements Kept {
   static const _landmarks = 'nawaina-landmarks';
   static const _prepared = 'nawaina-prepared';
   static const _quiet = 'nawaina-quiet';
+  static const _way = 'nawaina-way';
+  static const _voice = 'nawaina-voice';
 
   static Future<KeptCaptain> load() async {
     final SharedPreferences open;
@@ -76,7 +87,8 @@ class KeptCaptain implements Kept {
     }
     final kept = KeptCaptain._(open)
       ..isPrepared = open.getBool(_prepared) ?? false
-      ..isLoud = !(open.getBool(_quiet) ?? false);
+      ..isLoud = !(open.getBool(_quiet) ?? false)
+      ..voice = VoiceChoice.values.asNameMap()[open.getString(_voice)] ?? VoiceChoice.all;
     final mine = await PersonalShelf.readAll();
     const read = PersonalShelf.read;
     read(_work, mine[_work], (json) {
@@ -98,6 +110,7 @@ class KeptCaptain implements Kept {
                 accuracy: (reached['accuracy'] as num).toDouble(),
               );
     });
+    read(_way, mine[_way], (json) => kept.way = json as Map<String, dynamic>?);
     read(
       _steps,
       mine[_steps],
@@ -137,6 +150,7 @@ class KeptCaptain implements Kept {
             'accuracy': reached!.accuracy,
           },
   });
+  Future<void> keepWay(Map<String, dynamic>? value) => _shelf.write(_way, way = value);
   Future<void> keepSteps(List<Step> value) =>
       _shelf.write(_steps, (steps = value).isEmpty ? null : [for (final step in value) step.json]);
   Future<void> keepRides(List<RideSummary> value) =>
@@ -158,6 +172,7 @@ class KeptCaptain implements Kept {
 
   Future<void> keepPrepared() async => _open?.setBool(_prepared, isPrepared = true);
   Future<void> keepLoud({required bool isLoud}) async => _open?.setBool(_quiet, !(this.isLoud = isLoud));
+  Future<void> keepVoice(VoiceChoice value) async => _open?.setString(_voice, (voice = value).name);
 
   @override
   Future<void> end() => _shelf.end();

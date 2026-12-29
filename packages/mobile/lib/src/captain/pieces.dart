@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,7 +17,11 @@ import '../look_icon.dart';
 import '../pressable.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
+import 'guide.dart';
+import 'leading.dart';
 import 'session.dart';
+import 'turn_bar.dart';
+import 'way_voice.dart';
 import 'work.dart';
 
 /// Built anew every second, for what counts up or down.
@@ -341,53 +346,120 @@ class DriveMap extends StatefulWidget {
 class _DriveMapState extends State<DriveMap> {
   bool _showsAll = false;
 
-  /// So much of the way in front of the car is seen.
+  /// So much of the way in front of the car is seen before the street is known.
   static const _ahead = 350.0;
+
+  /// The nearer the junction, the closer the street (Nav.tsx of the drawing).
+  static double _wideFor(double metres) => switch (metres) {
+    < 90 => 120,
+    < 230 => 148,
+    _ => 184,
+  };
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final colours = coloursOf(context);
-    final DriveMap(:session, :ride, :line) = widget;
-    final here = session.here;
+    final DriveMap(:session, :ride) = widget;
+    final leading = session.leading;
+    final told = leading.told;
+    final guide = leading.guide;
+    final line = leading.line ?? widget.line;
+    final now = clock.now();
+    final isOn = guide != null && guide.along != null && guide.courseAt(now) != Course.off;
+    final along = guide?.alongAt(now) ?? 0;
+    // On the way the car stands on its street, also when the phone finds itself in the houses beside it.
+    final here = isOn ? guide.way.spotAt(along) : guide?.spot ?? session.here;
     final isRiding = ride.wasDriven;
     final goal = isRiding ? ride.to.spot : ride.from.spot;
     final ahead = here == null ? null : aheadOn(line, here, _ahead);
     final followsCar = !_showsAll && here != null;
+    StreetView? street;
+    if (followsCar && guide != null && guide.along != null) {
+      final next = guide.alongAt(now.add(LookMotion.street));
+      street = StreetView(
+        next: isOn ? guide.way.spotAt(next) : here,
+        heading: isOn ? guide.way.bearingAt(next + 9) : guide.heading ?? guide.way.bearingAt(along),
+        metresWide: _wideFor(switch (told) {
+          NextTurn(:final metres) || ToTheEnd(:final metres) => metres,
+          _ => double.infinity,
+        }),
+      );
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
         CityMap(
           MapScene(
             view: followsCar ? [here, ahead ?? goal] : [?here, goal, ...line],
-            room: const EdgeInsets.fromLTRB(56, 52, 56, 56),
+            room: EdgeInsets.fromLTRB(56, told == null ? 52 : 150, 56, 56),
             start: isRiding ? null : goal,
             end: isRiding ? goal : null,
             route: line,
             car: here == null ? null : (type: ride.type, spot: here),
             isStale: session.isPlaceOld,
-            names: session.places.namesNear(here ?? goal),
+            names: session.places.namesNear(here ?? goal).take(street == null ? 16 : 4).toList(),
+            street: street,
+            // On the street only what is seen of it.
+            driven: isOn ? guide.way.part(street == null ? 0 : max(0, along - 200), along) : const [],
+            arrow: switch (told) {
+              NextTurn(:final turn) when street != null => guide!.way.part(turn.at - 20, turn.until + 20),
+              _ => const [],
+            },
           ),
           creditAbove: 29,
         ),
+        if (told != null)
+          Positioned(
+            top: 12 + MediaQuery.paddingOf(context).top,
+            right: 12,
+            // The other corner stays free for the button of emergencies.
+            left: hasLargeText(context) ? 12 : 76,
+            child: TurnBar(told: told, ride: ride),
+          ),
         PositionedDirectional(
           end: 12,
           bottom: 52,
-          child: IconPress(
-            label: _showsAll ? texts.followMyCar : texts.showWholeWay,
-            onPress: () => setState(() => _showsAll = !_showsAll),
-            child: Container(
-              width: 50,
-              height: 50,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: colours.card),
-              child: LookIcon(_showsAll ? LookIcons.myCarHere : LookIcons.wholeWay, colour: colours.ink),
-            ),
+          child: Column(
+            spacing: 10,
+            children: [
+              if (chosenVoice != null)
+                _OnTheMap(
+                  icon: session.kept.voice == VoiceChoice.none ? LookIcons.voiceOff : LookIcons.voice,
+                  label: session.kept.voice == VoiceChoice.none ? texts.voiceTurnOn : texts.voiceTurnOff,
+                  onPress: session.muteVoice,
+                ),
+              _OnTheMap(
+                icon: _showsAll ? LookIcons.myCarHere : LookIcons.wholeWay,
+                label: _showsAll ? texts.followMyCar : texts.showWholeWay,
+                onPress: () => setState(() => _showsAll = !_showsAll),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
+}
+
+/// A round button on the map.
+class _OnTheMap extends StatelessWidget {
+  const _OnTheMap({required this.icon, required this.label, required this.onPress});
+  final LookShape icon;
+  final String label;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) => IconPress(
+    label: label,
+    onPress: onPress,
+    child: Container(
+      width: 50,
+      height: 50,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: coloursOf(context).card),
+      child: LookIcon(icon, colour: coloursOf(context).ink),
+    ),
+  );
 }
 
 /// How long it still takes, how far it is, and when that is. On the way it changes at once.

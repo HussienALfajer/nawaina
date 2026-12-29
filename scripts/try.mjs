@@ -7,6 +7,10 @@
 //   pnpm try enter --device emulator-5580      the captain app: from the number to work
 //   pnpm try ride --device emulator-5580       one whole ride with a picture of every state, and one sheet of all
 //   pnpm try ride --device … --offline         the same without internet from the arrival to the cash
+//   pnpm try lead --device emulator-5580       a drive to the customer that is led turn by turn, with a picture of every
+//                                              state: another street, without internet, the whole way
+//   pnpm try lead --device … --minutes 20      a long drive, and how many frames were lost. For numbers that count, build
+//                                              the app with `pnpm phone captain --device … --profile`
 //   pnpm try phone --device … dump, tap <text>, has <text>, digits <n>, type <latin>, key <name>, shot <name>,
 //                                              at <longitude,latitude>, cut, back, sleep <seconds>: any number of them
 //   pnpm try customer order [<from> <to>] | get | cancel | ask <METHOD> <path> [<json>]
@@ -22,10 +26,10 @@ import { androidPhone } from './android-phone.mjs';
 import { borrowedPhone, borrowPhone, returnPhone } from './borrowed-phone.mjs';
 import { databaseUrl, setting } from './environment.mjs';
 import { adb } from './mobile.mjs';
-import { buildServer, node, root, serverBuild } from './run.mjs';
+import { buildServer, node, output, root, serverBuild } from './run.mjs';
 
 const HELP =
-  'Say what: `pnpm try borrow|return|enter|ride|phone|customer|sheet`. The head of scripts/try.mjs explains each.';
+  'Say what: `pnpm try borrow|return|enter|ride|lead|phone|customer|sheet`. The head of scripts/try.mjs explains each.';
 const folder = resolve(root, 'build/try');
 const picture = (name) => join(folder, `${name}.png`);
 mkdirSync(folder, { recursive: true });
@@ -44,6 +48,7 @@ const { values, positionals } = parseArgs({
     device: { type: 'string' },
     captain: { type: 'string', default: CAPTAIN },
     offline: { type: 'boolean', default: false },
+    minutes: { type: 'string' },
   },
 });
 const [what, ...rest] = positionals;
@@ -66,6 +71,7 @@ async function openPhone() {
   const borrowed = serial.startsWith('emulator-') ? undefined : await borrowedPhone(serial, folder);
   if (borrowed) {
     phone.standAt = borrowed.standAt;
+    phone.passes = (place) => borrowed.passes(place);
     const { screenshot } = phone;
     phone.screenshot = async (name) => {
       await borrowed.onlyOurs();
@@ -208,11 +214,12 @@ async function enter() {
   if (borrowed) await phone.standAt((await twoPlaces())[0]);
   await phone.allowEverything();
   // Not its button: on a phone the keyboard opens by itself and covers it.
-  const steps = [texts.phoneNumber, texts.phoneReady, texts.startWork, texts.waitForNext];
+  // Older Android does not say the name of an empty field, but everyone says the button.
+  const steps = [texts.numberFirst, texts.phoneReady, texts.startWork, texts.waitForNext];
   for (;;) {
     const { wanted } = await has(steps, 40);
     if (wanted === texts.waitForNext) return console.log('✓ The captain is at work.');
-    if (wanted === texts.phoneNumber) {
+    if (wanted === texts.numberFirst) {
       const field = await has('+963');
       const { width } = await sizeOf(shell);
       await input('tap', String(width >> 1), String(field.y));
@@ -372,6 +379,183 @@ async function ride() {
   }
 }
 
+// ---- A drive that is led
+
+const METRE = 1 / 111_195;
+const across = (latitude) => METRE / Math.cos((latitude * Math.PI) / 180);
+const metresBetween = (one, other) =>
+  Math.hypot(
+    (other.longitude - one.longitude) / across(one.latitude),
+    (other.latitude - one.latitude) / METRE,
+  );
+
+/** The way between two places, from the routing server of `pnpm start`. */
+async function wayBetween(from, to) {
+  const port = await output('docker', ['compose', 'port', 'routing', '5000']);
+  const places = [from, to].map(({ longitude, latitude }) => `${longitude},${latitude}`).join(';');
+  const answer = await fetch(
+    `http://${port.trim()}/route/v1/driving/${places}?overview=full&geometries=geojson`,
+  );
+  const [route] = (await answer.json()).routes ?? [];
+  if (!route) stop(`There is no way between ${places}.`);
+  return route.geometry.coordinates.map(([longitude, latitude]) => ({ longitude, latitude }));
+}
+
+/** The place after so many metres of a line, and so many metres to its right. */
+function placeOn(line, metres, beside = 0) {
+  let left = metres;
+  for (const [index, from] of line.slice(0, -1).entries()) {
+    const to = line[index + 1];
+    const long = metresBetween(from, to);
+    if (left > long && index < line.length - 2) {
+      left -= long;
+      continue;
+    }
+    const share = long === 0 ? 0 : Math.min(1, left / long);
+    const [east, north] = [
+      (to.longitude - from.longitude) / across(from.latitude) / (long || 1),
+      (to.latitude - from.latitude) / METRE / (long || 1),
+    ];
+    return {
+      longitude:
+        from.longitude + (to.longitude - from.longitude) * share + north * beside * across(from.latitude),
+      latitude: from.latitude + (to.latitude - from.latitude) * share - east * beside * METRE,
+    };
+  }
+  return line.at(-1);
+}
+const longOf = (line) =>
+  line.slice(1).reduce((sum, place, index) => sum + metresBetween(line[index], place), 0);
+
+/** Every frame that Flutter draws, from an app in profile or debug mode. */
+async function countFrames(serial) {
+  const log = await adb(serial, ['logcat', '-d', '-s', 'flutter']);
+  const [, port, secret] =
+    [...log.matchAll(/VM service is listening on http:\/\/127\.0\.0\.1:(\d+)\/(\S*)/g)].at(-1) ?? [];
+  if (!port) return undefined;
+  const here = (await adb(serial, ['forward', 'tcp:0', `tcp:${port}`])).trim();
+  const line = new WebSocket(`ws://127.0.0.1:${here}/${secret}ws`);
+  const frames = [];
+  line.addEventListener('message', ({ data }) => {
+    const event = JSON.parse(data).params?.event;
+    if (event?.extensionKind === 'Flutter.Frame') frames.push(event.extensionData);
+  });
+  await new Promise((done, fail) => {
+    line.addEventListener('open', done, { once: true });
+    line.addEventListener('error', () => fail(new Stop('The app does not say how it draws.')), {
+      once: true,
+    });
+  });
+  line.send(
+    JSON.stringify({ jsonrpc: '2.0', id: '1', method: 'streamListen', params: { streamId: 'Extension' } }),
+  );
+  return async () => {
+    line.close();
+    await adb(serial, ['forward', '--remove', `tcp:${here}`]);
+    return frames;
+  };
+}
+
+async function lead() {
+  const opened = await openPhone();
+  const { serial, phone, has, tap, connect } = opened;
+  const SPEED = 11;
+  const taken = [];
+  const shot = async (name) => {
+    const file = `lead-${String(taken.length + 1).padStart(2, '0')}-${name}`;
+    await phone.screenshot(file);
+    taken.push(picture(file));
+  };
+  const minutes = Number(values.minutes ?? 0);
+  const [to, destination] = await twoPlaces();
+  /** One place in a second, however long it takes to say it. */
+  async function drive(line, from, until, { beside = () => 0, at = {} } = {}) {
+    const start = Date.now();
+    const waiting = Object.entries(at).map(([metres, doing]) => [Number(metres), doing]);
+    for (let second = 0; ; second += 1) {
+      const metres = Math.min(until, from + second * SPEED);
+      await phone.passes(placeOn(line, metres, beside(metres)));
+      while (waiting.length > 0 && waiting[0][0] <= metres) void (await waiting.shift()[1]());
+      if (metres >= until) return;
+      await sleep(Math.max(0, start + (second + 1) * 1_000 - Date.now()));
+    }
+  }
+  await connect();
+  const network = minutes > 0 ? undefined : await openLine(opened);
+  try {
+    await phone.standAt({ ...to, longitude: to.longitude + 0.004 });
+    await has(texts.waitForNext, 30);
+    await sleep(4_000);
+    await order(to, destination);
+    await tap(texts.acceptRide, 30);
+    await has(texts.cannotReach);
+    if (minutes > 0) return await longDrive();
+    // From the edge of the town to the customer, through its streets.
+    const start = { longitude: to.longitude + 0.014, latitude: to.latitude + 0.004 };
+    let line = await wayBetween(start, to);
+    await phone.standAt(line[0]);
+    await sleep(3_000);
+    await shot('begins');
+    const long = longOf(line);
+    await drive(line, 0, long * 0.45, {
+      at: Object.fromEntries([0.1, 0.2, 0.3, 0.4].map((share) => [long * share, () => shot('leads')])),
+    });
+    await tap(texts.showWholeWay);
+    await sleep(1_500);
+    await shot('whole');
+    await tap(texts.followMyCar);
+    // Another street: the line of the way is left behind.
+    await drive(line, long * 0.45, long * 0.45 + 60, { beside: () => 80 });
+    await shot('other-street');
+    await sleep(1_500);
+    await shot('new-way');
+    line = await wayBetween(placeOn(line, long * 0.45 + 60, 80), to);
+    await drive(line, 0, 150);
+    await shot('leads-again');
+    network.cut();
+    await has(texts.offline, 60);
+    await drive(line, 150, 210, { beside: () => 80 });
+    await sleep(1_500);
+    await shot('offline');
+    await drive(line, 210, longOf(line) - 30);
+    await shot('customer');
+    network.mend();
+    await sheet('lead', taken);
+  } finally {
+    await network?.close();
+  }
+
+  /** The car is put outside the town, so that the app asks for a way that is long enough. */
+  async function longDrive() {
+    const far = minutes * 60 * SPEED;
+    let line;
+    for (const share of [0.9, 1.1, 1.3, 1.6, 2]) {
+      line = await wayBetween(
+        { longitude: to.longitude, latitude: to.latitude - far * share * METRE * 0.8 },
+        to,
+      );
+      if (longOf(line) >= far) break;
+    }
+    const from = Math.max(0, longOf(line) - far);
+    await phone.standAt(placeOn(line, from));
+    await sleep(8_000);
+    await shot('long-begins');
+    const stopCounting = await countFrames(serial);
+    await drive(line, from, longOf(line) - 20, { at: { [from + far / 2]: () => shot('long-middle') } });
+    const frames = await stopCounting?.();
+    if (!frames) return console.log('The app does not say how it draws: it was built for the shops.');
+    writeFileSync(join(folder, 'frames.json'), JSON.stringify(frames));
+    const late = frames.filter(({ build, raster }) => Math.max(build, raster) > 16_667);
+    const parts = frames
+      .map(({ build, raster }) => Math.max(build, raster))
+      .sort((one, other) => one - other);
+    const at = (share) => (parts[Math.floor((parts.length - 1) * share)] / 1_000).toFixed(1);
+    console.log(
+      `${frames.length} frames in ${minutes} minutes, ${late.length} late (${((late.length / frames.length) * 100).toFixed(2)} of 100). Half took up to ${at(0.5)} ms, 99 of 100 up to ${at(0.99)} ms, the longest ${at(1)} ms.`,
+    );
+  }
+}
+
 /** Pictures side by side, six in a row, with the browser of the tests. */
 async function sheet(name, files) {
   const { chromium } = createRequire(resolve(root, 'apps/admin/package.json'))('@playwright/test');
@@ -429,6 +613,7 @@ try {
   else if (what === 'return') await returnPhone(realPhone(), folder, port);
   else if (what === 'enter') await enter();
   else if (what === 'ride') await ride();
+  else if (what === 'lead') await lead();
   else if (what === 'phone' && rest.length > 0) await phoneSteps(rest);
   else if (what === 'customer') await customer(rest);
   else if (what === 'sheet' && rest.length > 1) await sheet(rest[0], rest.slice(1));

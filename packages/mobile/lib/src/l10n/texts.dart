@@ -3627,6 +3627,198 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'الموقع مغلق. شغّله ليعرف الزبون أين أنت.'**
   String get locationOffOnRide;
+
+  /// No description provided for @turnRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمينًا'**
+  String get turnRight;
+
+  /// No description provided for @turnLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'يسارًا'**
+  String get turnLeft;
+
+  /// No description provided for @turnSlightRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمينًا قليلًا'**
+  String get turnSlightRight;
+
+  /// No description provided for @turnSlightLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'يسارًا قليلًا'**
+  String get turnSlightLeft;
+
+  /// No description provided for @forkRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمينًا عند المفترق'**
+  String get forkRight;
+
+  /// No description provided for @forkLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'يسارًا عند المفترق'**
+  String get forkLeft;
+
+  /// No description provided for @uTurn.
+  ///
+  /// In ar, this message translates to:
+  /// **'استدر للخلف'**
+  String get uTurn;
+
+  /// No description provided for @roundabout.
+  ///
+  /// In ar, this message translates to:
+  /// **'عند الدوار'**
+  String get roundabout;
+
+  /// No description provided for @roundaboutExit.
+  ///
+  /// In ar, this message translates to:
+  /// **'{exit, select, 1{عند الدوار، المخرج الأول} 2{عند الدوار، المخرج الثاني} 3{عند الدوار، المخرج الثالث} 4{عند الدوار، المخرج الرابع} 5{عند الدوار، المخرج الخامس} 6{عند الدوار، المخرج السادس} other{عند الدوار، المخرج {exit}}}'**
+  String roundaboutExit(String exit);
+
+  /// No description provided for @turnNear.
+  ///
+  /// In ar, this message translates to:
+  /// **'{turn}، قرب {place}'**
+  String turnNear(String turn, String place);
+
+  /// No description provided for @thenTurn.
+  ///
+  /// In ar, this message translates to:
+  /// **'ثم {turn}'**
+  String thenTurn(String turn);
+
+  /// No description provided for @turnNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'الآن'**
+  String get turnNow;
+
+  /// No description provided for @inFrontOfYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'أمامك'**
+  String get inFrontOfYou;
+
+  /// No description provided for @personAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} عند {place}'**
+  String personAt(String name, String place);
+
+  /// No description provided for @followTheLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتبع الخط على الخريطة'**
+  String get followTheLine;
+
+  /// No description provided for @keepGoing.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل الطريق'**
+  String get keepGoing;
+
+  /// No description provided for @weakPlace.
+  ///
+  /// In ar, this message translates to:
+  /// **'إشارة الموقع ضعيفة'**
+  String get weakPlace;
+
+  /// No description provided for @newWay.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريق جديد'**
+  String get newWay;
+
+  /// No description provided for @newWayFromHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدّلناه من مكانك'**
+  String get newWayFromHere;
+
+  /// No description provided for @newWayLookedFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبحث عنه من مكانك'**
+  String get newWayLookedFor;
+
+  /// No description provided for @backToSavedWay.
+  ///
+  /// In ar, this message translates to:
+  /// **'ارجع إلى الطريق المحفوظ'**
+  String get backToSavedWay;
+
+  /// No description provided for @wayVoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'صوت الطريق'**
+  String get wayVoice;
+
+  /// No description provided for @voiceAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل التعليمات'**
+  String get voiceAll;
+
+  /// No description provided for @voiceAllWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل المنعطف بمسافة، ثم عنده'**
+  String get voiceAllWhat;
+
+  /// No description provided for @voiceAtTurn.
+  ///
+  /// In ar, this message translates to:
+  /// **'عند المنعطف فقط'**
+  String get voiceAtTurn;
+
+  /// No description provided for @voiceAtTurnWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لمن يعرف المدينة'**
+  String get voiceAtTurnWhat;
+
+  /// No description provided for @voiceNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا صوت'**
+  String get voiceNone;
+
+  /// No description provided for @voiceNoneWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبقى الإشارات على الشاشة'**
+  String get voiceNoneWhat;
+
+  /// No description provided for @voiceHow.
+  ///
+  /// In ar, this message translates to:
+  /// **'يعمل بلا إنترنت، ويخفض صوت الأغاني والمذياع حين يتكلم، ويسكت أثناء المكالمة.'**
+  String get voiceHow;
+
+  /// No description provided for @voiceTry.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب الصوت'**
+  String get voiceTry;
+
+  /// No description provided for @voiceTurnOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'شغّل صوت الطريق'**
+  String get voiceTurnOn;
+
+  /// No description provided for @voiceTurnOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسكت صوت الطريق'**
+  String get voiceTurnOff;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

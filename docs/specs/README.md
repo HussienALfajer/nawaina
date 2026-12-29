@@ -10,4 +10,4 @@ A spec refines the rules in [domain/](../domain/README.md); it does not repeat t
 | [M0.3 Design system](M0.3-design-system.md) | none (foundation) | approved (D-024) |
 | [M0.4 Money ledger and seat record](M0.4-money-and-seat-record.md) | none (foundation) | approved (D-036) |
 | [M1.1 First ride](M1.1-first-ride.md) | F001 F002 F003 F004 F006 F007 F008 F012 F014 F017 F019 F038 F039 F040 F041 F077 | approved (D-055) |
-| [M1.2 Captains join](M1.2-captains-join.md) | F037 F047 F073 F082 | draft |
+| [M1.2 Captains join](M1.2-captains-join.md) | F037 F047 F073 F082 | approved (D-065) |

@@ -4,6 +4,7 @@ import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
+import { typeOf } from '../captains/picture.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
@@ -41,14 +42,6 @@ const About = z
   })
   .meta({ id: 'AboutMe' });
 type About = z.infer<typeof About>;
-
-/** What a picture says about itself, whatever the phone calls it. */
-const typeOf = (picture: Buffer): 'image/jpeg' | 'image/webp' | undefined =>
-  picture.toString('latin1', 0, 3) === '\xff\xd8\xff'
-    ? 'image/jpeg'
-    : picture.toString('latin1', 0, 4) === 'RIFF' && picture.toString('latin1', 8, 12) === 'WEBP'
-      ? 'image/webp'
-      : undefined;
 
 const ChangedCustomer = z
   .object({ firstName: Name, lastName: Name, gender: Gender, birthDate: BirthDate.nullable() })

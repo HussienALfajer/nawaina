@@ -1,9 +1,9 @@
 import { type AdminRideRow, type AdminRides, readRides } from '@nawaina/api-client';
 import { amount, Button, syrianDay, syrianTime, useOnline } from '@nawaina/web';
-import { type MouseEvent, type ReactNode, useCallback, useId, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
 import type { PageProps } from './pages.ts';
-import { LoadingTable, NotOpened, NotRefreshed, OfflineBar, TableOf } from './parts.tsx';
+import { Chips, LoadingTable, NotOpened, NotRefreshed, OfflineBar, RowLink, TableOf } from './parts.tsx';
 import { ask, type Failure, hasFailed } from './request.tsx';
 import { AGAIN_AFTER, isFree, placeName, RideState } from './rides.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
@@ -32,7 +32,6 @@ export function RidesPage({ onEnded }: PageProps) {
     onEnded,
     AGAIN_AFTER,
   );
-  const name = useId();
 
   const choose = (what: 'state' | 'period', value: string) => {
     const next = new URL(address);
@@ -44,22 +43,16 @@ export function RidesPage({ onEnded }: PageProps) {
     <>
       <OfflineBar at={at} />
       <div className="filters">
-        <div className="chips" role="radiogroup" aria-label={textOf('rideState')}>
-          {STATES.map((one) => (
-            <label key={one} className="chip">
-              <input
-                type="radio"
-                name={name}
-                checked={one === state}
-                disabled={!online}
-                onChange={() => choose('state', one)}
-              />
-              <span>
-                <Text id={`rides_${one}`} values={{ count: data?.running ?? '' }} />
-              </span>
-            </label>
-          ))}
-        </div>
+        <Chips
+          label={textOf('rideState')}
+          choices={STATES.map((value) => ({
+            value,
+            words: <Text id={`rides_${value}`} values={{ count: data?.running ?? '' }} />,
+          }))}
+          chosen={state}
+          onChoose={(value) => choose('state', value)}
+          isOff={!online}
+        />
         <select
           aria-label={textOf('duration')}
           value={period}
@@ -201,22 +194,15 @@ const Labelled = ({ label, children }: { label: TextId; children: ReactNode }) =
   </span>
 );
 
-/** A link, so that it opens in another tab too. Its area is the whole row. */
 function When({ ride: { id, number, createdAt } }: { ride: AdminRideRow }) {
   const moment = new Date(createdAt);
   const day = syrianDay(moment);
-  const address = `/rides/${id}`;
-  const open = (event: MouseEvent) => {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    goTo(address);
-  };
   return (
-    <a className="row-link" href={address} onClick={open}>
+    <RowLink to={`/rides/${id}`}>
       <time dateTime={createdAt} dir="ltr">
         {day === syrianDay(new Date()) ? syrianTime(moment) : `${day.slice(0, 5)} ${syrianTime(moment)}`}
       </time>
       <small dir="ltr">{number}</small>
-    </a>
+    </RowLink>
   );
 }

@@ -136,6 +136,8 @@ test('the page of a network that wants a sign-in is not taken for our answer', a
 test('leaving says that it is under way, and on a phone why it failed', async ({ page, inside }) => {
   await page.setViewportSize(PHONE);
   await inside();
+  // Who is inside is asked at the same address, so that answer has to be there before the line is held.
+  await expect(title(page, 'الرحلات')).toBeVisible();
   let answer = () => {};
   const seen = new Promise<void>((done) => {
     answer = done;

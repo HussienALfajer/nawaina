@@ -1726,6 +1726,575 @@ h1[tabindex="-1"]:focus {
   }
 }
 
+/* Team, applications and captains */
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.small {
+  font: var(--type-small);
+}
+
+.with-icon {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.with-icon .icon {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.small-button.with-icon {
+  padding-inline-start: var(--space-close);
+}
+
+.ride-state[data-kind="bad"] {
+  background: var(--bad-ground);
+}
+
+.ride-state[data-kind="bad"]::before {
+  border-radius: 0;
+  background: var(--bad);
+}
+
+.people-table th:nth-child(n) {
+  inline-size: auto;
+}
+
+.people-table tr {
+  position: relative;
+}
+
+.people-table tbody tr:has(.row-link):hover {
+  background: var(--ground);
+}
+
+.people-table .person b {
+  font-weight: 700;
+}
+
+.two-lines small {
+  display: block;
+}
+
+.people-table .actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+
+.find-line {
+  max-inline-size: 520px;
+}
+
+.check {
+  position: relative;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  min-block-size: var(--size-touch);
+  font: var(--type-label);
+}
+
+.check input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+/* The words are pressed, not what lies unseen above them. */
+:is(.check:has(.tick + span), .sheet .chip, .file-tabs .chip) input {
+  pointer-events: none;
+}
+
+:is(.check, .chip):has(input:enabled) {
+  cursor: pointer;
+}
+
+.check .tick {
+  border-radius: var(--corner-plate);
+  background: var(--card);
+}
+
+.check .tick .icon {
+  transition: scale var(--motion-press-ends) cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.check input:not(:checked) ~ .tick .icon {
+  scale: 0;
+}
+
+.check :checked ~ .tick {
+  background: var(--ink);
+}
+
+.check input:focus-visible ~ .tick {
+  outline: var(--size-focus) solid var(--ink);
+  outline-offset: 2px;
+}
+
+.check input:disabled:not(:checked) ~ span {
+  color: var(--soft);
+}
+
+.check input:disabled:not(:checked) ~ .tick {
+  background: var(--bone);
+}
+
+.check small {
+  display: block;
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.labelled {
+  display: grid;
+  gap: var(--space-hair);
+  min-inline-size: 0;
+}
+
+.labelled > span {
+  font: var(--type-label);
+}
+
+.sheet .chips[role="radiogroup"] {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.fields-in-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-close);
+  align-items: start;
+}
+
+/* Two beside each other leave no room for it, and a number whose end is hidden is read wrong. */
+.fields-in-pairs .clear {
+  display: none;
+}
+
+.link-once {
+  padding: 14px var(--space-near);
+  border-radius: var(--corner-tile);
+  background: var(--bone);
+  font: var(--type-label);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.matrix {
+  padding: var(--space-hair) 6px;
+  overflow-x: auto;
+}
+
+.matrix table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font: var(--type-office);
+}
+
+.matrix :is(th, td) {
+  min-inline-size: 84px;
+  padding: var(--space-hair) var(--space-tight);
+  text-align: center;
+}
+
+.matrix thead th {
+  padding-block: 11px;
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.matrix tbody tr {
+  border-block-start: 1px solid var(--line);
+}
+
+/* Stays while the roles pass beside it. */
+.matrix tr > :first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: -6px;
+  min-inline-size: 150px;
+  background: var(--card);
+  font-weight: 400;
+  text-align: start;
+}
+
+.matrix td .check {
+  justify-content: center;
+  min-inline-size: var(--size-touch);
+}
+
+.always {
+  display: inline-grid;
+  place-items: center;
+  min-block-size: var(--size-touch);
+}
+
+.person-head > b {
+  font: var(--type-card-title);
+}
+
+.person-head .quiet {
+  flex: 0 1 auto;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-office);
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  color: var(--soft);
+  text-align: center;
+}
+
+.steps i {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--corner-full);
+  background: var(--bone);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.steps i .icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.steps li:not(:last-child)::after {
+  position: absolute;
+  inset-block-start: 15px;
+  inset-inline-start: 50%;
+  inline-size: 100%;
+  block-size: 2px;
+  background: var(--edge);
+  content: "";
+}
+
+.steps [data-state="now"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.steps [data-state="now"] i {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.steps [data-state="done"] {
+  color: var(--ink);
+}
+
+.steps [data-state="done"] i {
+  color: var(--card);
+  background: var(--ink);
+}
+
+.steps [data-state="done"]::after {
+  background: var(--ink);
+}
+
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.review-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.review-side .roomy {
+  gap: var(--space-tight);
+}
+
+.papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: var(--space-close);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-content: start;
+  padding: 10px 10px 14px;
+}
+
+.paper > :not(.paper-picture) {
+  margin-inline: 6px;
+}
+
+.paper .ride-state {
+  white-space: normal;
+}
+
+.paper b {
+  font: var(--type-label);
+  font-weight: 700;
+}
+
+.paper small {
+  font: var(--type-small);
+}
+
+.paper[data-state="accepted"] {
+  box-shadow: inset 0 0 0 2px var(--good);
+}
+
+.paper[data-state="sentBack"] {
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+
+.paper-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 116px;
+  padding: var(--space-close) var(--space-tight) 52px;
+  border: 0;
+  border-radius: var(--corner-choice);
+  color: var(--soft);
+  background: var(--bone);
+  cursor: pointer;
+  transition: scale var(--motion-press-ends) cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.paper-picture:active {
+  scale: 0.98;
+  transition-duration: var(--motion-press);
+}
+
+.paper-picture > .icon {
+  inline-size: var(--size-icon-of-nothing);
+  block-size: var(--size-icon-of-nothing);
+}
+
+.paper-picture > span {
+  position: absolute;
+  inset-block-end: var(--space-tight);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 5px var(--space-close);
+  border-radius: var(--corner-full);
+  color: var(--ink);
+  background: var(--card);
+  font: var(--type-small);
+}
+
+.paper-picture > span .icon {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.kept-paper {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.kept-paper :is(b, small) {
+  display: block;
+}
+
+.kept-paper b {
+  font: var(--type-label);
+}
+
+.kept-paper small {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.paper-view {
+  position: relative;
+  display: grid;
+  block-size: min(46dvh, 340px);
+  border-radius: var(--corner-choice);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bone);
+}
+
+.paper-view > div {
+  position: relative;
+  display: grid;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.paper-view img {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+/* Large enough to read a date. The rest is reached by moving it. */
+.paper-view[data-big="true"] > div {
+  inline-size: 260%;
+  block-size: max-content;
+  min-block-size: 100%;
+}
+
+.paper-view[data-big="true"] img {
+  block-size: auto;
+}
+
+.paper-view button {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.paper-view[data-big="true"] button {
+  cursor: zoom-out;
+}
+
+.paper-view button:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus));
+}
+
+.paper-view > .bone {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* Who looked, over every part of the picture. Readable on white paper and on a dark photograph. */
+.paper-marks {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  overflow: hidden;
+  color: var(--on-brand);
+  font: var(--type-small);
+  text-align: center;
+  opacity: 0.4;
+  text-shadow: 0 0 3px var(--on-dark);
+  pointer-events: none;
+}
+
+.paper-marks i {
+  font-style: normal;
+  rotate: -16deg;
+}
+
+.date-line {
+  display: grid;
+  gap: var(--space-hair);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: var(--type-label);
+}
+
+.date-line > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: var(--space-tight);
+}
+
+.date-line input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 52px;
+  padding: var(--space-hair);
+  border: 0;
+  border-radius: var(--corner-tile);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-strong);
+  text-align: center;
+}
+
+.date-line input::placeholder {
+  color: var(--soft);
+  font-weight: 400;
+  opacity: 1;
+}
+
+.date-line input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--bad);
+}
+
+.car-card {
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.car-card img {
+  inline-size: min(100%, 230px);
+}
+
+.car-card > b {
+  font: var(--type-strong);
+}
+
+.car-plate {
+  padding: 2px 14px;
+  border-radius: var(--corner-plate);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-plate);
+}
+
+.pair {
+  flex-wrap: wrap;
+}
+
+.pair b {
+  white-space: normal;
+}
+
+@media (width <= 1080px) {
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .people-table .actions {
+    flex-wrap: wrap;
+  }
+}
+
 /* Settings */
 
 .sections {
@@ -2031,6 +2600,64 @@ h1[tabindex="-1"]:focus {
   .ride-person > :is(.hidden-number, .shown-number) {
     grid-column: 2;
     justify-self: start;
+  }
+
+  /* Who, with how it stands beside them, and the rest below. */
+  .people-table td:nth-child(n) {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    color: var(--ink);
+  }
+
+  .people-table td:first-child {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .people-table:not(.team-table) td:nth-child(4),
+  .people-table td:nth-child(5) {
+    color: var(--soft);
+  }
+
+  /* A date or an hour without its title is a riddle. */
+  :is(
+    .joining-table td:nth-child(3),
+    .team-table td:nth-child(3):has(bdi),
+    .file-table td:nth-child(2):has(bdi),
+    .file-table td:nth-child(3)
+  )::before {
+    margin-inline-end: 6px;
+    color: var(--soft);
+    content: attr(data-title);
+  }
+
+  /* So narrow that the next role shows itself half, and says that there is more beside it. */
+  .matrix :is(th, td) {
+    min-inline-size: 76px;
+  }
+
+  .matrix tr > :first-child {
+    inline-size: 128px;
+    min-inline-size: 128px;
+    max-inline-size: 128px;
+    white-space: normal;
+  }
+
+  /* A number without its title says nothing. It stands in the file of the captain. */
+  .captains-table td:nth-child(n + 4) {
+    display: none;
+  }
+
+  .paper-picture {
+    min-block-size: 104px;
+  }
+
+  .papers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps {
+    font: var(--type-credit);
   }
 }
 

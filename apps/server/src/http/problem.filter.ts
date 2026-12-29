@@ -31,6 +31,8 @@ function asProblem(error: unknown): ProblemError {
   // What NestJS and the body parser refuse: an unknown address, a body that is no JSON.
   const status = error instanceof Error && 'status' in error ? error.status : undefined;
   if (status === 404) return new ProblemError(404, 'not_found', 'Nothing is at this address');
+  // Only pictures are ever as large as that.
+  if (status === 413) return new ProblemError(413, 'picture_too_large', 'This request is too large');
   if (typeof status === 'number' && status >= 400 && status < 500) {
     return new ProblemError(status, 'validation_failed', (error as Error).message);
   }

@@ -8,6 +8,7 @@ const LEAST_LENGTH = 32;
 
 const PURPOSES = [
   'totp',
+  'staffLink',
   'session',
   'paper',
   'paperHash',
@@ -19,10 +20,13 @@ const PURPOSES = [
   'address',
   // Of a ride.
   'startCode',
+  // Of applications (captains/): pictures of papers, and what a request of the panel asked for.
+  'document',
+  'request',
 ] as const;
 type Purpose = (typeof PURPOSES)[number];
 /** What is read again later. Everything else is only compared. */
-type Hidden = 'totp' | 'startCode';
+type Hidden = 'totp' | 'startCode' | 'document';
 
 /**
  * What is derived from the one key of the server, SECRETS_KEY. A copy of the database alone opens no

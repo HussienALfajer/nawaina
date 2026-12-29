@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { type Kysely, sql } from 'kysely';
 import { Database } from '../database/database.ts';
@@ -40,15 +40,12 @@ export class People {
   }
 
   /** Returns the secret part of the link, or nothing when the e-mail has an account. */
-  add({ email, name, role }: NewStaff): Promise<string | undefined> {
+  add(person: NewStaff): Promise<string | undefined> {
     return this.#database.transaction().execute(async (db) => {
-      const added = await db
-        .insertInto('staff')
-        .values({ email: email.toLowerCase(), name, role })
-        .onConflict((conflict) => conflict.expression(sql`lower(email)`).doNothing())
-        .returning('id')
-        .executeTakeFirst();
-      return added && this.#makeLink(db, added.id);
+      const added = await this.insert(db, person);
+      if (!added) return undefined;
+      await writeLog(db, { action: 'link_made', forStaffId: added.id });
+      return this.linkToken(added.linkId);
     });
   }
 
@@ -56,37 +53,69 @@ export class People {
   reset(email: string): Promise<{ name: string; token: string } | undefined> {
     return this.#database.transaction().execute(async (db) => {
       const person = await db
-        .updateTable('staff')
-        .set({ password_hash: null, totp_secret: null })
+        .selectFrom('staff')
+        .select(['id', 'name', 'stopped_at'])
         .where(sql`lower(email)`, '=', email.toLowerCase())
-        .returning(['id', 'name'])
+        .forNoKeyUpdate()
         .executeTakeFirst();
       if (!person) return undefined;
-      await db.deleteFrom('staff_paper_codes').where('staff_id', '=', person.id).execute();
-      await db
-        .deleteFrom('staff_links')
-        .where('staff_id', '=', person.id)
-        .where('used_at', 'is', null)
-        .execute();
-      await db
-        .updateTable('staff_sessions')
-        .set({ ended_at: sql`clock_timestamp()`, ended_why: 'reset' })
-        .where('staff_id', '=', person.id)
-        .where('ended_at', 'is', null)
-        .execute();
-      return { name: person.name, token: await this.#makeLink(db, person.id) };
+      if (person.stopped_at) throw new ProblemError(409, 'transition_refused', `${person.name} was stopped`);
+      const linkId = await this.beginAgain(db, person.id);
+      await writeLog(db, { action: 'link_made', forStaffId: person.id });
+      return { name: person.name, token: this.linkToken(linkId) };
     });
   }
 
+  /** A person and their link, or nothing when the e-mail has an account. The caller writes the log. */
+  async insert(
+    db: Kysely<DB>,
+    { email, name, role }: NewStaff,
+  ): Promise<{ id: string; linkId: string } | undefined> {
+    const added = await db
+      .insertInto('staff')
+      .values({ email: email.toLowerCase(), name, role })
+      .onConflict((conflict) => conflict.expression(sql`lower(email)`).doNothing())
+      .returning('id')
+      .executeTakeFirst();
+    return added && { id: added.id, linkId: await this.#makeLink(db, added.id) };
+  }
+
+  /** Takes password, phone, paper codes, sessions and open links away. Returns the ID of the new link. */
+  async beginAgain(db: Kysely<DB>, staffId: string): Promise<string> {
+    await db
+      .updateTable('staff')
+      .set({ password_hash: null, totp_secret: null })
+      .where('id', '=', staffId)
+      .execute();
+    await db.deleteFrom('staff_paper_codes').where('staff_id', '=', staffId).execute();
+    await this.shutOut(db, staffId, 'reset');
+    return this.#makeLink(db, staffId);
+  }
+
+  /** Ends every session and every link that nobody has used yet. */
+  async shutOut(db: Kysely<DB>, staffId: string, why: 'reset' | 'stopped'): Promise<void> {
+    await db.deleteFrom('staff_links').where('staff_id', '=', staffId).where('used_at', 'is', null).execute();
+    await db
+      .updateTable('staff_sessions')
+      .set({ ended_at: sql`clock_timestamp()`, ended_why: why })
+      .where('staff_id', '=', staffId)
+      .where('ended_at', 'is', null)
+      .execute();
+  }
+
+  /** Calculated, so that a repeated request gets the same link and nobody has to store it (INV-11). */
+  linkToken(linkId: string): string {
+    return this.#secrets.keyed('staffLink', linkId).toString('base64url');
+  }
+
   async #makeLink(db: Kysely<DB>, staffId: string): Promise<string> {
-    const token = randomBytes(32).toString('base64url');
+    const id = randomUUID();
     const secret = this.#secrets.encrypt(randomBytes(SECRET_BYTES), staffId);
     await db
       .insertInto('staff_links')
-      .values({ staff_id: staffId, token_hash: hashOf(token), totp_secret: secret })
+      .values({ id, staff_id: staffId, token_hash: hashOf(this.linkToken(id)), totp_secret: secret })
       .execute();
-    await writeLog(db, { action: 'link_made', forStaffId: staffId });
-    return token;
+    return id;
   }
 
   async #linkOf(token: string) {
@@ -97,6 +126,7 @@ export class People {
       .select('p.password_hash')
       .where('l.token_hash', '=', hashOf(token))
       .where('l.expires_at', '>', sql<Date>`clock_timestamp()`)
+      .where('p.stopped_at', 'is', null)
       .$if(!inDevelopment(), (query) => query.where('p.invented', '=', false))
       .executeTakeFirst();
     if (!link) throw linkGone();

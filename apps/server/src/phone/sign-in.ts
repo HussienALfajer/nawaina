@@ -13,7 +13,7 @@ import { Customers, type Entered } from './customers.ts';
 import { type PhonePerson, PhoneSessions } from './sessions.ts';
 
 const App = z.enum(['customer', 'captain']);
-const Number_ = z.string().max(20).describe('In its clean form, such as +963944000123.');
+export const Number_ = z.string().max(20).describe('In its clean form, such as +963944000123.');
 const NewSignInCode = z.object({ number: Number_, app: App }).meta({ id: 'NewSignInCode' });
 type NewSignInCode = z.infer<typeof NewSignInCode>;
 const SignInCode = z.object({ number: z.string(), expiresAt: z.iso.datetime() }).meta({ id: 'SignInCode' });

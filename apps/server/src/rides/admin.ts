@@ -4,6 +4,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@ne
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
+import { hidden } from '../captains/shapes.ts';
 import { CityPlace } from '../city/place.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
@@ -152,8 +153,8 @@ type AdminRide = z.infer<typeof AdminRide>;
 
 const Whose = z.object({ whose: z.enum(['customer', 'captain']) }).meta({ id: 'WhoseNumber' });
 type Whose = z.infer<typeof Whose>;
-const ShownNumber = z.object({ number: z.string() }).meta({ id: 'ShownNumber' });
-type ShownNumber = z.infer<typeof ShownNumber>;
+export const ShownNumber = z.object({ number: z.string() }).meta({ id: 'ShownNumber' });
+export type ShownNumber = z.infer<typeof ShownNumber>;
 
 const Failure = () =>
   ApiResponse({ status: 'default', description: 'Refused or failed', standardSchema: Problem });
@@ -182,7 +183,6 @@ const within = (period: RidesQuery['period']) => {
   return sql<boolean>`(${since} or r.ended_by is null)`;
 };
 const fullName = (first: string | null, last: string | null) => `${first ?? ''} ${last ?? ''}`.trim();
-const hidden = (number: string) => `+963 ••• ••• ${number.slice(-3)}`;
 
 async function readRides(db: Kysely<DB>, { state, period, before }: RidesQuery): Promise<AdminRides> {
   const [rows, { running }] = await Promise.all([

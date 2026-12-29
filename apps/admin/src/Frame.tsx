@@ -36,10 +36,14 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const [isMenuOpen, setMenuOpen] = useState(false);
   const pages = pagesOf(person);
   const page =
-    pages.find(({ path, One }) => path === pathname || (One && pathname.startsWith(`${path}/`))) ?? pages[0];
+    pages.find(({ path, Ones }) => path === pathname || (Ones && pathname.startsWith(`${path}/`))) ??
+    pages[0];
   /** Which of its things, from the address. `/rides/` names none. */
-  const id = page && pathname.startsWith(`${page.path}/`) ? pathname.slice(page.path.length + 1) : '';
-  const One = id ? page?.One : undefined;
+  const below = page && pathname.startsWith(`${page.path}/`) ? pathname.slice(page.path.length + 1) : '';
+  const asked = below ? page?.Ones?.find(({ under = '' }) => below.startsWith(under)) : undefined;
+  const isAllowed = !asked?.permission || person.permissions.includes(asked.permission);
+  const One = isAllowed ? asked : undefined;
+  const id = below.slice(One?.under?.length ?? 0);
   /** What is on the screen: a page, or one thing of it. */
   const place = One ? pathname : page?.path;
   const [named, setNamed] = useState<{ place: string; title: string }>();
@@ -137,9 +141,9 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
         <main key={place}>
           {problem && <Notice kind="error">{problem}</Notice>}
           {One && page ? (
-            <One.Content id={id} onTitle={onTitle} onEnded={onEnded} />
+            <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
           ) : page ? (
-            <page.Content onEnded={onEnded} />
+            <page.Content onEnded={onEnded} person={person} />
           ) : (
             <>
               <OfflineBar />

@@ -15,7 +15,15 @@ import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from
 import { goTo } from './address.ts';
 import { CityMap, type NamedPoint, type Point } from './CityMap.tsx';
 import type { OnePageProps } from './pages.ts';
-import { Avatar, LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
+import {
+  Avatar,
+  LoadingCards,
+  NotOpened,
+  NotRefreshed,
+  OfflineBar,
+  PhoneNumber,
+  useToast,
+} from './parts.tsx';
 import { ask, failureText, hasFailed } from './request.tsx';
 import { AGAIN_AFTER, counted, inPounds, isFree, isRunning, placeName, RideState } from './rides.tsx';
 import { isText, Text, type TextId, textOf } from './texts.ts';
@@ -267,7 +275,6 @@ type PersonProps = {
 function Person({ ride, whose, onShown, onEnded }: PersonProps) {
   const { send, isBusy, failure } = useSend(onEnded);
   const [number, setNumber] = useState<string>();
-  const online = useOnline();
   const person = ride[whose];
   if (!person) return null;
   const { captain } = ride;
@@ -297,25 +304,13 @@ function Person({ ride, whose, onShown, onEnded }: PersonProps) {
           )}
         </small>
       </span>
-      {number ? (
-        <a className="shown-number" dir="ltr" href={`tel:${number}`}>
-          {number.replace(/^(\+963)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}
-        </a>
-      ) : (
-        <button
-          type="button"
-          className="hidden-number"
-          aria-busy={isBusy}
-          disabled={!online}
-          aria-label={textOf(whose === 'captain' ? 'showCaptainNumber' : 'showCustomerNumber', {
-            number: person.hiddenNumber,
-          })}
-          onClick={show}
-        >
-          <bdi dir="ltr">{person.hiddenNumber}</bdi>
-          <Icon name="show" />
-        </button>
-      )}
+      <PhoneNumber
+        hiddenNumber={person.hiddenNumber}
+        number={number}
+        label={whose === 'captain' ? 'showCaptainNumber' : 'showCustomerNumber'}
+        isBusy={isBusy}
+        onShow={show}
+      />
       {failure && (
         <p className="wrong" role="alert">
           {failureText(failure)}

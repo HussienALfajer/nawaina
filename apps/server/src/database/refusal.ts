@@ -30,6 +30,14 @@ const STATUS: Record<RefusalCode, number> = {
   captain_unreachable: 409,
   orders_paused: 409,
   number_taken: 409,
+  email_taken: 409,
+  permission_changed: 409,
+  application_changed: 409,
+  application_closed: 409,
+  date_not_valid: 409,
+  picture_unreadable: 400,
+  picture_too_large: 413,
+  car_busy: 409,
 };
 
 /**
@@ -45,6 +53,10 @@ export function asProblem(error: unknown): unknown {
   // Only code that forgot to lock the seats comes here. Its caller still hears the truth.
   if (error.constraint === 'seat_claims_one_owner') {
     return new ProblemError(409, 'seats_taken', 'A seat is already taken');
+  }
+  // Two captains share this car, and the other one is at work (CAP-8).
+  if (error.constraint === 'captain_work_one_per_car') {
+    return new ProblemError(409, 'car_busy', 'Another captain is at work with this car');
   }
   // 22 is a value that does not fit its type, 23 a constraint.
   if (/^2[23]/.test(error.code ?? '')) {

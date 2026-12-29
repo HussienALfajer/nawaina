@@ -34,6 +34,15 @@ export function Sheet({ isOpen, title, children, onClose }: Props) {
     else dialog.current?.close();
   }, [isOpen]);
 
+  /**
+   * Said at once. The browser reports a closed dialog only a moment later, and whoever opened the sheet again
+   * within it saw it close by itself.
+   */
+  const close = () => {
+    dialog.current?.close();
+    onClose();
+  };
+
   /** Without this, the Tab key goes on into the bar of the browser. */
   const stayInside = (event: KeyboardEvent<HTMLDialogElement>) => {
     if (event.key !== 'Tab') return;
@@ -57,15 +66,21 @@ export function Sheet({ isOpen, title, children, onClose }: Props) {
       ref={dialog}
       className="sheet"
       aria-labelledby={id}
-      onClose={onClose}
+      onCancel={(event) => {
+        // A file that nobody chose inside the sheet says the same word.
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onClose={() => {
+        if (!dialog.current?.open) onClose();
+      }}
       onKeyDown={stayInside}
       onClick={(event) => {
         // Everything inside belongs to the element below, so this is the backdrop.
-        if (event.target === event.currentTarget) event.currentTarget.close();
+        if (event.target === event.currentTarget) close();
       }}
     >
       {isOpen && (
-        <SheetPaper title={title} titleId={id} onClose={() => dialog.current?.close()}>
+        <SheetPaper title={title} titleId={id} onClose={close}>
           {children}
         </SheetPaper>
       )}

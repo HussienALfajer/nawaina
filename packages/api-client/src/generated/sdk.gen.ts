@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AcceptOfferData, AcceptOfferErrors, AcceptOfferResponses, AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, AnswerRideData, AnswerRideErrors, AnswerRideResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ArriveData, ArriveErrors, ArriveResponses, CancelRideData, CancelRideErrors, CancelRideResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, ChangeMeData, ChangeMeErrors, ChangeMeResponses, ChangeMyNumberData, ChangeMyNumberErrors, ChangeMyNumberResponses, ChangeMyPhotoData, ChangeMyPhotoErrors, ChangeMyPhotoResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateRideData, CreateRideErrors, CreateRideResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, DeleteMyPhotoData, DeleteMyPhotoErrors, DeleteMyPhotoResponses, DeletePlaceData, DeletePlaceErrors, DeletePlaceResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, FindStreetData, FindStreetErrors, FindStreetResponses, FinishRideData, FinishRideErrors, FinishRideResponses, GetAboutCaptainData, GetAboutCaptainErrors, GetAboutCaptainResponses, GetAboutMeData, GetAboutMeErrors, GetAboutMeResponses, GetCaptainPhotoData, GetCaptainPhotoErrors, GetCaptainPhotoResponses, GetCaptainRideData, GetCaptainRideErrors, GetCaptainRideResponses, GetCaptainRidesData, GetCaptainRidesErrors, GetCaptainRidesResponses, GetCurrentRideData, GetCurrentRideErrors, GetCurrentRideResponses, GetHomeData, GetHomeErrors, GetHomeResponses, GetMeData, GetMeErrors, GetMeResponses, GetMyPhotoData, GetMyPhotoErrors, GetMyPhotoResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetRideData, GetRideErrors, GetRideResponses, GetRidesData, GetRidesErrors, GetRidesResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, GetWayFromHereData, GetWayFromHereErrors, GetWayFromHereResponses, GetWorkData, GetWorkErrors, GetWorkResponses, GiveUpOrderData, GiveUpOrderErrors, GiveUpOrderResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ProposeDestinationData, ProposeDestinationErrors, ProposeDestinationResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadRideData, ReadRideErrors, ReadRideResponses, ReadRidesData, ReadRidesErrors, ReadRidesResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, RefuseOfferData, RefuseOfferErrors, RefuseOfferResponses, ReportNoShowData, ReportNoShowErrors, ReportNoShowResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses, SavePlaceData, SavePlaceErrors, SavePlaceResponses, SendPositionData, SendPositionErrors, SendPositionResponses, SetWorkData, SetWorkErrors, SetWorkResponses, ShowNumberData, ShowNumberErrors, ShowNumberResponses, StartRideData, StartRideErrors, StartRideResponses, StopRideData, StopRideErrors, StopRideResponses, WithdrawFromRideData, WithdrawFromRideErrors, WithdrawFromRideResponses } from './types.gen.js';
+import type { AcceptOfferData, AcceptOfferErrors, AcceptOfferResponses, AcceptPaperData, AcceptPaperErrors, AcceptPaperResponses, ActivateApplicationData, ActivateApplicationErrors, ActivateApplicationResponses, AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, AnswerRideData, AnswerRideErrors, AnswerRideResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ArriveData, ArriveErrors, ArriveResponses, CancelRideData, CancelRideErrors, CancelRideResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, ChangeMeData, ChangeMeErrors, ChangeMeResponses, ChangeMyNumberData, ChangeMyNumberErrors, ChangeMyNumberResponses, ChangeMyPhotoData, ChangeMyPhotoErrors, ChangeMyPhotoResponses, ChangePermissionData, ChangePermissionErrors, ChangePermissionResponses, ChangeTeamRoleData, ChangeTeamRoleErrors, ChangeTeamRoleResponses, CheckCarData, CheckCarErrors, CheckCarResponses, CorrectApplicationData, CorrectApplicationErrors, CorrectApplicationResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateRideData, CreateRideErrors, CreateRideResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, DeleteMyPhotoData, DeleteMyPhotoErrors, DeleteMyPhotoResponses, DeletePlaceData, DeletePlaceErrors, DeletePlaceResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, EraseApplicationData, EraseApplicationErrors, EraseApplicationResponses, FindStreetData, FindStreetErrors, FindStreetResponses, FinishRideData, FinishRideErrors, FinishRideResponses, GetAboutCaptainData, GetAboutCaptainErrors, GetAboutCaptainResponses, GetAboutMeData, GetAboutMeErrors, GetAboutMeResponses, GetCaptainPhotoData, GetCaptainPhotoErrors, GetCaptainPhotoResponses, GetCaptainRideData, GetCaptainRideErrors, GetCaptainRideResponses, GetCaptainRidesData, GetCaptainRidesErrors, GetCaptainRidesResponses, GetCurrentRideData, GetCurrentRideErrors, GetCurrentRideResponses, GetHomeData, GetHomeErrors, GetHomeResponses, GetMeData, GetMeErrors, GetMeResponses, GetMyPhotoData, GetMyPhotoErrors, GetMyPhotoResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetRideData, GetRideErrors, GetRideResponses, GetRidesData, GetRidesErrors, GetRidesResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, GetWayFromHereData, GetWayFromHereErrors, GetWayFromHereResponses, GetWorkData, GetWorkErrors, GetWorkResponses, GiveUpOrderData, GiveUpOrderErrors, GiveUpOrderResponses, InviteTeamMemberData, InviteTeamMemberErrors, InviteTeamMemberResponses, MatchFaceData, MatchFaceErrors, MatchFaceResponses, OpenApplicationData, OpenApplicationErrors, OpenApplicationResponses, OpenPaperData, OpenPaperErrors, OpenPaperResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PhotographPaperData, PhotographPaperErrors, PhotographPaperResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ProposeDestinationData, ProposeDestinationErrors, ProposeDestinationResponses, ReadApplicationData, ReadApplicationErrors, ReadApplicationResponses, ReadApplicationsData, ReadApplicationsErrors, ReadApplicationsResponses, ReadCaptainData, ReadCaptainErrors, ReadCaptainHistoryData, ReadCaptainHistoryErrors, ReadCaptainHistoryResponses, ReadCaptainResponses, ReadCaptainsData, ReadCaptainsErrors, ReadCaptainsResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadCriminalRecordData, ReadCriminalRecordErrors, ReadCriminalRecordResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadPermissionsData, ReadPermissionsErrors, ReadPermissionsResponses, ReadRideData, ReadRideErrors, ReadRideResponses, ReadRidesData, ReadRidesErrors, ReadRidesResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, ReadTeamData, ReadTeamErrors, ReadTeamResponses, RefuseOfferData, RefuseOfferErrors, RefuseOfferResponses, RejectApplicationData, RejectApplicationErrors, RejectApplicationResponses, RenewTeamPhoneData, RenewTeamPhoneErrors, RenewTeamPhoneResponses, ReportNoShowData, ReportNoShowErrors, ReportNoShowResponses, ReturnTeamMemberData, ReturnTeamMemberErrors, ReturnTeamMemberResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses, SavePlaceData, SavePlaceErrors, SavePlaceResponses, SendApplicantCodeData, SendApplicantCodeErrors, SendApplicantCodeResponses, SendPaperBackData, SendPaperBackErrors, SendPaperBackResponses, SendPositionData, SendPositionErrors, SendPositionResponses, SetInterviewData, SetInterviewErrors, SetInterviewResponses, SetWorkData, SetWorkErrors, SetWorkResponses, ShowApplicantNumberData, ShowApplicantNumberErrors, ShowApplicantNumberResponses, ShowCaptainNumberData, ShowCaptainNumberErrors, ShowCaptainNumberResponses, ShowNumberData, ShowNumberErrors, ShowNumberResponses, StartRideData, StartRideErrors, StartRideResponses, StopRideData, StopRideErrors, StopRideResponses, StopTeamMemberData, StopTeamMemberErrors, StopTeamMemberResponses, WithdrawFromRideData, WithdrawFromRideErrors, WithdrawFromRideResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -100,6 +100,46 @@ export const openStaffAccount = <ThrowOnError extends boolean = false>(options: 
 });
 
 export const readLog = <ThrowOnError extends boolean = false>(options?: Options<ReadLogData, ThrowOnError>): RequestResult<ReadLogResponses, ReadLogErrors, ThrowOnError> => (options?.client ?? client).get<ReadLogResponses, ReadLogErrors, ThrowOnError>({ url: '/v1/admin/log', ...options });
+
+export const readTeam = <ThrowOnError extends boolean = false>(options?: Options<ReadTeamData, ThrowOnError>): RequestResult<ReadTeamResponses, ReadTeamErrors, ThrowOnError> => (options?.client ?? client).get<ReadTeamResponses, ReadTeamErrors, ThrowOnError>({ url: '/v1/admin/staff', ...options });
+
+export const inviteTeamMember = <ThrowOnError extends boolean = false>(options: Options<InviteTeamMemberData, ThrowOnError>): RequestResult<InviteTeamMemberResponses, InviteTeamMemberErrors, ThrowOnError> => (options.client ?? client).post<InviteTeamMemberResponses, InviteTeamMemberErrors, ThrowOnError>({
+    url: '/v1/admin/staff',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const changeTeamRole = <ThrowOnError extends boolean = false>(options: Options<ChangeTeamRoleData, ThrowOnError>): RequestResult<ChangeTeamRoleResponses, ChangeTeamRoleErrors, ThrowOnError> => (options.client ?? client).post<ChangeTeamRoleResponses, ChangeTeamRoleErrors, ThrowOnError>({
+    url: '/v1/admin/staff/{id}/role',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const renewTeamPhone = <ThrowOnError extends boolean = false>(options: Options<RenewTeamPhoneData, ThrowOnError>): RequestResult<RenewTeamPhoneResponses, RenewTeamPhoneErrors, ThrowOnError> => (options.client ?? client).post<RenewTeamPhoneResponses, RenewTeamPhoneErrors, ThrowOnError>({ url: '/v1/admin/staff/{id}/new-phone', ...options });
+
+export const stopTeamMember = <ThrowOnError extends boolean = false>(options: Options<StopTeamMemberData, ThrowOnError>): RequestResult<StopTeamMemberResponses, StopTeamMemberErrors, ThrowOnError> => (options.client ?? client).post<StopTeamMemberResponses, StopTeamMemberErrors, ThrowOnError>({ url: '/v1/admin/staff/{id}/stop', ...options });
+
+/**
+ * With the password and the phone they had. Links that were open before stay gone.
+ */
+export const returnTeamMember = <ThrowOnError extends boolean = false>(options: Options<ReturnTeamMemberData, ThrowOnError>): RequestResult<ReturnTeamMemberResponses, ReturnTeamMemberErrors, ThrowOnError> => (options.client ?? client).post<ReturnTeamMemberResponses, ReturnTeamMemberErrors, ThrowOnError>({ url: '/v1/admin/staff/{id}/return', ...options });
+
+export const readPermissions = <ThrowOnError extends boolean = false>(options?: Options<ReadPermissionsData, ThrowOnError>): RequestResult<ReadPermissionsResponses, ReadPermissionsErrors, ThrowOnError> => (options?.client ?? client).get<ReadPermissionsResponses, ReadPermissionsErrors, ThrowOnError>({ url: '/v1/admin/permissions', ...options });
+
+export const changePermission = <ThrowOnError extends boolean = false>(options: Options<ChangePermissionData, ThrowOnError>): RequestResult<ChangePermissionResponses, ChangePermissionErrors, ThrowOnError> => (options.client ?? client).put<ChangePermissionResponses, ChangePermissionErrors, ThrowOnError>({
+    url: '/v1/admin/permissions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 export const getHome = <ThrowOnError extends boolean = false>(options?: Options<GetHomeData, ThrowOnError>): RequestResult<GetHomeResponses, GetHomeErrors, ThrowOnError> => (options?.client ?? client).get<GetHomeResponses, GetHomeErrors, ThrowOnError>({ url: '/v1/home', ...options });
 
@@ -493,3 +533,178 @@ export const showNumber = <ThrowOnError extends boolean = false>(options: Option
         ...options.headers
     }
 });
+
+export const readApplications = <ThrowOnError extends boolean = false>(options?: Options<ReadApplicationsData, ThrowOnError>): RequestResult<ReadApplicationsResponses, ReadApplicationsErrors, ThrowOnError> => (options?.client ?? client).get<ReadApplicationsResponses, ReadApplicationsErrors, ThrowOnError>({ url: '/v1/admin/applications', ...options });
+
+export const openApplication = <ThrowOnError extends boolean = false>(options: Options<OpenApplicationData, ThrowOnError>): RequestResult<OpenApplicationResponses, OpenApplicationErrors, ThrowOnError> => (options.client ?? client).post<OpenApplicationResponses, OpenApplicationErrors, ThrowOnError>({
+    url: '/v1/admin/applications',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const sendApplicantCode = <ThrowOnError extends boolean = false>(options: Options<SendApplicantCodeData, ThrowOnError>): RequestResult<SendApplicantCodeResponses, SendApplicantCodeErrors, ThrowOnError> => (options.client ?? client).post<SendApplicantCodeResponses, SendApplicantCodeErrors, ThrowOnError>({
+    url: '/v1/admin/applications/codes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readApplication = <ThrowOnError extends boolean = false>(options: Options<ReadApplicationData, ThrowOnError>): RequestResult<ReadApplicationResponses, ReadApplicationErrors, ThrowOnError> => (options.client ?? client).get<ReadApplicationResponses, ReadApplicationErrors, ThrowOnError>({ url: '/v1/admin/applications/{id}', ...options });
+
+/**
+ * Another plate, type or owner of the car erases the papers of the car.
+ */
+export const correctApplication = <ThrowOnError extends boolean = false>(options: Options<CorrectApplicationData, ThrowOnError>): RequestResult<CorrectApplicationResponses, CorrectApplicationErrors, ThrowOnError> => (options.client ?? client).put<CorrectApplicationResponses, CorrectApplicationErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Writes a line in the log.
+ */
+export const showApplicantNumber = <ThrowOnError extends boolean = false>(options: Options<ShowApplicantNumberData, ThrowOnError>): RequestResult<ShowApplicantNumberResponses, ShowApplicantNumberErrors, ThrowOnError> => (options.client ?? client).post<ShowApplicantNumberResponses, ShowApplicantNumberErrors, ThrowOnError>({ url: '/v1/admin/applications/{id}/number', ...options });
+
+/**
+ * A new time takes the tick of the face away, and nothing else.
+ */
+export const setInterview = <ThrowOnError extends boolean = false>(options: Options<SetInterviewData, ThrowOnError>): RequestResult<SetInterviewResponses, SetInterviewErrors, ThrowOnError> => (options.client ?? client).post<SetInterviewResponses, SetInterviewErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}/interview',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The person is the one on the identity card (CAP-2).
+ */
+export const matchFace = <ThrowOnError extends boolean = false>(options: Options<MatchFaceData, ThrowOnError>): RequestResult<MatchFaceResponses, MatchFaceErrors, ThrowOnError> => (options.client ?? client).post<MatchFaceResponses, MatchFaceErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}/face',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * After the face.
+ */
+export const checkCar = <ThrowOnError extends boolean = false>(options: Options<CheckCarData, ThrowOnError>): RequestResult<CheckCarResponses, CheckCarErrors, ThrowOnError> => (options.client ?? client).post<CheckCarResponses, CheckCarErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}/car',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * For a person who refuses that a picture is kept: read and given back.
+ */
+export const readCriminalRecord = <ThrowOnError extends boolean = false>(options: Options<ReadCriminalRecordData, ThrowOnError>): RequestResult<ReadCriminalRecordResponses, ReadCriminalRecordErrors, ThrowOnError> => (options.client ?? client).post<ReadCriminalRecordResponses, ReadCriminalRecordErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}/criminal-record',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The captain comes into being, and the application keeps nothing of them.
+ */
+export const activateApplication = <ThrowOnError extends boolean = false>(options: Options<ActivateApplicationData, ThrowOnError>): RequestResult<ActivateApplicationResponses, ActivateApplicationErrors, ThrowOnError> => (options.client ?? client).post<ActivateApplicationResponses, ActivateApplicationErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}/activate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The criminal record goes at once, everything else after some days.
+ */
+export const rejectApplication = <ThrowOnError extends boolean = false>(options: Options<RejectApplicationData, ThrowOnError>): RequestResult<RejectApplicationResponses, RejectApplicationErrors, ThrowOnError> => (options.client ?? client).post<RejectApplicationResponses, RejectApplicationErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}/reject',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * When the person asks for it.
+ */
+export const eraseApplication = <ThrowOnError extends boolean = false>(options: Options<EraseApplicationData, ThrowOnError>): RequestResult<EraseApplicationResponses, EraseApplicationErrors, ThrowOnError> => (options.client ?? client).post<EraseApplicationResponses, EraseApplicationErrors, ThrowOnError>({
+    url: '/v1/admin/applications/{id}/erase',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One picture. The last one completes it.
+ */
+export const photographPaper = <ThrowOnError extends boolean = false>(options: Options<PhotographPaperData, ThrowOnError>): RequestResult<PhotographPaperResponses, PhotographPaperErrors, ThrowOnError> => (options.client ?? client).post<PhotographPaperResponses, PhotographPaperErrors, ThrowOnError>({
+    url: '/v1/admin/documents',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Writes a line in the log before it answers.
+ */
+export const openPaper = <ThrowOnError extends boolean = false>(options: Options<OpenPaperData, ThrowOnError>): RequestResult<OpenPaperResponses, OpenPaperErrors, ThrowOnError> => (options.client ?? client).get<OpenPaperResponses, OpenPaperErrors, ThrowOnError>({ url: '/v1/admin/documents/{id}', ...options });
+
+/**
+ * Also to correct the date of an accepted one.
+ */
+export const acceptPaper = <ThrowOnError extends boolean = false>(options: Options<AcceptPaperData, ThrowOnError>): RequestResult<AcceptPaperResponses, AcceptPaperErrors, ThrowOnError> => (options.client ?? client).post<AcceptPaperResponses, AcceptPaperErrors, ThrowOnError>({
+    url: '/v1/admin/documents/{id}/accept',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Also an accepted one, when the original shows that it is wrong.
+ */
+export const sendPaperBack = <ThrowOnError extends boolean = false>(options: Options<SendPaperBackData, ThrowOnError>): RequestResult<SendPaperBackResponses, SendPaperBackErrors, ThrowOnError> => (options.client ?? client).post<SendPaperBackResponses, SendPaperBackErrors, ThrowOnError>({
+    url: '/v1/admin/documents/{id}/send-back',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readCaptains = <ThrowOnError extends boolean = false>(options?: Options<ReadCaptainsData, ThrowOnError>): RequestResult<ReadCaptainsResponses, ReadCaptainsErrors, ThrowOnError> => (options?.client ?? client).get<ReadCaptainsResponses, ReadCaptainsErrors, ThrowOnError>({ url: '/v1/admin/captains', ...options });
+
+export const readCaptain = <ThrowOnError extends boolean = false>(options: Options<ReadCaptainData, ThrowOnError>): RequestResult<ReadCaptainResponses, ReadCaptainErrors, ThrowOnError> => (options.client ?? client).get<ReadCaptainResponses, ReadCaptainErrors, ThrowOnError>({ url: '/v1/admin/captains/{id}', ...options });
+
+/**
+ * Writes a line in the log.
+ */
+export const showCaptainNumber = <ThrowOnError extends boolean = false>(options: Options<ShowCaptainNumberData, ThrowOnError>): RequestResult<ShowCaptainNumberResponses, ShowCaptainNumberErrors, ThrowOnError> => (options.client ?? client).post<ShowCaptainNumberResponses, ShowCaptainNumberErrors, ThrowOnError>({ url: '/v1/admin/captains/{id}/number', ...options });
+
+export const readCaptainHistory = <ThrowOnError extends boolean = false>(options: Options<ReadCaptainHistoryData, ThrowOnError>): RequestResult<ReadCaptainHistoryResponses, ReadCaptainHistoryErrors, ThrowOnError> => (options.client ?? client).get<ReadCaptainHistoryResponses, ReadCaptainHistoryErrors, ThrowOnError>({ url: '/v1/admin/captains/{id}/history', ...options });

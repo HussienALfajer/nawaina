@@ -1,0 +1,272 @@
+import { Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { type Kysely, sql } from 'kysely';
+import { z } from 'zod';
+import { Database } from '../database/database.ts';
+import type { DB } from '../database/schema.generated.ts';
+import { IdempotencyKey } from '../http/idempotency-key.ts';
+import { once } from '../http/once.ts';
+import { Problem } from '../http/problem.ts';
+import { ShownNumber } from '../rides/admin.ts';
+import { VehicleType } from '../rides/shapes.ts';
+import { writeLog } from '../staff/audit-log.ts';
+import { Staff, StaffOnly } from '../staff/gate.ts';
+import type { Person } from '../staff/sessions.ts';
+import { DocumentKind } from './papers.ts';
+import { captainNumber, hidden, idIn, Moment, notFound, sameCar } from './shapes.ts';
+
+const State = z.enum(['free', 'ride', 'off']).describe('free: at work and without a ride.');
+const Row = {
+  id: z.uuid(),
+  number: z.string(),
+  name: z.string(),
+  model: z.string(),
+  plate: z.string(),
+  vehicleType: VehicleType,
+  state: State,
+  rides: z.int().describe('Completed ones.'),
+  since: Moment,
+};
+const CaptainsQuery = z.object({
+  search: z.string().max(80).default(''),
+  before: z
+    .string()
+    .regex(/^\d{1,15}$/)
+    .optional(),
+});
+type CaptainsQuery = z.infer<typeof CaptainsQuery>;
+const CaptainList = z
+  .object({
+    captains: z.array(z.object(Row).meta({ id: 'CaptainRow' })),
+    next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
+    total: z.int().describe('All captains, whatever is searched for.'),
+  })
+  .meta({ id: 'CaptainList' });
+type CaptainList = z.infer<typeof CaptainList>;
+const CaptainFile = z
+  .object({
+    ...Row,
+    colour: z.string(),
+    hiddenNumber: z.string(),
+    activatedBy: z.string().nullable().describe('Null for the invented ones of development.'),
+    sameCar: z.array(
+      z.object({ id: z.uuid(), name: z.string(), since: Moment }).meta({ id: 'OtherCaptain' }),
+    ),
+  })
+  .meta({ id: 'CaptainFile' });
+type CaptainFile = z.infer<typeof CaptainFile>;
+const CaptainHistory = z
+  .object({
+    papers: z.array(
+      z
+        .object({
+          id: z.uuid(),
+          kind: DocumentKind,
+          date: z.iso.date().nullable(),
+          isValid: z.boolean(),
+          hasPicture: z.boolean(),
+          acceptedBy: z.string(),
+          acceptedAt: Moment,
+        })
+        .meta({ id: 'CaptainPaper' }),
+    ),
+    events: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            at: Moment,
+            who: z.string(),
+            action: z.string().describe('As in the log. Show an unknown one as it is.'),
+            document: z.string().nullable().describe('Which paper, with those about one.'),
+          })
+          .meta({ id: 'CaptainEvent' }),
+      )
+      .describe('Newest first, the application included.'),
+  })
+  .meta({ id: 'CaptainHistory' });
+type CaptainHistory = z.infer<typeof CaptainHistory>;
+
+const Failure = () =>
+  ApiResponse({ status: 'default', description: 'Refused or failed', standardSchema: Problem });
+const OneId = () => ApiParam({ name: 'id', schema: { type: 'string', format: 'uuid' } });
+
+const PAGE = 100;
+const EVENTS = 200;
+
+const rows = (db: Kysely<DB>) =>
+  db
+    .selectFrom('captains as k')
+    .leftJoin('captain_work as w', 'w.captain_id', 'k.id')
+    .select(['k.id', 'k.short_number', 'k.first_name', 'k.last_name', 'k.model', 'k.plate', 'k.vehicle_type'])
+    .select(['k.created_at', 'k.number', 'k.colour'])
+    .select([
+      sql<z.infer<typeof State>>`case
+        when exists (select from rides r where r.captain_id = k.id and r.ended_by is null) then 'ride'
+        when w.at_work_since is not null then 'free' else 'off' end`.as('state'),
+      sql<number>`(select count(*)::int from rides r where r.captain_id = k.id and r.state = 'completed')`.as(
+        'rides',
+      ),
+    ]);
+type Found = Awaited<ReturnType<ReturnType<typeof rows>['execute']>>[number];
+const shown = (row: Found) => ({
+  ...{ id: row.id, number: captainNumber(row.short_number), name: `${row.first_name} ${row.last_name}` },
+  ...{ model: row.model, plate: row.plate, vehicleType: row.vehicle_type as 'taxi', state: row.state },
+  ...{ rides: row.rides, since: row.created_at.toISOString() },
+});
+
+/** By name, plate, or the end of the phone number, in whichever digits it is typed. */
+function matching(words: string) {
+  const typed = words.trim();
+  const plain = sql`plate_key(${typed})`;
+  // Whatever somebody types is looked for as it is, also a percent sign.
+  const like = (text: ReturnType<typeof sql>, before = '%', after = '%') =>
+    sql`${before}::text || replace(replace(replace(${text}, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || ${after}::text`;
+  const digits = sql`regexp_replace(regexp_replace(${plain}, '^(\\+|00)', ''), '^0', '')`;
+  return sql<boolean>`(k.first_name || ' ' || k.last_name ilike ${like(sql`${typed}::text`)}
+    or plate_key(k.plate) like ${like(plain)}
+    or ${digits} ~ '^\\d{3,}$' and k.number like ${like(digits, '%', '')})`;
+}
+
+@Controller('v1/admin/captains')
+export class CaptainController {
+  readonly #database: Database;
+
+  constructor(@Inject(Database) database: Database) {
+    this.#database = database;
+  }
+
+  @Get()
+  @StaffOnly('readCaptains')
+  @ApiOperation({ operationId: 'readCaptains' })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiQuery({ name: 'before', required: false, type: String, description: '`next` of the page before' })
+  @ApiResponse({ status: 200, description: 'The newest first', standardSchema: CaptainList })
+  @Failure()
+  async list(@Query({ schema: CaptainsQuery }) { search, before }: CaptainsQuery): Promise<CaptainList> {
+    const [found, { total }] = await Promise.all([
+      rows(this.#database)
+        .$if(search.trim() !== '', (query) => query.where(matching(search)))
+        .$if(before !== undefined, (query) => query.where('k.short_number', '<', before as string))
+        .orderBy('k.short_number', 'desc')
+        .limit(PAGE + 1)
+        .execute(),
+      this.#database
+        .selectFrom('captains')
+        .select(sql<number>`count(*)::int`.as('total'))
+        .executeTakeFirstOrThrow(),
+    ]);
+    const page = found.slice(0, PAGE);
+    return {
+      captains: page.map(shown),
+      next: found.length > PAGE ? (page.at(-1)?.short_number ?? null) : null,
+      total,
+    };
+  }
+
+  @Get(':id')
+  @OneId()
+  @StaffOnly('readCaptains')
+  @ApiOperation({ operationId: 'readCaptain' })
+  @ApiResponse({ status: 200, description: 'One captain', standardSchema: CaptainFile })
+  @Failure()
+  async one(@Param('id') id: string): Promise<CaptainFile> {
+    const row = await rows(this.#database).where('k.id', '=', idIn(id)).executeTakeFirst();
+    if (!row) throw notFound();
+    const activated = await this.#database
+      .selectFrom('applications as a')
+      .innerJoin('staff as p', 'p.id', 'a.decided_by')
+      .select('p.name')
+      .where('a.captain_id', '=', id)
+      .executeTakeFirst();
+    return {
+      ...shown(row),
+      colour: row.colour,
+      hiddenNumber: hidden(row.number),
+      activatedBy: activated?.name ?? null,
+      sameCar: await sameCar(this.#database, { type: row.vehicle_type, plate: row.plate }, id),
+    };
+  }
+
+  @Post(':id/number')
+  @HttpCode(200)
+  @OneId()
+  @StaffOnly('readCaptains')
+  @ApiOperation({ operationId: 'showCaptainNumber', description: 'Writes a line in the log.' })
+  @ApiResponse({ status: 200, description: 'The whole number', standardSchema: ShownNumber })
+  @Failure()
+  async number(
+    @IdempotencyKey() key: string,
+    @Staff() person: Person,
+    @Param('id') id: string,
+  ): Promise<ShownNumber> {
+    const captain = await this.#database
+      .selectFrom('captains')
+      .select('number')
+      .where('id', '=', idIn(id))
+      .executeTakeFirst();
+    if (!captain) throw notFound();
+    // The number is not in the saved answer, which would be one more place that holds it.
+    await once(this.#database, { key, staffId: person.id, asked: { captainNumber: id } }, async (trx) => {
+      const by = { staffId: person.id, channel: 'panel' } as const;
+      await writeLog(trx, { action: 'captain_number_shown', subject: id, ...by });
+      return {};
+    });
+    return { number: captain.number };
+  }
+
+  @Get(':id/history')
+  @OneId()
+  @StaffOnly('reviewCaptains')
+  @ApiOperation({ operationId: 'readCaptainHistory' })
+  @ApiResponse({ status: 200, description: 'Papers, and what happened', standardSchema: CaptainHistory })
+  @Failure()
+  async history(@Param('id') id: string): Promise<CaptainHistory> {
+    const there = await this.#database
+      .selectFrom('captains')
+      .select('id')
+      .where('id', '=', idIn(id))
+      .executeTakeFirst();
+    if (!there) throw notFound();
+    const papers = await this.#database
+      .selectFrom('documents as d')
+      .innerJoin('staff as p', 'p.id', 'd.decided_by')
+      .select(['d.id', 'd.kind', 'd.decided_at', 'p.name'])
+      .select([
+        sql<string | null>`d.printed_date::text`.as('date'),
+        // A criminal record is looked at once. Nobody asks later whether it is still new.
+        sql<boolean>`d.kind = 'criminalRecord' or is_paper_valid(d.kind, d.printed_date)`.as('is_valid'),
+        sql<boolean>`exists (select from document_pictures where document_id = d.id)`.as('has_picture'),
+      ])
+      .where('d.captain_id', '=', id)
+      .where('d.state', '=', 'accepted')
+      .execute();
+    const events = await this.#database
+      .selectFrom('audit_log as l')
+      .innerJoin('staff as p', 'p.id', 'l.staff_id')
+      .select(['l.id', 'l.happened_at', 'l.action', 'p.name'])
+      .select(sql<string | null>`l.new ->> 'kind'`.as('document'))
+      .where('l.kind', '=', 'people')
+      .where(
+        sql<boolean>`l.subject = ${id}::text
+          or l.subject in (select a.id::text from applications a where a.captain_id = ${id}::uuid)`,
+      )
+      .orderBy('l.id', 'desc')
+      .limit(EVENTS)
+      .execute();
+    const order: string[] = DocumentKind.options;
+    return {
+      papers: papers
+        .sort((one, other) => order.indexOf(one.kind) - order.indexOf(other.kind))
+        .map((row) => ({
+          ...{ id: row.id, kind: row.kind as DocumentKind, date: row.date, isValid: row.is_valid },
+          ...{ hasPicture: row.has_picture, acceptedBy: row.name },
+          acceptedAt: (row.decided_at as Date).toISOString(),
+        })),
+      events: events.map((row) => ({
+        ...{ id: row.id, at: row.happened_at.toISOString(), who: row.name, action: row.action },
+        document: row.document,
+      })),
+    };
+  }
+}

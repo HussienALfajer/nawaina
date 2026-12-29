@@ -59,6 +59,14 @@ export type Numbers = {
   destinationQuoteSeconds: number;
   /** How long the app sends an order again by itself. */
   resendOrderMinutes: number;
+  /** A criminal record is accepted this long after it was issued (CAP-1). */
+  criminalRecordMonths: number;
+  /** After this many days the papers of a rejected application are erased (D-065). */
+  rejectedKeptDays: number;
+  /** The same for one that was begun on a phone and never sent. */
+  draftKeptDays: number;
+  /** The same for one that was sent and in which nothing happened. */
+  sentKeptDays: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -67,6 +75,8 @@ export type Settings = Numbers & {
   announcement: { text: string; until: string } | null;
   /** Why no new order is taken at the moment. */
   ordersPaused: { reason: PauseReason } | null;
+  /** Where applicants come to be seen. Without it no interview is arranged. */
+  officeAddress: string | null;
 };
 export const PAUSE_REASONS = ['repair', 'roads_unsafe', 'storm'] as const;
 export type PauseReason = (typeof PAUSE_REASONS)[number];
@@ -104,7 +114,14 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   quoteMinutes: [1, 30],
   destinationQuoteSeconds: [20, 300],
   resendOrderMinutes: [1, 15],
+  criminalRecordMonths: [1, 12],
+  rejectedKeptDays: [1, 90],
+  draftKeptDays: [1, 90],
+  sentKeptDays: [30, 365],
 };
+
+/** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */
+export const LINES = { officeAddress: 80 } as const satisfies Partial<Record<keyof Settings, number>>;
 
 export type SettingChange<Name extends keyof Settings> = {
   name: Name;

@@ -13,7 +13,7 @@ import { momentOf } from './versions.tsx';
 type Line = Lines['lines'][number];
 
 /** Only the kinds that are written today. Each slice that writes another one adds it here. */
-const KINDS = ['access', 'people', 'settings', 'city'] as const;
+const KINDS = ['access', 'people', 'team', 'settings', 'city'] as const;
 type Kind = (typeof KINDS)[number];
 const isKind = (kind: string | null): kind is Kind => KINDS.includes(kind as Kind);
 
@@ -152,23 +152,31 @@ const shownValue = (setting: string | undefined, value: number | undefined, text
   return setting === 'manualEntryLimit' ? amount(value) : value;
 };
 
+/** Some actions have more than one sentence. */
+function sentenceOf({ action, reason, whose, isOn }: Line): string {
+  if (action === 'setting_changed' && !reason) return 'setting_changed_here';
+  if (action === 'number_shown' && whose === 'captain') return 'number_shown_captain';
+  if (action === 'permission_changed') return isOn ? 'permission_on' : 'permission_off';
+  if (action === 'face_matched' && isOn === false) return 'face_unmatched';
+  if (action === 'car_checked' && isOn === false) return 'car_unchecked';
+  return action;
+}
+
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
-  const { oldText, newText, area, startsAt, ride, whose } = line;
+  const { oldText, newText, area, startsAt, ride, role, about, document } = line;
+  const sentence = sentenceOf(line);
   return (
     <>
-      {isText(action) ? (
+      {isText(sentence) ? (
         <Text
-          id={
-            action === 'setting_changed' && !reason
-              ? 'setting_changed_here'
-              : action === 'number_shown' && whose === 'captain'
-                ? 'number_shown_captain'
-                : action
-          }
+          id={sentence}
           values={{
             permission: named(permission),
-            name: subject?.name,
+            role: named(role),
+            // An applicant who was erased has only a number left.
+            name: [subject?.name, about].filter(Boolean).join('، '),
+            document: named(document && `paper_${document}`),
             setting: named(setting),
             old: shownValue(setting, old, oldText),
             new: shownValue(setting, now, newText),

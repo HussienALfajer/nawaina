@@ -425,8 +425,8 @@ class _DriveMapState extends State<DriveMap> {
             child: TurnBar(told: told, ride: ride),
           ),
         PositionedDirectional(
-          end: 12,
-          bottom: 52,
+          start: 12,
+          bottom: 40,
           child: Flex(
             // With large text the bar needs the height.
             direction: hasLargeText(context) ? Axis.horizontal : Axis.vertical,

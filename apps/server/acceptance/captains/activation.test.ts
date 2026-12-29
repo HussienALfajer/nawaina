@@ -254,7 +254,13 @@ test('what the panel sent leaves no name and no number behind in the memory of r
   const ready = await prepare(nawaina, reviewer, about);
   good(await office(nawaina, reviewer, 'POST', `applications/${ready.id}/erase`, { version: ready.version }));
   const all = await everythingIn(nawaina);
-  for (const word of [about.firstName, about.lastName, about.number, about.car.plate]) {
+  for (const word of [
+    about.firstName,
+    about.lastName,
+    about.number,
+    about.car.plate,
+    about.car.plate.replace(' ', ''),
+  ]) {
     expect(all).not.toContain(word);
   }
 });

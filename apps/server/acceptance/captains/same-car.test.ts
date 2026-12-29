@@ -36,8 +36,8 @@ async function captainWith(plate: string, firstName: string, type: 'taxi' | 'pri
 test('AC-11 the reviewer reads who else has this car, and only one of the two is at work', async () => {
   const plate = newPlate();
   const first = await captainWith(plate, 'باسل');
-  // Written with a space and in Arabic digits it is the same plate.
-  const arabic = `${plate.slice(0, 3)} ${plate.slice(3)}`.replace(/\d/g, (digit) =>
+  // Written with its spaces elsewhere and in Arabic digits it is the same plate.
+  const arabic = `${plate.slice(0, 3)}${plate.slice(4, 7)} ${plate.slice(7)}`.replace(/\d/g, (digit) =>
     String.fromCharCode(0x660 + Number(digit)),
   );
   const application = await openApplication(nawaina, reviewer, fadi({ plate: arabic }));

@@ -70,7 +70,13 @@ test('AC-10 and AC-12 what is due is erased, also after days without a server, a
 
   const all = await everythingIn(nawaina);
   for (const { about } of [rejected, idle]) {
-    for (const word of [about.firstName, about.lastName, about.number, about.car.plate]) {
+    for (const word of [
+      about.firstName,
+      about.lastName,
+      about.number,
+      about.car.plate,
+      about.car.plate.replace(' ', ''),
+    ]) {
       expect(all).not.toContain(word);
     }
   }
@@ -86,7 +92,13 @@ test('AC-12 «احذفه بطلب منه» erases at once, also a rejected one, 
     expect(await stateOf(ready.id)).toBe('erased');
     expect(await papersOf(ready.id)).toEqual([]);
     const all = await everythingIn(nawaina);
-    for (const word of [about.firstName, about.lastName, about.number, about.car.plate]) {
+    for (const word of [
+      about.firstName,
+      about.lastName,
+      about.number,
+      about.car.plate,
+      about.car.plate.replace(' ', ''),
+    ]) {
       expect(all).not.toContain(word);
     }
     const [line] = await linesOf(nawaina);
@@ -109,7 +121,13 @@ test('AC-12 «احذفه بطلب منه» also erases what the person had sent 
     expect(await papersOf(id)).toEqual([]);
   }
   const all = await everythingIn(nawaina);
-  for (const word of [about.firstName, about.lastName, about.number, about.car.plate]) {
+  for (const word of [
+    about.firstName,
+    about.lastName,
+    about.number,
+    about.car.plate,
+    about.car.plate.replace(' ', ''),
+  ]) {
     expect(all).not.toContain(word);
   }
 });

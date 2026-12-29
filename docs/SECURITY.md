@@ -22,7 +22,7 @@ What Nawaina protects, from whom, and by which rule. This file is public, so it 
 | A captain who cheats | Start without the customer, charge more, fake the location, open a second account | RIDE-21, INV-2, RIDE-3, RIDE-22, CAP-22 |
 | A customer who cheats | Cancel again and again, claim a transfer that never arrived | CAP-22, RIDE-31, COACH-4 |
 | An office clerk | Sell outside the system, change a price, cancel an app booking and sell the seat again | CO-3, CO-4, CO-23, COACH-11 |
-| A top-up agent | Keep the cash | Every top-up is a debt of the agent in the ledger (MON-10, MON-16) |
+| A top-up agent | Keep the cash, or credit a captain without cash | Every top-up is a debt of the agent in the ledger (MON-10, MON-16), and both sides confirm every hand-over (MON-18) |
 | Our own support staff | Credit a friend, look at documents out of curiosity | MON-15, INV-9, INV-10 |
 | Another company | See or change a competitor's data | CO-2, enforced below the screens ([architecture](architecture/README.md)) |
 | An office without a licence | Take money and disappear | INV-6, TRVL-30 to TRVL-32, TRVL-41 |

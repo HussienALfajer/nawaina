@@ -18,18 +18,20 @@ Features F037–F047, F073, F078, F081 and, later, F101–F108. Captains bring t
 
 ## Balance and commission
 
-The prepaid balance is approved. The rates, periods and caps are the market study's proposal, and none is decided: Q-05. Only what happens when the balance runs out is (D-053).
+The prepaid balance, the rate, the caps and the free period are decided (D-053, D-067). Every number here is the starting value of a setting.
 
 | ID | Status | Rule |
 | --- | --- | --- |
 | CAP-10 | A | The customer pays the captain in cash. Nawaina deducts its commission from a balance the captain tops up in advance (F012, F043, F044). No real money before the lawyer's answer (L-04) |
-| CAP-11 | P | Launch with a period without commission, about 3 to 6 months. Its end date and the rate that follows are announced from the first day |
-| CAP-12 | P | During the free period the statement still shows what the commission would have been |
-| CAP-13 | P | After it: 10% of each ride, with a cap per ride, per day and per month. Values to test: 100, 200 and 3,750 SYP |
+| CAP-11 | A | Launch with a period without commission, 3 to 6 months. Its end date and the rate that follows are announced from the first day (D-067) |
+| CAP-12 | A | During the free period the statement still shows what the commission would have been (D-067) |
+| CAP-13 | A | After it: 10% of each ride, at most 100 SYP per ride, 200 per day and 3,750 per month (D-067) |
 | CAP-14 | A | The statement shows what each ride deducted and how much is left until the cap (F043). Every number on it comes from the ledger |
-| CAP-15 | A | The captain tops up in cash at a local agent by phone number and is notified at once (F044) |
-| CAP-16 | A | The captain is warned more than once before the balance runs out, and may go below zero by a margin (D-053). Its amount is a setting and still open with Q-05; the study proposed two to three days of commission |
+| CAP-15 | A | The captain tops up in cash at a local agent by phone number and is notified at once (F044). The amount enters the balance when the captain confirms it in the app (D-068) |
+| CAP-19 | A | A top-up that the captain has not answered after 15 minutes ends. Nothing has entered the balance, and the agent gives the cash back (D-068) |
+| CAP-16 | A | The captain is warned more than once before the balance runs out, and may go below zero by a margin (D-053), at first 200 SYP (D-067) |
 | CAP-17 | A | Past the margin, new cash rides pause. A ride in progress never stops. Any partial payment brings requests back at once (D-053) |
+| CAP-25 | A | A captain can get back in cash, at our office, what they paid in and have not used. Never what Nawaina gave them (D-069) |
 | CAP-18 | P | If the lawyer rules out a prepaid balance, the fallback is a monthly pass or a weekly invoice |
 
 Caps are worked out from the ledger, in order: per ride first, then what is left of the day, then what is left of the month. The day and the month follow Syrian time, not the server's.

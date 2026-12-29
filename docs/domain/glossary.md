@@ -98,6 +98,7 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | ليرة سورية (ل.س) | Syrian pound | `SYP` | The new pound; 1 new = 100 old |
 | رصيد الكابتن | captain balance | `captainBalance` | Prepaid amount that commissions are deducted from |
 | العمولة | commission | `commission` | Nawaina's share |
+| الفترة المجانية | free period | `isWaived` | The time from the launch in which no commission is taken (CAP-11) |
 | السقف | cap | `commissionCap` | The most a captain pays per ride, day or month |
 | الهامش | credit margin | `creditMargin` | How far below zero a captain may go before new cash rides pause |
 | الصندوق | till | `till` | The cash an employee is responsible for |
@@ -109,4 +110,9 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | السطر | line | `ledgerLine` | One amount on one account inside an entry |
 | الإلغاء | reversal | `reversal` | The entry that takes an earlier one back in full. The captain reads it as «تصحيح» |
 | التعديل اليدوي | manual adjustment | `manualAdjustment` | An amount the support team gives or takes by hand, with a reason (MON-15) |
-| التسوية | settlement | `settlement` | A top-up agent hands over the cash it collected (MON-16) |
+| التسوية | settlement | `settlement` | A top-up agent hands over the cash it collected (MON-16). On the screens «تسليم» |
+| الشحن | top-up | `topUp` | A captain pays cash at an agent and the balance rises by it (F044) |
+| استعادة الرصيد | payout | `payout` | Nawaina gives a captain back in cash what they paid in (CAP-25) |
+| تسليم نقدي | cash hand-over | `cashHandover` | Cash that passes between two people and counts when both have confirmed: a top-up, a settlement or a payout (MON-18) |
+| حصة الوكيل | agent's share | `agentShare` | What Nawaina pays an agent for a top-up (MON-17) |
+| بلاغ عدم الدفع | non-payment report | `nonPaymentReport` | A captain says that the customer paid less than the price (MON-19) |

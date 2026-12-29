@@ -74,7 +74,7 @@ class Guide {
   Spot? get spot => _spot;
 
   /// It drives along the way, but in the wrong direction.
-  bool get isAgainst => _isOff && _against >= _againstMetres && _away <= guess;
+  bool get isAgainst => _isOff && _against >= _againstMetres && _away <= offAfter;
 
   /// How far it is from the way.
   double get away => _away;

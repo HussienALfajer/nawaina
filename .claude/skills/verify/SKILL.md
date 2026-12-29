@@ -79,6 +79,7 @@ Start the server with `pnpm start > build/try/start.log`, install the app with `
 
 - `pnpm try enter --device emulator-5580` brings the captain from the number to work.
 - `pnpm try ride --device emulator-5580` drives a whole ride with an invented customer, a wrong code included, in about a minute and a half. `--offline` cuts the line from the arrival to the cash. A picture of every state and one sheet are in `build/try/`.
+- `pnpm try lead --device emulator-5580` drives to the customer and is led turn by turn: the whole way, another street, without internet. With `--minutes 20` it counts lost frames. That number counts only on an emulator started afresh with `-gpu host -memory 4096` and an app built with `pnpm phone captain --device … --profile`.
 - `pnpm try phone --device … tap "…" shot name` and `pnpm try customer order`, `get`, `cancel`, `ask` are for what the ride does not cover.
 
 The head of `scripts/try.mjs` names every step. When a slice adds a page or a state to the ride, add it there in the same pull request, instead of writing a script of your own. For a small phone: `adb shell wm size 720x1280` and `wm density 320`.

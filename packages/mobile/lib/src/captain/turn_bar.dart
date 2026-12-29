@@ -94,8 +94,9 @@ class TurnBar extends StatelessWidget {
     final ink = isNow ? colours.onBrand : colours.onDark;
     final mark = isNow ? colours.onBrand : colours.brand;
     final (below, belowSign) = switch (told) {
-      NextTurn(isNew: true) => (texts.newWay, LookIcons.newWay),
+      // A turn that follows at once counts for more than where the way comes from.
       NextTurn(:final next?) => (texts.thenTurn(_wordsOf(texts, next)), _signOf(next.kind)),
+      NextTurn(isNew: true) => (texts.newWay, LookIcons.newWay),
       _ => (null, null),
     };
     // Which turn it is, and not how far: the sign springs up with a new one only.

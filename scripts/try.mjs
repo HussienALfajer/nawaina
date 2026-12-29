@@ -559,8 +559,12 @@ async function lead() {
     await phone.standAt(placeOn(line, from));
     await sleep(8_000);
     await shot('long-begins');
+    // Counted from when it drives: while it stands there is nothing new to show.
+    await drive(line, from, from + 3 * SPEED);
     const seen = await watchFrames(opened);
-    await drive(line, from, longOf(line) - 20, { at: { [from + far / 2]: () => shot('long-middle') } });
+    await drive(line, from + 3 * SPEED, longOf(line) - 20, {
+      at: { [from + far / 2]: () => shot('long-middle') },
+    });
     const { frames, lost, longest, missed } = await seen();
     const share = ((lost / (frames + lost)) * 100).toFixed(2);
     console.log(

@@ -190,8 +190,9 @@ void main() {
       await second(tester, app, way.placeAt(1500));
       await driveOn(tester, app, way, 1510, 1600);
       app.world.cut();
-      for (var metres = 1600.0; metres > 1500; metres -= 10) {
+      for (var metres = 1600.0; metres > 1460; metres -= 10) {
         await second(tester, app, way.placeAt(metres));
+        if (metres < 1550) expect(bar(tester), contains('استدر للخلف'), reason: 'at $metres m');
       }
       expect(bar(tester), allOf(contains('استدر للخلف'), contains(_back)));
       expect(
@@ -199,7 +200,7 @@ void main() {
         isNull,
         reason: 'the car is on the saved way: no distance leads back to it',
       );
-      await driveOn(tester, app, way, 1500, 1560);
+      await driveOn(tester, app, way, 1470, 1540);
       expect(bar(tester), isNot(contains(_back)));
     });
 
@@ -232,6 +233,39 @@ void main() {
         await wait(tester, 1000);
       },
     );
+
+    testWidgets('AC-1 of a new way that begins with two turns close together both are told at once', (
+      tester,
+    ) async {
+      List<double> pair(Json spot) => [spot['longitude'] as double, spot['latitude'] as double];
+      final [first, second_, ...rest] = newWay.turns;
+      final close = KnownWay({
+        ...newWay.answer,
+        'line': [for (final spot in newWay.line) pair(spot)],
+        'turns': [
+          {...first, 'at': pair(first['at'] as Json)},
+          {...second_, 'at': pair(second_['at'] as Json), 'metres': 20},
+          {
+            ...second_,
+            ...{'modifier': 'left', 'metres': (second_['metres'] as int) - 20},
+            'at': pair(newWay.placeAt((first['metres'] as int) + 20)),
+          },
+          for (final turn in rest) {...turn, 'at': pair(turn['at'] as Json)},
+        ],
+      });
+      final app = await atTheStart(tester, world: NavigationWorld()..ways = [close]);
+      final world = app.world as NavigationWorld;
+      await second(tester, app, way.placeAt(asideMetres - 20));
+      await second(tester, app, way.placeAt(asideMetres));
+      final before = world.asked.length;
+      for (var passed = 0; passed < 9 && !bar(tester).contains('ثم يسارًا'); passed += 1) {
+        await second(tester, app, asideAt);
+        // Whatever the bar says of the new way, it never stands where the second turn has to stand.
+        if (barOf(tester).length > 2) expect(bar(tester), isNot(contains('طريق جديد')));
+      }
+      expect(world.asked.length, greaterThan(before));
+      expect(bar(tester), allOf(contains('يمينًا'), contains('ثم يسارًا')));
+    });
 
     testWidgets('AC-3 when the internet is back the new way comes by itself', (tester) async {
       final app = await atTheStart(tester);

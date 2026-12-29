@@ -318,6 +318,16 @@ void main() {
       expect(await app.picturesOnThePhone(), 0);
     });
 
+    testWidgets('AC-6 AC-13 the sheet of the criminal record with the largest text', (tester) async {
+      final world = begun()..hasConsent = true;
+      world.own['criminalRecord']!.state = 'sent';
+      await openJoining(tester, world: world, textSize: 2, still: true);
+      await press(tester, 'ورقة «لا حكم عليه»');
+      await settle(tester, 700);
+      expect(shows('لا، أحضرها معي إلى المقابلة'), findsOneWidget);
+      await complete(tester, 'the sheet of the record');
+    });
+
     testWidgets('AC-6 whoever has agreed and closed the camera brings it and sends', (tester) async {
       final world = begun()..hasConsent = true;
       for (final MapEntry(key: kind, value: paper) in world.own.entries) {

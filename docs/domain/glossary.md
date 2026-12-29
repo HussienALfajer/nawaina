@@ -10,7 +10,7 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | --- | --- | --- | --- |
 | الزبون | customer | `customer` | The person who orders or books. May order for someone else |
 | الراكب | passenger | `passenger` | The person who travels; one booking can have several |
-| الكابتن | captain | `captain` | A driver who owns their car and pays Nawaina a commission (D-002) |
+| الكابتن | captain | `captain` | A driver who brings a car, their own or another person's with a written agreement, and pays Nawaina a commission (D-002, CAP-7) |
 | الشركة | company | `company` | A contracted coach, travel or Umrah business. The tenant of the office system |
 | المكتب | office | `office` | A place where a company sells. A company has one or more (branches in F110) |
 | الموظف | employee | `employee` | Someone who works in the office system: owner, manager, seller or accountant |
@@ -18,6 +18,8 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | فريق الدعم | support team | `support` | Nawaina staff on duty for emergencies and complaints |
 | المالك | owner | `owner` | Of Nawaina, in the admin panel. In the office system «المالك» is the owner of the company |
 | مراجع الكباتن | captain reviewer | `captainReviewer` | Nawaina staff who read the documents of captains (F082) |
+| المتقدم | applicant | `applicant` | Someone who asked to become a captain and is not one yet |
+| صاحب السيارة | car owner | `carOwner` | Whose name is on the car's papers, when it is not the captain (CAP-7) |
 | المحاسب | accountant | `accountant` | Nawaina staff who look after money |
 | وكيل الشحن | top-up agent | `topUpAgent` | A local shop where captains top up in cash (F044) |
 | المعتمر | pilgrim | `pilgrim` | A passenger on an Umrah trip |
@@ -43,6 +45,19 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | الطريق المقطوع | driven part | `drivenPart` | The best route from the pickup point to where the car is now. A detour does not lengthen it |
 | الانتظار | waiting | `waiting` | Time after actual arrival, free at first, then charged |
 | الغرامة | penalty | `penalty` | An amount recorded on the customer's next ride (F013) |
+
+## Joining as a captain
+
+| Arabic | English | In code | Meaning |
+| --- | --- | --- | --- |
+| طلب الانضمام | application | `application` | One request of one applicant to become a captain, from the first photograph to the decision |
+| وثيقة | document | `document` | One paper of an applicant or captain, such as the driving licence, with all its pictures and its state |
+| ورقة «لا حكم عليه» | criminal record | `criminalRecord` | The certificate CAP-1 asks for. Staff read «سجل عدلي» |
+| المقابلة | interview | `interview` | The meeting at the office where the face is matched to the ID and the car is checked (CAP-2) |
+| الاتفاق | agreement | `agreement` | The paper the captain signs at the interview (CAP-9). The car owner's paper is «موافقة صاحب السيارة», `ownerConsent` |
+| التفعيل | activation | `activation` | The moment an applicant becomes a captain |
+| الإيقاف | suspension | `suspension` | A captain gets no offers, for a written reason (CAP-20) |
+| الاعتراض | appeal | `appeal` | What a suspended captain writes back, and the answer to it |
 
 ## Coach
 

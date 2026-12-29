@@ -183,9 +183,11 @@ test('AC-5 also after a ride that the customer cancels, and nothing is said when
 
 test('AC-6 no suspension without a written reason, and the captain reads exactly that and no name', async () => {
   const captain = await newCaptain(nawaina);
-  for (const reason of ['', '   ', null, undefined, 'ن'.repeat(301)]) {
+  for (const reason of ['', '   ', null, 'ن'.repeat(301)]) {
     expect((await suspend(nawaina, reviewer, captain, reason)).status, String(reason)).toBe(400);
   }
+  const without = await office(nawaina, reviewer, 'POST', `captains/${captain.id}/suspend`, { paper: null });
+  expect(without.status).toBe(400);
   expect((await nowOf(nawaina, captain)).suspension).toBeNull();
   await expect(
     nawaina.query(`insert into suspensions (id, captain_id, reason, suspended_by) values ($1, $2, ' ', $3)`, [

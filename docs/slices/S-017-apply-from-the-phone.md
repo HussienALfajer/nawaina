@@ -17,8 +17,8 @@ Fadi enters his number, photographs his papers at home, reads what is missing an
 - [x] AC-1: Given a number without a captain, the code leads to «انضم إلى نوينا»; before «ابدأ الطلب» nothing about the person is stored, and starting stores the consent with its version. While `joiningOpen` is off, nobody can start. A captain's number leads to work as before. _Evidence:_ `start.test.ts` of `apps/server/acceptance/joining`; in the app the group «beginning» of `packages/mobile/acceptance/joining_test.dart`.
 - [x] AC-2: Given an applicant's session, every request of a captain and every application of somebody else is refused, and no answer to a phone ever holds a picture of a paper. _Evidence:_ `start.test.ts`: every address of a captain and a customer, somebody else's application, and every answer looked through for pictures.
 - [x] AC-3: Given «أوراقك», the button always leads to the next missing paper by name, first to one that did not arrive; a paper with two sides asks for both. _Evidence:_ `joining_test.dart`, two tests AC-3.
-- [ ] AC-4: Given no internet after the fourth of nine papers, the rest is photographed, kept and sent by itself later, also when the app was closed in between. Nine papers arrive, none twice, and none stays on the phone. A side that was taken again arrives as the newer one. _Proved so far:_ `papers.test.ts`, `joining_test.dart`, `packages/mobile/test/paper_phone_test.dart`; on a phone in CI `joining_ride.dart`. Waits for the walk on the owner's phone.
-- [ ] AC-5: Given a camera that is not allowed, the page leads to the phone's settings and offers «من صوري». _Proved so far with an invented camera:_ `joining_test.dart`. Waits for the walk: only a real phone asks for the camera.
+- [x] AC-4: Given no internet after the fourth of nine papers, the rest is photographed, kept and sent by itself later, also when the app was closed in between. Nine papers arrive, none twice, and none stays on the phone. A side that was taken again arrives as the newer one. _Evidence:_ `papers.test.ts`, `joining_test.dart`, `packages/mobile/test/paper_phone_test.dart`; on a phone in CI `joining_ride.dart`; and the walk on a real phone, below.
+- [x] AC-5: Given a camera that is not allowed, the page leads to the phone's settings and offers «من صوري». _Evidence:_ `joining_test.dart` with an invented camera, and the walk with the question of a real phone, below.
 - [x] AC-6: Given «لا، أحضرها معي إلى المقابلة», the application can be sent, and the page of the interview reminds of that paper. _Evidence:_ `papers.test.ts` and `joining_test.dart`, also for whoever agreed first; the new consent at the interview seen in the running panel.
 - [x] AC-7: Given a paper that was sent back, the applicant reads the reason and sends that one alone. _Evidence:_ `papers.test.ts`, `joining_test.dart`.
 - [x] AC-8: Given an interview, day, hour, place and note are shown; a change by the office appears without a new sign-in. _Evidence:_ `answer.test.ts`, `joining_test.dart`, also while a paper has to be photographed again.
@@ -70,9 +70,20 @@ Fadi enters his number, photographs his papers at home, reads what is missing an
 - **A read that began during a write is older than its answer.** `JoiningSession._change` counts before and after.
 - The spec got additions while this was built, all named in the pull request: a stranger's number is refused before a message is paid for while joining is closed (Applying 1); another car named in the office takes the old papers away (2); a consent can be taken back until the paper is under review, afterwards by «اسحب الطلب» (4); the page «بقيت ورقة «لا حكم عليه»»; the rows of «طلبك» and of the table `consents`.
 - Differs from the drawing: on a low phone or with large letters «اسحب الطلب» and «لا، أحضرها معي إلى المقابلة» stand at the end of the page instead of beside the button; «قدّم من جديد» says what it agrees to; the interview stays beside a paper that was sent back; the sheet of the criminal record offers to bring it instead.
-- The new flow passed on GitHub's emulator, the folder of the originals included. Not tried: a real camera, the album of a real phone, and the flow on the virtual iPhone, which runs on `main` alone.
-- The owner had this merged on 2026-12-29 before the walk on their phone. AC-4 and AC-5 stay open until it, and it is due before `joiningOpen` is turned on for real people (backlog).
+- The new flow passed on GitHub's emulator, the folder of the originals included. The flow on the virtual iPhone runs on `main` alone.
+- The owner had this merged on 2026-12-29 before the walk on their phone, which followed the same evening.
 
 ### The walk on the owner's phone
 
 Fadi's way with an invented number and invented papers, `joiningOpen` on through `pnpm play`: refuse the camera twice, allow it in the settings; photograph; «من صوري»; cut the line in the middle, close the app, open it, bring the line back; agree to the criminal record, then bring it instead; send; send one back from the panel and photograph it again; interview; activation while the app is open. Look into the cache of the app afterwards: no picture.
+
+**Walked on 2026-12-29**, Android, dark mode, from a number without a captain to the first minute at work, against a trial server:
+
+- **Camera (AC-5).** Refused twice, each time «الكاميرا مقفلة على نوينا» with both ways out. «افتح الإعدادات» opens the page of this app; back from there the camera opened by itself.
+- **Album.** «من صوري» opens Android's own picker, which asks for no permission. Leaving it without a choice goes back to the camera.
+- **Without a line (AC-4).** Nine papers. The line was cut after the sixth, not the fourth: after `adb reverse --remove` the open connection carried two more papers. Then a line was used that really ends. Three papers, seven pictures, were taken without internet, the app was closed twice, and one picture was replaced. «أرسل الطلب» waited meanwhile. With the line back all of them arrived within three seconds: sixteen pictures, none twice, the newer one of the replaced, none left on the phone.
+- **Criminal record.** Agreed and photographed, then «لا، أحضرها معي إلى المقابلة»: its picture was gone from the database at once.
+- **Answers while the app was open.** A paper sent back with its reason, photographed again alone; the interview; the activation with the welcome and no new code; «ابدأ العمل».
+- **Afterwards** no picture was in the folders of the app.
+
+Not seen: a paper that can be read, because the phone lay on a table and its camera saw black; the front camera, left out so that nobody's face was taken; daylight mode; the reviewer's side in the panel, whose requests a script sent.

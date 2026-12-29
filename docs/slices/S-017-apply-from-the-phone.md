@@ -70,7 +70,8 @@ Fadi enters his number, photographs his papers at home, reads what is missing an
 - **A read that began during a write is older than its answer.** `JoiningSession._change` counts before and after.
 - The spec got additions while this was built, all named in the pull request: a stranger's number is refused before a message is paid for while joining is closed (Applying 1); another car named in the office takes the old papers away (2); a consent can be taken back until the paper is under review, afterwards by «اسحب الطلب» (4); the page «بقيت ورقة «لا حكم عليه»»; the rows of «طلبك» and of the table `consents`.
 - Differs from the drawing: on a low phone or with large letters «اسحب الطلب» and «لا، أحضرها معي إلى المقابلة» stand at the end of the page instead of beside the button; «قدّم من جديد» says what it agrees to; the interview stays beside a paper that was sent back; the sheet of the criminal record offers to bring it instead.
-- Not tried here: a real camera, the album of a real phone, and the new flow on the emulator and the iPhone of CI (no emulator in the cloud).
+- The new flow passed on GitHub's emulator, the folder of the originals included. Not tried: a real camera, the album of a real phone, and the flow on the virtual iPhone, which runs on `main` alone.
+- The owner had this merged on 2026-12-29 before the walk on their phone. AC-4 and AC-5 stay open until it, and it is due before `joiningOpen` is turned on for real people (backlog).
 
 ### The walk on the owner's phone
 

@@ -2,12 +2,16 @@
 
 import 'city_place.dart';
 import 'home_announcement.dart';
+import 'home_office.dart';
 import 'home_orders_paused.dart';
 
 class Home {
   const Home({
     required this.now,
     required this.supportPhone,
+
+    /// Where somebody helps whoever wants to become a captain. Null before the team has written it.
+    required this.office,
     required this.announcement,
     required this.ordersPaused,
 
@@ -29,6 +33,9 @@ class Home {
     if (!json.containsKey("supportPhone")) {
       throw ArgumentError("Missing required property: supportPhone");
     }
+    if (!json.containsKey("office")) {
+      throw ArgumentError("Missing required property: office");
+    }
     if (!json.containsKey("announcement")) {
       throw ArgumentError("Missing required property: announcement");
     }
@@ -44,6 +51,9 @@ class Home {
     return Home(
       now: DateTime.parse(json["now"] as String).toUtc(),
       supportPhone: json["supportPhone"] as String?,
+      office: json["office"] == null
+          ? null
+          : HomeOffice.fromJson(json["office"] as Map<String, Object?>),
       announcement: json["announcement"] == null
           ? null
           : HomeAnnouncement.fromJson(
@@ -75,6 +85,9 @@ class Home {
 
   final String? supportPhone;
 
+  /// Where somebody helps whoever wants to become a captain. Null before the team has written it.
+  final HomeOffice? office;
+
   final HomeAnnouncement? announcement;
 
   final HomeOrdersPaused? ordersPaused;
@@ -94,6 +107,7 @@ class Home {
   static const _knownKeys = <String>{
     "now",
     "supportPhone",
+    "office",
     "announcement",
     "ordersPaused",
     "pricesRiseAt",
@@ -109,6 +123,7 @@ class Home {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "now": this.now.toUtc().toIso8601String(),
     "supportPhone": this.supportPhone,
+    "office": this.office?.toJson(),
     "announcement": this.announcement?.toJson(),
     "ordersPaused": this.ordersPaused?.toJson(),
     "pricesRiseAt": this.pricesRiseAt?.toUtc().toIso8601String(),

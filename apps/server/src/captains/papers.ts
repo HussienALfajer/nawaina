@@ -48,8 +48,15 @@ export const PORTRAIT_BYTES = 200 * 1024;
 export const PICTURE_BYTES = 600 * 1024;
 
 /**
- * What somebody agrees to, by the day it was written. An old one stays here, because it says what somebody
- * agreed to then (INV-12).
+ * What somebody agrees to on their phone, by the day it was written. The app shows the newest one and sends its
+ * version. An old one stays here, because it says what somebody agreed to then (INV-12). In the office the same
+ * version is ticked for them, or signed on paper.
  */
 export const JOINING_CONSENT = '2026-12-29';
+export const JOINING_CONSENTS: Readonly<Record<string, string>> = {
+  [JOINING_CONSENT]: 'توافق أن تحفظ نوينا بياناتك وصور أوراقك لتراجع طلبك.',
+};
 export const CRIMINAL_RECORD_CONSENT = '2026-12-29';
+export const CRIMINAL_RECORD_CONSENTS: Readonly<Record<string, string>> = {
+  [CRIMINAL_RECORD_CONSENT]: 'أوافق أن تحفظ نوينا صورة هذه الورقة لهذا السبب فقط.',
+};

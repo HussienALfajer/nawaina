@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Problem, ProblemError } from '../http/problem.ts';
 import type { App } from '../phone/channel.ts';
-import type { PhoneSessions } from '../phone/sessions.ts';
+import { notACaptain, type PhoneSessions } from '../phone/sessions.ts';
 import { bearerOf } from '../phone/sign-in.ts';
 import { notFound } from './ride.ts';
 
@@ -18,6 +18,7 @@ export async function personIn(
   app: App,
 ): Promise<string> {
   const person = await sessions.use(token);
+  if (person.app === 'applicant' && app === 'captain') throw notACaptain('This application is not decided');
   if (person.app !== app) throw notFound();
   return person.id;
 }

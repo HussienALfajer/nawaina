@@ -13,6 +13,10 @@ const Home = z
   .object({
     now: Moment,
     supportPhone: z.string().nullable(),
+    office: z
+      .object({ address: z.string(), hours: z.string().nullable() })
+      .nullable()
+      .describe('Where somebody helps whoever wants to become a captain. Null before the team has written it.'),
     announcement: z.object({ text: z.string(), until: Moment }).nullable(),
     ordersPaused: z.object({ reason: z.enum(PAUSE_REASONS) }).nullable(),
     pricesRiseAt: Moment.nullable().describe(
@@ -45,6 +49,8 @@ export class HomeController {
     const db = this.#database;
     const [
       supportPhone,
+      address,
+      hours,
       announcement,
       ordersPaused,
       resendOrderMinutes,
@@ -54,6 +60,8 @@ export class HomeController {
       border,
     ] = await Promise.all([
       settingAt(db, 'supportPhone'),
+      settingAt(db, 'officeAddress'),
+      settingAt(db, 'officeHours'),
       settingAt(db, 'announcement'),
       settingAt(db, 'ordersPaused'),
       settingAt(db, 'resendOrderMinutes'),
@@ -65,6 +73,7 @@ export class HomeController {
     return {
       ...{ now: now.toISOString(), supportPhone, ordersPaused, resendOrderMinutes },
       ...{ captainsPerRound, serviceArea: area },
+      office: address ? { address, hours } : null,
       announcement: announcement && new Date(announcement.until) > now ? announcement : null,
       // Whichever comes first.
       pricesRiseAt: [startsAt, border].filter((at) => at !== null).sort()[0] ?? null,

@@ -131,6 +131,7 @@ await run(async ({ database, secrets }) => {
   if (!(await settingAt(database, 'officeAddress'))) {
     await changeSetting(database, { name: 'officeAddress', value: OFFICE, madeBy: owner.id, reason: 'مثال' });
   }
+  await openTheDoor(database, owner.id);
   await openAnApplication(database, owner.id);
   // Also the ones that nobody has looked at yet: here they only name where a ride goes.
   const places = await database
@@ -147,6 +148,21 @@ await run(async ({ database, secrets }) => {
     JSON.stringify({ captains, customers, places: places.map(({ name, place }) => ({ name, ...place })) }),
   );
 });
+
+/** So that a new number can be tried. What somebody has set by hand stays. */
+async function openTheDoor(database: Kysely<DB>, madeBy: string): Promise<void> {
+  for (const [name, value] of [
+    ['joiningOpen', true],
+    ['officeHours', 'من 9:00 إلى 17:00'],
+  ] as const) {
+    const { count } = await database
+      .selectFrom('setting_changes')
+      .select(({ fn }) => fn.countAll<string>().as('count'))
+      .where('name', '=', name)
+      .executeTakeFirstOrThrow();
+    if (Number(count) === 1) await changeSetting(database, { name, value, madeBy, reason: 'مثال' });
+  }
+}
 
 /** Somebody who came to the office, with no paper photographed yet. Only once, whatever became of it. */
 function openAnApplication(database: Kysely<DB>, staffId: string): Promise<void> {

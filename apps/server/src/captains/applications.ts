@@ -19,23 +19,20 @@ import {
   isOfficePaper,
   JOINING_CONSENT,
   type PaperKind,
-  PICTURE_BYTES,
-  PORTRAIT_BYTES,
-  picturesOf,
   TAKEN_OVER,
   TAKEN_OVER_WITH_THE_CAR,
 } from './papers.ts';
-import { cleanPicture } from './picture.ts';
 import { type Car, canMeet, notFound, papersOf, stageOf } from './shapes.ts';
+import { cleanPart, isNeeded, paperIn, storePart } from './storing.ts';
 
 /** Who of the staff asks, and the key of the request (INV-11). */
 export type Request = { key: string; person: Person };
 export type About = { firstName: string; lastName: string; car: z.infer<typeof Car> };
-type Held = Selectable<Row>;
+export type Held = Selectable<Row>;
 type Trx = Transaction<DB>;
 
 const now = sql<Date>`clock_timestamp()`;
-const refused = (title: string) => new ProblemError(409, 'transition_refused', title);
+export const refused = (title: string) => new ProblemError(409, 'transition_refused', title);
 const changed = () => new ProblemError(409, 'application_changed', 'Somebody changed this application');
 const taken = (title: string, reason?: string) =>
   new ProblemError(409, 'number_taken', title, reason ? { reason } : {});
@@ -45,15 +42,80 @@ const EMPTY = {
   ...{ plate: null, is_own_car: null, interview_note: null, reason: null },
 };
 
-/** Takes an application out of the world: pictures, papers and every word about the person. */
+/** Takes an application out of the world: pictures, papers and every word about the person. Its phone is out. */
 export async function emptyApplication(trx: Kysely<DB>, id: string): Promise<void> {
   await trx.deleteFrom('documents').where('application_id', '=', id).execute();
+  await trx
+    .updateTable('phone_sessions')
+    .set({ ended_at: now, ended_why: 'over' })
+    .where('application_id', '=', id)
+    .where('ended_at', 'is', null)
+    .execute();
   await trx
     .updateTable('applications')
     .set({ state: 'erased', ...EMPTY, changed_at: now })
     .set((row) => ({ version: row('version', '+', 1) }))
     .where('id', '=', id)
     .execute();
+}
+
+/**
+ * What was accepted before and is still good goes to the new application. No photos of the car and no criminal
+ * record (D-065). Whoever is signed in on their phone goes with it.
+ */
+export async function takeOver(db: Kysely<DB>, from: string, to: string): Promise<void> {
+  await sql`
+    update documents d set application_id = ${to}
+    from applications old, applications new
+    where old.id = ${from} and new.id = ${to} and d.application_id = old.id and d.state = 'accepted'
+      and is_paper_valid(d.kind, d.printed_date)
+      and d.kind = any (papers_needed(new.vehicle_type, new.is_own_car))
+      and (d.kind = any (${TAKEN_OVER}::text[]) or d.kind = any (${TAKEN_OVER_WITH_THE_CAR}::text[])
+        and old.vehicle_type = new.vehicle_type and plate_key(old.plate) = plate_key(new.plate)
+        and old.is_own_car = new.is_own_car)`.execute(db);
+  await db
+    .updateTable('phone_sessions')
+    .set({ application_id: to })
+    .where('application_id', '=', from)
+    .where('ended_at', 'is', null)
+    .execute();
+}
+
+/** Takes what belongs to one car away, when another one takes its place. Says whether it is the same. */
+export async function dropOtherCar(
+  trx: Kysely<DB>,
+  { id, vehicle_type, plate, is_own_car }: Pick<Held, 'id' | 'vehicle_type' | 'plate' | 'is_own_car'>,
+  car: z.infer<typeof Car> | null,
+): Promise<boolean> {
+  const { rows } = await sql<{ same: boolean }>`
+    select ${vehicle_type} = ${car?.type ?? null} and ${is_own_car}::boolean = ${car?.isOwn ?? null}::boolean
+      and plate_key(${plate}) = plate_key(${car?.plate ?? null}) as same`.execute(trx);
+  const isSame = rows[0]?.same === true;
+  if (!isSame) {
+    await trx
+      .deleteFrom('documents')
+      .where('application_id', '=', id)
+      .where('kind', 'in', [...CAR_PAPERS])
+      .execute();
+  }
+  return isSame;
+}
+
+/** An application and every earlier one of this person, whose row the caller holds. Returns their IDs. */
+export async function eraseWithEarlier(
+  trx: Kysely<DB>,
+  { phone, short_number }: Pick<Held, 'phone' | 'short_number'>,
+): Promise<string[]> {
+  const all = await trx
+    .selectFrom('applications')
+    .select('id')
+    .where('phone', '=', phone)
+    .where('short_number', '<=', short_number)
+    .orderBy('short_number', 'desc')
+    .forUpdate()
+    .execute();
+  for (const { id } of all) await emptyApplication(trx, id);
+  return all.map(({ id }) => id);
 }
 
 /**
@@ -145,7 +207,7 @@ export class Applications {
             version: JOINING_CONSENT,
           })
           .execute();
-        if (rejected && !draft) await this.#takeOver(db, rejected.id, id);
+        if (rejected && !draft) await takeOver(db, rejected.id, id);
         // Whoever comes to the office brings it to the interview, unless it is photographed before.
         await db
           .insertInto('documents')
@@ -163,33 +225,10 @@ export class Applications {
     }
   }
 
-  /** What was accepted before and is still good. No photos of the car and no criminal record (D-065). */
-  async #takeOver(db: Kysely<DB>, from: string, to: string): Promise<void> {
-    await sql`
-      update documents d set application_id = ${to}
-      from applications old, applications new
-      where old.id = ${from} and new.id = ${to} and d.application_id = old.id and d.state = 'accepted'
-        and is_paper_valid(d.kind, d.printed_date)
-        and d.kind = any (papers_needed(new.vehicle_type, new.is_own_car))
-        and (d.kind = any (${TAKEN_OVER}::text[]) or d.kind = any (${TAKEN_OVER_WITH_THE_CAR}::text[])
-          and old.vehicle_type = new.vehicle_type and plate_key(old.plate) = plate_key(new.plate)
-          and old.is_own_car = new.is_own_car)`.execute(db);
-  }
-
   correct(id: string, version: number, about: About, request: Request): Promise<void> {
     return this.#change(id, version, request, { correct: about }, async (trx, held) => {
       const { car } = about;
-      const { rows } = await sql<{ same: boolean }>`
-        select ${held.vehicle_type} = ${car.type} and ${held.is_own_car} = ${car.isOwn}
-          and plate_key(${held.plate}) = plate_key(${car.plate}) as same`.execute(trx);
-      const isSameCar = rows[0]?.same === true;
-      if (!isSameCar) {
-        await trx
-          .deleteFrom('documents')
-          .where('application_id', '=', id)
-          .where('kind', 'in', [...CAR_PAPERS])
-          .execute();
-      }
+      const isSameCar = await dropOtherCar(trx, held, car);
       await this.#log(trx, request.person, { action: 'application_corrected', subject: id });
       return {
         ...{ first_name: about.firstName, last_name: about.lastName, vehicle_type: car.type },
@@ -328,6 +367,13 @@ export class Applications {
         .set({ application_id: null, captain_id: captain.id })
         .where('application_id', '=', id)
         .execute();
+      // Whoever follows it on their phone works from here on, without a new code.
+      await trx
+        .updateTable('phone_sessions')
+        .set({ application_id: null, captain_id: captain.id })
+        .where('application_id', '=', id)
+        .where('ended_at', 'is', null)
+        .execute();
       await trx
         .insertInto('photos')
         .values({ captain_id: captain.id, picture: this.#open(portrait.picture, portrait.id, portrait.part) })
@@ -350,17 +396,8 @@ export class Applications {
     await this.#once(request, { id, version, erase: true }, async (trx) => {
       const held = await this.#hold(trx, id, version);
       if (held.state !== 'sent' && held.state !== 'rejected') throw closed();
-      const all = await trx
-        .selectFrom('applications')
-        .select('id')
-        .where('phone', '=', held.phone)
-        .where('short_number', '<=', held.short_number)
-        .orderBy('short_number', 'desc')
-        .forUpdate()
-        .execute();
-      for (const one of all) {
-        await emptyApplication(trx, one.id);
-        await this.#log(trx, request.person, { action: 'application_erased', subject: one.id });
+      for (const subject of await eraseWithEarlier(trx, held)) {
+        await this.#log(trx, request.person, { action: 'application_erased', subject });
       }
     });
   }
@@ -387,66 +424,26 @@ export class Applications {
     { id, kind, part, picture }: { id: string; kind: DocumentKind; part: number; picture: Buffer },
     request: Request,
   ): Promise<void> {
-    if (part > picturesOf(kind)) throw new ProblemError(400, 'validation_failed', `part: ${kind} has fewer`);
-    // Outside the transaction: whatever is no picture never waits for a lock.
-    const clean = cleanPicture(picture, kind === 'portrait' ? PORTRAIT_BYTES : PICTURE_BYTES);
+    const clean = cleanPart(kind, part, picture);
     const asked = { id, kind, part, picture: picture.toString('base64') };
     await this.#once(request, asked, async (trx) => {
       const held = await this.#hold(trx, id);
       if (held.state !== 'sent') throw closed();
       const isOffice = isOfficePaper(kind);
-      if (!isOffice) {
-        const { rows } = await sql<{ needed: boolean }>`
-          select ${kind} = any (papers_needed(${held.vehicle_type}, ${held.is_own_car})) as needed`.execute(
-          trx,
-        );
-        if (!rows[0]?.needed) throw refused('This car needs no such paper');
-      }
+      if (!isOffice && !(await isNeeded(trx, kind, held))) throw refused('This car needs no such paper');
       if (kind === 'agreement' && !held.car_checked_at) throw refused('First the car');
-      const document = await trx
-        .selectFrom('documents')
-        .select(['id', 'state', 'version'])
-        .where('application_id', '=', id)
-        .where('kind', '=', kind)
-        .executeTakeFirst();
+      const document = await paperIn(trx, id, kind);
       // A paper that somebody looks at or accepted is sent back first. What only we take may be taken again.
       if (!isOffice && (document?.state === 'sent' || document?.state === 'accepted')) {
         throw refused('This paper is here already');
       }
-      const begins = document?.state !== 'arriving';
-      const fresh = {
-        ...{ state: 'arriving', reason: null, printed_date: null, is_returned: false },
-        ...{ photographed_by: request.person.id, decided_by: null, decided_at: null },
-      };
-      const { id: documentId } = document
-        ? await trx
-            .updateTable('documents')
-            .set({ ...(begins && fresh), version: document.version + 1, changed_at: now })
-            .where('id', '=', document.id)
-            .returning('id')
-            .executeTakeFirstOrThrow()
-        : await trx
-            .insertInto('documents')
-            .values({ ...fresh, application_id: id, kind })
-            .returning('id')
-            .executeTakeFirstOrThrow();
-      if (begins) {
-        await trx.deleteFrom('document_pictures').where('document_id', '=', documentId).execute();
-      }
-      const hiddenPicture = this.#secrets.encrypt(clean, `${documentId} ${part}`, 'document');
-      await trx
-        .insertInto('document_pictures')
-        .values({ document_id: documentId, part, picture: hiddenPicture })
-        .onConflict((conflict) =>
-          conflict.columns(['document_id', 'part']).doUpdateSet({ picture: hiddenPicture }),
-        )
-        .execute();
-      const { count } = await trx
-        .selectFrom('document_pictures')
-        .select(({ fn }) => fn.countAll<string>().as('count'))
-        .where('document_id', '=', documentId)
-        .executeTakeFirstOrThrow();
-      if (Number(count) === picturesOf(kind)) {
+      const { id: documentId, isWhole } = await storePart(
+        ...([trx, this.#secrets, id] as const),
+        { kind, part, clean, by: request.person.id },
+        document,
+        document?.state !== 'arriving',
+      );
+      if (isWhole) {
         await trx
           .updateTable('documents')
           .set(
@@ -683,5 +680,5 @@ export class Applications {
 }
 type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown ? Omit<Type, Key> : never;
 
-const closed = () => new ProblemError(409, 'application_closed', 'This application was decided');
+export const closed = () => new ProblemError(409, 'application_closed', 'This application was decided');
 const dateNotValid = (title: string) => new ProblemError(409, 'date_not_valid', title);

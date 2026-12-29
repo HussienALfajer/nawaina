@@ -3,7 +3,7 @@ import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
-import { Name } from '../phone/sign-in.ts';
+import { Name } from '../phone/name.ts';
 import type { VehicleType as Type } from '../prices/price.ts';
 import { VehicleType, Words } from '../rides/shapes.ts';
 import { PAPERS, PaperKind } from './papers.ts';

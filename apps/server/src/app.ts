@@ -44,6 +44,7 @@ export async function createApp(): Promise<NestExpressApplication> {
   app.use(requestId);
   // A picture of 600 KB, in Base64. Everybody else sends at most 100 KB.
   app.use('/v1/admin/documents', json({ limit: '1mb' }));
+  app.use('/v1/joining/documents', json({ limit: '1mb' }));
   app.use(json({ limit: '100kb' }));
   app.useGlobalFilters(new ProblemFilter());
   app.useGlobalPipes(

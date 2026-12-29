@@ -4683,6 +4683,451 @@
           "Captain"
         ]
       }
+    },
+    "/v1/joining": {
+      "post": {
+        "description": "With the token of a number without a captain. Agrees that we keep names and papers (INV-12).",
+        "operationId": "startJoining",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoiningStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "A draft, and signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneSession"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      },
+      "get": {
+        "operationId": "readJoining",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joining"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      },
+      "put": {
+        "description": "Another plate, type or owner of the car erases the papers of the car.",
+        "operationId": "sayAboutMe",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoiningAbout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joining"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      },
+      "delete": {
+        "description": "Erases it at once, and ends the session.",
+        "operationId": "withdrawJoining",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Nothing of it is here any more"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      }
+    },
+    "/v1/joining/consents": {
+      "post": {
+        "operationId": "answerRecordConsent",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordConsent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joining"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      }
+    },
+    "/v1/joining/documents/{kind}/pictures/{part}": {
+      "put": {
+        "description": "The same key with the same picture does its work once, also long after a newer one.",
+        "operationId": "sendPaperPicture",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "portrait",
+                "identityCard",
+                "drivingLicence",
+                "criminalRecord",
+                "carPapers",
+                "insurance",
+                "carPhotos",
+                "transportPermit",
+                "ownerConsent",
+                "ownerIdentityCard"
+              ]
+            }
+          },
+          {
+            "name": "part",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoiningPicture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joining"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      }
+    },
+    "/v1/joining/send": {
+      "post": {
+        "operationId": "sendJoining",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joining"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      }
+    },
+    "/v1/joining/again": {
+      "post": {
+        "description": "After a rejection: a new draft with the names, the car and the papers that are still good.",
+        "operationId": "joinAgain",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoiningStart"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joining"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Joining"
+        ]
+      }
     }
   },
   "info": {
@@ -4828,10 +5273,18 @@
           "person": {
             "type": "object",
             "nullable": true,
-            "description": "Null for somebody new. The token then opens only `POST /v1/me`, for half an hour.",
+            "description": "Null for an applicant, and for somebody new. The token of somebody new opens for half an hour only `POST /v1/me` in the app of the customers, and `POST /v1/joining` in the app of the captains.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/Me"
+              }
+            ]
+          },
+          "joining": {
+            "description": "Of an applicant, whose token reaches only `/v1/joining`.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Joining"
               }
             ]
           }
@@ -4858,6 +5311,218 @@
           "firstName",
           "lastName",
           "number"
+        ]
+      },
+      "Joining": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "rejected",
+              "activated"
+            ]
+          },
+          "firstName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "lastName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "car": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApplicantCar"
+              }
+            ]
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JoiningPaper"
+            },
+            "description": "That this car needs, in the order in which they are asked for."
+          },
+          "hasConsent": {
+            "type": "boolean",
+            "description": "The picture of the criminal record may be sent (LAW-7)."
+          },
+          "sentAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "interview": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "note": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "note"
+            ]
+          },
+          "isMet": {
+            "type": "boolean",
+            "description": "Face, car and agreement are done. Only the activation is left."
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why the application was rejected.",
+            "type": "string"
+          },
+          "officeAddress": {
+            "nullable": true,
+            "type": "string"
+          },
+          "officeHours": {
+            "nullable": true,
+            "type": "string"
+          },
+          "draftKeptDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "A draft that nobody changes is erased after so many days."
+          },
+          "rejectedKeptDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same for the papers of a rejected application."
+          }
+        },
+        "required": [
+          "state",
+          "firstName",
+          "lastName",
+          "car",
+          "papers",
+          "hasConsent",
+          "sentAt",
+          "interview",
+          "isMet",
+          "reason",
+          "officeAddress",
+          "officeHours",
+          "draftKeptDays",
+          "rejectedKeptDays"
+        ]
+      },
+      "ApplicantCar": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$",
+            "description": "With the year in which it was built."
+          },
+          "colour": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "plate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "isOwn": {
+            "type": "boolean",
+            "description": "It is registered in the name of the applicant."
+          }
+        },
+        "required": [
+          "type",
+          "model",
+          "colour",
+          "plate",
+          "isOwn"
+        ]
+      },
+      "JoiningPaper": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "arriving",
+              "sent",
+              "accepted",
+              "sentBack",
+              "toBring"
+            ]
+          },
+          "pictures": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many belong to it."
+          },
+          "arrived": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "The parts that are here, from 1."
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why it was sent back, as somebody wrote it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "pictures",
+          "arrived",
+          "reason"
         ]
       },
       "NewCustomer": {
@@ -5417,6 +6082,24 @@
             "nullable": true,
             "type": "string"
           },
+          "office": {
+            "nullable": true,
+            "description": "Where somebody helps whoever wants to become a captain. Null before the team has written it.",
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string"
+              },
+              "hours": {
+                "nullable": true,
+                "type": "string"
+              }
+            },
+            "required": [
+              "address",
+              "hours"
+            ]
+          },
           "announcement": {
             "nullable": true,
             "type": "object",
@@ -5483,6 +6166,7 @@
         "required": [
           "now",
           "supportPhone",
+          "office",
           "announcement",
           "ordersPaused",
           "pricesRiseAt",
@@ -9118,48 +9802,6 @@
           "hasConsented"
         ]
       },
-      "ApplicantCar": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "taxi",
-              "private"
-            ]
-          },
-          "model": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40,
-            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$",
-            "description": "With the year in which it was built."
-          },
-          "colour": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20,
-            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
-          },
-          "plate": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20,
-            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
-          },
-          "isOwn": {
-            "type": "boolean",
-            "description": "It is registered in the name of the applicant."
-          }
-        },
-        "required": [
-          "type",
-          "model",
-          "colour",
-          "plate",
-          "isOwn"
-        ]
-      },
       "Application": {
         "type": "object",
         "properties": {
@@ -10031,6 +10673,82 @@
           "who",
           "action",
           "document"
+        ]
+      },
+      "JoiningStart": {
+        "type": "object",
+        "properties": {
+          "consentVersion": {
+            "type": "string",
+            "description": "Of the text that the person has agreed to."
+          }
+        },
+        "required": [
+          "consentVersion"
+        ]
+      },
+      "JoiningAbout": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "car": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ApplicantCar"
+              }
+            ]
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "car"
+        ]
+      },
+      "RecordConsent": {
+        "type": "object",
+        "properties": {
+          "isGiven": {
+            "type": "boolean",
+            "description": "False when the person brings the paper to the interview."
+          },
+          "version": {
+            "type": "string",
+            "description": "Of the text that the person has agreed to."
+          }
+        },
+        "required": [
+          "isGiven",
+          "version"
+        ]
+      },
+      "JoiningPicture": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "type": "string",
+            "minLength": 1,
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+            "description": "JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64."
+          }
+        },
+        "required": [
+          "picture"
         ]
       }
     }

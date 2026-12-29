@@ -243,6 +243,7 @@ export interface PhoneRequests {
 }
 
 export interface PhoneSessions {
+  application_id: string | null;
   captain_id: string | null;
   created_at: Generated<Timestamp>;
   customer_id: string | null;

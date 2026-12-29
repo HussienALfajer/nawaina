@@ -77,6 +77,10 @@ export type Settings = Numbers & {
   ordersPaused: { reason: PauseReason } | null;
   /** Where applicants come to be seen. Without it no interview is arranged. */
   officeAddress: string | null;
+  /** When somebody is there, as the applicant reads it. */
+  officeHours: string | null;
+  /** Whether somebody new may apply to become a captain on their phone. */
+  joiningOpen: boolean;
 };
 export const PAUSE_REASONS = ['repair', 'roads_unsafe', 'storm'] as const;
 export type PauseReason = (typeof PAUSE_REASONS)[number];
@@ -121,7 +125,12 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */
-export const LINES = { officeAddress: 80 } as const satisfies Partial<Record<keyof Settings, number>>;
+export const LINES = { officeAddress: 80, officeHours: 80 } as const satisfies Partial<
+  Record<keyof Settings, number>
+>;
+
+/** What it switches on and off. */
+export const SWITCHES = ['joiningOpen'] as const satisfies (keyof Settings)[];
 
 export type SettingChange<Name extends keyof Settings> = {
   name: Name;

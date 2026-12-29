@@ -47,6 +47,10 @@ class _Car extends _Page {
   const _Car() : super('sub:car');
 }
 
+class _Voice extends _Page {
+  const _Voice() : super('sub:voice');
+}
+
 class _Ready extends _Page {
   const _Ready() : super('sub:ready');
 }
@@ -333,12 +337,14 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         look: widget.look,
         onCar: openCar,
         onReady: openReady,
+        onVoice: () => _open(const _Voice()),
         onAboutApp: () => _open(const _AboutApp()),
         onSignOut: widget.onSignOut,
       ),
       _ => switch (_stack.last) {
         _Before(:final ride) => RideOfCaptain(session: session, ride: ride, onBack: _back),
         _Car() => CarPage(session: session, onBack: _back),
+        _Voice() => VoicePage(session: session, onBack: _back),
         _Ready() => ReadyPage(session: session, after: Duration.zero, onReady: null, onBack: _back),
         _AboutApp() => AboutAppPage(
           captain: true,

@@ -70,6 +70,9 @@ export async function androidPhone(serial, pictures) {
         await new Promise((done) => setTimeout(done, 1_200));
       }
     },
+    /** A car goes by: one place, and no wait. */
+    passes: async ({ longitude, latitude }) =>
+      void (await adb(serial, ['emu', 'geo', 'fix', String(longitude), String(latitude)])),
     async screenshot(name) {
       const child = spawn(
         join(androidSdk(), 'platform-tools', process.platform === 'win32' ? 'adb.exe' : 'adb'),

@@ -17,4 +17,4 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-012](S-012-ride-from-order-to-cash.md) A ride runs from order to cash, and the owner watches it | M1.1 | merged |
 | [S-013](S-013-customer-orders.md) A customer orders a car and gets a receipt | M1.1 | merged |
 | [S-014](S-014-captain-drives.md) A captain accepts, starts with the code and takes the cash | M1.1 | merged |
-| [S-015](S-015-navigation.md) The captain is led turn by turn, also without internet | M1.1 | ready |
+| [S-015](S-015-navigation.md) The captain is led turn by turn, also without internet | M1.1 | merged |

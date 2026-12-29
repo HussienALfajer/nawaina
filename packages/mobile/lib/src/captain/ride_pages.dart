@@ -157,6 +157,7 @@ class GoPage extends StatelessWidget {
       child: Builder(
         builder: (context) => MapPage(
           map: DriveMap(session: session, ride: ride, line: ride.lineToPickup),
+          least: DriveMap.leastOf(context),
           foot: [
             if (hasLargeText(context) && session.hasNewDestination)
               Button(text: texts.understood, onPress: session.readDestination)
@@ -382,6 +383,7 @@ class RidingPage extends StatelessWidget {
       child: Builder(
         builder: (context) => MapPage(
           map: DriveMap(session: session, ride: ride, line: ride.line),
+          least: DriveMap.leastOf(context),
           foot: [
             if (isLarge && session.hasNewDestination)
               Button(text: texts.understood, onPress: session.readDestination)

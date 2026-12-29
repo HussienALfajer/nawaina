@@ -29,6 +29,10 @@
   --type-way-minutes: 700 2.5rem/1.2 var(--typeface);
   --type-way-minutes-low: 700 1.9375rem/1.2 var(--typeface);
   --type-cash: 700 6rem/1.1 var(--typeface);
+  --type-turn-metres: 700 2.0625rem/1.2 var(--typeface);
+  --type-turn-metres-low: 700 1.625rem/1.2 var(--typeface);
+  --type-turn-words: 700 1.1875rem/1.35 var(--typeface);
+  --type-turn-words-low: 700 1.125rem/1.35 var(--typeface);
   --type-credit: 400 0.6875rem/1.5 var(--typeface);
   --space-hair: 4px;
   --space-tight: 8px;
@@ -38,6 +42,7 @@
   --space-apart: 32px;
   --space-far: 48px;
   --corner-card: 26px;
+  --corner-turn: 24px;
   --corner-sheet: 28px;
   --corner-choice: 20px;
   --corner-field: 18px;
@@ -139,6 +144,9 @@
   --motion-tab-bar-goes: 500ms;
   --motion-route-waits: 520ms;
   --motion-route-draws: 850ms;
+  --motion-turn-comes: 300ms;
+  --motion-spins: 1000ms;
+  --motion-street: 1000ms;
   --motion-pops: 500ms;
   --motion-reads-late: 5000ms;
   --motion-pulse: 2400ms;
@@ -154,6 +162,7 @@
   --brand: #FFCF19;
   --on-brand: #1A1920;
   --on-brand-soft: #4A4326;
+  --turn-after: #34333D;
   --brand-pale: #FFF1C0;
   --on-dark: #FFFFFF;
   --on-dark-soft: #E4E5EA;

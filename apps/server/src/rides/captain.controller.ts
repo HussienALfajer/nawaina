@@ -9,7 +9,7 @@ import { AboutCaptain, aboutCaptain } from './about-captain.ts';
 import { type Action, CaptainRides, type Sent } from './captain-rides.ts';
 import { idIn, OneRide } from './customer.controller.ts';
 import { Bearer, ForPhones, personAtRide, personIn } from './person.ts';
-import { CaptainRide, listRides, RideList, rideForCaptain, Work, workOf } from './shapes.ts';
+import { CaptainRide, CaptainWay, listRides, RideList, rideForCaptain, Work, workOf } from './shapes.ts';
 
 const SetWork = z.object({ atWork: z.boolean() }).meta({ id: 'SetWork' });
 type SetWork = z.infer<typeof SetWork>;
@@ -25,6 +25,15 @@ const NewPosition = z
   })
   .meta({ id: 'NewPosition' });
 type NewPosition = z.infer<typeof NewPosition>;
+
+const FromHere = z
+  .object({
+    rideId: z.uuid().describe('The ride that is on. A late question about another one gets no way.'),
+    place: CityPlace,
+    heading: z.int().min(0).max(359).nullable().describe('In degrees from north. Null while the car stands.'),
+  })
+  .meta({ id: 'FromHere' });
+type FromHere = z.infer<typeof FromHere>;
 
 const Step = z
   .object({
@@ -189,6 +198,31 @@ export class CaptainRideController {
     const captainId = await personAtRide(this.#sessions, token, 'captain');
     await this.#rides.withdraw({ captainId, key }, idIn(id));
     return workOf(this.#database, captainId);
+  }
+
+  /** A question, although it is a POST: a place never stands in an address. The key only for the rule. */
+  @Post('way')
+  @HttpCode(200)
+  @ForPhones()
+  @ApiOperation({
+    operationId: 'getWayFromHere',
+    description:
+      'For a car that drives another street: to the customer until the arrival, then to the destination. The price stays.',
+  })
+  @ApiResponse({ status: 200, description: 'The best way from here', standardSchema: CaptainWay })
+  async way(
+    @IdempotencyKey() _key: string,
+    @Bearer() token: string | undefined,
+    @Body({ schema: FromHere }) { rideId, place, heading }: FromHere,
+  ): Promise<CaptainWay> {
+    const captainId = await personAtRide(this.#sessions, token, 'captain');
+    const { metres, seconds, line, turns } = await this.#rides.wayFrom(
+      captainId,
+      idIn(rideId),
+      place,
+      heading,
+    );
+    return { metres, seconds, line, turns };
   }
 
   @Post('rides/:id/arrive')

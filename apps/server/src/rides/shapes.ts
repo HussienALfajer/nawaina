@@ -121,6 +121,10 @@ const RideTurn = z
     seconds: z.int(),
   })
   .meta({ id: 'RideTurn', description: 'In the words of OSRM.' });
+export const CaptainWay = z
+  .object({ metres: z.int(), seconds: z.int(), line: z.array(CityPlace), turns: z.array(RideTurn) })
+  .meta({ id: 'CaptainWay' });
+export type CaptainWay = z.infer<typeof CaptainWay>;
 const RideCustomer = z
   .object({ firstName: z.string(), rides: z.int().describe('How many rides they completed.') })
   .meta({ id: 'RideCustomer' });

@@ -66,20 +66,32 @@ async function question<Told>(address: string): Promise<Told> {
   }
 }
 
+/** A car that drives is on a street at most this far away, and its phone knows the direction no better than this. */
+const DRIVEN_STREET = { metres: 35, degrees: 60 };
+
 /**
  * The way by road from one point to another. Refuses with `no_route` when nobody knows one. A car may stand
- * further from a road than a customer may order.
+ * further from a road than a customer may order. With its `heading` the way goes on in that direction, and does
+ * not begin with turning around, where such a street is near.
  */
 export async function routeBetween(
   { db, routingUrl }: City,
   from: Point,
   to: Point,
-  { isFromCar = false } = {},
+  { isFromCar = false, heading = null }: { isFromCar?: boolean; heading?: number | null } = {},
 ): Promise<Route> {
   const within = await settingAt(db, 'roadWithinMetres');
   const places = [from, to].map(({ longitude, latitude }) => `${longitude},${latitude}`).join(';');
-  const query = `overview=full&geometries=geojson&steps=true&annotations=duration&radiuses=${isFromCar ? 'unlimited' : within};${within}`;
-  const answer = await question<Answer>(`${routingUrl}/route/v1/driving/${places}?${query}`);
+  const query = 'overview=full&geometries=geojson&steps=true&annotations=duration';
+  const askWithin = (start: string) =>
+    question<Answer>(`${routingUrl}/route/v1/driving/${places}?${query}&radiuses=${start}`);
+  const anywhere = `${isFromCar ? 'unlimited' : within};${within}`;
+  let answer: Answer | undefined;
+  if (heading !== null) {
+    const { metres, degrees } = DRIVEN_STREET;
+    answer = await askWithin(`${metres};${within}&bearings=${Math.round(heading) % 360},${degrees};`);
+  }
+  if (!answer?.routes?.[0]) answer = await askWithin(anywhere);
   const [route] = answer.routes ?? [];
   if (answer.code !== 'Ok' || !route) throw noRoute();
   const between = route.legs.flatMap(({ annotation }) => annotation?.duration ?? []);

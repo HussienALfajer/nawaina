@@ -7,6 +7,7 @@ import '../amount.dart';
 import '../api.dart' show ltr;
 import '../arrive.dart';
 import '../button.dart';
+import '../choices.dart';
 import '../customer/cars.dart';
 import '../customer/city_map.dart';
 import '../customer/map_scene.dart';
@@ -29,6 +30,7 @@ import '../syrian_time.dart';
 import '../theme.dart';
 import 'pieces.dart';
 import 'session.dart';
+import 'way_voice.dart';
 
 RideStage _stageOf(RideSummary ride) => RideStage.of(ride.state.toJson());
 bool _isPaid(RideSummary ride) => _stageOf(ride) == RideStage.completed;
@@ -277,6 +279,7 @@ class CaptainAccountPage extends StatelessWidget {
     required this.look,
     required this.onCar,
     required this.onReady,
+    required this.onVoice,
     required this.onAboutApp,
     required this.onSignOut,
     super.key,
@@ -286,6 +289,7 @@ class CaptainAccountPage extends StatelessWidget {
   final LookChoice? look;
   final VoidCallback onCar;
   final VoidCallback onReady;
+  final VoidCallback onVoice;
   final VoidCallback onAboutApp;
   final VoidCallback onSignOut;
 
@@ -361,6 +365,13 @@ class CaptainAccountPage extends StatelessWidget {
                   end: OnOff(isOn: isNight),
                   onPress: () => unawaited(look?.choose(isNight ? ThemeMode.light : ThemeMode.dark)),
                 ),
+                if (chosenVoice != null)
+                  LineRow(
+                    icon: LookIcons.voice,
+                    title: texts.wayVoice,
+                    text: voiceWord(texts, session.kept.voice),
+                    onPress: onVoice,
+                  ),
                 LineRow(
                   icon: LookIcons.bell,
                   title: texts.loudRing,
@@ -461,6 +472,51 @@ class CarPage extends StatelessWidget {
           ),
           Notice(kind: NoticeKind.information, text: texts.carReviewed),
         ],
+      ],
+    );
+  }
+}
+
+String voiceWord(Texts texts, VoiceChoice choice) => switch (choice) {
+  VoiceChoice.all => texts.voiceAll,
+  VoiceChoice.atTurn => texts.voiceAtTurn,
+  VoiceChoice.none => texts.voiceNone,
+};
+
+/// How much the voice of the way says, and how it sounds.
+class VoicePage extends StatelessWidget {
+  const VoicePage({required this.session, required this.onBack, super.key});
+  final CaptainSession session;
+  final VoidCallback onBack;
+
+  void _choose(VoiceChoice choice) {
+    session.chooseVoice(choice);
+    // Whoever chooses hears at once what it means.
+    if (choice != VoiceChoice.none) {
+      session.speak([if (choice == VoiceChoice.all) 'in-200' else 'now', 'right']);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return PaperPage(
+      top: PageTop(title: texts.wayVoice, onBack: onBack),
+      children: [
+        Choices(
+          choices: [
+            for (final (choice, what) in [
+              (VoiceChoice.all, texts.voiceAllWhat),
+              (VoiceChoice.atTurn, texts.voiceAtTurnWhat),
+              (VoiceChoice.none, texts.voiceNoneWhat),
+            ])
+              Choice(value: choice, title: voiceWord(texts, choice), text: what),
+          ],
+          chosen: session.kept.voice,
+          onChoose: _choose,
+        ),
+        Notice(kind: NoticeKind.information, text: texts.voiceHow),
+        Button(text: texts.voiceTry, kind: ButtonKind.secondary, onPress: () => session.speak(['try'])),
       ],
     );
   }

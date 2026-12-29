@@ -21,7 +21,11 @@ class MapScene {
     this.drawsRoute = false,
     this.car,
     this.isStale = false,
+    this.carHeading,
     this.names = const [],
+    this.street,
+    this.driven = const [],
+    this.arrow = const [],
   });
 
   /// The points that have to be seen. Without a finger on it the map goes where they are.
@@ -45,7 +49,55 @@ class MapScene {
 
   /// The car was there a while ago.
   final bool isStale;
+
+  /// Where the car looks, in degrees from north, when somebody knows it better than from its last two places.
+  final double? carHeading;
   final List<NamedSpot> names;
+
+  /// The street in front of the car instead of [view].
+  final StreetView? street;
+
+  /// The part of the route that lies behind the car.
+  final List<Spot> driven;
+
+  /// The road through the next junction, with a point at its end.
+  final List<Spot> arrow;
+}
+
+/// The street as a captain sees it: ahead is up, and the map lies back.
+class StreetView {
+  const StreetView({
+    required this.next,
+    required this.heading,
+    required this.metresWide,
+    this.ahead = 0,
+    this.covered = 0,
+  });
+
+  /// Where the car will be in a second, so that the street moves evenly until the phone finds itself again.
+  final Spot next;
+
+  /// In degrees from north.
+  final double heading;
+
+  /// So much of the street is seen from one side to the other, beside the car.
+  final double metresWide;
+
+  /// So many metres in front of the car have to be seen, below what covers the upper [covered] of the map.
+  final double ahead;
+  final double covered;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StreetView &&
+      other.next == next &&
+      other.heading == heading &&
+      other.metresWide == metresWide &&
+      other.ahead == ahead &&
+      other.covered == covered;
+
+  @override
+  int get hashCode => Object.hash(next, heading, metresWide, ahead, covered);
 }
 
 typedef MapEngine = Widget Function(BuildContext context, MapScene scene);

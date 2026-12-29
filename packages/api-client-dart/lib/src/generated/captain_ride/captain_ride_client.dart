@@ -11,7 +11,9 @@ import 'captain_ride_client_results.dart';
 import 'models/about_captain.dart' as models show AboutCaptain;
 import 'models/captain_ride.dart' as models show CaptainRide;
 import 'models/captain_step.dart' as models show CaptainStep;
+import 'models/captain_way.dart' as models show CaptainWay;
 import 'models/finish_step.dart' as models show FinishStep;
+import 'models/from_here.dart' as models show FromHere;
 import 'models/new_position.dart' as models show NewPosition;
 import 'models/set_work.dart' as models show SetWork;
 import 'models/start_step.dart' as models show StartStep;
@@ -539,6 +541,66 @@ class CaptainRideClient {
         }),
       ),
       final int status => WithdrawFromRideDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  /// For a car that drives another street: to the customer until the arrival, then to the destination. The price stays.
+  Future<GetWayFromHereResult> getWayFromHere({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+
+    /// Made once per intention of the user and reused for every retry of it
+    required String idempotencyKey,
+    required models.FromHere body,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/v1/captain/way"));
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+        "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => GetWayFromHere200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.CaptainWay.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => GetWayFromHereDefault(
         status,
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);

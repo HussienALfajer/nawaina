@@ -2557,6 +2557,65 @@
         ]
       }
     },
+    "/v1/captain/way": {
+      "post": {
+        "description": "For a car that drives another street: to the customer until the arrival, then to the destination. The price stays.",
+        "operationId": "getWayFromHere",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FromHere"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The best way from here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainWay"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
     "/v1/captain/rides/{id}/arrive": {
       "post": {
         "operationId": "arrive",
@@ -6341,6 +6400,65 @@
           "accuracy",
           "takenAt",
           "sentAt"
+        ]
+      },
+      "FromHere": {
+        "type": "object",
+        "properties": {
+          "rideId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "The ride that is on. A late question about another one gets no way."
+          },
+          "place": {
+            "$ref": "#/components/schemas/CityPlace"
+          },
+          "heading": {
+            "nullable": true,
+            "description": "In degrees from north. Null while the car stands.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 359
+          }
+        },
+        "required": [
+          "rideId",
+          "place",
+          "heading"
+        ]
+      },
+      "CaptainWay": {
+        "type": "object",
+        "properties": {
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RideTurn"
+            }
+          }
+        },
+        "required": [
+          "metres",
+          "seconds",
+          "line",
+          "turns"
         ]
       },
       "CaptainStep": {

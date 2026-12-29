@@ -1065,6 +1065,25 @@ export type NewPosition = {
     sentAt: string;
 };
 
+export type FromHere = {
+    /**
+     * The ride that is on. A late question about another one gets no way.
+     */
+    rideId: string;
+    place: CityPlace;
+    /**
+     * In degrees from north. Null while the car stands.
+     */
+    heading: number | null;
+};
+
+export type CaptainWay = {
+    metres: number;
+    seconds: number;
+    line: Array<CityPlace>;
+    turns: Array<RideTurn>;
+};
+
 export type CaptainStep = {
     /**
      * Null when the phone does not know.
@@ -2890,6 +2909,37 @@ export type WithdrawFromRideResponses = {
 };
 
 export type WithdrawFromRideResponse = WithdrawFromRideResponses[keyof WithdrawFromRideResponses];
+
+export type GetWayFromHereData = {
+    body: FromHere;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/captain/way';
+};
+
+export type GetWayFromHereErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetWayFromHereError = GetWayFromHereErrors[keyof GetWayFromHereErrors];
+
+export type GetWayFromHereResponses = {
+    /**
+     * The best way from here
+     */
+    200: CaptainWay;
+};
+
+export type GetWayFromHereResponse = GetWayFromHereResponses[keyof GetWayFromHereResponses];
 
 export type ArriveData = {
     body: CaptainStep;

@@ -1,6 +1,7 @@
 // pnpm phone customer, pnpm phone captain, pnpm phone pieces
 // Installs an app on the connected phone or emulator and opens it. It reaches the server that
 // `pnpm start` runs on this computer. With --build-only at the end it builds the app and leaves the phone alone.
+// With --profile it is as fast as in the shops, and still says how it draws (`pnpm try lead --minutes 20`).
 // `pieces` is the page with every piece of the screens; it stands
 // beside the apps on the phone and needs no server.
 import { existsSync } from 'node:fs';
@@ -24,8 +25,10 @@ function stop(problem) {
 
 const PIECES = 'pieces';
 const apps = [...mobileApps().map((path) => path.split('/')[1]), PIECES];
-const buildOnly = process.argv.at(-1) === '--build-only';
-const [app, flag, wanted] = process.argv.slice(2, buildOnly ? -1 : undefined);
+const given = process.argv.slice(2);
+const buildOnly = given.includes('--build-only');
+const mode = given.includes('--profile') ? 'profile' : 'debug';
+const [app, flag, wanted] = given.filter((one) => one !== '--build-only' && one !== '--profile');
 if (!apps.includes(app) || (flag !== undefined && !(flag === '--device' && wanted))) {
   stop(
     `Say which app: ${apps.map((name) => `\`pnpm phone ${name}\``).join(' or ')}. With several phones, add --device and its name.`,
@@ -94,7 +97,7 @@ const [folder, id, more] =
     : [app, `com.nawaina.${app}`, []];
 try {
   console.log('Building the app. The first time takes some minutes.');
-  const file = await buildApp(await platformOf(serial), `apps/${folder}`, 'debug', address, ...more);
+  const file = await buildApp(await platformOf(serial), `apps/${folder}`, mode, address, ...more);
   if (buildOnly) {
     console.log('✓ The app is built. Nothing was installed.');
     process.exit();

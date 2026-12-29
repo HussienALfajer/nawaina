@@ -87,6 +87,10 @@ class WorkPhone {
   });
   Future<void> quiet() => _call('quiet');
 
+  /// Speaks these files one after the other. Other sound gets lower for it, and during a call the phone says nothing.
+  Future<void> say(List<String> files) => _call('say', {'files': files});
+  Future<void> hush() => _call('hush');
+
   Future<T?> _call<T>(String method, [Object? what]) async {
     try {
       return await _channel.invokeMethod<T>(method, what);

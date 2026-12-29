@@ -15,6 +15,8 @@ export const colours = {
   brand: always(COLOURS.yellow),
   onBrand: always(COLOURS.black),
   onBrandSoft: always('#4A4326'),
+  /** The turn after the next one, below it in the same bar. */
+  turnAfter: always('#34333D'),
   brandPale: always('#FFF1C0'),
   /** Text and arrows on `onBrand`, `danger`, `call` and the tiles of places. */
   onDark: always(COLOURS.white),
@@ -117,6 +119,7 @@ export const pairs: Partial<Record<ColourName, { text?: ColourName[]; marks?: Co
   soft: { marks: ['card'] },
   // The circle of a button, the stub of a ticket, the button on yellow.
   onBrand: { text: ['onDark', 'onDarkSoft', 'brand'], marks: ['onDark', 'brand'] },
+  turnAfter: { text: ['onDark'], marks: ['brand'] },
   disc: { marks: ['noonRest', 'brand'] },
   infoGround: { text: ['ink'], marks: ['link'] },
   goodGround: { text: ['ink'], marks: ['good'] },
@@ -170,6 +173,11 @@ export const type = {
   wayMinutes: { size: 40, weight: 700, line: 1.2 },
   wayMinutesLow: { size: 31, weight: 700, line: 1.2 },
   cash: { size: 96, weight: 700, line: 1.1 },
+  /** The bar with the next turn, read at arm's length while driving. */
+  turnMetres: { size: 33, weight: 700, line: 1.2 },
+  turnMetresLow: { size: 26, weight: 700, line: 1.2 },
+  turnWords: { size: 19, weight: 700, line: 1.35 },
+  turnWordsLow: { size: 18, weight: 700, line: 1.35 },
   /** Who made the map. Nobody has to read it to use the app, but it has to stand there. */
   credit: { size: 11, weight: 400, line: 1.5 },
 } as const satisfies Record<string, Type>;
@@ -179,6 +187,8 @@ export const space = { hair: 4, tight: 8, close: 12, near: 16, edge: 24, apart: 
 
 export const corner = {
   card: 26,
+  /** The bar with the next turn, over the map. */
+  turn: 24,
   sheet: 28,
   choice: 20,
   field: 18,
@@ -327,6 +337,12 @@ export const motion = {
   /** A route draws itself on the map after the page has come. */
   routeWaits: 520,
   routeDraws: 850,
+  /** The sign of the next turn. Its words and metres change at once. */
+  turnComes: 300,
+  /** The arrow of a new way, while it is looked for. */
+  spins: 1000,
+  /** A phone finds itself once a second. The street moves on evenly until the next time. */
+  street: 1000,
   /** Something small springs up: a pin, a plate, a car on the map. */
   pops: 500,
   /** Another captain was first: it is read, and then the waiting goes on by itself. */

@@ -22,7 +22,10 @@ let offer = null;
 let lastOffer = null;
 const positions = [];
 const lines = new Set();
-const work = () => ({ now: inSeconds(0), atWork, asksIfHere: null, offer, lastOffer, ride: null });
+const work = () => ({
+  ...{ now: inSeconds(0), atWork, asksIfHere: null, offer, lastOffer, ride: null },
+  ...{ suspension: null, warnings: [], news: null, account: 1 },
+});
 const tell = () => {
   for (const line of lines) line.write(`event: state\ndata: ${JSON.stringify(work())}\n\n`);
 };
@@ -42,7 +45,8 @@ const server = createServer(async (request, response) => {
       return say(200, PERSON);
     case 'GET /v1/captain/about': {
       const car = { vehicleType: 'taxi', model: 'كيا ريو', colour: 'أصفر', plate: 'حلب 000000' };
-      return say(200, { car, nearMetres: 150, noShowMinutes: 5 });
+      const office = { papers: [], portrait: null, change: null, draftKeptDays: 30, account: 1 };
+      return say(200, { ...PERSON, car, ...office, nearMetres: 150, noShowMinutes: 5 });
     }
     case 'GET /v1/captain/work':
       return say(200, work());

@@ -236,16 +236,17 @@ export const LoadingCards = () => (
 /** How long a short word about what was just saved stays, in milliseconds. */
 const SAID_FOR = 5_000;
 
-/** Says over the page that something was saved, and leaves by itself. Never for a failure. */
+/** Says over the page that something was saved, or cannot begin now, and leaves by itself. Never for a failure. */
 export function useToast() {
-  const [said, setSaid] = useState<{ words: ReactNode; number: number }>();
+  const [said, setSaid] = useState<{ words: ReactNode; isDone: boolean; number: number }>();
   useEffect(() => {
     if (!said) return;
     const timer = setTimeout(() => setSaid(undefined), SAID_FOR);
     return () => clearTimeout(timer);
   }, [said]);
   const say = useCallback(
-    (words: ReactNode) => setSaid((last) => ({ words, number: (last?.number ?? 0) + 1 })),
+    (words: ReactNode, isDone = true) =>
+      setSaid((last) => ({ words, isDone, number: (last?.number ?? 0) + 1 })),
     [],
   );
   const toast = (
@@ -253,7 +254,7 @@ export function useToast() {
     <div className="toast-place" role="status">
       {said && (
         <p className="toast" key={said.number}>
-          <Icon name="success" />
+          <Icon name={said.isDone ? 'success' : 'warning'} />
           <span>{said.words}</span>
         </p>
       )}

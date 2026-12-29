@@ -147,14 +147,14 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
     onAll: (kind) => say(<Text id={kind === 'signedConsent' ? 'consentKept' : 'pictureKept'} />),
   });
   const photograph = (kind: PaperKind) => {
-    if (!online) return say(<Text id="offlinePhotographs" />);
+    if (!online) return say(<Text id="offlinePhotographs" />, false);
     if (isBusy || photographing.kind) return;
     if (kind === 'criminalRecord' && !now.hasSignedConsent) return show({ at: 'consent' });
     forgetFailure();
     photographing.begin(kind, papers.find((one) => one.kind === kind)?.arrived ?? []);
   };
   const openPaper = (kind: ApplicationPaper['kind']) =>
-    online ? show({ at: 'paper', kind }) : say(<Text id="offlinePapers" />);
+    online ? show({ at: 'paper', kind }) : say(<Text id="offlinePapers" />, false);
 
   if (now.state !== 'sent') {
     return (

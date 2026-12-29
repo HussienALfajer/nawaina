@@ -2046,6 +2046,7 @@ h1[tabindex="-1"]:focus {
 
 .paper {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   align-content: start;
   padding: 10px 10px 14px;
@@ -2053,6 +2054,10 @@ h1[tabindex="-1"]:focus {
 
 .paper > :not(.paper-picture) {
   margin-inline: 6px;
+}
+
+.paper .ride-state {
+  white-space: normal;
 }
 
 .paper b {

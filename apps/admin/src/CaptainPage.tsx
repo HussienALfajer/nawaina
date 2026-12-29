@@ -165,7 +165,7 @@ type FileProps = {
   id: string;
   tab: 'hisPapers' | 'hisHistory';
   reader: string;
-  say: (words: React.ReactNode) => void;
+  say: (words: React.ReactNode, isDone?: boolean) => void;
   onEnded: () => void;
 };
 /** Papers and what happened, for whoever may open papers. */
@@ -178,7 +178,7 @@ function File({ id, tab, reader, say, onEnded }: FileProps) {
     return failure ? <NotOpened failure={failure} onRetry={again} /> : online ? <LoadingTable /> : null;
   }
   const open = (paper: CaptainPaper) => {
-    if (!online) return say(<Text id="offlinePapers" />);
+    if (!online) return say(<Text id="offlinePapers" />, false);
     setOpened(paper);
   };
   const dayOf = (at: string) => syrianDay(new Date(at));

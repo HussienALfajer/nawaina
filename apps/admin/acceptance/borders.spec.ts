@@ -110,10 +110,12 @@ test('AC-15 a known ride with old and new price before approving, by the keyboar
   await approveTariff(nawaina, owner, periods({ ...RATES, kmOutside: 90_00 }));
   await inside('owner', '/borders');
   await mapIsReady(page);
-  // Both eastern corners move to the west with the arrows, until the hospital lies outside.
+  // Both eastern corners move to the west with the arrows, until the hospital lies outside: 7 long steps of 32 pixels
+  // and 4 of 4. Every press draws the whole map, which is slow without a graphics card beside other tests.
   for (const number of [2, 3]) {
     await point(page, number).focus();
-    for (let step = 0; step < 60; step += 1) await page.keyboard.press('ArrowLeft');
+    for (let step = 0; step < 7; step += 1) await page.keyboard.press('Shift+ArrowLeft');
+    for (let step = 0; step < 4; step += 1) await page.keyboard.press('ArrowLeft');
   }
   await button(page, REVIEW).click();
   await expect(page.getByText('مثال: مسجد قباء إلى مستشفى الحكمة')).toBeVisible();

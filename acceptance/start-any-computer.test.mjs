@@ -100,6 +100,15 @@ async function untilStarted(started, env) {
   }
 }
 
+/** An answer of the server can arrive before a line that it printed earlier, because they come by different ways. */
+async function untilPrinted(started, line) {
+  const deadline = Date.now() + 10_000;
+  while (!line.test(started.output)) {
+    assert.ok(Date.now() < deadline, `pnpm start did not print ${line}:\n${started.output}`);
+    await sleep(50);
+  }
+}
+
 after(() => {
   for (const project of projects) {
     spawnSync('docker', ['compose', '--project-name', project, 'down', '--volumes'], {
@@ -135,7 +144,7 @@ test('AC-9 Ctrl+C ends everything, and a record saved before is there after the 
         first = await send('OFFICE_PORT');
         assert.equal(first.status, 201, JSON.stringify(first));
         // Whoever develops reads the code here (S-009).
-        assert.match(started.output, /\+963944000123.*\b\d{6}\b/);
+        await untilPrinted(started, /\+963944000123.*\b\d{6}\b/);
         const reachable = await Promise.all(
           addresses.flatMap((address) => WEB.map((name) => answers(address, env[name]))),
         );

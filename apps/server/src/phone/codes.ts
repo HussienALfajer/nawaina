@@ -49,8 +49,17 @@ export class Codes {
     this.#channel = channel;
   }
 
-  /** Sends a code, when no limit is reached, and says until when it works. It ends the one before (D-050). */
-  async send(number: string, app: App, address: string, key: string): Promise<Date> {
+  /**
+   * Sends a code, when no limit is reached, and says until when it works. It ends the one before (D-050).
+   * `forOffice` is the panel, which opens an application for a number that is no captain's yet.
+   */
+  async send(
+    number: string,
+    app: App,
+    address: string,
+    key: string,
+    forOffice?: (db: Kysely<DB>) => Promise<void>,
+  ): Promise<Date> {
     const countryCode = countryCodeOf(number);
     if (!countryCode) throw new ProblemError(400, 'validation_failed', 'This is not a clean phone number');
     const code = String(randomInt(1_000_000)).padStart(6, '0');
@@ -77,8 +86,16 @@ export class Codes {
         .select('id')
         .where('number', '=', number)
         .executeTakeFirst();
+      if (forOffice) {
+        if (known) {
+          throw new ProblemError(409, 'number_taken', 'This number belongs to a captain', {
+            reason: 'captain',
+          });
+        }
+        await forOffice(db);
+      }
       const reached = await this.#sharedLimit(db, countryCode, addressHash);
-      if (app === 'captain' && !known) {
+      if (app === 'captain' && !known && !forOffice) {
         // Counted, so that nobody asks for one number after the other who drives for us.
         if (reached === 'address') {
           this.#report(reached, countryCode);

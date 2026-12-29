@@ -140,7 +140,7 @@ test('AC-5 no picture of a criminal record without a signed consent, whoever tri
       row?.id,
       Buffer.alloc(200),
     ]);
-  await expect(insert()).rejects.toThrow();
+  await expect(insert()).rejects.toThrow('transition_refused');
   await photograph(nawaina, reviewer, id, 'signedConsent');
   const consents = await nawaina.query(
     'select which, how from consents where application_id = $1 order by id',

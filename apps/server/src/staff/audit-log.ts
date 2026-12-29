@@ -1,6 +1,6 @@
 import { type Kysely, sql } from 'kysely';
 import type { DB } from '../database/schema.generated.ts';
-import type { Permission } from './roles.ts';
+import type { GivenRole, Permission, Role, Switched } from './roles.ts';
 
 type Channel = 'panel' | 'command';
 /** Who did it, and from where (INV-9). */
@@ -23,14 +23,47 @@ export type LogLine =
   | ({ action: 'tariff_approved'; subject: string; new: { number: number; startsAt: string } } & By)
   | ({ action: 'area_approved'; subject: string; new: { kind: string; startsAt: string } } & By)
   /** Which ride, whose and the ID of that person, never the number itself. */
-  | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string; person: string } } & By);
+  | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string; person: string } } & By)
+  | TeamLine
+  | PersonLine;
+
+/** The subject is the ID of whom it is about. No e-mail and no name. */
+type TeamLine =
+  | ({ action: 'staff_invited'; subject: string; new: { role: GivenRole } } & By)
+  | ({ action: 'staff_role_changed'; subject: string; old: { role: Role }; new: { role: GivenRole } } & By)
+  | ({ action: 'staff_new_phone' | 'staff_stopped' | 'staff_returned'; subject: string } & By)
+  | ({ action: 'permission_changed'; subject: Switched; old: Given; new: Given } & By);
+type Given = { role: GivenRole; isOn: boolean };
+
+/** The subject is the ID of the application or of the captain: a name here would outlive both (INV-12). */
+type PersonLine =
+  | ({
+      action:
+        | 'application_opened'
+        | 'application_corrected'
+        | 'application_erased'
+        | 'application_activated'
+        | 'application_rejected'
+        | 'applicant_number_shown'
+        | 'captain_number_shown'
+        | 'criminal_record_read'
+        | 'interview_set';
+      subject: string;
+    } & By)
+  | ({
+      action: 'document_opened' | 'document_photographed' | 'document_accepted' | 'document_sent_back';
+      subject: string;
+      new: { document: string; kind: string };
+    } & By)
+  | ({ action: 'face_matched' | 'car_checked'; subject: string; new: { isDone: boolean } } & By);
 
 type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: string };
 
 const kindOf = (action: LogLine['action']) => {
   if (/^(landmark|tariff|area)_/.test(action)) return 'city';
   if (action === 'setting_changed') return 'settings';
-  return action === 'number_shown' ? 'people' : 'access';
+  if (/^(staff|permission)_/.test(action)) return 'team';
+  return /^(signed_|link_|refused)/.test(action) ? 'access' : 'people';
 };
 
 /** Adds one line. In the transaction of what it is about, so that neither exists without the other. */
@@ -64,7 +97,26 @@ export async function readLog(
     .selectFrom('audit_log as l')
     .leftJoin('staff as by', 'by.id', 'l.staff_id')
     .leftJoin('staff as about', (join) =>
-      join.on('l.action', '=', 'link_made').on(sql`about.id::text`, '=', sql.ref('l.subject')),
+      join
+        .on((on) => on.or([on('l.action', '=', 'link_made'), on('l.kind', '=', 'team')]))
+        .on(sql`about.id::text`, '=', sql.ref('l.subject')),
+    )
+    .leftJoin('applications as a', (join) =>
+      join.on('l.kind', '=', 'people').on(sql`a.id::text`, '=', sql.ref('l.subject')),
+    )
+    // The captain that the application became, or whom the line names itself.
+    .leftJoin('captains as k', (join) =>
+      join
+        .on('l.kind', '=', 'people')
+        .on((on) =>
+          on.or([on(sql`k.id::text`, '=', sql.ref('l.subject')), on('k.id', '=', on.ref('a.captain_id'))]),
+        ),
+    )
+    .select(['a.short_number as application', 'k.short_number as captain'])
+    .select(
+      sql<string | null>`coalesce(k.first_name || ' ' || k.last_name, a.first_name || ' ' || a.last_name)`.as(
+        'person',
+      ),
     )
     .select([
       'l.id',

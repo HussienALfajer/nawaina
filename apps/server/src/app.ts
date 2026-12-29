@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { ConsoleLogger, Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { json } from 'express';
+import { CaptainsModule } from './captains/captains.module.ts';
 import { CityModule } from './city/city.module.ts';
 import { DatabaseModule } from './database/database.ts';
 import { HealthModule } from './health/health.ts';
@@ -24,12 +26,15 @@ import { StaffModule } from './staff/staff.ts';
     CityModule,
     SettingsModule,
     RidesModule,
+    CaptainsModule,
   ],
 })
 class AppModule {}
 
 export async function createApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    // Below, because one address takes more than the others.
+    bodyParser: false,
     logger: new ConsoleLogger({ json: true, logLevels: ['log', 'warn', 'error', 'fatal'] }),
   });
   app.disable('x-powered-by');
@@ -37,6 +42,9 @@ export async function createApp(): Promise<NestExpressApplication> {
   // that this program names last. The limits of the sign-in count by it.
   app.set('trust proxy', 'loopback');
   app.use(requestId);
+  // A picture of 600 KB, in Base64. Everybody else sends at most 100 KB.
+  app.use('/v1/admin/documents', json({ limit: '1mb' }));
+  app.use(json({ limit: '100kb' }));
   app.useGlobalFilters(new ProblemFilter());
   app.useGlobalPipes(
     new StandardSchemaValidationPipe({

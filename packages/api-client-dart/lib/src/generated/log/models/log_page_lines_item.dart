@@ -27,6 +27,18 @@ class LogPageLinesItem {
     this.oldText,
     this.newText,
 
+    /// With permission_changed: whose permission it is.
+    this.role,
+
+    /// With permission_changed, face_matched and car_checked.
+    this.isOn,
+
+    /// C-104 or J-31. The name of the same person is in subject, until it is erased.
+    this.about,
+
+    /// Which paper, with those about one.
+    this.document,
+
     /// With area_approved: cityBorder or serviceArea.
     this.area,
 
@@ -68,6 +80,12 @@ class LogPageLinesItem {
       new2: json.containsKey("new") ? json["new"] as num : null,
       oldText: json.containsKey("oldText") ? json["oldText"] as String : null,
       newText: json.containsKey("newText") ? json["newText"] as String : null,
+      role: json.containsKey("role") ? json["role"] as String : null,
+      isOn: json.containsKey("isOn") ? json["isOn"] as bool : null,
+      about: json.containsKey("about") ? json["about"] as String : null,
+      document: json.containsKey("document")
+          ? json["document"] as String
+          : null,
       area: json.containsKey("area") ? json["area"] as String : null,
       startsAt: json.containsKey("startsAt")
           ? DateTime.parse(json["startsAt"] as String).toUtc()
@@ -112,6 +130,18 @@ class LogPageLinesItem {
 
   final String? newText;
 
+  /// With permission_changed: whose permission it is.
+  final String? role;
+
+  /// With permission_changed, face_matched and car_checked.
+  final bool? isOn;
+
+  /// C-104 or J-31. The name of the same person is in subject, until it is erased.
+  final String? about;
+
+  /// Which paper, with those about one.
+  final String? document;
+
   /// With area_approved: cityBorder or serviceArea.
   final String? area;
 
@@ -140,6 +170,10 @@ class LogPageLinesItem {
     "new",
     "oldText",
     "newText",
+    "role",
+    "isOn",
+    "about",
+    "document",
     "area",
     "startsAt",
     "reason",
@@ -165,6 +199,10 @@ class LogPageLinesItem {
     if (this.new2 != null) "new": this.new2,
     if (this.oldText != null) "oldText": this.oldText,
     if (this.newText != null) "newText": this.newText,
+    if (this.role != null) "role": this.role,
+    if (this.isOn != null) "isOn": this.isOn,
+    if (this.about != null) "about": this.about,
+    if (this.document != null) "document": this.document,
     if (this.area != null) "area": this.area,
     if (this.startsAt != null)
       "startsAt": this.startsAt?.toUtc().toIso8601String(),

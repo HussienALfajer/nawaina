@@ -6,9 +6,12 @@ import 'exports.dart'
     as clients
     show
         AboutClient,
+        ApplicationClient,
         AreaClient,
+        CaptainClient,
         CaptainRideClient,
         CustomerRideClient,
+        DocumentClient,
         HomeClient,
         LandmarkClient,
         LandmarkReviewClient,
@@ -17,7 +20,8 @@ import 'exports.dart'
         RideAdminClient,
         SettingsClient,
         StaffClient,
-        TariffClient;
+        TariffClient,
+        TeamClient;
 
 export 'exports.dart';
 
@@ -42,7 +46,17 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.ApplicationClient application = clients.ApplicationClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.AreaClient area = clients.AreaClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.CaptainClient captain = clients.CaptainClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
@@ -58,6 +72,11 @@ final class NawainaApi {
         baseUrl: baseUrl,
         prepareRequest: prepareRequest,
       );
+  late final clients.DocumentClient document = clients.DocumentClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.HomeClient home = clients.HomeClient(
     _client,
     baseUrl: baseUrl,
@@ -100,6 +119,11 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.TariffClient tariff = clients.TariffClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.TeamClient team = clients.TeamClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

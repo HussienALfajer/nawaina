@@ -26,6 +26,7 @@ import { Permission, permissionsOf, Role } from './roles.ts';
 import { Secrets } from './secrets.ts';
 import { type Person, Sessions } from './sessions.ts';
 import { SignIn } from './sign-in.ts';
+import { TeamController } from './team.ts';
 
 const StaffPerson = z
   .object({
@@ -36,11 +37,11 @@ const StaffPerson = z
   })
   .meta({ id: 'StaffPerson' });
 type StaffPerson = z.infer<typeof StaffPerson>;
-const shown = ({ id, name, role }: Person): StaffPerson => ({
+const shown = async (db: Database, { id, name, role }: Person): Promise<StaffPerson> => ({
   id,
   name,
   role,
-  permissions: permissionsOf(role),
+  permissions: await permissionsOf(db, role),
 });
 
 const Code = z.string().max(40).describe('Six digits of the phone, or ten of a paper code.');
@@ -93,15 +94,18 @@ export class StaffController {
   readonly #signIn: SignIn;
   readonly #sessions: Sessions;
   readonly #people: People;
+  readonly #database: Database;
 
   constructor(
     @Inject(SignIn) signIn: SignIn,
     @Inject(Sessions) sessions: Sessions,
     @Inject(People) people: People,
+    @Inject(Database) database: Database,
   ) {
     this.#signIn = signIn;
     this.#sessions = sessions;
     this.#people = people;
+    this.#database = database;
   }
 
   @Post('sessions')
@@ -115,7 +119,7 @@ export class StaffController {
   ): Promise<StaffPerson> {
     const { person, token } = await this.#signIn.signIn(credentials, key);
     giveCookie(response, token);
-    return shown(person);
+    return shown(this.#database, person);
   }
 
   @Get('sessions/current')
@@ -123,8 +127,8 @@ export class StaffController {
   @ApiOperation({ operationId: 'getStaffSession' })
   @ApiResponse({ status: 200, description: 'Who is inside', standardSchema: StaffPerson })
   @Failure()
-  current(@Staff() person: Person): StaffPerson {
-    return shown(person);
+  current(@Staff() person: Person): Promise<StaffPerson> {
+    return shown(this.#database, person);
   }
 
   @Delete('sessions/current')
@@ -164,12 +168,12 @@ export class StaffController {
   ): Promise<OpenedStaffAccount> {
     const opened = await this.#people.useLink(token, password, code, key);
     giveCookie(response, opened.token);
-    return { person: shown(opened.person), paperCodes: opened.paperCodes };
+    return { person: await shown(this.#database, opened.person), paperCodes: opened.paperCodes };
   }
 }
 
 const Named = z.object({ id: z.uuid(), name: z.string() });
-const LogKind = z.enum(['access', 'settings', 'city', 'people']);
+const LogKind = z.enum(['access', 'settings', 'city', 'people', 'team']);
 const LogQuery = z.object({
   kind: LogKind.optional(),
   who: z.uuid().optional(),
@@ -196,6 +200,13 @@ const LogPage = z
         new: z.number().optional(),
         oldText: z.string().optional().describe('The name of a place, or a setting that is no number.'),
         newText: z.string().optional(),
+        role: z.string().optional().describe('With permission_changed: whose permission it is.'),
+        isOn: z.boolean().optional().describe('With permission_changed, face_matched and car_checked.'),
+        about: z
+          .string()
+          .optional()
+          .describe('C-104 or J-31. The name of the same person is in subject, until it is erased.'),
+        document: z.string().optional().describe('Which paper, with those about one.'),
         area: z.string().optional().describe('With area_approved: cityBorder or serviceArea.'),
         startsAt: z.iso.datetime().optional().describe('From when the new prices or borders count.'),
         reason: z.string().optional(),
@@ -214,6 +225,24 @@ function textOf(value: unknown): string {
   if (typeof value !== 'object' || value === null) return String(value ?? '');
   const { name, text, reason } = value as Record<string, unknown>;
   return String(name ?? text ?? reason ?? '');
+}
+type Row = Awaited<ReturnType<typeof readLog>>['rows'][number];
+function teamOf({ action, subject, old, new: now }: Row) {
+  const [before, after] = [old, now] as ({ role?: string; isOn?: boolean } | null)[];
+  if (action === 'permission_changed') {
+    return { permission: subject ?? '', role: after?.role ?? '', isOn: after?.isOn ?? false };
+  }
+  return { ...(before?.role && { oldText: before.role }), ...(after?.role && { newText: after.role }) };
+}
+/** An erased applicant has only the number of the application left. */
+function applicantOf({ subject, application, captain, person, new: now }: Row) {
+  const { kind, isDone } = (now ?? {}) as { kind?: string; isDone?: boolean };
+  return {
+    about: captain ? `C-${captain}` : `J-${application}`,
+    ...(person && { subject: { id: subject ?? '', name: person } }),
+    ...(kind && { document: kind }),
+    ...(isDone !== undefined && { isOn: isDone }),
+  };
 }
 /** Of a phone number that was shown. Whose ID is kept too, and nobody needs it on the page. */
 function shownNumberOf(value: unknown): { ride: string; whose: string } {
@@ -256,7 +285,8 @@ export class LogController {
       kind: row.kind,
       action: row.action,
       ...(row.action === 'refused' && { permission: row.subject ?? '' }),
-      ...(row.action === 'link_made' && { subject: { id: row.subject ?? '', name: row.about_name ?? '' } }),
+      ...((row.action === 'link_made' || row.kind === 'team') &&
+        row.about_name !== null && { subject: { id: row.subject ?? '', name: row.about_name } }),
       ...(row.action === 'setting_changed' && {
         setting: row.subject ?? '',
         ...(typeof row.new === 'number' || typeof row.old === 'number'
@@ -266,15 +296,17 @@ export class LogController {
       }),
       ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
       ...(row.kind === 'city' && valuesOf(row.new)),
-      ...(row.kind === 'people' && shownNumberOf(row.new)),
+      ...(row.kind === 'team' && teamOf(row)),
+      ...(row.action === 'number_shown' && shownNumberOf(row.new)),
+      ...(row.kind === 'people' && row.action !== 'number_shown' && applicantOf(row)),
     }));
     return { lines, next, people };
   }
 }
 
 @Module({
-  controllers: [StaffController, LogController],
+  controllers: [StaffController, LogController, TeamController],
   providers: [Secrets, Sessions, SignIn, People],
-  exports: [Sessions],
+  exports: [Sessions, Secrets],
 })
 export class StaffModule {}

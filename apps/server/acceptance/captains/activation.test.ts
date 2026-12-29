@@ -130,7 +130,7 @@ test('AC-7 with one missing step the server and the database refuse the activati
     await prepareOthers(id);
     const now = await readApplication(nawaina, reviewer, id);
     expect((await activate(nawaina, reviewer, now)).status, missing).toBe(409);
-    await expect(byHand(now), missing).rejects.toThrow();
+    await expect(byHand(now), missing).rejects.toThrow('transition_refused');
     expect(await captainsWith(about.number), missing).toEqual([]);
   }
 });
@@ -142,7 +142,7 @@ test('AC-7 a paper that ended after it was accepted stops the activation, and is
     [ready.id, await dayFromNow(nawaina, -1)],
   );
   expect(await activate(nawaina, reviewer, ready)).toMatchObject({ body: { code: 'date_not_valid' } });
-  await expect(byHand(ready)).rejects.toThrow();
+  await expect(byHand(ready)).rejects.toThrow('transition_refused');
   const now = await readApplication(nawaina, reviewer, ready.id);
   expect(paperOf(now, 'insurance')).toMatchObject({ isValid: false });
   // Sent back, photographed again and accepted, it goes on.

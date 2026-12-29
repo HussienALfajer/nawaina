@@ -7,6 +7,7 @@ const [file] = process.argv.slice(2);
 if (!file) throw new Error('Name the file to write the contract to');
 process.env.DATABASE_URL ??= 'postgres://nobody@127.0.0.1/nothing';
 process.env.SECRETS_KEY ??= 'only for the contract, which holds no secrets';
+process.env.ADMIN_URL ??= 'http://127.0.0.1:9';
 process.env.SIGN_IN_CODES ??= 'off';
 process.env.MAP_FOLDER ??= 'nowhere';
 process.env.ROUTING_URL ??= 'http://127.0.0.1:9';

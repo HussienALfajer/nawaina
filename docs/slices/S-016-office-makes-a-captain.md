@@ -52,6 +52,8 @@ The team:
 - `captain:add` stays for development. `pnpm play` gets an invented applicant.
 - The drafts of the consent for the criminal record and of the car owner's consent go to the owner with the report, for the lawyer.
 
+- The acceptance tests were written first and committed in `cf7742f`: 43 for the server failed with `not_found`, 16 for the panel because the pages did not exist.
+
 ### Plan
 
 - **Data.** `0011_team_and_captains.sql`: `staff.stopped_at` and `role_permissions` (a row for each switchable permission and role, so that the database itself refuses the fixed ones); `applications`, `documents`, `document_pictures`, `consents` for an application, the car in `captain_work`. The database holds what must never happen: activation without everything (trigger), a picture of a criminal record without a consent (trigger), two at work with one car (partial unique index), a stopped person with a session (trigger).

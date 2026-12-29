@@ -97,7 +97,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changePlaces' | 'readRides'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces'>;
 };
 
 export type StaffLink = {
@@ -169,6 +169,22 @@ export type LogPage = {
         oldText?: string;
         newText?: string;
         /**
+         * With permission_changed: whose permission it is.
+         */
+        role?: string;
+        /**
+         * With permission_changed, face_matched and car_checked.
+         */
+        isOn?: boolean;
+        /**
+         * C-104 or J-31. The name of the same person is in subject, until it is erased.
+         */
+        about?: string;
+        /**
+         * Which paper, with those about one.
+         */
+        document?: string;
+        /**
          * With area_approved: cityBorder or serviceArea.
          */
         area?: string;
@@ -197,6 +213,60 @@ export type LogPage = {
         id: string;
         name: string;
     }>;
+};
+
+export type Team = {
+    people: Array<TeamMember>;
+};
+
+export type TeamMember = {
+    id: string;
+    name: string;
+    role: 'owner' | 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
+    /**
+     * invited: has not opened the link yet.
+     */
+    state: 'active' | 'invited' | 'stopped';
+    isYou: boolean;
+    /**
+     * Null for somebody who was never inside.
+     */
+    lastSeenAt: string | null;
+};
+
+export type NewTeamMember = {
+    name: string;
+    email: string;
+    role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
+};
+
+export type TeamLink = {
+    id: string;
+    /**
+     * Shown once. It opens the account within 24 hours.
+     */
+    link: string;
+};
+
+export type NewRole = {
+    role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
+};
+
+export type PermissionTable = {
+    /**
+     * Everything that is not in here is the owner’s alone.
+     */
+    switches: Array<PermissionSwitch>;
+};
+
+export type PermissionSwitch = {
+    role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
+    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces';
+    isOn: boolean;
+    /**
+     * Send back the one that you saw.
+     */
+    version: number;
 };
 
 export type Home = {
@@ -1375,6 +1445,328 @@ export type ShownNumber = {
     number: string;
 };
 
+export type ApplicationList = {
+    applications: Array<ApplicationRow>;
+    /**
+     * Without the rejected ones, which stand at the end until they are erased.
+     */
+    waiting: number;
+};
+
+export type ApplicationRow = {
+    id: string;
+    number: string;
+    name: string;
+    model: string;
+    sentAt: string;
+    stage: 'sentBack' | 'expired' | 'papers' | 'toReview' | 'interview' | 'face' | 'car' | 'agreement' | 'criminalRecord' | 'ready' | 'rejected' | 'activated';
+    /**
+     * With papers: how many have not arrived.
+     */
+    missing: number;
+    interviewAt: string | null;
+};
+
+export type ApplicantNumber = {
+    /**
+     * In its clean form, such as +963944000123.
+     */
+    number: string;
+};
+
+export type ApplicantCode = {
+    expiresAt: string;
+};
+
+export type NewApplication = {
+    firstName: string;
+    lastName: string;
+    car: ApplicantCar;
+    /**
+     * In its clean form, such as +963944000123.
+     */
+    number: string;
+    code: string;
+    /**
+     * The applicant agreed that we keep their papers (INV-12).
+     */
+    hasConsented: true;
+};
+
+export type ApplicantCar = {
+    type: 'taxi' | 'private';
+    /**
+     * With the year in which it was built.
+     */
+    model: string;
+    colour: string;
+    plate: string;
+    /**
+     * It is registered in the name of the applicant.
+     */
+    isOwn: boolean;
+};
+
+export type Application = {
+    id: string;
+    number: string;
+    /**
+     * Send back the one that you saw.
+     */
+    version: number;
+    state: 'sent' | 'rejected' | 'activated';
+    stage: 'sentBack' | 'expired' | 'papers' | 'toReview' | 'interview' | 'face' | 'car' | 'agreement' | 'criminalRecord' | 'ready' | 'rejected' | 'activated';
+    firstName: string;
+    lastName: string;
+    hiddenNumber: string;
+    /**
+     * Null after the activation: it stands with the captain.
+     */
+    car: ApplicantCar | null;
+    sentAt: string | null;
+    /**
+     * Null when the person applied on their phone.
+     */
+    openedBy: string | null;
+    /**
+     * Captains with the same plate and type.
+     */
+    sameCar: Array<OtherCaptain>;
+    papers: Array<ApplicationPaper>;
+    /**
+     * Without it no criminal record is photographed.
+     */
+    hasSignedConsent: boolean;
+    /**
+     * Every paper is accepted, or will be brought.
+     */
+    canMeet: boolean;
+    /**
+     * Without it no interview is arranged.
+     */
+    officeAddress: string | null;
+    interview: {
+        at: string;
+        note: string | null;
+    } | null;
+    face: DoneBy | null;
+    carCheck: DoneBy | null;
+    agreement: DoneBy | null;
+    decision: {
+        by: string;
+        at: string;
+        reason: string | null;
+    } | null;
+    captainId: string | null;
+    /**
+     * In Syria.
+     */
+    today: string;
+    /**
+     * A criminal record that was issued earlier is too old.
+     */
+    oldestRecord: string;
+};
+
+export type OtherCaptain = {
+    id: string;
+    name: string;
+    since: string;
+};
+
+export type ApplicationPaper = {
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+    /**
+     * Null as long as nothing arrived.
+     */
+    id: string | null;
+    version: number | null;
+    state: 'missing' | 'arriving' | 'sent' | 'accepted' | 'sentBack' | 'toBring';
+    /**
+     * How many belong to it.
+     */
+    pictures: number;
+    /**
+     * The parts that are here, from 1.
+     */
+    arrived: Array<number>;
+    /**
+     * What the date on it says. Null without one.
+     */
+    day: 'ends' | 'issued' | null;
+    date: string | null;
+    /**
+     * False when the date on it is no longer good.
+     */
+    isValid: boolean;
+    /**
+     * It was read and given back, so there is no picture.
+     */
+    isReturned: boolean;
+    reason: string | null;
+};
+
+export type DoneBy = {
+    by: string;
+    at: string;
+};
+
+export type CorrectedApplication = {
+    version: number;
+    firstName: string;
+    lastName: string;
+    car: ApplicantCar;
+};
+
+export type NewInterview = {
+    version: number;
+    at: string;
+    /**
+     * What the applicant brings or repairs before.
+     */
+    note: string | null;
+};
+
+export type ApplicationTick = {
+    version: number;
+    isDone: boolean;
+};
+
+export type ReadCriminalRecord = {
+    version: number;
+    /**
+     * When it was issued.
+     */
+    date: string;
+};
+
+export type SeenVersion = {
+    version: number;
+};
+
+export type RefusalReason = {
+    version: number;
+    /**
+     * The applicant reads it as it is written.
+     */
+    reason: string;
+};
+
+export type NewPaperPicture = {
+    applicationId: string;
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard' | 'agreement' | 'signedConsent';
+    part: number;
+    /**
+     * JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64.
+     */
+    picture: string;
+};
+
+export type OpenedPaper = {
+    id: string;
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard' | 'agreement' | 'signedConsent';
+    version: number;
+    /**
+     * In Base64, in the order of their parts.
+     */
+    pictures: Array<string>;
+};
+
+export type AcceptedPaper = {
+    version: number;
+    /**
+     * As it is printed on the paper. Null for a paper without one.
+     */
+    date: string | null;
+};
+
+export type CaptainList = {
+    captains: Array<CaptainRow>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+    /**
+     * All captains, whatever is searched for.
+     */
+    total: number;
+};
+
+export type CaptainRow = {
+    id: string;
+    number: string;
+    name: string;
+    model: string;
+    plate: string;
+    vehicleType: 'taxi' | 'private';
+    /**
+     * free: at work and without a ride.
+     */
+    state: 'free' | 'ride' | 'off';
+    /**
+     * Completed ones.
+     */
+    rides: number;
+    since: string;
+};
+
+export type CaptainFile = {
+    id: string;
+    number: string;
+    name: string;
+    model: string;
+    plate: string;
+    vehicleType: 'taxi' | 'private';
+    /**
+     * free: at work and without a ride.
+     */
+    state: 'free' | 'ride' | 'off';
+    /**
+     * Completed ones.
+     */
+    rides: number;
+    since: string;
+    colour: string;
+    hiddenNumber: string;
+    /**
+     * Null for the invented ones of development.
+     */
+    activatedBy: string | null;
+    sameCar: Array<OtherCaptain>;
+};
+
+export type CaptainHistory = {
+    papers: Array<CaptainPaper>;
+    /**
+     * Newest first, the application included.
+     */
+    events: Array<CaptainEvent>;
+};
+
+export type CaptainPaper = {
+    id: string;
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard' | 'agreement' | 'signedConsent';
+    date: string | null;
+    isValid: boolean;
+    hasPicture: boolean;
+    acceptedBy: string;
+    acceptedAt: string;
+};
+
+export type CaptainEvent = {
+    id: string;
+    at: string;
+    who: string;
+    /**
+     * As in the log. Show an unknown one as it is.
+     */
+    action: string;
+    /**
+     * Which paper, with those about one.
+     */
+    document: string | null;
+};
+
 export type CreateSignInCodeData = {
     body: NewSignInCode;
     headers: {
@@ -1702,7 +2094,7 @@ export type ReadLogData = {
     body?: never;
     path?: never;
     query?: {
-        kind?: 'access' | 'settings' | 'city' | 'people';
+        kind?: 'access' | 'settings' | 'city' | 'people' | 'team';
         who?: string;
         /**
          * `next` of the page before
@@ -1729,6 +2121,250 @@ export type ReadLogResponses = {
 };
 
 export type ReadLogResponse = ReadLogResponses[keyof ReadLogResponses];
+
+export type ReadTeamData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/staff';
+};
+
+export type ReadTeamErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadTeamError = ReadTeamErrors[keyof ReadTeamErrors];
+
+export type ReadTeamResponses = {
+    /**
+     * Everybody, the owner first
+     */
+    200: Team;
+};
+
+export type ReadTeamResponse = ReadTeamResponses[keyof ReadTeamResponses];
+
+export type InviteTeamMemberData = {
+    body: NewTeamMember;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/staff';
+};
+
+export type InviteTeamMemberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type InviteTeamMemberError = InviteTeamMemberErrors[keyof InviteTeamMemberErrors];
+
+export type InviteTeamMemberResponses = {
+    /**
+     * The person and their link
+     */
+    201: TeamLink;
+};
+
+export type InviteTeamMemberResponse = InviteTeamMemberResponses[keyof InviteTeamMemberResponses];
+
+export type ChangeTeamRoleData = {
+    body: NewRole;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/staff/{id}/role';
+};
+
+export type ChangeTeamRoleErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeTeamRoleError = ChangeTeamRoleErrors[keyof ChangeTeamRoleErrors];
+
+export type ChangeTeamRoleResponses = {
+    /**
+     * The team as it is now
+     */
+    200: Team;
+};
+
+export type ChangeTeamRoleResponse = ChangeTeamRoleResponses[keyof ChangeTeamRoleResponses];
+
+export type RenewTeamPhoneData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/staff/{id}/new-phone';
+};
+
+export type RenewTeamPhoneErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RenewTeamPhoneError = RenewTeamPhoneErrors[keyof RenewTeamPhoneErrors];
+
+export type RenewTeamPhoneResponses = {
+    /**
+     * The only link that opens the account
+     */
+    200: TeamLink;
+};
+
+export type RenewTeamPhoneResponse = RenewTeamPhoneResponses[keyof RenewTeamPhoneResponses];
+
+export type StopTeamMemberData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/staff/{id}/stop';
+};
+
+export type StopTeamMemberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type StopTeamMemberError = StopTeamMemberErrors[keyof StopTeamMemberErrors];
+
+export type StopTeamMemberResponses = {
+    /**
+     * Outside from this moment on
+     */
+    200: Team;
+};
+
+export type StopTeamMemberResponse = StopTeamMemberResponses[keyof StopTeamMemberResponses];
+
+export type ReturnTeamMemberData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/staff/{id}/return';
+};
+
+export type ReturnTeamMemberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReturnTeamMemberError = ReturnTeamMemberErrors[keyof ReturnTeamMemberErrors];
+
+export type ReturnTeamMemberResponses = {
+    /**
+     * May enter again
+     */
+    200: Team;
+};
+
+export type ReturnTeamMemberResponse = ReturnTeamMemberResponses[keyof ReturnTeamMemberResponses];
+
+export type ReadPermissionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/permissions';
+};
+
+export type ReadPermissionsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadPermissionsError = ReadPermissionsErrors[keyof ReadPermissionsErrors];
+
+export type ReadPermissionsResponses = {
+    /**
+     * What the owner may switch
+     */
+    200: PermissionTable;
+};
+
+export type ReadPermissionsResponse = ReadPermissionsResponses[keyof ReadPermissionsResponses];
+
+export type ChangePermissionData = {
+    body: PermissionSwitch;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/permissions';
+};
+
+export type ChangePermissionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangePermissionError = ChangePermissionErrors[keyof ChangePermissionErrors];
+
+export type ChangePermissionResponses = {
+    /**
+     * Counts from the next request
+     */
+    200: PermissionTable;
+};
+
+export type ChangePermissionResponse = ChangePermissionResponses[keyof ChangePermissionResponses];
 
 export type GetHomeData = {
     body?: never;
@@ -3206,3 +3842,656 @@ export type ShowNumberResponses = {
 };
 
 export type ShowNumberResponse = ShowNumberResponses[keyof ShowNumberResponses];
+
+export type ReadApplicationsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/applications';
+};
+
+export type ReadApplicationsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadApplicationsError = ReadApplicationsErrors[keyof ReadApplicationsErrors];
+
+export type ReadApplicationsResponses = {
+    /**
+     * The oldest first
+     */
+    200: ApplicationList;
+};
+
+export type ReadApplicationsResponse = ReadApplicationsResponses[keyof ReadApplicationsResponses];
+
+export type OpenApplicationData = {
+    body: NewApplication;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/applications';
+};
+
+export type OpenApplicationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type OpenApplicationError = OpenApplicationErrors[keyof OpenApplicationErrors];
+
+export type OpenApplicationResponses = {
+    /**
+     * Opened in the office
+     */
+    201: Application;
+};
+
+export type OpenApplicationResponse = OpenApplicationResponses[keyof OpenApplicationResponses];
+
+export type SendApplicantCodeData = {
+    body: ApplicantNumber;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/applications/codes';
+};
+
+export type SendApplicantCodeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendApplicantCodeError = SendApplicantCodeErrors[keyof SendApplicantCodeErrors];
+
+export type SendApplicantCodeResponses = {
+    /**
+     * It is on its way
+     */
+    201: ApplicantCode;
+};
+
+export type SendApplicantCodeResponse = SendApplicantCodeResponses[keyof SendApplicantCodeResponses];
+
+export type ReadApplicationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}';
+};
+
+export type ReadApplicationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadApplicationError = ReadApplicationErrors[keyof ReadApplicationErrors];
+
+export type ReadApplicationResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type ReadApplicationResponse = ReadApplicationResponses[keyof ReadApplicationResponses];
+
+export type CorrectApplicationData = {
+    body: CorrectedApplication;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}';
+};
+
+export type CorrectApplicationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CorrectApplicationError = CorrectApplicationErrors[keyof CorrectApplicationErrors];
+
+export type CorrectApplicationResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type CorrectApplicationResponse = CorrectApplicationResponses[keyof CorrectApplicationResponses];
+
+export type ShowApplicantNumberData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/number';
+};
+
+export type ShowApplicantNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowApplicantNumberError = ShowApplicantNumberErrors[keyof ShowApplicantNumberErrors];
+
+export type ShowApplicantNumberResponses = {
+    /**
+     * The whole number
+     */
+    200: ShownNumber;
+};
+
+export type ShowApplicantNumberResponse = ShowApplicantNumberResponses[keyof ShowApplicantNumberResponses];
+
+export type SetInterviewData = {
+    body: NewInterview;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/interview';
+};
+
+export type SetInterviewErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SetInterviewError = SetInterviewErrors[keyof SetInterviewErrors];
+
+export type SetInterviewResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type SetInterviewResponse = SetInterviewResponses[keyof SetInterviewResponses];
+
+export type MatchFaceData = {
+    body: ApplicationTick;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/face';
+};
+
+export type MatchFaceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type MatchFaceError = MatchFaceErrors[keyof MatchFaceErrors];
+
+export type MatchFaceResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type MatchFaceResponse = MatchFaceResponses[keyof MatchFaceResponses];
+
+export type CheckCarData = {
+    body: ApplicationTick;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/car';
+};
+
+export type CheckCarErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CheckCarError = CheckCarErrors[keyof CheckCarErrors];
+
+export type CheckCarResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type CheckCarResponse = CheckCarResponses[keyof CheckCarResponses];
+
+export type ReadCriminalRecordData = {
+    body: ReadCriminalRecord;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/criminal-record';
+};
+
+export type ReadCriminalRecordErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCriminalRecordError = ReadCriminalRecordErrors[keyof ReadCriminalRecordErrors];
+
+export type ReadCriminalRecordResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type ReadCriminalRecordResponse = ReadCriminalRecordResponses[keyof ReadCriminalRecordResponses];
+
+export type ActivateApplicationData = {
+    body: SeenVersion;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/activate';
+};
+
+export type ActivateApplicationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ActivateApplicationError = ActivateApplicationErrors[keyof ActivateApplicationErrors];
+
+export type ActivateApplicationResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type ActivateApplicationResponse = ActivateApplicationResponses[keyof ActivateApplicationResponses];
+
+export type RejectApplicationData = {
+    body: RefusalReason;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/reject';
+};
+
+export type RejectApplicationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RejectApplicationError = RejectApplicationErrors[keyof RejectApplicationErrors];
+
+export type RejectApplicationResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type RejectApplicationResponse = RejectApplicationResponses[keyof RejectApplicationResponses];
+
+export type EraseApplicationData = {
+    body: SeenVersion;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/applications/{id}/erase';
+};
+
+export type EraseApplicationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EraseApplicationError = EraseApplicationErrors[keyof EraseApplicationErrors];
+
+export type EraseApplicationResponses = {
+    /**
+     * Nothing of the person is left
+     */
+    204: void;
+};
+
+export type EraseApplicationResponse = EraseApplicationResponses[keyof EraseApplicationResponses];
+
+export type PhotographPaperData = {
+    body: NewPaperPicture;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/documents';
+};
+
+export type PhotographPaperErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type PhotographPaperError = PhotographPaperErrors[keyof PhotographPaperErrors];
+
+export type PhotographPaperResponses = {
+    /**
+     * The application as it is now
+     */
+    200: Application;
+};
+
+export type PhotographPaperResponse = PhotographPaperResponses[keyof PhotographPaperResponses];
+
+export type OpenPaperData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/documents/{id}';
+};
+
+export type OpenPaperErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type OpenPaperError = OpenPaperErrors[keyof OpenPaperErrors];
+
+export type OpenPaperResponses = {
+    /**
+     * All pictures of one paper
+     */
+    200: OpenedPaper;
+};
+
+export type OpenPaperResponse = OpenPaperResponses[keyof OpenPaperResponses];
+
+export type AcceptPaperData = {
+    body: AcceptedPaper;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/documents/{id}/accept';
+};
+
+export type AcceptPaperErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AcceptPaperError = AcceptPaperErrors[keyof AcceptPaperErrors];
+
+export type AcceptPaperResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type AcceptPaperResponse = AcceptPaperResponses[keyof AcceptPaperResponses];
+
+export type SendPaperBackData = {
+    body: RefusalReason;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/documents/{id}/send-back';
+};
+
+export type SendPaperBackErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendPaperBackError = SendPaperBackErrors[keyof SendPaperBackErrors];
+
+export type SendPaperBackResponses = {
+    /**
+     * As it is now
+     */
+    200: Application;
+};
+
+export type SendPaperBackResponse = SendPaperBackResponses[keyof SendPaperBackResponses];
+
+export type ReadCaptainsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        search?: string;
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+    };
+    url: '/v1/admin/captains';
+};
+
+export type ReadCaptainsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCaptainsError = ReadCaptainsErrors[keyof ReadCaptainsErrors];
+
+export type ReadCaptainsResponses = {
+    /**
+     * The newest first
+     */
+    200: CaptainList;
+};
+
+export type ReadCaptainsResponse = ReadCaptainsResponses[keyof ReadCaptainsResponses];
+
+export type ReadCaptainData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captains/{id}';
+};
+
+export type ReadCaptainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCaptainError = ReadCaptainErrors[keyof ReadCaptainErrors];
+
+export type ReadCaptainResponses = {
+    /**
+     * One captain
+     */
+    200: CaptainFile;
+};
+
+export type ReadCaptainResponse = ReadCaptainResponses[keyof ReadCaptainResponses];
+
+export type ShowCaptainNumberData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captains/{id}/number';
+};
+
+export type ShowCaptainNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowCaptainNumberError = ShowCaptainNumberErrors[keyof ShowCaptainNumberErrors];
+
+export type ShowCaptainNumberResponses = {
+    /**
+     * The whole number
+     */
+    200: ShownNumber;
+};
+
+export type ShowCaptainNumberResponse = ShowCaptainNumberResponses[keyof ShowCaptainNumberResponses];
+
+export type ReadCaptainHistoryData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captains/{id}/history';
+};
+
+export type ReadCaptainHistoryErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCaptainHistoryError = ReadCaptainHistoryErrors[keyof ReadCaptainHistoryErrors];
+
+export type ReadCaptainHistoryResponses = {
+    /**
+     * Papers, and what happened
+     */
+    200: CaptainHistory;
+};
+
+export type ReadCaptainHistoryResponse = ReadCaptainHistoryResponses[keyof ReadCaptainHistoryResponses];

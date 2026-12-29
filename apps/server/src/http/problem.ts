@@ -45,7 +45,15 @@ export type RefusalCode =
   | 'too_far'
   | 'captain_unreachable'
   | 'orders_paused'
-  | 'number_taken';
+  | 'number_taken'
+  | 'email_taken'
+  | 'permission_changed'
+  | 'application_changed'
+  | 'application_closed'
+  | 'date_not_valid'
+  | 'picture_unreadable'
+  | 'picture_too_large'
+  | 'car_busy';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

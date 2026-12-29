@@ -78,6 +78,7 @@ export class Sessions {
       .where('s.token_hash', '=', hashOf(token))
       .where('s.ended_at', 'is', null)
       .where(awake)
+      .where('p.stopped_at', 'is', null)
       .$if(!inDevelopment(), (query) => query.where('p.invented', '=', false))
       .returning(['p.id', 'p.name', 'p.role'])
       .executeTakeFirst();

@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res }
 import { ApiExcludeEndpoint, ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { typeOf } from '../captains/picture.ts';
 import { CityPlace } from '../city/place.ts';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
@@ -203,7 +204,10 @@ export class CustomerRideController {
   @ApiOperation({ operationId: 'getCaptainPhoto' })
   @ApiResponse({
     ...{ status: 200, description: 'The captain of this ride' },
-    content: { 'image/webp': { schema: { type: 'string', format: 'binary' } } },
+    content: {
+      'image/webp': { schema: { type: 'string', format: 'binary' } },
+      'image/jpeg': { schema: { type: 'string', format: 'binary' } },
+    },
   })
   async photo(
     @Bearer() token: string | undefined,
@@ -219,7 +223,7 @@ export class CustomerRideController {
       .where('r.customer_id', '=', customerId)
       .executeTakeFirst();
     if (!photo) throw notFound();
-    response.type('image/webp').setHeader('Cache-Control', 'private, max-age=3600');
+    response.type(typeOf(photo.picture) ?? 'image/webp').setHeader('Cache-Control', 'private, max-age=3600');
     response.send(photo.picture);
   }
 

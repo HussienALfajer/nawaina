@@ -33,6 +33,38 @@ export interface AdminRequests {
   staff_id: string;
 }
 
+export interface Applications {
+  captain_id: string | null;
+  car_checked_at: Timestamp | null;
+  car_checked_by: string | null;
+  changed_at: Generated<Timestamp>;
+  city: Generated<string>;
+  code_id: string | null;
+  colour: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  face_matched_at: Timestamp | null;
+  face_matched_by: string | null;
+  first_name: string | null;
+  id: Generated<string>;
+  interview_at: Timestamp | null;
+  interview_note: string | null;
+  is_own_car: boolean | null;
+  last_name: string | null;
+  model: string | null;
+  opened_by: string | null;
+  phone: string | null;
+  plate: string | null;
+  previous_id: string | null;
+  reason: string | null;
+  sent_at: Timestamp | null;
+  short_number: Generated<Int8>;
+  state: Generated<string>;
+  vehicle_type: string | null;
+  version: Generated<number>;
+}
+
 export interface AuditLog {
   action: string;
   channel: string;
@@ -56,6 +88,7 @@ export interface Captains {
   model: string;
   number: string;
   plate: string;
+  short_number: Generated<Int8>;
   vehicle_type: string;
 }
 
@@ -64,6 +97,8 @@ export interface CaptainWork {
   asked_at: Timestamp | null;
   at_work_since: Timestamp | null;
   captain_id: string;
+  car_plate: string | null;
+  car_type: string | null;
   heard_at: Generated<Timestamp>;
   missed: Generated<number>;
   place: string | null;
@@ -82,10 +117,14 @@ export interface CityAreas {
 }
 
 export interface Consents {
-  customer_id: string;
+  application_id: string | null;
+  customer_id: string | null;
   given_at: Generated<Timestamp>;
+  given_to: string | null;
+  how: Generated<string>;
   id: Generated<Int8>;
   version: string;
+  which: Generated<string>;
 }
 
 export interface CustomerPhotos {
@@ -113,6 +152,28 @@ export interface DepartureSeats {
   departure_id: string;
   for_locking: boolean | null;
   seat: string;
+}
+
+export interface DocumentPictures {
+  document_id: string;
+  part: number;
+  picture: Buffer;
+}
+
+export interface Documents {
+  application_id: string | null;
+  captain_id: string | null;
+  changed_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  is_returned: Generated<boolean>;
+  kind: string;
+  photographed_by: string | null;
+  printed_date: Timestamp | null;
+  reason: string | null;
+  state: string;
+  version: Generated<number>;
 }
 
 export interface Landmarks {
@@ -314,6 +375,13 @@ export interface RideTrack {
   ride_id: string;
 }
 
+export interface RolePermissions {
+  is_on: boolean;
+  permission: string;
+  role: string;
+  version: Generated<number>;
+}
+
 export interface SavedPlaces {
   customer_id: string;
   id: Generated<string>;
@@ -400,6 +468,7 @@ export interface Staff {
   name: string;
   password_hash: string | null;
   role: string;
+  stopped_at: Timestamp | null;
   totp_last_step: Generated<Int8>;
   totp_secret: Buffer | null;
 }
@@ -472,6 +541,7 @@ export interface Tariffs {
 
 export interface DB {
   admin_requests: AdminRequests;
+  applications: Applications;
   audit_log: AuditLog;
   captain_work: CaptainWork;
   captains: Captains;
@@ -481,6 +551,8 @@ export interface DB {
   customers: Customers;
   departure_seats: DepartureSeats;
   departures: Departures;
+  document_pictures: DocumentPictures;
+  documents: Documents;
   landmarks: Landmarks;
   ledger_accounts: LedgerAccounts;
   ledger_balances: LedgerBalances;
@@ -496,6 +568,7 @@ export interface DB {
   ride_quotes: RideQuotes;
   ride_track: RideTrack;
   rides: Rides;
+  role_permissions: RolePermissions;
   saved_places: SavedPlaces;
   seat_claim_changes: SeatClaimChanges;
   seat_claims: SeatClaims;

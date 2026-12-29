@@ -160,7 +160,7 @@ test('AC-17 the database opens no session for a stopped person', async () => {
       `insert into staff_sessions (staff_id, token_hash, idempotency_key, step) values ($1, '\\x01', $2, 1)`,
       [person.id, randomUUID()],
     ),
-  ).rejects.toThrow();
+  ).rejects.toThrow('transition_refused');
 });
 
 test('AC-18 «غيّر هاتفه» ends the sessions, and only the new link opens the account', async () => {

@@ -1,24 +1,37 @@
 // `node dist/setting.js`, for people `pnpm setting`: changes a setting that has no field on a page, in
 // the name of an owner (AC-7 of S-008).
 import { randomUUID } from 'node:crypto';
-import { changeSetting, lockSetting, type Numbers, RANGES, settingAt } from './settings/settings.ts';
+import { Words } from './rides/shapes.ts';
+import { changeSetting, LINES, lockSetting, type Numbers, RANGES, settingAt } from './settings/settings.ts';
 import { writeLog } from './staff/audit-log.ts';
 import { ask, Mistake, run, words } from './staff/command.ts';
 import { may } from './staff/roles.ts';
 
-const isSetting = (name: string): name is keyof Numbers => Object.hasOwn(RANGES, name);
+const isNumber = (name: string): name is keyof Numbers => Object.hasOwn(RANGES, name);
+const isLine = (name: string): name is keyof typeof LINES => Object.hasOwn(LINES, name);
+
+/** The value that somebody typed. `none` takes a line of words away. */
+function readValue(name: keyof Numbers | keyof typeof LINES, typed: string): number | string | null {
+  if (isLine(name)) {
+    if (typed === 'none') return null;
+    const line = Words(LINES[name]).safeParse(typed);
+    if (line.success) return line.data;
+    throw new Mistake(`${name} is one line of at most ${LINES[name]} letters, or \`none\`.`);
+  }
+  const [least, most] = RANGES[name];
+  const value = /^\d{1,15}$/.test(typed) ? Number(typed) : Number.NaN;
+  if (value >= least && value <= most) return value;
+  throw new Mistake(`${name} is a whole number from ${least} to ${most}. "${typed}" is not.`);
+}
 
 await run(async ({ signIn }) => {
   const { positionals, options } = words('pnpm setting <name> <value> --reason "<why>"', 2, ['reason']);
   const [name = '', typed = ''] = positionals;
-  if (!isSetting(name)) {
-    throw new Mistake(`There is no setting "${name}". There are: ${Object.keys(RANGES).join(', ')}.`);
+  if (!isNumber(name) && !isLine(name)) {
+    const all = [...Object.keys(RANGES), ...Object.keys(LINES)].join(', ');
+    throw new Mistake(`There is no setting "${name}". There are: ${all}.`);
   }
-  const [least, most] = RANGES[name];
-  const value = /^\d{1,15}$/.test(typed) ? Number(typed) : Number.NaN;
-  if (!(value >= least && value <= most)) {
-    throw new Mistake(`${name} is a whole number from ${least} to ${most}. "${typed}" is not.`);
-  }
+  const value = readValue(name, typed);
 
   console.error('Only an owner may change a setting. The log will name them.');
   const [email = '', password = '', code = ''] = await ask([
@@ -28,7 +41,7 @@ await run(async ({ signIn }) => {
   ]);
   const { old } = await signIn.prove({ email, password, code }, randomUUID(), async (db, person) => {
     const by = { staffId: person.id, channel: 'command' } as const;
-    if (!may(person.role, 'changeSettings')) {
+    if (!(await may(db, person.role, 'changeSettings'))) {
       await writeLog(db, { action: 'refused', permission: 'changeSettings', ...by });
       return { old: undefined };
     }
@@ -46,5 +59,5 @@ await run(async ({ signIn }) => {
     return { old: before };
   });
   if (old === undefined) throw new Mistake('This account may not change settings. Nothing was changed.');
-  console.log(`✓ ${name} was ${old} and is ${value} now.`);
+  console.log(`✓ ${name} was ${old ?? 'none'} and is ${value ?? 'none'} now.`);
 });

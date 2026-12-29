@@ -61,7 +61,7 @@ class StaffGate implements CanActivate {
       isByItself: request.query.byItself === 'true',
     });
     const permission = this.#reflector.get<Permission | undefined>(PERMISSION, context.getHandler());
-    if (permission && !may(person.role, permission)) {
+    if (permission && !(await may(this.#database, person.role, permission))) {
       await writeLog(this.#database, { action: 'refused', permission, staffId: person.id, channel: 'panel' });
       throw new ProblemError(403, 'not_allowed', `The role ${person.role} may not ${permission}`);
     }

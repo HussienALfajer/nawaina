@@ -80,11 +80,13 @@ export class SignIn {
             const staff = await db
               .selectFrom('staff')
               .select(['id', 'name', 'role', 'password_hash', 'totp_secret', 'totp_last_step'])
+              .select('stopped_at')
               .where('id', '=', found.id)
               // One after the other, so that a code is taken once.
               .forNoKeyUpdate()
               .executeTakeFirstOrThrow();
-            // Reset while the password was being checked.
+            // Stopped, or reset while the password was being checked.
+            if (staff.stopped_at) return undefined;
             if (staff.password_hash !== found.password_hash || !staff.totp_secret) return undefined;
             const person = { id: staff.id, name: staff.name, role: staff.role as Role };
             const secret = this.#secrets.decrypt(staff.totp_secret, staff.id);

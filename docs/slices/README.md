@@ -18,3 +18,7 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-013](S-013-customer-orders.md) A customer orders a car and gets a receipt | M1.1 | merged |
 | [S-014](S-014-captain-drives.md) A captain accepts, starts with the code and takes the cash | M1.1 | merged |
 | [S-015](S-015-navigation.md) The captain is led turn by turn, also without internet | M1.1 | merged |
+| [S-016](S-016-office-makes-a-captain.md) The office makes a captain out of an applicant | M1.2 | ready |
+| [S-017](S-017-apply-from-the-phone.md) A captain applies from the phone and follows the answer | M1.2 | ready |
+| [S-018](S-018-expiry-suspension-appeal.md) A captain is warned, suspended with a reason and answered | M1.2 | ready |
+| [S-019](S-019-the-team.md) The owner decides who of the team may do what | M1.2 | ready |

@@ -445,6 +445,7 @@ export interface SignInCodes {
   idempotency_key: string;
   last_key: string | null;
   number: string;
+  purpose: Generated<string>;
   sign_up_hash: Buffer | null;
   sign_up_until: Timestamp | null;
   signed_up_key: string | null;

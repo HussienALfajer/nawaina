@@ -27,6 +27,9 @@ export type ProvenNumber = {
   isRepeat: boolean;
 };
 
+/** What a code opens. One for an application opens no account, also not later. */
+type Purpose = 'signIn' | 'application';
+
 /** One after the other for everything that these words name, until the transaction ends. */
 export const lockFor = (db: Kysely<DB>, what: string, words: string) =>
   sql`select pg_advisory_xact_lock(hashtextextended(${`${what} ${words}`}, 0))`.execute(db);
@@ -63,6 +66,7 @@ export class Codes {
     const countryCode = countryCodeOf(number);
     if (!countryCode) throw new ProblemError(400, 'validation_failed', 'This is not a clean phone number');
     const code = String(randomInt(1_000_000)).padStart(6, '0');
+    const purpose: Purpose = forOffice ? 'application' : 'signIn';
     const addressHash = this.#secrets.keyed('address', address);
     await this.#forgetOld();
 
@@ -73,11 +77,12 @@ export class Codes {
 
       const before = await db
         .selectFrom('sign_in_codes')
-        .select(['number', 'app', 'expires_at'])
+        .select(['number', 'app', 'purpose', 'expires_at'])
         .where('idempotency_key', '=', key)
         .executeTakeFirst();
       if (before) {
-        if (before.number === number && before.app === app) return { expiresAt: before.expires_at };
+        const isSame = before.number === number && before.app === app && before.purpose === purpose;
+        if (isSame) return { expiresAt: before.expires_at };
         throw new ProblemError(409, 'idempotency_key_reused', 'This key was used for another request');
       }
 
@@ -137,6 +142,7 @@ export class Codes {
           id,
           number,
           app,
+          purpose,
           code_hash: this.#secrets.keyed('code', id, code),
           expires_at: sql`clock_timestamp() + make_interval(mins => ${minutes})`,
           idempotency_key: key,
@@ -161,14 +167,19 @@ export class Codes {
    * are tries.
    */
   async take<Result>(
-    { number, app, code }: { number: string; app: App; code: string },
+    { number, app, code, purpose = 'signIn' }: { number: string; app: App; code: string; purpose?: Purpose },
     key: string,
     act: (db: Kysely<DB>, proven: ProvenNumber) => Promise<Result>,
   ): Promise<Result> {
     const outcome = await this.#database.transaction().execute(async (db) => {
       await lockFor(db, 'number', number);
       const all = () =>
-        db.selectFrom('sign_in_codes').selectAll().where('number', '=', number).where('app', '=', app);
+        db
+          .selectFrom('sign_in_codes')
+          .selectAll()
+          .where('number', '=', number)
+          .where('app', '=', app)
+          .where('purpose', '=', purpose);
       const isRight = (row: { id: string; code_hash: Buffer }) =>
         timingSafeEqual(row.code_hash, this.#secrets.keyed('code', row.id, code));
       const proven = (id: string, isRepeat = false) => ({

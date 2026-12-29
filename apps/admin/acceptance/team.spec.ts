@@ -18,7 +18,8 @@ test('AC-15 the owner invites somebody and copies a link that is shown once', as
   await page.setViewportSize(PC);
   const owner = await inside('owner', '/team', 'سليم');
   await expect(title(page, 'الفريق')).toBeVisible();
-  await expect(row(page, 'سليم')).toContainText('أنت');
+  // Other tests of this worker made owners of the same name.
+  await expect(row(page, 'أنت')).toContainText('سليم');
 
   await button(page, 'أضف شخصًا').click();
   await sheet(page).getByLabel('اسمه').fill('هبة');

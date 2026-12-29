@@ -34,7 +34,13 @@ export type Page = {
   permission: StaffPerson['permissions'][number];
   Content: ComponentType<PersonalPageProps>;
   /** Below it: the page of one of its things, which has an address of its own. */
-  Ones?: { under?: string; name: TextId; Content: ComponentType<OnePageProps> }[];
+  Ones?: {
+    under?: string;
+    name: TextId;
+    /** When not everybody who sees the page may see this. */
+    permission?: Page['permission'];
+    Content: ComponentType<OnePageProps>;
+  }[];
 };
 
 /** In the order of the menu of the drawing. Each slice adds its own. */
@@ -47,7 +53,10 @@ const PAGES: Page[] = [
     ...{ path: '/captains', name: 'captainsPage', icon: 'captain', permission: 'readCaptains' },
     Content: CaptainsPage,
     Ones: [
-      { under: 'application/', name: 'applicationPage', Content: ApplicationPage },
+      {
+        ...{ under: 'application/', name: 'applicationPage', permission: 'reviewCaptains' },
+        Content: ApplicationPage,
+      },
       { name: 'captainPage', Content: CaptainPage },
     ],
   },

@@ -92,6 +92,13 @@ test('AC-5 a criminal record that was read and returned is enough, and no pictur
 
 test('AC-7 with one missing step the server and the database refuse the activation', async () => {
   const issued = await dayFromNow(nawaina, -10);
+  const everything = async (id: string) => {
+    await acceptPapers(nawaina, reviewer, await readApplication(nawaina, reviewer, id));
+    good(await step(nawaina, reviewer, id, 'face', { isDone: true }));
+    good(await step(nawaina, reviewer, id, 'car', { isDone: true }));
+    await photograph(nawaina, reviewer, id, 'agreement');
+    good(await step(nawaina, reviewer, id, 'criminal-record', { date: issued }));
+  };
   const steps: Record<string, (id: string) => Promise<unknown>> = {
     'a paper that was never accepted': async (id) => {
       const now = await readApplication(nawaina, reviewer, id);
@@ -117,6 +124,16 @@ test('AC-7 with one missing step the server and the database refuse the activati
       good(await step(nawaina, reviewer, id, 'face', { isDone: true }));
       good(await step(nawaina, reviewer, id, 'car', { isDone: true }));
       good(await step(nawaina, reviewer, id, 'criminal-record', { date: issued }));
+    },
+    // The next two lack nothing else, so that only this one check can refuse them.
+    'the face alone': async (id) => {
+      await everything(id);
+      const at = new Date(Date.now() + 26 * 3_600_000).toISOString();
+      good(await step(nawaina, reviewer, id, 'interview', { at, note: null }));
+    },
+    'the car alone': async (id) => {
+      await everything(id);
+      good(await step(nawaina, reviewer, id, 'car', { isDone: false }));
     },
     'the criminal record': async (id) => {
       await acceptPapers(nawaina, reviewer, await readApplication(nawaina, reviewer, id));

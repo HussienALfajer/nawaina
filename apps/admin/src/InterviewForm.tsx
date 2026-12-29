@@ -40,7 +40,17 @@ export function InterviewForm({ application, isBusy, failure, onChosen }: Props)
   const at = momentOf(day, hour);
   return (
     <Question
-      text={<Text id="whenMeetWhat" values={{ address: officeAddress }} />}
+      text={
+        <>
+          <Text id="whenMeetWhat" values={{ address: officeAddress }} />
+          {application.face && (
+            <>
+              {' '}
+              <Text id="faceAgain" />
+            </>
+          )}
+        </>
+      }
       go="sendAppointment"
       missing={at.getTime() <= Date.now() ? <Text id="hourPassed" /> : undefined}
       isBusy={isBusy}

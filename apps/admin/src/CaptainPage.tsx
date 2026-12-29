@@ -75,7 +75,9 @@ const TABS = ['overview', 'hisPapers', 'hisHistory'] as const;
 type Props = { captain: CaptainFile; isReviewer: boolean; reader: string; onEnded: () => void };
 
 function Captain({ captain, isReviewer, reader, onEnded }: Props) {
-  const [tab, setTab] = useState<(typeof TABS)[number]>('overview');
+  const [chosen, setTab] = useState<(typeof TABS)[number]>('overview');
+  // Whoever loses the permission loses the papers at once (AC-16).
+  const tab = isReviewer ? chosen : 'overview';
   const [number, setNumber] = useState<string>();
   const { send, isBusy, failure } = useSend(onEnded);
   const { say, toast } = useToast();
@@ -105,17 +107,19 @@ function Captain({ captain, isReviewer, reader, onEnded }: Props) {
       </div>
       {failure && <Notice kind="error">{failureText(failure)}</Notice>}
       {isReviewer && (
-        <Chips
-          label={textOf('captainFile')}
-          choices={TABS.map((value) => ({ value, words: <Text id={value} /> }))}
-          chosen={tab}
-          onChoose={setTab}
-        />
+        <div className="file-tabs">
+          <Chips
+            label={textOf('captainFile')}
+            choices={TABS.map((value) => ({ value, words: <Text id={value} /> }))}
+            chosen={tab}
+            onChoose={setTab}
+          />
+        </div>
       )}
       {tab === 'overview' ? (
         <Overview captain={captain} />
       ) : (
-        <File id={id} tab={tab} reader={reader} say={say} onEnded={onEnded} />
+        <File id={id} name={name} tab={tab} reader={reader} say={say} onEnded={onEnded} />
       )}
       {toast}
     </>
@@ -163,13 +167,14 @@ function Overview({ captain }: { captain: CaptainFile }) {
 
 type FileProps = {
   id: string;
+  name: string;
   tab: 'hisPapers' | 'hisHistory';
   reader: string;
   say: (words: React.ReactNode, isDone?: boolean) => void;
   onEnded: () => void;
 };
 /** Papers and what happened, for whoever may open papers. */
-function File({ id, tab, reader, say, onEnded }: FileProps) {
+function File({ id, name, tab, reader, say, onEnded }: FileProps) {
   const send = useCallback((signal: AbortSignal) => readCaptainHistory({ path: { id }, signal }), [id]);
   const { data, failure, again } = useLastAnswer<CaptainHistory>(send, onEnded);
   const [opened, setOpened] = useState<CaptainPaper>();
@@ -224,7 +229,7 @@ function File({ id, tab, reader, say, onEnded }: FileProps) {
     <>
       <NotRefreshed failure={failure} onRetry={again} />
       <TableOf
-        look="people-table"
+        look="people-table file-table"
         label={textOf('hisPapers')}
         columns={[textOf('paper'), textOf('ends'), textOf('acceptedBy'), textOf('state'), '']}
         rows={data.papers
@@ -233,7 +238,11 @@ function File({ id, tab, reader, say, onEnded }: FileProps) {
             id: paper.id,
             cells: [
               <b key="name">{paperName(paper.kind)}</b>,
-              paper.date ? printedDay(paper.date) : <Text key="ends" id="endsNever" />,
+              paper.date ? (
+                <bdi key="ends">{printedDay(paper.date)}</bdi>
+              ) : (
+                <Text key="ends" id="endsNever" />
+              ),
               <Text
                 key="by"
                 id="byAndWhen"
@@ -274,6 +283,7 @@ function File({ id, tab, reader, say, onEnded }: FileProps) {
           <PaperViewer
             id={opened.id}
             kind={opened.kind}
+            of={name}
             reader={reader}
             onEnded={onEnded}
             onGone={() => {

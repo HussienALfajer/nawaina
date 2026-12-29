@@ -40,7 +40,9 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
     pages[0];
   /** Which of its things, from the address. `/rides/` names none. */
   const below = page && pathname.startsWith(`${page.path}/`) ? pathname.slice(page.path.length + 1) : '';
-  const One = below ? page?.Ones?.find(({ under = '' }) => below.startsWith(under)) : undefined;
+  const asked = below ? page?.Ones?.find(({ under = '' }) => below.startsWith(under)) : undefined;
+  const isAllowed = !asked?.permission || person.permissions.includes(asked.permission);
+  const One = isAllowed ? asked : undefined;
   const id = below.slice(One?.under?.length ?? 0);
   /** What is on the screen: a page, or one thing of it. */
   const place = One ? pathname : page?.path;

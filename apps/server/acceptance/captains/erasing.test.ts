@@ -96,6 +96,24 @@ test('AC-12 «احذفه بطلب منه» erases at once, also a rejected one, 
   }
 });
 
+test('AC-12 «احذفه بطلب منه» also erases what the person had sent before and what was rejected', async () => {
+  const about = { ...fadi(), firstName: 'سنمار', lastName: 'العجيب' };
+  const first = await prepare(nawaina, reviewer, about, { withPicture: true });
+  good(await reject(nawaina, reviewer, first));
+  const second = await openApplication(nawaina, reviewer, about);
+  good(
+    await office(nawaina, reviewer, 'POST', `applications/${second.id}/erase`, { version: second.version }),
+  );
+  for (const { id } of [first, second]) {
+    expect(await stateOf(id)).toBe('erased');
+    expect(await papersOf(id)).toEqual([]);
+  }
+  const all = await everythingIn(nawaina);
+  for (const word of [about.firstName, about.lastName, about.number, about.car.plate]) {
+    expect(all).not.toContain(word);
+  }
+});
+
 test('AC-10 a new application takes over the accepted papers, but no car photos and no criminal record', async () => {
   const about = fadi();
   const first = await prepare(nawaina, reviewer, about, { withPicture: true });

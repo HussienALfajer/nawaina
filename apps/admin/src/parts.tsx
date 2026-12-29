@@ -98,7 +98,7 @@ export const TableOf = ({ label, columns, rows, icon, nothing, nothingWhat = '',
           {rows.map(({ id, cells }) => (
             <tr key={id} role="row">
               {cells.map((cell, at) => (
-                <td key={columns[at]} role="cell">
+                <td key={columns[at]} role="cell" data-title={columns[at]}>
                   {cell}
                 </td>
               ))}

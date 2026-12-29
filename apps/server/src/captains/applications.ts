@@ -95,7 +95,8 @@ export class Applications {
     { key, person }: Request,
   ): Promise<string> {
     try {
-      return await this.#codes.take({ number, app: 'captain', code }, key, async (db, { codeId }) => {
+      const proof = { number, app: 'captain', code, purpose: 'application' } as const;
+      return await this.#codes.take(proof, key, async (db, { codeId }) => {
         const before = await db
           .selectFrom('applications')
           .select('id')
@@ -344,13 +345,23 @@ export class Applications {
     });
   }
 
-  /** «احذفه بطلب منه», also after a rejection. */
+  /** «احذفه بطلب منه», also after a rejection. With it go the earlier ones of this person. */
   async erase(id: string, version: number, request: Request): Promise<void> {
     await this.#once(request, { id, version, erase: true }, async (trx) => {
       const held = await this.#hold(trx, id, version);
       if (held.state !== 'sent' && held.state !== 'rejected') throw closed();
-      await emptyApplication(trx, id);
-      await this.#log(trx, request.person, { action: 'application_erased', subject: id });
+      const all = await trx
+        .selectFrom('applications')
+        .select('id')
+        .where('phone', '=', held.phone)
+        .where('short_number', '<=', held.short_number)
+        .orderBy('short_number', 'desc')
+        .forUpdate()
+        .execute();
+      for (const one of all) {
+        await emptyApplication(trx, one.id);
+        await this.#log(trx, request.person, { action: 'application_erased', subject: one.id });
+      }
     });
   }
 
@@ -532,6 +543,14 @@ export class Applications {
   sendBack(id: string, version: number, reason: string, request: Request): Promise<string> {
     return this.#decide(id, version, request, { sendBack: reason }, async (trx, document) => {
       const { kind, application, isReturned } = document;
+      // The face was compared with this card (CAP-2). With another one it is compared again.
+      if (kind === 'identityCard') {
+        await trx
+          .updateTable('applications')
+          .set({ face_matched_by: null, face_matched_at: null })
+          .where('id', '=', application)
+          .execute();
+      }
       const sentBack = { document: id, kind };
       await this.#log(trx, request.person, {
         ...{ action: 'document_sent_back', subject: application, new: sentBack },

@@ -29,6 +29,7 @@ import {
 } from './captains.tsx';
 import { DateFields } from './DateFields.tsx';
 import { InterviewForm } from './InterviewForm.tsx';
+import { useKept } from './kept.ts';
 import { AboutFields, aboutOf, bodyOf } from './OfficeForm.tsx';
 import { Decision, mistakeInDate, PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
@@ -86,7 +87,9 @@ export function ApplicationPage({ id, person, onEnded }: OnePageProps) {
 }
 
 type Open =
-  | { at: 'paper' | 'sendBack'; kind: ApplicationPaper['kind'] }
+  | { at: 'paper'; kind: ApplicationPaper['kind'] }
+  /** With the version that was looked at (AC-13). */
+  | { at: 'sendBack'; kind: ApplicationPaper['kind']; seen: number }
   | { at: 'consent' | 'returned' | 'interview' | 'activate' | 'reject' | 'erase' | 'correct' };
 /** They all mean that what stands on this page is old. */
 const OLD = ['application_changed', 'application_closed', 'transition_refused', 'date_not_valid'];
@@ -105,6 +108,7 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
   const [hasChanged, setHasChanged] = useState(false);
   const [number, setNumber] = useState<string>();
   const { say, toast } = useToast();
+  const [, setErased] = useKept('erased', false);
   const online = useOnline();
   const papersTitle = useId();
   const meetingTitle = useId();
@@ -114,7 +118,12 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
     setOpen(undefined);
     again();
   }, [again]);
-  const { send, isBusy, failure, forgetFailure } = useSend(onEnded, ({ code = '' }) => {
+  const {
+    send,
+    isBusy: isSending,
+    failure,
+    forgetFailure,
+  } = useSend(onEnded, ({ code = '' }) => {
     if (code !== 'not_found' && !OLD.includes(code)) return false;
     isOld();
     return true;
@@ -125,7 +134,13 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
   };
   const { id, version, papers, stage } = now;
   const path = { id };
+  const { car } = now;
   const name = `${now.firstName} ${now.lastName}`;
+  /** What the words on a paper are compared with: whose it is, or which car. */
+  const paperOwner = (kind: PaperKind) =>
+    car && ['carPapers', 'carPhotos', 'insurance', 'transportPermit'].includes(kind)
+      ? textOf('carOfPaper', { model: car.model, plate: car.plate })
+      : name;
 
   /** Every change answers with the application as it is then. */
   const change = async (
@@ -146,9 +161,11 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
     onKept: setNow,
     onAll: (kind) => say(<Text id={kind === 'signedConsent' ? 'consentKept' : 'pictureKept'} />),
   });
+  // Also between two pictures, or another press would take the place of the next one.
+  const isBusy = isSending || photographing.kind !== undefined;
   const photograph = (kind: PaperKind) => {
     if (!online) return say(<Text id="offlinePhotographs" />, false);
-    if (isBusy || photographing.kind) return;
+    if (isBusy) return;
     if (kind === 'criminalRecord' && !now.hasSignedConsent) return show({ at: 'consent' });
     forgetFailure();
     photographing.begin(kind, papers.find((one) => one.kind === kind)?.arrived ?? []);
@@ -156,9 +173,15 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
   const openPaper = (kind: ApplicationPaper['kind']) =>
     online ? show({ at: 'paper', kind }) : say(<Text id="offlinePapers" />, false);
 
+  const meanwhile = hasChanged && (
+    <Notice kind="warning">
+      <Text id="changedMeanwhileApplication" />
+    </Notice>
+  );
   if (now.state !== 'sent') {
     return (
       <>
+        {meanwhile}
         <Decided
           application={now}
           name={name}
@@ -172,7 +195,6 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
   const step = !now.canMeet ? 0 : !now.face ? 1 : !now.carCheck ? 2 : !now.agreement ? 3 : 4;
   const accepted = papers.filter(({ state, isValid }) => state === 'accepted' && isValid).length;
   const waits = papers.find(({ state }) => state === 'sent');
-  const { car } = now;
   const problem = failure && !open && <Notice kind="error">{failureText(failure)}</Notice>;
 
   return (
@@ -215,11 +237,7 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
         </button>
       </div>
       <Steps at={step} />
-      {hasChanged && (
-        <Notice kind="warning">
-          <Text id="changedMeanwhileApplication" />
-        </Notice>
-      )}
+      {meanwhile}
       {now.sameCar.map((other) => (
         <Notice key={other.id} kind="warning">
           <Text id="sameCar" values={{ name: other.name, since: since(other.since) }} />
@@ -295,9 +313,10 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
                   <Text id="noAddress" />
                 </Notice>
               )}
+              {/* A later step keeps the one before it from being taken away, never from being done again. */}
               <Check
                 isOn={now.face !== null}
-                isOff={!online || isBusy || !now.canMeet || now.carCheck !== null}
+                isOff={!online || isBusy || !now.canMeet || (now.face !== null && now.carCheck !== null)}
                 onChange={(isDone) =>
                   change(['face', isDone], (options) =>
                     matchFace({ path, body: { version, isDone }, ...options }),
@@ -319,7 +338,13 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
               </p>
               <Check
                 isOn={now.carCheck !== null}
-                isOff={!online || isBusy || !now.canMeet || !now.face || now.agreement !== null}
+                isOff={
+                  !online ||
+                  isBusy ||
+                  !now.canMeet ||
+                  !now.face ||
+                  (now.carCheck !== null && now.agreement !== null)
+                }
                 onChange={(isDone) =>
                   change(['car', isDone], (options) =>
                     checkCar({ path, body: { version, isDone }, ...options }),
@@ -346,7 +371,7 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
               <button
                 type="button"
                 className="small-button plain with-icon"
-                disabled={!online || !now.carCheck || photographing.kind !== undefined}
+                disabled={!online || !now.carCheck || isBusy}
                 aria-busy={photographing.kind === 'agreement'}
                 onClick={() => photograph('agreement')}
               >
@@ -389,6 +414,7 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
             kind={paper.kind}
             reader={reader}
             at={<Text id="paperAt" values={{ at: papers.indexOf(paper) + 1, all: papers.length }} />}
+            of={paperOwner(paper.kind)}
             onEnded={onEnded}
             onGone={isOld}
           >
@@ -400,7 +426,7 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
                   hasNext={papers.some(({ state, id: other }) => state === 'sent' && other !== paper.id)}
                   isBusy={isBusy}
                   failure={failure}
-                  onAskAnother={() => show({ at: 'sendBack', kind: paper.kind })}
+                  onAskAnother={() => show({ at: 'sendBack', kind: paper.kind, seen })}
                   onAccept={async (date) => {
                     const { id: document, kind } = paper;
                     const isCorrection = paper.state === 'accepted';
@@ -433,7 +459,7 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
             isBusy={isBusy}
             failure={failure}
             onGo={async (reason) => {
-              const body = { version: paper.version as number, reason };
+              const body = { version: open.seen, reason };
               const answer = await change(
                 ['sendBack', paper.id, body],
                 (options) => sendPaperBack({ path: { id: paper.id as string }, body, ...options }),
@@ -541,7 +567,10 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
               send(
                 ['erase', version],
                 (options) => eraseApplication({ path, body: { version }, ...options }),
-                () => goTo('/captains', { instead: true }),
+                () => {
+                  setErased(true);
+                  goTo('/captains', { instead: true });
+                },
               )
             }
           />
@@ -587,6 +616,8 @@ function missingFor({ stage }: Application): TextId {
     case 'interview':
     case 'face':
       return 'missing_face';
+    case 'papers':
+      return 'missing_pictures';
     default:
       return 'missing_papers';
   }

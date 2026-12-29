@@ -73,6 +73,10 @@ create trigger role_permissions_review_needs_read after insert or update on role
 
 -- Applications --------------------------------------------------------------------------------------------
 
+-- Who asked for a code decides what it opens. One that proved a number in the office never opens the account
+-- of the captain whom the application becomes.
+alter table sign_in_codes add column purpose text not null default 'signIn' check (purpose in ('signIn', 'application'));
+
 create function plate_key(plate text) returns text
 language sql immutable parallel safe set search_path = ''
 return upper(regexp_replace(translate(plate, '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'), '[\s\u00a0ـ-]', '', 'g'));
@@ -418,3 +422,4 @@ grant
   on documents to nawaina_server;
 grant select, insert, update (picture), delete on document_pictures to nawaina_server;
 grant insert (application_id, which, how, given_to) on consents to nawaina_server;
+grant insert (purpose) on sign_in_codes to nawaina_server;

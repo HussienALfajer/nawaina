@@ -1812,8 +1812,8 @@ h1[tabindex="-1"]:focus {
   opacity: 0;
 }
 
-/* The words and the mark are pressed, not what lies unseen above them. */
-:is(.check, .sheet .chip) input {
+/* The words are pressed, not what lies unseen above them. */
+:is(.check:has(.tick + span), .sheet .chip, .file-tabs .chip) input {
   pointer-events: none;
 }
 
@@ -2617,6 +2617,27 @@ h1[tabindex="-1"]:focus {
   .people-table:not(.team-table) td:nth-child(4),
   .people-table td:nth-child(5) {
     color: var(--soft);
+  }
+
+  /* A date or an hour without its title is a riddle. */
+  :is(
+    .joining-table td:nth-child(3),
+    .team-table td:nth-child(3):has(bdi),
+    .file-table td:nth-child(2):has(bdi),
+    .file-table td:nth-child(3)
+  )::before {
+    margin-inline-end: 6px;
+    color: var(--soft);
+    content: attr(data-title);
+  }
+
+  /* So narrow that the next role shows itself half, and says that there is more beside it. */
+  .matrix :is(th, td) {
+    min-inline-size: 76px;
+  }
+
+  .matrix tr > :first-child {
+    min-inline-size: 118px;
   }
 
   /* A number without its title says nothing. It stands in the file of the captain. */

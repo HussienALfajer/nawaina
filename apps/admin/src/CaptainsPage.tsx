@@ -10,6 +10,7 @@ import { Button, Field, Icon, Sheet, useOnline } from '@nawaina/web';
 import { useCallback, useEffect, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
 import { CaptainState, longMoment, shortMoment, since } from './captains.tsx';
+import { useKept } from './kept.ts';
 import { OfficeForm } from './OfficeForm.tsx';
 import type { PageProps, PersonalPageProps } from './pages.ts';
 import {
@@ -23,6 +24,7 @@ import {
   Pill,
   RowLink,
   TableOf,
+  useToast,
 } from './parts.tsx';
 import { ask, type Failure, hasFailed } from './request.tsx';
 import { counted } from './rides.tsx';
@@ -102,6 +104,14 @@ type JoiningProps = Props & {
 function Joining({ answer: { data, at, failure, again, isLoading }, tabs, onEnded }: JoiningProps) {
   const [isOpen, setOpen] = useState(false);
   const online = useOnline();
+  const { say, toast } = useToast();
+  // Whoever asked for it stands at the counter and waits for this word.
+  const [wasErased, setErased] = useKept('erased', false);
+  useEffect(() => {
+    if (!wasErased) return;
+    setErased(false);
+    say(<Text id="erased" />);
+  }, [wasErased, setErased, say]);
   return (
     <>
       <OfflineBar at={at} />
@@ -116,7 +126,7 @@ function Joining({ answer: { data, at, failure, again, isLoading }, tabs, onEnde
         <>
           <NotRefreshed failure={failure} onRetry={again} />
           <TableOf
-            look="people-table"
+            look="people-table joining-table"
             label={textOf('captainsPage')}
             columns={[textOf('applicant'), textOf('car'), textOf('arrived'), textOf('stage')]}
             rows={data.applications.map((row) => ({
@@ -147,6 +157,7 @@ function Joining({ answer: { data, at, failure, again, isLoading }, tabs, onEnde
       <Sheet isOpen={isOpen} title={<Text id="officeApplication" />} onClose={() => setOpen(false)}>
         <OfficeForm onEnded={onEnded} onOpened={({ id }) => goTo(`/captains/application/${id}`)} />
       </Sheet>
+      {toast}
     </>
   );
 }

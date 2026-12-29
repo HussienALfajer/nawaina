@@ -2,6 +2,7 @@ import { type ApplicantCar, type Application, openApplication, sendApplicantCode
 import { Button, Field, Notice, useOnline } from '@nawaina/web';
 import { type ReactNode, useState } from 'react';
 import { namesIn } from './captains.tsx';
+import { useKept } from './kept.ts';
 import type { PageProps } from './pages.ts';
 import { Check, Chips } from './parts.tsx';
 import { type Failure, failureText } from './request.tsx';
@@ -56,7 +57,7 @@ export function AboutFields({ about, onChange, children }: FieldsProps) {
         />
         <Field
           label={<Text id="plateLabel" />}
-          example="156640"
+          example={textOf('plateExample')}
           value={about.plate}
           onChange={(plate) => set({ plate: plate.slice(0, 20) })}
         />
@@ -137,11 +138,12 @@ export function OfficeForm({
   onOpened,
   onEnded,
 }: Pick<PageProps, 'onEnded'> & { onOpened: (application: Application) => void }) {
-  const [about, setAbout] = useState(NOBODY);
-  const [typed, setTyped] = useState('');
+  // Kept until the application is open: a press beside the sheet must not cost a second code.
+  const [about, setAbout] = useKept('office', NOBODY);
+  const [typed, setTyped] = useKept('officeNumber', '');
   /** Where the code went. With another number a new one is needed. */
-  const [sentTo, setSentTo] = useState<string>();
-  const [code, setCode] = useState('');
+  const [sentTo, setSentTo] = useKept('officeSentTo', '');
+  const [code, setCode] = useKept('officeCode', '');
   const [hasConsented, setConsented] = useState(false);
   const asking = useSend(onEnded);
   const opening = useSend(onEnded);
@@ -173,7 +175,12 @@ export function OfficeForm({
     forget();
     const whole = { ...body, number, code, hasConsented: true as const };
     const answer = await opening.send(whole, (options) => openApplication({ body: whole, ...options }));
-    if (answer) onOpened(answer);
+    if (!answer) return;
+    setAbout(NOBODY);
+    setTyped('');
+    setSentTo('');
+    setCode('');
+    onOpened(answer);
   };
 
   return (
@@ -230,7 +237,9 @@ export function OfficeForm({
             busy={opening.isBusy}
             offline={!online}
             missing={
-              !body ? (
+              !namesIn(about.name) && about.name.trim() ? (
+                <Text id="needsWholeName" />
+              ) : !body ? (
                 <Text id="needsNameAndCar" />
               ) : code.length < 6 ? (
                 <Text id="needsHisCode" />
@@ -250,7 +259,13 @@ export function OfficeForm({
         <Button
           busy={asking.isBusy}
           offline={!online}
-          missing={body && digitsOf(typed, 20).length >= 6 ? undefined : <Text id="needsAll" />}
+          missing={
+            about.name.trim() && !namesIn(about.name) ? (
+              <Text id="needsWholeName" />
+            ) : body && digitsOf(typed, 20).length >= 6 ? undefined : (
+              <Text id="needsAll" />
+            )
+          }
           onPress={askForCode}
         >
           <Text id="sendCode" />

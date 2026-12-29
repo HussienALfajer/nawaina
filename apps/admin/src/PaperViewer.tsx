@@ -29,6 +29,8 @@ type Props = {
   reader: string;
   /** «الوثيقة 2 من 9.» */
   at?: ReactNode;
+  /** The name or the car that has to stand on it. */
+  of?: string;
   onEnded: () => void;
   /** Somebody else took it away meanwhile. */
   onGone: () => void;
@@ -37,7 +39,7 @@ type Props = {
 };
 
 /** One paper, large. That it was opened stands in the log before the picture comes (INV-10). */
-export function PaperViewer({ id, kind, reader, at, onEnded, onGone, children }: Props) {
+export function PaperViewer({ id, kind, reader, at, of, onEnded, onGone, children }: Props) {
   const [paper, setPaper] = useState<OpenedPaper>();
   const [failure, setFailure] = useState<Failure>();
   const [part, setPart] = useState(0);
@@ -92,6 +94,11 @@ export function PaperViewer({ id, kind, reader, at, onEnded, onGone, children }:
   return (
     <>
       <Beginning />
+      {of && (
+        <p>
+          <b>{of}</b>
+        </p>
+      )}
       {failure ? (
         <>
           <Notice kind="error">{failureText(failure)}</Notice>

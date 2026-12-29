@@ -88,7 +88,8 @@ export type About = {
   lastName: string;
   car: { type: 'taxi' | 'private'; model: string; colour: string; plate: string; isOwn: boolean };
 };
-export const newPlate = () => String(randomInt(1_000_000)).padStart(6, '0');
+/** With letters: six digits alone also stand somewhere in an encrypted picture, by chance. */
+export const newPlate = () => `حلب ${String(randomInt(1_000_000)).padStart(6, '0')}`;
 /** Fadi, who drives the yellow taxi of somebody else. */
 export const fadi = (car: Partial<About['car']> = {}): About => ({
   ...{ number: inventedNumber(), firstName: 'فادي', lastName: 'سلوم' },

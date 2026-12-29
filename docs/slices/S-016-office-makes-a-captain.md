@@ -1,6 +1,6 @@
 # S-016: The office makes a captain out of an applicant, and the owner decides who may
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.2
 - **Features:** F037, F073, F082
 - **Rules:** CAP-1, CAP-2, CAP-4, CAP-7, CAP-8, CAP-9, INV-9, INV-10, INV-12, D-049
@@ -51,3 +51,11 @@ The team:
 - The largest slice of the milestone, so it is built and committed in parts that work: the team first, then application and papers, then interview and activation. If one session is not enough, it stops after a part that works and says so here.
 - `captain:add` stays for development. `pnpm play` gets an invented applicant.
 - The drafts of the consent for the criminal record and of the car owner's consent go to the owner with the report, for the lawyer.
+
+### Plan
+
+- **Data.** `0011_team_and_captains.sql`: `staff.stopped_at` and `role_permissions` (a row for each switchable permission and role, so that the database itself refuses the fixed ones); `applications`, `documents`, `document_pictures`, `consents` for an application, the car in `captain_work`. The database holds what must never happen: activation without everything (trigger), a picture of a criminal record without a consent (trigger), two at work with one car (partial unique index), a stopped person with a session (trigger).
+- **Order.** Team (server, page), then applications and papers, then interview and activation, then the pages of the captains.
+- **What could go wrong.** Personal data that stays after an erasure: requests of the panel are saved for INV-11, so those of an application keep only a keyed hash of what was asked and no answer, and the log holds IDs. A picture that leaves without a line in the log: the line is committed first. Two decisions at once: every change locks the row of the application first and names its version.
+- **Compared.** Pictures in files or in the database: the database, because one transaction erases or moves them (spec). Defaults of permissions in the code with only the differences in the table, or every row in the table: every row, because only then can the database refuse «reviews but may not see».
+- **Undo.** The migration only adds, so the server before it runs on with it. Nothing of S-009 to S-014 changes but the list of codes that are sent.

@@ -47,11 +47,21 @@ type PersonLine =
         | 'applicant_number_shown'
         | 'captain_number_shown'
         | 'criminal_record_read'
-        | 'interview_set';
+        | 'interview_set'
+        | 'car_changed'
+        | 'car_change_rejected';
       subject: string;
     } & By)
+  /** Only the IDs: what was written about a person stays where it can be erased. */
+  | ({ action: 'captain_suspended' | 'captain_restored'; subject: string; new: { suspension: string } } & By)
+  | ({ action: 'appeal_opened' | 'appeal_answered'; subject: string; new: { appeal: string } } & By)
   | ({
-      action: 'document_opened' | 'document_photographed' | 'document_accepted' | 'document_sent_back';
+      action:
+        | 'document_opened'
+        | 'document_photographed'
+        | 'document_accepted'
+        | 'document_sent_back'
+        | 'portrait_changed';
       subject: string;
       new: { document: string; kind: string };
     } & By)

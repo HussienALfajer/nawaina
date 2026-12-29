@@ -37,8 +37,8 @@ import {
 
 const Version = z.int().min(1);
 const Reason = Words(300).describe('The applicant reads it as it is written.');
-const Seen = z.object({ version: Version }).meta({ id: 'SeenVersion' });
-type Seen = z.infer<typeof Seen>;
+export const Seen = z.object({ version: Version }).meta({ id: 'SeenVersion' });
+export type Seen = z.infer<typeof Seen>;
 const ApplicantNumber = z.object({ number: Number_ }).meta({ id: 'ApplicantNumber' });
 type ApplicantNumber = z.infer<typeof ApplicantNumber>;
 const ApplicantCode = z.object({ expiresAt: Moment }).meta({ id: 'ApplicantCode' });
@@ -65,8 +65,8 @@ const ReadRecord = Seen.extend({ date: z.iso.date().describe('When it was issued
   id: 'ReadCriminalRecord',
 });
 type ReadRecord = z.infer<typeof ReadRecord>;
-const Refusal = Seen.extend({ reason: Reason }).meta({ id: 'RefusalReason' });
-type Refusal = z.infer<typeof Refusal>;
+export const Refusal = Seen.extend({ reason: Reason }).meta({ id: 'RefusalReason' });
+export type Refusal = z.infer<typeof Refusal>;
 
 const NewPicture = z
   .object({
@@ -86,10 +86,10 @@ const OpenedPaper = z
   })
   .meta({ id: 'OpenedPaper' });
 type OpenedPaper = z.infer<typeof OpenedPaper>;
-const AcceptedPaper = Seen.extend({
+export const AcceptedPaper = Seen.extend({
   date: z.iso.date().nullable().describe('As it is printed on the paper. Null for a paper without one.'),
 }).meta({ id: 'AcceptedPaper' });
-type AcceptedPaper = z.infer<typeof AcceptedPaper>;
+export type AcceptedPaper = z.infer<typeof AcceptedPaper>;
 
 const Failure = () =>
   ApiResponse({ status: 'default', description: 'Refused or failed', standardSchema: Problem });

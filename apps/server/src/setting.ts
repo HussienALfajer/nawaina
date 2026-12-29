@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { Words } from './rides/shapes.ts';
 import {
   changeSetting,
+  FALLING,
   LINES,
   lockSetting,
   type Numbers,
@@ -20,9 +21,11 @@ const isSwitch = (name: string): name is (typeof SWITCHES)[number] =>
   (SWITCHES as readonly string[]).includes(name);
 const isLine = (name: string): name is keyof typeof LINES => Object.hasOwn(LINES, name);
 
-type Changeable = keyof Numbers | keyof typeof LINES | (typeof SWITCHES)[number];
+const isFalling = (name: string): name is keyof typeof FALLING => Object.hasOwn(FALLING, name);
+
+type Changeable = keyof Numbers | keyof typeof FALLING | keyof typeof LINES | (typeof SWITCHES)[number];
 /** The value that somebody typed. `none` takes a line of words away. */
-function readValue(name: Changeable, typed: string): number | string | boolean | null {
+function readValue(name: Changeable, typed: string): number | string | boolean | number[] | null {
   if (isSwitch(name)) {
     if (typed === 'on' || typed === 'off') return typed === 'on';
     throw new Mistake(`${name} is \`on\` or \`off\`.`);
@@ -32,6 +35,13 @@ function readValue(name: Changeable, typed: string): number | string | boolean |
     const line = Words(LINES[name]).safeParse(typed);
     if (line.success) return line.data;
     throw new Mistake(`${name} is one line of at most ${LINES[name]} letters, or \`none\`.`);
+  }
+  if (isFalling(name)) {
+    const [least, most] = FALLING[name];
+    const days = /^\d{1,3}(,\d{1,3}){2}$/.test(typed) ? typed.split(',').map(Number) : [];
+    const isGood = days.every((day, at) => day >= least && day <= most && day < (days[at - 1] ?? most + 1));
+    if (days.length === 3 && isGood) return days;
+    throw new Mistake(`${name} is three falling numbers from ${most} to ${least}, such as 30,7,1.`);
   }
   const [least, most] = RANGES[name];
   const value = /^\d{1,15}$/.test(typed) ? Number(typed) : Number.NaN;
@@ -44,8 +54,10 @@ const say = (value: unknown) => (typeof value === 'boolean' ? (value ? 'on' : 'o
 await run(async ({ signIn }) => {
   const { positionals, options } = words('pnpm setting <name> <value> --reason "<why>"', 2, ['reason']);
   const [name = '', typed = ''] = positionals;
-  if (!isNumber(name) && !isLine(name) && !isSwitch(name)) {
-    const all = [...Object.keys(RANGES), ...Object.keys(LINES), ...SWITCHES].join(', ');
+  if (!isNumber(name) && !isLine(name) && !isSwitch(name) && !isFalling(name)) {
+    const all = [...Object.keys(RANGES), ...Object.keys(LINES), ...SWITCHES, ...Object.keys(FALLING)].join(
+      ', ',
+    );
     throw new Mistake(`There is no setting "${name}". There are: ${all}.`);
   }
   const value = readValue(name, typed);
@@ -64,7 +76,7 @@ await run(async ({ signIn }) => {
     }
     await lockSetting(db, name);
     const before = await settingAt(db, name);
-    await changeSetting(db, { name, value, madeBy: person.id, reason: options.reason });
+    await changeSetting(db, { name, value: value as never, madeBy: person.id, reason: options.reason });
     await writeLog(db, {
       action: 'setting_changed',
       setting: name,

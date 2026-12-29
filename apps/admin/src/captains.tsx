@@ -65,7 +65,9 @@ export function since(at: string): string {
   return textOf('since', { time });
 }
 
-const STATES: Record<CaptainRow['state'], Kind> = { free: 'good', ride: 'info', off: 'quiet' };
+const STATES: Record<CaptainRow['state'], Kind> = {
+  ...{ free: 'good', ride: 'info', off: 'quiet', stopped: 'bad' },
+};
 export const CaptainState = ({ state }: { state: CaptainRow['state'] }) => (
   <Pill kind={STATES[state]}>
     <Text id={`captain_${state}`} />

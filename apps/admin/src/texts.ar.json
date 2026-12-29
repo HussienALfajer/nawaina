@@ -542,6 +542,7 @@
   "captain_free": "ينتظر طلبًا",
   "captain_ride": "في رحلة",
   "captain_off": "خارج العمل",
+  "captain_stopped": "موقوف",
   "sinceToday": "منذ اليوم",
   "since": "منذ {time}",
   "day_one": "يوم",

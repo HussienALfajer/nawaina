@@ -13,7 +13,7 @@ class CaptainApi extends PersonApi {
 
   /// The car, and how near it has to be before the captain can say that it is there.
   Future<Answer<Map<String, dynamic>>> about() => ask(
-    (givenUp) => api.server.captainRide.getAboutCaptain(abortTrigger: givenUp, options: options),
+    (givenUp) => api.server.working.getAboutCaptain(abortTrigger: givenUp, options: options),
     (result) => switch (result) {
       GetAboutCaptain200(:final value) => Got(value.toJson()),
       GetAboutCaptainDefault(:final value) => Refused(value),

@@ -22,7 +22,9 @@ import 'exports.dart'
         SettingsClient,
         StaffClient,
         TariffClient,
-        TeamClient;
+        TeamClient,
+        WatchClient,
+        WorkingClient;
 
 export 'exports.dart';
 
@@ -130,6 +132,16 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.TeamClient team = clients.TeamClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.WatchClient watch = clients.WatchClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.WorkingClient working = clients.WorkingClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

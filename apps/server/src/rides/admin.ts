@@ -256,7 +256,13 @@ const readRide = (database: Kysely<DB>, id: string): Promise<AdminRide> =>
         .select(['r.is_stop_disputed', 'r.marks', 'r.captain_id'])
         .select(['c.first_name', 'c.last_name', 'c.number as customer_number'])
         .select(['k.first_name as captain_first', 'k.last_name as captain_last'])
-        .select(['k.number as captain_number', 'k.vehicle_type as car', 'k.model', 'k.colour', 'k.plate'])
+        .select([
+          'k.number as captain_number',
+          'r.car_type as car',
+          'r.car_model as model',
+          'r.car_colour as colour',
+          'r.car_plate as plate',
+        ])
         .select([
           placeOf('r.from_place').$notNull().as('from'),
           placeOf('r.to_place').$notNull().as('to'),

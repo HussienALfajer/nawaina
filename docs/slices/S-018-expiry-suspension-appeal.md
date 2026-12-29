@@ -37,6 +37,9 @@ Fadi reads in time that his licence ends and sends the new one. When he is suspe
 - With a walk on the owner's phone (D-061): warning, new paper, suspension during a ride, appeal and return.
 - The migration fills the car of the rides that exist and replaces `is_active`: every `false` becomes an open suspension.
 
+- Acceptance tests of the server written first, seen failing: `b1cc31e`. Corrected in `8bdab1f`: the test of a missing reason sent the default words of its helper.
+- Acceptance tests of app and panel, seen failing: `9672915`. With them `captain_world.dart` got the new fields of the contract, which the older tests of the app need too.
+
 ### Plan (2026-12-29)
 
 **Data and what the database refuses by itself** (migration 0013)

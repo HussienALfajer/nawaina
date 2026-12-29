@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, globSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { checkLook } from './look.mjs';
+import { waitForTurn } from './machine-queue.mjs';
 import { copyMobile, dart, dartPackages, flutter, flutterIsInstalled, projectFiles } from './mobile.mjs';
 import { failedParts, part } from './parts.mjs';
 import { buildServer, dockerProblem, node, onlyOne, programPath, root } from './run.mjs';
@@ -278,6 +279,15 @@ async function applications() {
   if (!['server', 'web', 'commands', 'mobile'].some(wanted)) return;
   const problem = await dockerProblem();
   if (problem) return impossible(problem);
+  // Two checks at once take longer than one after the other, and the tests that measure seconds fail.
+  const turn = await waitForTurn(`nawaina: pnpm check ${process.argv.slice(2).join(' ')}`.trim(), {
+    onWait: ({ pid, command, started }) =>
+      console.log(
+        `Waiting for another check on this computer to end (${command}, process ${pid}, since ${started}), up to 30 minutes.`,
+      ),
+  });
+  if (turn === 'late')
+    console.log('Another check is still running on this computer. This one starts anyway.');
   // The tests of the server measure seconds, such as the 15 of an offer. Beside browsers, builds and Flutter they
   // fail on a computer that has too much to do, so the heavy parts wait for them (D-060).
   const serverTests = wanted('server') ? server() : undefined;

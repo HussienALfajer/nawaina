@@ -22,8 +22,10 @@ import '../pressable.dart';
 import '../sign_in/city.dart';
 import '../theme.dart';
 import 'pieces.dart';
+import 'joining/papers.dart' show PaperKind;
 import 'session.dart';
 import 'work.dart';
+import 'working/pieces.dart';
 
 /// Off work: no orders, and nobody knows where the captain is.
 class OffPage extends StatefulWidget {
@@ -33,6 +35,7 @@ class OffPage extends StatefulWidget {
     required this.onRides,
     required this.onCar,
     required this.onReady,
+    required this.onPhotograph,
     super.key,
   });
   final CaptainSession session;
@@ -40,6 +43,9 @@ class OffPage extends StatefulWidget {
   final VoidCallback onRides;
   final VoidCallback onCar;
   final VoidCallback onReady;
+
+  /// The newer one of a paper that ends.
+  final ValueChanged<PaperKind> onPhotograph;
 
   @override
   State<OffPage> createState() => _OffPageState();
@@ -92,6 +98,18 @@ class _OffPageState extends State<OffPage> {
               children: [PageTitle(texts.offWork), Say(texts.offWorkWhat)],
             ),
           ),
+          if (switch (session.kept.account.news) {
+                'back' => (NoticeKind.success, texts.backAtWork),
+                'car_busy' => (NoticeKind.warning, texts.newCarBusy),
+                _ => null,
+              }
+              case (final kind, final text)?)
+            LineComes(
+              key: ValueKey(text),
+              child: Notice(kind: kind, text: text),
+            ),
+          if (session.office.papers.any((one) => one.isSaid))
+            PaperNotices(office: session.office, onPhotograph: widget.onPhotograph),
           if (notice case (final text, final action, final press)?)
             LineComes(
               key: ValueKey(text),
@@ -159,9 +177,10 @@ class _OffPageState extends State<OffPage> {
 
 /// At work, until the next order comes.
 class IdlePage extends StatelessWidget {
-  const IdlePage({required this.session, required this.onRides, super.key});
+  const IdlePage({required this.session, required this.onRides, required this.onPhotograph, super.key});
   final CaptainSession session;
   final VoidCallback onRides;
+  final ValueChanged<PaperKind> onPhotograph;
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +191,8 @@ class IdlePage extends StatelessWidget {
     final (:received, :count) = session.today();
     final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
-    final hasNotice = said != null || !works;
+    final hasPaper = session.office.papers.any((one) => one.isSaid);
+    final hasNotice = said != null || !works || hasPaper;
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => MapPage(
@@ -236,6 +256,7 @@ class IdlePage extends StatelessWidget {
             )
           else
             one(Waiting(session.isPlaceOld ? texts.findingPlace : texts.waitForNext)),
+          if (hasPaper) PaperNotices(office: session.office, onPhotograph: onPhotograph),
           one(Today(received: received, count: count, onPress: onRides)),
           one(Button(text: texts.stopWork, kind: ButtonKind.secondary, onPress: session.stopWork)),
         ],

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show Joining;
 
 import '../../api.dart';
 import '../../arrive.dart';
@@ -11,14 +10,14 @@ import '../../customer/turning.dart';
 import '../../generated/look.dart';
 import '../../l10n/texts.dart';
 import '../../look_icon.dart';
-import '../../noon.dart';
 import '../../notice.dart';
 import '../../press_motion.dart' show comes;
 import '../../pressable.dart';
 import '../../sign_in/countries_sheet.dart' show Tick;
 import '../../theme.dart';
 import 'joining_session.dart';
-import 'paper_picture.dart';
+import 'paper_now.dart';
+import 'paper_row.dart';
 import 'pieces.dart';
 
 /// The papers one below the other, and one button that always leads to the next of them.
@@ -54,9 +53,9 @@ class PapersPage extends StatelessWidget {
       children: [
         for (final paper in papers)
           if (paper.kind.isOfCar == isOfCar)
-            _PaperRow(
+            PaperRow(
               paper,
-              says: _saysOf(texts, paper, session.joining!),
+              says: saysOf(texts, paper, recordMonths: session.joining!.criminalRecordMonths),
               // Once the application is sent, what is there is looked at and stays as it is.
               onPress: isSent && const {PaperLook.arrived, PaperLook.waits}.contains(paper.look)
                   ? null
@@ -136,97 +135,6 @@ class PapersPage extends StatelessWidget {
           ),
           one(RedAction(isSent ? texts.withdrawApplication : texts.deleteApplication, onPress: onDelete)),
         ],
-      ),
-    );
-  }
-}
-
-/// What the row says below the name of the paper.
-String _saysOf(Texts texts, PaperNow paper, Joining joining) => switch (paper.look) {
-  PaperLook.missing => paper.kind.hint(texts, recordMonths: joining.criminalRecordMonths),
-  PaperLook.begun => texts.paperLacks(paper.kind.parts(texts)[paper.lacks.first - 1]),
-  PaperLook.sending => texts.paperSending,
-  PaperLook.waits => texts.paperWaits,
-  PaperLook.failed => texts.paperFailed,
-  PaperLook.arrived => texts.paperArrived,
-  PaperLook.accepted => texts.paperAccepted,
-  PaperLook.sentBack => paper.reason ?? texts.needAnotherPicture,
-  PaperLook.toBring => texts.paperToBring,
-};
-
-class _PaperRow extends StatelessWidget {
-  const _PaperRow(this.paper, {required this.says, required this.onPress});
-  final PaperNow paper;
-  final String says;
-  final VoidCallback? onPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final texts = Texts.of(context);
-    final colours = coloursOf(context);
-    final title = paper.kind.title(texts);
-    final isHere = switch (paper.look) {
-      PaperLook.missing || PaperLook.begun || PaperLook.toBring || PaperLook.sentBack => false,
-      _ => true,
-    };
-    Widget mark(LookShape icon, Color colour) => Pops(child: LookIcon(icon, colour: colour, line: 2.5));
-    return Pressable(
-      label: '$title${texts.comma}$says',
-      // Its own picture is on the way, and nobody can say yet whether it is there. An accepted one stands.
-      onPress: paper.look == PaperLook.sending || paper.look == PaperLook.accepted ? null : onPress,
-      isWide: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: LookSize.row),
-        padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: 9),
-        child: Row(
-          spacing: LookSpace.close,
-          children: [
-            if (isHere)
-              Pops(child: PaperPicture(paper.kind.shape))
-            else
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                margin: const EdgeInsets.symmetric(horizontal: 1),
-                decoration: BoxDecoration(
-                  color: colours.ground,
-                  borderRadius: const BorderRadius.all(LookCorner.tile),
-                ),
-                child: LookIcon(paper.kind.icon, colour: colours.ink),
-              ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: LookType.strong.copyWith(color: colours.ink)),
-                  Text(
-                    says,
-                    style: LookType.small.copyWith(
-                      color: paper.look == PaperLook.failed || paper.look == PaperLook.sentBack
-                          ? colours.bad
-                          : colours.soft,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            KeyedSubtree(
-              key: ValueKey(paper.look),
-              child: switch (paper.look) {
-                PaperLook.sending => const SizedBox.square(
-                  dimension: 34,
-                  child: Center(child: FillingNoon()),
-                ),
-                PaperLook.waits => mark(LookIcons.offline, colours.warn),
-                PaperLook.failed => mark(LookIcons.warning, colours.bad),
-                PaperLook.arrived || PaperLook.accepted => mark(LookIcons.check, colours.good),
-                PaperLook.toBring => mark(LookIcons.time, colours.warn),
-                _ => const Onward(),
-              },
-            ),
-          ],
-        ),
       ),
     );
   }

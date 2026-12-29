@@ -1,9 +1,14 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:nawaina_api_client/nawaina_api_client.dart' hide CaptainRide, Offer;
 import 'package:uuid/uuid.dart';
 
 import '../api.dart';
 import '../customer/map_scene.dart' show Spot;
 import '../person_api.dart';
+import 'joining/joining_api.dart' show pictureTakes;
+import 'joining/papers.dart';
 import 'work.dart';
 
 /// What the captain app asks our server, always as the one who is signed in. No answer holds the start code or a
@@ -11,12 +16,106 @@ import 'work.dart';
 class CaptainApi extends PersonApi {
   CaptainApi(super.api, super.token, {required super.onSignedOut});
 
-  /// The car, and how near it has to be before the captain can say that it is there.
-  Future<Answer<Map<String, dynamic>>> about() => ask(
+  /// The captain, the car, the papers that end and what the office has to look at.
+  Future<Answer<AboutCaptain>> about() => ask(
     (givenUp) => api.server.working.getAboutCaptain(abortTrigger: givenUp, options: options),
     (result) => switch (result) {
-      GetAboutCaptain200(:final value) => Got(value.toJson()),
+      GetAboutCaptain200(:final value) => Got(value),
       GetAboutCaptainDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// One side of a newer paper, or a new portrait. The old one counts until this one is accepted.
+  Future<Answer<AboutCaptain>> sendNewer(
+    PaperKind kind,
+    int part,
+    Uint8List picture, {
+    required String key,
+  }) => ask(
+    within: pictureTakes,
+    (givenUp) => api.server.working.sendNewerPaper(
+      idempotencyKey: key,
+      kind: SendNewerPaperKind.fromJson(kind.name),
+      part: part,
+      body: CaptainPicture(picture: base64Encode(picture)),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      SendNewerPaper200(:final value) => Got(value),
+      SendNewerPaperDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// Another car, or other words for it. The present one stays until the office has seen the new one.
+  Future<Answer<AboutCaptain>> nameCar(ApplicantCar car, {required String key}) => ask(
+    (givenUp) => api.server.working.nameOtherCar(
+      idempotencyKey: key,
+      body: OtherCar(car: car),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      NameOtherCar200(:final value) => Got(value),
+      NameOtherCarDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<AboutCaptain>> sendCarPaper(
+    PaperKind kind,
+    int part,
+    Uint8List picture, {
+    required String key,
+  }) => ask(
+    within: pictureTakes,
+    (givenUp) => api.server.working.sendOtherCarPaper(
+      idempotencyKey: key,
+      kind: SendOtherCarPaperKind.fromJson(kind.name),
+      part: part,
+      body: CaptainPicture(picture: base64Encode(picture)),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      SendOtherCarPaper200(:final value) => Got(value),
+      SendOtherCarPaperDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<AboutCaptain>> sendCar({required String key}) => ask(
+    (givenUp) =>
+        api.server.working.sendOtherCar(idempotencyKey: key, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      SendOtherCar200(:final value) => Got(value),
+      SendOtherCarDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// The captain has seen that this paper ends.
+  Future<Answer<void>> showed(PaperKind kind, {required String key}) => ask(
+    (givenUp) => api.server.working.showedReminder(
+      idempotencyKey: key,
+      body: ShownReminder(kind: ShownReminderKind.fromJson(kind.name)),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ShowedReminder204() => const Got(null),
+      ShowedReminderDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<Map<String, dynamic>>> appeal(String words, Uint8List? picture, {required String key}) => ask(
+    within: picture == null ? giveUpAfter : pictureTakes,
+    (givenUp) => api.server.working.appeal(
+      idempotencyKey: key,
+      body: NewAppeal(words: words, picture: picture == null ? null : base64Encode(picture)),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      Appeal200(:final value) => Got(value.toJson()),
+      AppealDefault(:final value) => Refused(value),
     },
   );
 

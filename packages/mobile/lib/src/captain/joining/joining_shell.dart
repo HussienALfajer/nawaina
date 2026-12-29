@@ -21,6 +21,7 @@ import '../pieces.dart' show UnderStrip;
 import 'about_pages.dart';
 import 'joining_api.dart';
 import 'joining_session.dart';
+import 'paper_now.dart';
 import 'papers.dart';
 import 'papers_page.dart';
 import 'shoot_page.dart';

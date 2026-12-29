@@ -870,7 +870,7 @@
   "sendAnswer": "أرسل الجواب",
   "answeredNow": "وصله جوابك.",
   "remindedHim": "ذكّرناه",
-  "reminded_none": "لم يفتح التطبيق بعد",
+  "reminded_none": "ليس بعد",
   "reminded_one": "مرة",
   "reminded_two": "مرتين",
   "reminded_few": "{count} مرات",

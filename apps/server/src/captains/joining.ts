@@ -13,10 +13,10 @@ import { notFound } from '../rides/ride.ts';
 import { settingAt } from '../settings/settings.ts';
 import { Secrets } from '../staff/secrets.ts';
 import { closed, dropOtherCar, eraseWithEarlier, type Held, refused, takeOver } from './applications.ts';
-import { hasRecordConsent, type Joining, joinedAs, joiningOf } from './joining-shapes.ts';
+import { type Joining, joinedAs, joiningOf } from './joining-shapes.ts';
 import type { PaperKind } from './papers.ts';
 import type { Car } from './shapes.ts';
-import { cleanPart, isNeeded, paperIn, storePart } from './storing.ts';
+import { cleanPart, isNeeded, mayKeepRecord, paperIn, storePart } from './storing.ts';
 
 type Trx = Transaction<DB>;
 type AboutMe = { firstName: string; lastName: string; car: z.infer<typeof Car> | null };
@@ -110,13 +110,14 @@ export class JoiningOnPhone {
     return this.#change(asking, { consent: isGiven, version }, async (trx, held) => {
       if (held.state === 'rejected') throw refused('It was rejected');
       const document = await paperIn(trx, held.id, 'criminalRecord');
+      const has = await mayKeepRecord(trx, held.id);
       if (isGiven) {
-        const { rows } = await sql<{ has: boolean }>`select ${hasRecordConsent(held.id)} as has`.execute(trx);
-        if (!rows[0]?.has) await this.#keepConsent(trx, held.id, 'criminalRecord', version);
+        if (!has) await this.#keepConsent(trx, held.id, 'criminalRecord', version);
       } else {
         const isDecided =
           document?.state === 'accepted' || (held.state === 'sent' && document?.state === 'sent');
         if (isDecided) throw refused('This paper is under review');
+        if (has) await this.#keepConsent(trx, held.id, 'criminalRecord', version, false);
         const toBring = { state: 'toBring', reason: null, decided_by: null, decided_at: null };
         if (document) {
           await trx.deleteFrom('document_pictures').where('document_id', '=', document.id).execute();
@@ -136,18 +137,19 @@ export class JoiningOnPhone {
     });
   }
 
-  photograph(
+  async photograph(
     asking: Asking,
     { kind, part, picture }: { kind: PaperKind; part: number; picture: Buffer },
   ): Promise<Joining> {
+    // A stranger learns nothing about a picture. Whose it is, is asked again when the change begins.
+    await this.#sessions.use(asking.token);
     const clean = cleanPart(kind, part, picture);
     const asked = { kind, part, picture: picture.toString('base64') };
     return this.#change(asking, asked, async (trx, held) => {
       if (held.state === 'rejected') throw refused('It was rejected');
       if (!(await isNeeded(trx, kind, held))) throw refused('This car needs no such paper');
-      if (kind === 'criminalRecord') {
-        const { rows } = await sql<{ has: boolean }>`select ${hasRecordConsent(held.id)} as has`.execute(trx);
-        if (!rows[0]?.has) throw refused('No picture of a criminal record without a consent');
+      if (kind === 'criminalRecord' && !(await mayKeepRecord(trx, held.id))) {
+        throw refused('No picture of a criminal record without a consent');
       }
       const document = await paperIn(trx, held.id, kind);
       const isHere = document?.state === 'sent' || document?.state === 'accepted';
@@ -279,7 +281,11 @@ export class JoiningOnPhone {
     application: string,
     which: 'joining' | 'criminalRecord',
     version: string,
+    isGiven = true,
   ): Promise<void> {
-    await db.insertInto('consents').values({ application_id: application, which, version }).execute();
+    await db
+      .insertInto('consents')
+      .values({ application_id: application, which, version, is_given: isGiven })
+      .execute();
   }
 }

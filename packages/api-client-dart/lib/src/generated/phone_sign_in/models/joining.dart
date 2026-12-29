@@ -33,6 +33,9 @@ class Joining {
 
     /// The same for the papers of a rejected application.
     required this.rejectedKeptDays,
+
+    /// How old a criminal record may be.
+    required this.criminalRecordMonths,
     this.additionalProperties = const {},
   });
 
@@ -86,6 +89,7 @@ class Joining {
       officeHours: json["officeHours"] as String?,
       draftKeptDays: json["draftKeptDays"] as int,
       rejectedKeptDays: json["rejectedKeptDays"] as int,
+      criminalRecordMonths: json["criminalRecordMonths"] as int,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -127,6 +131,9 @@ class Joining {
   /// The same for the papers of a rejected application.
   final int rejectedKeptDays;
 
+  /// How old a criminal record may be.
+  final int criminalRecordMonths;
+
   static const _knownKeys = <String>{
     "state",
     "firstName",
@@ -142,6 +149,7 @@ class Joining {
     "officeHours",
     "draftKeptDays",
     "rejectedKeptDays",
+    "criminalRecordMonths",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -163,5 +171,6 @@ class Joining {
     "officeHours": this.officeHours,
     "draftKeptDays": this.draftKeptDays,
     "rejectedKeptDays": this.rejectedKeptDays,
+    "criminalRecordMonths": this.criminalRecordMonths,
   };
 }

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show Joining;
 
 import '../../api.dart';
 import '../../arrive.dart';
@@ -10,6 +13,7 @@ import '../../l10n/texts.dart';
 import '../../look_icon.dart';
 import '../../noon.dart';
 import '../../notice.dart';
+import '../../press_motion.dart' show comes;
 import '../../pressable.dart';
 import '../../sign_in/countries_sheet.dart' show Tick;
 import '../../theme.dart';
@@ -49,7 +53,15 @@ class PapersPage extends StatelessWidget {
       title: title,
       children: [
         for (final paper in papers)
-          if (paper.kind.isOfCar == isOfCar) _PaperRow(paper, onPress: () => onPaper(paper)),
+          if (paper.kind.isOfCar == isOfCar)
+            _PaperRow(
+              paper,
+              says: _saysOf(texts, paper, session.joining!),
+              // Once the application is sent, what is there is looked at and stays as it is.
+              onPress: isSent && const {PaperLook.arrived, PaperLook.waits}.contains(paper.look)
+                  ? null
+                  : () => onPaper(paper),
+            ),
       ],
     );
     return Arriving(
@@ -130,8 +142,8 @@ class PapersPage extends StatelessWidget {
 }
 
 /// What the row says below the name of the paper.
-String _saysOf(Texts texts, PaperNow paper) => switch (paper.look) {
-  PaperLook.missing => paper.kind.hint(texts),
+String _saysOf(Texts texts, PaperNow paper, Joining joining) => switch (paper.look) {
+  PaperLook.missing => paper.kind.hint(texts, recordMonths: joining.criminalRecordMonths),
   PaperLook.begun => texts.paperLacks(paper.kind.parts(texts)[paper.lacks.first - 1]),
   PaperLook.sending => texts.paperSending,
   PaperLook.waits => texts.paperWaits,
@@ -143,16 +155,16 @@ String _saysOf(Texts texts, PaperNow paper) => switch (paper.look) {
 };
 
 class _PaperRow extends StatelessWidget {
-  const _PaperRow(this.paper, {required this.onPress});
+  const _PaperRow(this.paper, {required this.says, required this.onPress});
   final PaperNow paper;
-  final VoidCallback onPress;
+  final String says;
+  final VoidCallback? onPress;
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
     final title = paper.kind.title(texts);
-    final says = _saysOf(texts, paper);
     final isHere = switch (paper.look) {
       PaperLook.missing || PaperLook.begun || PaperLook.toBring || PaperLook.sentBack => false,
       _ => true,
@@ -233,13 +245,25 @@ class ConsentPage extends StatefulWidget {
 
 class _ConsentPageState extends State<ConsentPage> {
   bool _agrees = false;
+  final _choice = GlobalKey();
+
+  /// Whoever presses too early is shown what has to be ticked.
+  void _showChoice() => unawaited(
+    Scrollable.ensureVisible(
+      _choice.currentContext!,
+      alignment: 1,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.lineComes,
+      curve: comes,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
     const corners = BorderRadius.all(LookCorner.choice);
-    // Large letters leave the reasons no room beside two buttons.
+    // Large letters and low phones leave what has to be ticked no room beside two buttons.
+    final isTight = hasLargeText(context) || isLowScreen(context);
     final bring = Button(text: texts.bringItInstead, kind: ButtonKind.quiet, onPress: widget.onBring);
     return Arriving(
       after: waitOf(context),
@@ -249,9 +273,10 @@ class _ConsentPageState extends State<ConsentPage> {
           Button(
             text: texts.agreeAndPhotograph,
             missing: _agrees ? null : texts.agreeFirst,
+            onMissing: _showChoice,
             onPress: widget.onAgree,
           ),
-          if (!hasLargeText(context)) bring,
+          if (!isTight) bring,
         ],
         children: [
           one(
@@ -287,6 +312,7 @@ class _ConsentPageState extends State<ConsentPage> {
           ),
           one(
             Pressable(
+              key: _choice,
               label: texts.recordConsent,
               isTicked: _agrees,
               isWide: true,
@@ -323,7 +349,7 @@ class _ConsentPageState extends State<ConsentPage> {
               ),
             ),
           ),
-          if (hasLargeText(context)) one(bring),
+          if (isTight) one(bring),
         ],
       ),
     );

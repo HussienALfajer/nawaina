@@ -44,6 +44,9 @@ class PapersPhone implements PaperPhone {
   /// The person did not let Nawaina use the camera.
   bool isLocked = false;
 
+  /// How often the app asked for the camera.
+  int opened = 0;
+
   /// How often the app led to the settings of the phone.
   int settings = 0;
 
@@ -70,6 +73,7 @@ class PapersPhone implements PaperPhone {
 
   @override
   Future<PaperCamera> open({required bool isFront}) async {
+    opened += 1;
     if (isLocked) throw const CameraLocked();
     return _Camera(_next);
   }
@@ -82,6 +86,8 @@ class PapersPhone implements PaperPhone {
 
   @override
   Future<void> openSettings() async => settings += 1;
+  @override
+  Future<void> forgetOriginals() async {}
 }
 
 class _Camera implements PaperCamera {
@@ -116,6 +122,9 @@ class JoiningWorld {
   String? losesAnswerTo;
   final refusals = <String, (int, Json)>{};
   final slow = <String, Duration>{};
+
+  /// Reaches Nawaina only after this long.
+  final late = <String, Duration>{};
   final requests = <http.Request>[];
 
   /// Nobody, a draft, a sent application, a rejected one, or a captain.
@@ -130,6 +139,7 @@ class JoiningWorld {
   String? officeAddress = 'أعزاز، شارع مخترع 1';
   String? officeHours = 'من 9:00 إلى 17:00';
   int draftKeptDays = 30;
+  int criminalRecordMonths = 3;
 
   /// Every picture that did something here: paper, side and which picture it was.
   final arrived = <(String, int, int)>[];
@@ -173,7 +183,7 @@ class JoiningWorld {
     ...{'hasConsent': hasConsent, 'interview': interview, 'isMet': isMet},
     'sentAt': state == 'draft' ? null : clock.now().toUtc().toIso8601String(),
     ...{'officeAddress': officeAddress, 'officeHours': officeHours, 'draftKeptDays': draftKeptDays},
-    'rejectedKeptDays': 30,
+    ...{'rejectedKeptDays': 30, 'criminalRecordMonths': criminalRecordMonths},
   };
 
   late final client = MockClient.streaming((request, body) async {
@@ -191,6 +201,7 @@ class JoiningWorld {
     if (isCut) throw const SocketException('cut');
     requests.add(whole);
     final name = '${request.method} $path';
+    if (late[name] case final long?) await Future<void>.delayed(long);
     final answer = request.method == 'GET'
         ? _of(name, whole)
         : _done[_keyOf(whole)] ?? (_done[_keyOf(whole)] = _of(name, whole));
@@ -259,7 +270,7 @@ class JoiningWorld {
         lastName = body['lastName'] as String;
         car = body['car'] as Json?;
         final isSame =
-            before?['plate'] == car?['plate'] &&
+            '${before?['plate']}'.replaceAll(' ', '') == '${car?['plate']}'.replaceAll(' ', '') &&
             before?['type'] == car?['type'] &&
             before?['isOwn'] == car?['isOwn'];
         const mine = {'portrait', 'identityCard', 'drivingLicence', 'criminalRecord'};

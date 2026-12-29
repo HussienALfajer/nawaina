@@ -120,8 +120,9 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
           firstName: value.firstName,
           lastName: value.lastName,
           number: value.number,
-          // The page of the application says itself that it is over, with a greeting.
-          isApplicant: asked.isApplicant,
+          // The page of the application says itself that it is over, with a greeting. As it is now: the work may have
+          // begun since the question.
+          isApplicant: _person!.isApplicant,
         );
         if (now.name == asked.name && now.number == asked.number) return;
         _change(now);

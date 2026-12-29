@@ -34,6 +34,33 @@ create trigger phone_sessions_stay_with_their_person before update on phone_sess
     is distinct from (new.captain_id, new.application_id, new.customer_id))
   execute function check_whose_session();
 
+-- LAW-7: a consent can be taken back. Nothing here is ever changed, so taking it back is a line of its own, and the
+-- last line counts: for the phone, for the office and for the database.
+alter table consents
+  add column is_given boolean not null default true,
+  add constraint consents_taken_back check (is_given or which = 'criminalRecord');
+create function has_record_consent(application uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce((
+    select c.is_given from public.consents c
+    where c.application_id = application and c.which = 'criminalRecord'
+    order by c.id desc limit 1
+  ), false)
+$$;
+create or replace function check_a_picture() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (
+    select from public.documents d where d.id = new.document_id and d.kind = 'criminalRecord'
+      and not public.has_record_consent(d.application_id)
+  ) then
+    raise exception 'transition_refused' using errcode = 'NW001',
+      detail = 'No picture of a criminal record without a consent';
+  end if;
+  return new;
+end
+$$;
+
 alter table setting_changes drop constraint setting_changes_of_the_captains, add constraint setting_changes_of_the_captains check (
   case name
     when 'criminalRecordMonths' then is_whole_between(value, 1, 12)
@@ -53,3 +80,4 @@ insert into setting_changes (name, value, effective_at, reason) values
   ('officeHours', 'null', '-infinity', 'Starting value: none');
 
 grant insert (application_id), update (application_id, captain_id) on phone_sessions to nawaina_server;
+grant insert (is_given) on consents to nawaina_server;

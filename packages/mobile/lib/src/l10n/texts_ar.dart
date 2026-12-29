@@ -418,7 +418,18 @@ class TextsAr extends Texts {
   String get criminalRecord => 'ورقة «لا حكم عليه»';
 
   @override
-  String get criminalRecordHint => 'صدرت خلال آخر 3 أشهر';
+  String criminalRecordHint(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'صدرت خلال آخر $months شهر',
+      many: 'صدرت خلال آخر $months شهرًا',
+      few: 'صدرت خلال آخر $months أشهر',
+      two: 'صدرت خلال آخر شهرين',
+      one: 'صدرت خلال آخر شهر',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get wholePaper => 'الورقة كاملة';
@@ -607,6 +618,12 @@ class TextsAr extends Texts {
 
   @override
   String get oneStepLeftWhat => 'نفتح حسابك بعد قليل.';
+
+  @override
+  String get recordLeft => 'بقيت ورقة «لا حكم عليه»';
+
+  @override
+  String get recordLeftWhat => 'أحضرها إلى المكتب لنفتح حسابك.';
 
   @override
   String get yourMeeting => 'موعدك';

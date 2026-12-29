@@ -4,6 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nawaina_mobile/src/button.dart';
 
 import 'customer_test.dart' show complete;
 import 'customer_world.dart' show keptOnThePhone;
@@ -20,6 +21,13 @@ const _strip = 'بلا إنترنت. ما تصوّره يبقى على هاتف�
 /// Fadi has said who he is and what he drives, and stands before his papers.
 JoiningWorld begun() => JoiningWorld()..begun();
 JoiningWorld sent({String papersAre = 'sent'}) => JoiningWorld()..begun(as: 'sent', papersAre: papersAre);
+
+/// What the phone tells the app, one after the other.
+void feels(WidgetTester tester, List<String> states) {
+  for (final state in states) {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.values.byName(state));
+  }
+}
 
 /// The app looks again by itself, without anybody pressing anything.
 Future<void> laterOn(WidgetTester tester, String words) =>
@@ -253,6 +261,45 @@ void main() {
       expect(screen(tester), isNot(contains('الكاميرا مقفلة على نوينا')));
     });
 
+    testWidgets('AC-5 whoever said no is not asked again until they were in the settings', (tester) async {
+      final app = await openJoining(tester, world: begun());
+      app.phone.isLocked = true;
+      await press(tester, 'ابدأ: صورتك الشخصية');
+      await laterOn(tester, 'الكاميرا مقفلة على نوينا');
+      // The question of the phone itself lies over the app, and goes.
+      feels(tester, ['inactive', 'resumed']);
+      await settle(tester, 600);
+      feels(tester, ['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']);
+      await settle(tester, 600);
+      expect(app.phone.opened, 1);
+      expect(screen(tester), contains('الكاميرا مقفلة على نوينا'));
+    });
+
+    testWidgets('how old a criminal record may be is what the team has set', (tester) async {
+      await openJoining(tester, world: begun()..criminalRecordMonths = 1);
+      expect(screen(tester), contains('صدرت خلال آخر شهر'));
+      expect(screen(tester), isNot(contains('أشهر')));
+    });
+
+    testWidgets('AC-6 on a small phone a press that comes too early shows what has to be ticked', (
+      tester,
+    ) async {
+      final app = await openJoining(tester, world: begun());
+      for (final kind in ['portrait', 'identityCard', 'drivingLicence']) {
+        app.world.own[kind]!.state = 'sent';
+      }
+      await laterOn(tester, 'صوّرت 3 من 9');
+      await press(tester, 'التالية: ورقة «لا حكم عليه»');
+      await settle(tester, 800);
+      await tester.tap(shows('وافق أولًا'));
+      await settle(tester, 800);
+      const tick = 'أوافق أن تحفظ نوينا صورة هذه الورقة لهذا السبب فقط.';
+      expect(shows(tick).hitTestable(), findsOneWidget);
+      final foot = tester.getRect(find.widgetWithText(Button, 'وافق أولًا'));
+      expect(tester.getRect(shows(tick)).bottom, lessThanOrEqualTo(foot.top));
+      expect(app.world.to('POST joining/consents'), isEmpty);
+    });
+
     testWidgets('«من صوري» also stands beside the open camera', (tester) async {
       final app = await openJoining(tester, world: begun());
       await press(tester, 'ابدأ: صورتك الشخصية');
@@ -393,6 +440,85 @@ void main() {
       await until(tester, 'both sides arrive', () => world.arrived.length == 2);
       expect({for (final (kind, _, _) in world.arrived) kind}, {'drivingLicence'});
       await laterOn(tester, 'نراجع أوراقك');
+    });
+
+    testWidgets('AC-8 the interview stays on the page while a paper has to be photographed again', (
+      tester,
+    ) async {
+      final world = sent(papersAre: 'accepted')
+        ..meet(DateTime.utc(2027, 1, 6, 7), note: 'أحضر معك الهوية الأصلية')
+        ..sendBack('insurance', 'الصورة مقصوصة');
+      await openJoining(tester, world: world);
+      for (final words in [
+        ...['نحتاج صورة أخرى', 'الأربعاء 6 كانون الثاني', 'الساعة 10:00', 'أعزاز، شارع مخترع 1'],
+        ...['أحضر معك الهوية الأصلية', 'لا يناسبني الموعد'],
+      ]) {
+        expect(screen(tester), contains(words));
+      }
+    });
+
+    testWidgets('after the interview a criminal record that is still to be brought is asked for by name', (
+      tester,
+    ) async {
+      final world = sent(papersAre: 'accepted')..isMet = true;
+      world.own['criminalRecord']!.state = 'toBring';
+      await openJoining(tester, world: world);
+      expect(screen(tester), contains('بقيت ورقة «لا حكم عليه»'));
+      expect(screen(tester), isNot(contains('بقيت خطوة عندنا')));
+      world.own['criminalRecord']!.state = 'accepted';
+      await laterOn(tester, 'بقيت خطوة عندنا');
+    });
+
+    testWidgets('once it is sent, a paper that has arrived offers nothing that does not work', (
+      tester,
+    ) async {
+      final world = sent()..own['insurance'] = Paper();
+      await openJoining(tester, world: world);
+      await press(tester, 'بقيت ورقة واحدة، صوّرها');
+      await settle(tester, 800);
+      await tester.ensureVisible(shows('الهوية'));
+      await tester.tap(shows('الهوية'), warnIfMissed: false);
+      await settle(tester, 800);
+      expect(shows('صوّرها من جديد'), findsNothing);
+      // The one that is missing still opens the camera.
+      await press(tester, 'تأمين السيارة');
+      await laterOn(tester, 'صوّر');
+    });
+
+    testWidgets('an answer from before the sending does not bring the draft back', (tester) async {
+      final world = begun();
+      for (final paper in world.own.values) {
+        paper.state = 'sent';
+      }
+      await openJoining(tester, world: world);
+      await until(tester, 'all are there', () => shows('أرسل الطلب').evaluate().isNotEmpty);
+      world
+        ..late['POST joining/send'] = const Duration(seconds: 3)
+        ..slow['GET joining'] = const Duration(seconds: 5);
+      await press(tester, 'أرسل الطلب');
+      final before = world.to('GET joining').length;
+      feels(tester, ['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']);
+      await settle(tester, 100);
+      expect(world.to('GET joining').length, before + 1);
+      world.late.clear();
+      await laterOn(tester, 'نراجع أوراقك');
+      for (var second = 0; second < 5; second += 1) {
+        await settle(tester, 1000);
+        expect(screen(tester), contains('نراجع أوراقك'));
+      }
+    });
+
+    testWidgets('AC-9 whoever has begun to work stays at work when an old answer arrives', (tester) async {
+      final world = sent(papersAre: 'accepted');
+      await openJoining(tester, world: world);
+      world.activate();
+      await laterOn(tester, 'أهلًا بك كابتن فادي');
+      await settle(tester, 1000);
+      world.captain.slow['GET me'] = const Duration(seconds: 6);
+      feels(tester, ['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']);
+      await press(tester, 'هيا نبدأ');
+      await settle(tester, 9000);
+      expect(screen(tester), isNot(contains('أهلًا بك كابتن')));
     });
 
     testWidgets('AC-8 day, hour, place and note are shown, and a change appears by itself', (tester) async {
@@ -558,6 +684,48 @@ void main() {
       expect(app.world.arrived, isEmpty);
     });
 
+    /// On the page of the car, with this plate in place of the old one.
+    Future<void> writePlate(WidgetTester tester, String plate) async {
+      await tester.tap(find.bySemanticsLabel('رجوع').first);
+      await settle(tester, 1000);
+      await tester.enterText(find.byType(EditableText).at(1), plate);
+      await settle(tester, 300);
+    }
+
+    testWidgets('AC-4 the same plate written in another way keeps the waiting papers', (tester) async {
+      final app = await openJoining(tester, world: begun());
+      for (final kind in _nine) {
+        if (kind != 'insurance') app.world.own[kind]!.state = 'sent';
+      }
+      await laterOn(tester, 'صوّرت 8 من 9');
+      app.world.refusals['PUT joining/documents/insurance/pictures/1'] = (500, {'code': 'internal_error'});
+      await photograph(tester, ['insurance']);
+      await settle(tester, 600);
+      await writePlate(tester, 'حلب156640');
+      await press(tester, 'التالي');
+      await settle(tester, 2000);
+      expect(app.world.car!['plate'], 'حلب156640');
+      expect(await app.picturesOnThePhone(), 1);
+      app.world.refusals.clear();
+      feels(tester, ['inactive', 'hidden', 'paused', 'hidden', 'inactive', 'resumed']);
+      await until(tester, 'it arrives', () => app.world.arrived.isNotEmpty);
+    });
+
+    testWidgets('a change of the car that waits for a picture shows it, and goes out once', (tester) async {
+      final app = await openJoining(tester, world: begun());
+      app.world.slow['PUT joining/documents/portrait/pictures/1'] = const Duration(seconds: 8);
+      await photograph(tester, ['portrait'], isFirst: true);
+      await writePlate(tester, 'حلب 999111');
+      await press(tester, 'التالي');
+      expect(app.world.to('PUT joining'), isEmpty);
+      final button = find.widgetWithText(Button, 'التالي');
+      expect(tester.widget<Button>(button).busy, isTrue);
+      await tester.tap(button);
+      await until(tester, 'the papers', () => shows('التالية: الهوية').evaluate().isNotEmpty);
+      expect(app.world.to('PUT joining'), hasLength(1));
+      expect(app.world.car!['plate'], 'حلب 999111');
+    });
+
     testWidgets('AC-4 another car takes the waiting papers of the old one away', (tester) async {
       final app = await openJoining(tester, world: begun());
       for (final kind in _nine) {
@@ -677,6 +845,9 @@ void main() {
       await look('another time');
       await press(tester, 'أبقي الموعد');
       world.isMet = true;
+      await laterOn(tester, 'بقيت ورقة «لا حكم عليه»');
+      await look('one paper left');
+      world.own['criminalRecord']!.state = 'accepted';
       await laterOn(tester, 'بقيت خطوة عندنا');
       await look('one step left');
       world.reject('المقعد الخلفي بلا أحزمة.');

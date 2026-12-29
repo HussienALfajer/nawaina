@@ -25,6 +25,15 @@ export async function isNeeded(
   return rows[0]?.needed === true;
 }
 
+/** Whether a picture of the criminal record may be kept: a consent, and nobody has taken it back since (LAW-7). */
+export const hasRecordConsent = (application: string) =>
+  sql<boolean>`has_record_consent(${application}::uuid)`;
+
+export async function mayKeepRecord(trx: Kysely<DB>, application: string): Promise<boolean> {
+  const { rows } = await sql<{ has: boolean }>`select ${hasRecordConsent(application)} as has`.execute(trx);
+  return rows[0]?.has === true;
+}
+
 export const paperIn = (trx: Kysely<DB>, applicationId: string, kind: DocumentKind) =>
   trx
     .selectFrom('documents')

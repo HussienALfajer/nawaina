@@ -37,9 +37,10 @@ enum PaperKind {
     ownerIdentityCard => texts.ownerIdentityCard,
   };
 
-  String hint(Texts texts) => switch (this) {
+  /// [recordMonths] is how old a criminal record may be.
+  String hint(Texts texts, {required int recordMonths}) => switch (this) {
     portrait => texts.portraitHint,
-    criminalRecord => texts.criminalRecordHint,
+    criminalRecord => texts.criminalRecordHint(recordMonths),
     insurance => texts.insuranceHint,
     carPhotos => texts.carPhotosHint,
     transportPermit => texts.transportPermitHint,

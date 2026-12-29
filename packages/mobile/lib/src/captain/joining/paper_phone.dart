@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// The person, or the phone itself, does not let the app use the camera.
 class CameraLocked implements Exception {
@@ -32,6 +36,45 @@ abstract interface class PaperPhone {
 
   /// The page of this app in the settings of the phone.
   Future<void> openSettings();
+
+  /// Deletes what camera and gallery have left behind, should the app have ended before it could.
+  Future<void> forgetOriginals();
+}
+
+/// Camera and gallery hand over a file of their own, which nobody else ever deletes. It is the paper itself, with the
+/// place where it was taken, so it is gone as soon as it was read (INV-12).
+Future<Uint8List> readOnce(XFile file) async {
+  try {
+    return await file.readAsBytes();
+  } finally {
+    await _delete(File(file.path));
+  }
+}
+
+final _picture = RegExp(r'\.(jpe?g|png|webp|hei[cf]|gif|bmp|dng|avif)$', caseSensitive: false);
+
+/// On Android every chosen picture lies in a folder of its own, under the name and the ending that it had.
+final _ofGallery = RegExp(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
+
+/// Every picture in a folder for what is passing, however deep it lies.
+Future<List<File>> picturesIn(Directory folder) async => [
+  await for (final file in folder.list(recursive: true, followLinks: false))
+    if (file is File && (_picture.hasMatch(file.path) || _ofGallery.hasMatch(_nameOf(file.parent)))) file,
+];
+
+String _nameOf(Directory folder) =>
+    folder.uri.pathSegments.lastWhere((one) => one.isNotEmpty, orElse: () => '');
+
+/// What camera and gallery have left in the folder of this app.
+Future<List<File>> originals() async =>
+    picturesIn(Platform.isIOS ? Directory.systemTemp : await getTemporaryDirectory());
+
+Future<void> _delete(File original) async {
+  try {
+    await original.delete();
+  } on Object catch (error) {
+    debugPrint('The original of a picture could not be deleted: ${error.runtimeType}');
+  }
 }
 
 /// The tests put a phone of their own here.
@@ -77,7 +120,7 @@ class _RealPhone implements PaperPhone {
       // Where it was taken is nobody's business.
       requestFullMetadata: false,
     );
-    return file?.readAsBytes();
+    return file == null ? null : await readOnce(file);
   }
 
   @override
@@ -86,6 +129,19 @@ class _RealPhone implements PaperPhone {
       await const MethodChannel('nawaina/work').invokeMethod<void>('settings');
     } on MissingPluginException {
       debugPrint('This phone has no page of settings');
+    }
+  }
+
+  @override
+  Future<void> forgetOriginals() async {
+    // The folder of this app alone. On a computer it would be the one of everybody.
+    if (!Platform.isAndroid && !Platform.isIOS) return;
+    try {
+      for (final original in await originals()) {
+        await _delete(original);
+      }
+    } on Object catch (error) {
+      debugPrint('The originals of the pictures were not found: ${error.runtimeType}');
     }
   }
 }
@@ -99,7 +155,7 @@ class _RealCamera implements PaperCamera {
   @override
   Widget view() => CameraPreview(_camera);
   @override
-  Future<Uint8List> take() async => (await _camera.takePicture()).readAsBytes();
+  Future<Uint8List> take() async => readOnce(await _camera.takePicture());
   @override
   Future<void> close() => _camera.dispose();
 }

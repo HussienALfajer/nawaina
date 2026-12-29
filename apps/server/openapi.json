@@ -5406,6 +5406,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "The same for the papers of a rejected application."
+          },
+          "criminalRecordMonths": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How old a criminal record may be."
           }
         },
         "required": [
@@ -5422,7 +5428,8 @@
           "officeAddress",
           "officeHours",
           "draftKeptDays",
-          "rejectedKeptDays"
+          "rejectedKeptDays",
+          "criminalRecordMonths"
         ]
       },
       "ApplicantCar": {

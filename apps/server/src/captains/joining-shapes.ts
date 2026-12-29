@@ -7,6 +7,7 @@ import type { VehicleType } from '../prices/price.ts';
 import { settingAt } from '../settings/settings.ts';
 import { PAPERS, PaperKind } from './papers.ts';
 import { Car, Moment, papersOf } from './shapes.ts';
+import { hasRecordConsent } from './storing.ts';
 
 const PaperOnPhone = z
   .object({
@@ -34,27 +35,17 @@ export const Joining = z
     officeHours: z.string().nullable(),
     draftKeptDays: z.int().describe('A draft that nobody changes is erased after so many days.'),
     rejectedKeptDays: z.int().describe('The same for the papers of a rejected application.'),
+    criminalRecordMonths: z.int().describe('How old a criminal record may be.'),
   })
   .meta({ id: 'Joining' });
 export type Joining = z.infer<typeof Joining>;
-
-/**
- * Whether the picture of the criminal record may come: there is a consent, and nobody has taken it back by
- * choosing to bring the paper.
- */
-export const hasRecordConsent = (application: string) => sql<boolean>`exists (
-  select from consents c where c.application_id = ${application} and c.which = 'criminalRecord'
-    and not exists (
-      select from documents d where d.application_id = c.application_id and d.kind = 'criminalRecord'
-        and d.state = 'toBring' and d.changed_at > c.given_at
-    )
-)`;
 
 const officeNow = async (db: Kysely<DB>) => ({
   officeAddress: await settingAt(db, 'officeAddress'),
   officeHours: await settingAt(db, 'officeHours'),
   draftKeptDays: await settingAt(db, 'draftKeptDays'),
   rejectedKeptDays: await settingAt(db, 'rejectedKeptDays'),
+  criminalRecordMonths: await settingAt(db, 'criminalRecordMonths'),
 });
 type About = {
   vehicle_type: string | null;

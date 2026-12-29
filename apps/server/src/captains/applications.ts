@@ -23,7 +23,7 @@ import {
   TAKEN_OVER_WITH_THE_CAR,
 } from './papers.ts';
 import { type Car, canMeet, notFound, papersOf, stageOf } from './shapes.ts';
-import { cleanPart, isNeeded, paperIn, storePart } from './storing.ts';
+import { cleanPart, isNeeded, mayKeepRecord, paperIn, storePart } from './storing.ts';
 
 /** Who of the staff asks, and the key of the request (INV-11). */
 export type Request = { key: string; person: Person };
@@ -188,6 +188,8 @@ export class Applications {
         };
         const draft = earlier.find(({ state }) => state === 'draft');
         const rejected = earlier.find(({ state }) => state === 'rejected');
+        // The papers on the phone were those of the car that was named there.
+        if (draft) await dropOtherCar(db, draft, car);
         const { id } = draft
           ? await db
               .updateTable('applications')
@@ -463,15 +465,9 @@ export class Applications {
     });
   }
 
-  /** What only the paper says, signed by hand (LAW-7). Once, also when the paper is photographed again. */
+  /** What only the paper says, signed by hand (LAW-7). Once, unless the consent was taken back in between. */
   async #keepConsent(trx: Trx, id: string, person: Person): Promise<void> {
-    const there = await trx
-      .selectFrom('consents')
-      .select('id')
-      .where('application_id', '=', id)
-      .where('which', '=', 'criminalRecord')
-      .executeTakeFirst();
-    if (there) return;
+    if (await mayKeepRecord(trx, id)) return;
     await trx
       .insertInto('consents')
       .values({

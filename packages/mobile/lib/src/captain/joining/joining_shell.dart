@@ -238,7 +238,7 @@ class _JoiningShellState extends State<JoiningShell> with WidgetsBindingObserver
       ],
     );
     if (!mounted || widget.isLeaving || !(isAgain ?? false)) return;
-    // Meanwhile the office may have taken it, or the application was sent.
+    // Meanwhile it may have been sent.
     final now = _session.papers.where((one) => one.kind == paper.kind).firstOrNull;
     if (now == null || now.look == PaperLook.accepted || _joining?.state != JoiningState.draft) return;
     _photograph(paper.kind, isAgain: true);

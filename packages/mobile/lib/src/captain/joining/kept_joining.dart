@@ -7,6 +7,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show Joining;
 import 'package:path_provider/path_provider.dart';
 
 import '../../personal_shelf.dart';
+import 'paper_phone.dart';
 import 'papers.dart';
 
 /// One side of a paper that has not arrived yet. Its key was made when it was taken, so that sending it twice does
@@ -33,11 +34,17 @@ class WaitingPicture {
   Map<String, dynamic> toJson() => {'kind': kind.name, 'part': part, 'key': key, 'car': car};
 }
 
-/// Which car it is, for the papers of one: another plate, type or owner is another car, as on the server.
+/// Which car it is, for the papers of one: another plate, type or owner is another car. Like `plate_key` on the server
+/// it does not care for spaces, dashes and the kind of the digits.
 String? carMark(Joining? joining) => switch (joining?.car) {
   null => null,
-  final car => '${car.type.toJson()} ${car.isOwn} ${car.plate}',
+  final car => '${car.type.toJson()} ${car.isOwn} ${_plateKey(car.plate)}',
 };
+
+String _plateKey(String plate) => plate
+    .replaceAllMapped(RegExp('[\u0660-\u0669\u06f0-\u06f9]'), (digit) => '${digit[0]!.codeUnitAt(0) & 0xf}')
+    .replaceAll(RegExp(r'[\s\u00a0\u0640-]'), '')
+    .toUpperCase();
 
 /// What the phone still has of an application: how it looked last, and the pictures that wait. The pictures lie as
 /// files in the private folder of the app, in no backup, and nowhere else (INV-12).
@@ -136,6 +143,7 @@ class KeptJoining {
 
   /// Files that no list knows: the app was ended between two steps.
   Future<void> tidy() async {
+    unawaited(paperPhone.forgetOriginals());
     try {
       final folder = await _folder();
       if (_isOver || !folder.existsSync()) return;
@@ -166,6 +174,7 @@ class KeptJoining {
   }
 
   static Future<void> wipe() async {
+    unawaited(paperPhone.forgetOriginals());
     try {
       final folder = await _folder();
       if (!folder.existsSync()) return;

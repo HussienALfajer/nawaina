@@ -139,6 +139,16 @@ test('AC-1 whoever began in the office follows it in the app and adds papers', a
   expect(now.papers.find(({ kind }) => kind === 'criminalRecord')).toMatchObject({ state: 'toBring' });
 });
 
+test('whoever goes on in the office with another car photographs the papers of that one', async () => {
+  const applicant = await beginWithCar(nawaina);
+  await sendPaper(nawaina, applicant, 'portrait');
+  await sendPaper(nawaina, applicant, 'insurance');
+  await openApplication(nawaina, reviewer, { ...fadi(), number: applicant.number });
+  const { papers } = await readJoining(nawaina, applicant);
+  expect(papers.find(({ kind }) => kind === 'portrait')).toMatchObject({ state: 'sent' });
+  expect(papers.find(({ kind }) => kind === 'insurance')).toMatchObject({ state: 'missing' });
+});
+
 const ofACaptain: [string, string, object?][] = [
   ['GET', 'captain/about'],
   ['GET', 'captain/work'],

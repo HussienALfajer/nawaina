@@ -53,7 +53,8 @@ class StatusPage extends StatelessWidget {
     final brings = papers.any((one) => one.look == PaperLook.toBring);
     final isAccepted = papers.every((one) => one.look == PaperLook.accepted || one.look == PaperLook.toBring);
     final at = !isAccepted ? 1 : (joining.isMet ? 3 : 2);
-    final interview = at == 2 ? joining.interview : null;
+    // It stands also while a paper has to be photographed again: the office expects them all the same.
+    final interview = joining.isMet ? null : joining.interview;
     final phone = session.shelf.home?.supportPhone;
     final place = joining.officeAddress;
     final (title, text) = asks
@@ -62,6 +63,8 @@ class StatusPage extends StatelessWidget {
         ? (texts.waitForPapers, texts.waitForPapersWhat)
         : at == 1
         ? (texts.weReview, texts.weReviewWhat)
+        : at == 3 && brings
+        ? (texts.recordLeft, texts.recordLeftWhat)
         : at == 3
         ? (texts.oneStepLeft, texts.oneStepLeftWhat)
         : interview == null
@@ -74,13 +77,15 @@ class StatusPage extends StatelessWidget {
         Button(text: texts.timeDoesNotFit, kind: ButtonKind.secondary, onPress: onMove)
       else if (phone != null)
         Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
-      RedAction(texts.withdrawApplication, onPress: onWithdraw),
     ];
+    final withdraws = RedAction(texts.withdrawApplication, onPress: onWithdraw);
+    // On a low phone it would hide the way of the application.
+    final scrolls = isLarge || isLowScreen(context);
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => PaperPage(
         top: PageTop(title: texts.yourApplication, onBack: onBack),
-        foot: [if (!isLarge) ...foot],
+        foot: [if (!isLarge) ...foot, if (!scrolls) withdraws],
         children: [
           one(
             LineComes(
@@ -116,7 +121,7 @@ class StatusPage extends StatelessWidget {
               ),
             ),
           one(
-            StepPath(at: at, [
+            StepPath(at: at, isLeft: at == 3 && brings ? 1 : null, [
               (
                 texts.pathArrived,
                 joining.sentAt == null
@@ -138,6 +143,7 @@ class StatusPage extends StatelessWidget {
             ]),
           ),
           if (isLarge) ...foot,
+          if (scrolls) withdraws,
         ],
       ),
     );

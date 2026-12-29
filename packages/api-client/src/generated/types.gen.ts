@@ -110,6 +110,10 @@ export type Joining = {
      * The same for the papers of a rejected application.
      */
     rejectedKeptDays: number;
+    /**
+     * How old a criminal record may be.
+     */
+    criminalRecordMonths: number;
 };
 
 export type ApplicantCar = {

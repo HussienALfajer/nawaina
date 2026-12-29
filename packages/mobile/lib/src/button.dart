@@ -18,6 +18,7 @@ class Button extends StatefulWidget {
     this.kind = ButtonKind.main,
     this.busy = false,
     this.missing,
+    this.onMissing,
     this.offline = false,
     this.isCompact = false,
     super.key,
@@ -29,6 +30,9 @@ class Button extends StatefulWidget {
 
   /// What has to be chosen first. The button says it in place of its own words.
   final String? missing;
+
+  /// Leads to what has to be chosen first, where it may be out of sight.
+  final VoidCallback? onMissing;
 
   /// The screen knows that the phone has no network.
   final bool offline;
@@ -89,7 +93,11 @@ class _ButtonState extends State<Button> {
         moves: !stands,
         child: FilledButton(
           // Not disabled while it cannot be pressed: a screen reader would lose its place.
-          onPressed: stands ? () {} : widget.onPress,
+          onPressed: !stands
+              ? widget.onPress
+              : busy || widget.offline
+              ? () {}
+              : widget.onMissing ?? () {},
           statesController: _states,
           style: ButtonStyle(
             minimumSize: WidgetStatePropertyAll(

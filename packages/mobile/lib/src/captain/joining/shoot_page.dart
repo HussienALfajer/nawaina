@@ -109,15 +109,30 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// The camera belongs to whoever is in front. Back from the settings it may be allowed.
+  /// The app was out of sight. The question about the camera only stands before it.
+  bool _wasAway = false;
+
+  /// The person went to the settings of the phone, and may have allowed the camera there.
+  bool _wasInSettings = false;
+
+  /// The camera belongs to whoever is in front. Whoever said no is not asked again by itself.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      _wasAway = true;
       _shut();
       if (_state == _Camera.isOpen) setState(() => _state = _Camera.opens);
-    } else if (state == AppLifecycleState.resumed && _state != _Camera.isOpen && !_isOpening) {
+    } else if (state == AppLifecycleState.resumed && _wasAway) {
+      _wasAway = false;
+      if (_state == _Camera.locked && !_wasInSettings) return;
+      _wasInSettings = false;
       unawaited(_open());
     }
+  }
+
+  void _openSettings() {
+    _wasInSettings = true;
+    unawaited(paperPhone.openSettings());
   }
 
   void _shut() {
@@ -299,7 +314,7 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
               Button(
                 text: isLocked ? texts.openSettings : texts.retry,
                 busy: _isOpening,
-                onPress: () => unawaited(isLocked ? paperPhone.openSettings() : _open()),
+                onPress: () => isLocked ? _openSettings() : unawaited(_open()),
               ),
               Button(text: texts.fromMyPictures, kind: ButtonKind.quiet, onPress: () => unawaited(_choose())),
             ],
@@ -363,13 +378,17 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
                       angle: -.05 * left,
                       child: Transform.scale(scale: 1 + .08 * left, child: picture),
                     ),
-                    child: Image.memory(
-                      seen,
-                      fit: BoxFit.contain,
-                      gaplessPlayback: true,
-                      // Large enough for every phone, and no more than a cheap one can hold.
-                      cacheWidth: 1080,
-                      errorBuilder: (_, _, _) => const SizedBox(),
+                    // Two fingers bring the small print closer: the question is whether it can be read.
+                    child: InteractiveViewer(
+                      maxScale: 5,
+                      child: Image.memory(
+                        seen,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                        // Large enough for every phone, and no more than a cheap one can hold.
+                        cacheWidth: 1080,
+                        errorBuilder: (_, _, _) => const SizedBox(),
+                      ),
                     ),
                   ),
                 ),
@@ -590,16 +609,14 @@ class _Marks extends CustomPainter {
 
 enum _Part { finder, words }
 
-/// The words take what they need and the camera the rest. With large text the words scroll before the camera becomes
-/// too small to aim with.
+/// The words take what they need and the camera the rest. With large text the words scroll before the picture gets
+/// less than half of the room: nobody could aim with it, or say whether it is clear.
 class _FinderAndWords extends MultiChildLayoutDelegate {
-  static const _least = 150.0;
-
   @override
   void performLayout(Size size) {
     final words = layoutChild(
       _Part.words,
-      BoxConstraints(minWidth: size.width, maxWidth: size.width, maxHeight: max(0, size.height - _least)),
+      BoxConstraints(minWidth: size.width, maxWidth: size.width, maxHeight: size.height / 2),
     );
     final high = size.height - words.height;
     layoutChild(_Part.finder, BoxConstraints.tight(Size(size.width, high)));

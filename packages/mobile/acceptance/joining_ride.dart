@@ -106,6 +106,8 @@ class _Album implements PaperPhone {
 
   @override
   Future<void> openSettings() => _real.openSettings();
+  @override
+  Future<void> forgetOriginals() => _real.forgetOriginals();
 }
 
 void joiningOn(void Function() main) {
@@ -219,6 +221,8 @@ void joiningOn(void Function() main) {
         await tester.pump(const Duration(seconds: 1));
       }
       expect(await arrived(number), ['identityCard-1', 'identityCard-2', 'portrait-1']);
+      // What the camera wrote for itself is gone too.
+      expect(await originals(), isEmpty);
 
       await _press(tester, 'احذف الطلب');
       await _shows(tester, 'تحذف الطلب؟');

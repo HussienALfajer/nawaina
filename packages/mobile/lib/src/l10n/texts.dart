@@ -781,8 +781,8 @@ abstract class Texts {
   /// No description provided for @criminalRecordHint.
   ///
   /// In ar, this message translates to:
-  /// **'صدرت خلال آخر 3 أشهر'**
-  String get criminalRecordHint;
+  /// **'{months, plural, =1{صدرت خلال آخر شهر} =2{صدرت خلال آخر شهرين} few{صدرت خلال آخر {months} أشهر} many{صدرت خلال آخر {months} شهرًا} other{صدرت خلال آخر {months} شهر}}'**
+  String criminalRecordHint(int months);
 
   /// No description provided for @wholePaper.
   ///
@@ -1155,6 +1155,18 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'نفتح حسابك بعد قليل.'**
   String get oneStepLeftWhat;
+
+  /// No description provided for @recordLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقيت ورقة «لا حكم عليه»'**
+  String get recordLeft;
+
+  /// No description provided for @recordLeftWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحضرها إلى المكتب لنفتح حسابك.'**
+  String get recordLeftWhat;
 
   /// No description provided for @yourMeeting.
   ///

@@ -117,6 +117,14 @@ class JoiningSession extends ChangeNotifier {
     return answer;
   }
 
+  /// Something that changes the application. A look that began before its answer may show how it was before.
+  Future<Answer<Value>> _change<Value>(Future<Answer<Value>> Function() send) async {
+    _told += 1;
+    final answer = _heard(await send());
+    _told += 1;
+    return answer;
+  }
+
   /// Whom to call, for the pages that offer it.
   Future<void> _lookHome() async {
     if (await api.home() case Got(:final value)) {
@@ -313,8 +321,7 @@ class JoiningSession extends ChangeNotifier {
 
   Future<bool> _sendConsent() async {
     final consent = kept.consent!;
-    _told += 1;
-    final answer = _heard(await api.consent(isGiven: consent.isGiven, key: consent.key));
+    final answer = await _change(() => api.consent(isGiven: consent.isGiven, key: consent.key));
     if (_isOver) return false;
     switch (answer) {
       case Got(:final value):
@@ -350,8 +357,7 @@ class JoiningSession extends ChangeNotifier {
     }
     // Taken again while its file was read.
     if (!kept.waiting.contains(picture)) return true;
-    _told += 1;
-    final answer = _heard(await api.photograph(picture.kind, picture.part, bytes, key: picture.key));
+    final answer = await _change(() => api.photograph(picture.kind, picture.part, bytes, key: picture.key));
     if (_isOver) return false;
     switch (answer) {
       case Got(:final value):
@@ -408,8 +414,7 @@ class JoiningSession extends ChangeNotifier {
     hasChanged = false;
     _tell();
     final intention = _intentions.putIfAbsent(what, Intention.new);
-    _told += 1;
-    final answer = _heard(await send(intention.keyFor(jsonEncode(about))));
+    final answer = await _change(() => send(intention.keyFor(jsonEncode(about))));
     pressed = null;
     if (_isOver) return false;
     switch (answer) {
@@ -438,9 +443,16 @@ class JoiningSession extends ChangeNotifier {
 
   /// Name and car. The papers of another car go, here and there.
   Future<bool> say(JoiningAbout about) async {
+    if (pressed != null || _isOver) return false;
     _isHeld = true;
-    // One that is on its way arrives before the change, and the server then erases it with the others.
-    if (_isSending) await _stands?.future;
+    if (_isSending) {
+      // One that is on its way arrives before the change, and the server then erases it with the others. On a slow line
+      // that takes a while, and the button shows it.
+      pressed = 'say';
+      _tell();
+      await _stands?.future;
+      pressed = null;
+    }
     final isSaid = await _ask('say', about.toJson(), (key) => api.say(about, key: key), _take);
     _isHeld = false;
     // Nobody knows which car the server has now.

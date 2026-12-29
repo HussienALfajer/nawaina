@@ -123,6 +123,7 @@ export interface Consents {
   given_to: string | null;
   how: Generated<string>;
   id: Generated<Int8>;
+  is_given: Generated<boolean>;
   version: string;
   which: Generated<string>;
 }

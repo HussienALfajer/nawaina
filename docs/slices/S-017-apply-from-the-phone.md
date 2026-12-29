@@ -52,7 +52,7 @@ Fadi enters his number, photographs his papers at home, reads what is missing an
 
 **Two at once.** Everything holds the row of the application first, as the panel does; what makes or continues an application holds the number before it, in the order of the office.
 
-**On the phone.** One folder in the private storage holds the pictures that wait, one file per side, and a list that is written before the file is deleted and after it is saved. A side taken again takes the place of the old file with a key of its own. The list knows the application it belongs to, so nothing is ever sent to another one.
+**On the phone.** One folder in the private storage holds the pictures that wait, one file per side, and a list that is written before the file is deleted and after it is saved. A side taken again takes the place of the old file with a key of its own. The list belongs to one sign-in and is emptied when that ends, and it knows the car of each paper, so nothing is ever sent to another application or for another car. What camera and gallery write for themselves is deleted as soon as it was read.
 
 **Order:** camera trial, acceptance tests, server, one paper through every layer in the app, the queue, the other pages, the sheet of the busy car, native settings, reviews.
 

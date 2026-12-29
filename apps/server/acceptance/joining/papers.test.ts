@@ -11,8 +11,10 @@ import {
   office,
   PICTURES,
   paperOf,
+  photograph,
   RED,
   readApplication,
+  sendPicture,
   withPlace,
 } from '@nawaina/test-environment/captains';
 import {
@@ -166,6 +168,42 @@ test('AC-6 whoever changes their mind about the consent leaves no picture behind
   good(await consent(nawaina, applicant, false));
   expect(await rowsOf(await idOf(nawaina, applicant.number), 'criminalRecord')).toEqual([]);
   expect(await stateOf(applicant, 'criminalRecord')).toMatchObject({ state: 'toBring' });
+});
+
+test('LAW-7 a consent that was taken back counts for nobody, until there is another one', async () => {
+  const applicant = await apply(nawaina, fadi(), { brings: true });
+  const { id } = applicant;
+  // Agreed, and then brings it after all without having photographed it.
+  good(await consent(nawaina, applicant));
+  expect(await readApplication(nawaina, reviewer, id)).toMatchObject({ hasSignedConsent: true });
+  good(await consent(nawaina, applicant, false));
+  expect((await sendPart(nawaina, applicant, 'criminalRecord', 1)).status).toBe(409);
+  expect(await readApplication(nawaina, reviewer, id)).toMatchObject({ hasSignedConsent: false });
+  expect((await sendPicture(nawaina, reviewer, id, 'criminalRecord')).status).toBe(409);
+  const insert = nawaina.query(
+    `insert into document_pictures (document_id, part, picture)
+     select id, 1, $2 from documents where application_id = $1 and kind = 'criminalRecord'`,
+    [id, Buffer.alloc(200)],
+  );
+  await expect(insert).rejects.toThrow('transition_refused');
+  expect(await rowsOf(id, 'criminalRecord')).toEqual([]);
+  // Signed by hand at the interview: a new consent, which can be shown.
+  await photograph(nawaina, reviewer, id, 'signedConsent');
+  await photograph(nawaina, reviewer, id, 'criminalRecord');
+  const consents = await nawaina.query(
+    `select how, is_given from consents where application_id = $1 and which = 'criminalRecord' order by id`,
+    [id],
+  );
+  expect(consents).toEqual([
+    { how: 'app', is_given: true },
+    { how: 'app', is_given: false },
+    { how: 'paper', is_given: true },
+  ]);
+});
+
+test('a stranger hears nothing about a picture', async () => {
+  const answer = await sendPart(nawaina, { token: 'nobody' }, 'portrait', 1, { picture: 'bm8gcGljdHVyZQ==' });
+  expect(answer.status).toBe(401);
 });
 
 test('an application with a missing paper, name or car is not sent, and a sent one is sent once', async () => {

@@ -6,12 +6,15 @@ import '../../theme.dart';
 
 /// The way of an application: four steps below each other, joined by a line.
 class StepPath extends StatelessWidget {
-  const StepPath(this.steps, {this.at, super.key});
+  const StepPath(this.steps, {this.at, this.isLeft, super.key});
 
   final List<(String title, String? text)> steps;
 
   /// How many are done. Without it nothing has begun, and all look alike.
   final int? at;
+
+  /// One among those that is not done after all, and that everything waits for.
+  final int? isLeft;
 
   static const _circle = 32.0;
 
@@ -33,8 +36,8 @@ class StepPath extends StatelessWidget {
                   children: [
                     _Circle(
                       index: index,
-                      isDone: at != null && index < at,
-                      isOn: index == at,
+                      isDone: at != null && index < at && index != isLeft,
+                      isOn: index == (isLeft ?? at),
                       isQuiet: at != null,
                     ),
                     if (index < steps.length - 1)

@@ -1,6 +1,6 @@
 # S-017: A captain applies from the phone and follows the answer
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.2
 - **Features:** F037
 - **Rules:** CAP-1, CAP-4, CAP-7, CAP-8, CAP-23, INV-10, INV-11, INV-12
@@ -37,3 +37,25 @@ Fadi enters his number, photographs his papers at home, reads what is missing an
 - First the camera: a build with the package `camera` and one picture, before the rest rests on it. The spec says what was tried and what happens if it fails.
 - With a walk on the owner's phone (D-061): the camera with a real paper, a lost connection in the middle, «من صوري», and the app closed and opened again. Invented papers only.
 - The virtual iPhone has no camera: there the flow uses «من صوري». The sentences why the app asks come with this slice (backlog, 2026-12-28).
+
+### Plan (2026-12-29)
+
+**Data and what the database refuses by itself** (migration 0012)
+
+- `phone_sessions` belongs to exactly one of customer, captain or application, with one open session per application. The activation hands the open session to the captain in its own transaction; whatever empties an application ends its session (`ended_why = 'over'`).
+- Everything else stands since 0011: one open application per number, the way of the states, no picture of a criminal record without a consent, one row per paper and part.
+- Two settings: `joiningOpen` (off) and `officeHours` (none).
+
+**Who may do what.** A session of an application is no captain: `personIn` refuses it with `not_a_captain` at every address of a captain, the open connection included, and like any stranger at those of a customer. The requests under `joining` take their application from the session and never from the request, so there is no ID that somebody could change. No answer of them has a picture, an ID of a paper or a date that a reviewer read.
+
+**Safe to repeat.** Each picture travels with a key made when it was taken; the server keeps the key with a hash that needs a secret, and nothing of the person. The start repeats like the sign-up of a customer. Whoever withdraws twice hears that it is done.
+
+**Two at once.** Everything holds the row of the application first, as the panel does; what makes or continues an application holds the number before it, in the order of the office.
+
+**On the phone.** One folder in the private storage holds the pictures that wait, one file per side, and a list that is written before the file is deleted and after it is saved. A side taken again takes the place of the old file with a key of its own. The list knows the application it belongs to, so nothing is ever sent to another one.
+
+**Order:** camera trial, acceptance tests, server, one paper through every layer in the app, the queue, the other pages, the sheet of the busy car, native settings, reviews.
+
+**What could go wrong:** a picture of a paper stays on the phone or in the database (proved by looking at every table and at the folder); a consent that arrives after its picture (the queue keeps the order, the database refuses the rest); an application that ends twice (one row, one lock).
+
+**How to undo:** set `joiningOpen` to off, and no stranger begins; who has begun can still withdraw. The migration only adds.

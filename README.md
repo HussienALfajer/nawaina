@@ -28,7 +28,7 @@ Needs Node.js 24, pnpm 12, Git and Docker with Compose, which must be running. W
 | `pnpm staff:reset <e-mail>` | For somebody who lost password or phone: ends their sessions and prints a new link |
 | `pnpm staff:invented` | Says how to enter the admin panel on this computer as an invented owner, with the code of this moment. Only in development |
 | `pnpm captain:add <number> --name "<name>"` | Makes an invented captain, who can enter the captain app. Only in development. The code that the app asks for stands in the window of `pnpm start` |
-| `pnpm play` | Beside a running `pnpm start`: invented customers order and invented captains drive, until Ctrl+C, and the page «الرحلات» of the panel shows it. `--only captains` for a person who orders in the customer app, `--only customers` for a person who drives, `--speed 4` for quicker cars. Where no prices and borders exist it enters those of the example. Only in development |
+| `pnpm play` | Beside a running `pnpm start`: invented customers order and invented captains drive, until Ctrl+C, and the page «الرحلات» of the panel shows it. `--only captains` for a person who orders in the customer app, `--only customers` for a person who drives, `--speed 4` for quicker cars. Where no prices, borders and office address exist it enters those of the example, and an invented applicant waits on the page «الكباتن». Only in development |
 | `pnpm setting` | Changes a setting that has no field on a page. Asks for e-mail, password and code of an owner |
 | `pnpm generate` | Rewrites the files made from the migrations, the server's code, the texts of the mobile apps and the look in `packages/brand` |
 

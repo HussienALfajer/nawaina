@@ -2,7 +2,9 @@
 // and prices and borders where there are none. The last line is JSON. With `code <ride>` it says the
 // start code of a ride, which an invented captain would hear from the customer.
 import { randomUUID } from 'node:crypto';
-import { sql } from 'kysely';
+import { type Kysely, sql } from 'kysely';
+import { JOINING_CONSENT } from './captains/papers.ts';
+import type { DB } from './database/schema.generated.ts';
 import { inDevelopment } from './environment.ts';
 import { PhoneSessions } from './phone/sessions.ts';
 import { AreaController } from './prices/areas.ts';
@@ -11,6 +13,7 @@ import { TariffController } from './prices/tariffs.ts';
 import { addCaptain } from './rides/invented.ts';
 import { placeOf } from './rides/ride.ts';
 import { startCodeOf } from './rides/shapes.ts';
+import { changeSetting, settingAt } from './settings/settings.ts';
 import { Mistake, run } from './staff/command.ts';
 
 /** Numbers that a person who tries the apps does not type by chance. */
@@ -28,6 +31,11 @@ const CUSTOMERS = [
   { number: '+963944990103', name: 'سلمى حداد', gender: 'woman' },
   { number: '+963944990104', name: 'وائل فارس', gender: 'man' },
 ] as const;
+const APPLICANT = {
+  ...{ phone: '+963944990201', first_name: 'فادي', last_name: 'سلوم' },
+  ...{ vehicle_type: 'taxi', model: 'كيا ريو 2012', colour: 'أصفر', plate: 'حلب 156640', is_own_car: false },
+};
+const OFFICE = 'شارع مخترع 1، اعزاز';
 
 const square = ([west, south]: [number, number], [east, north]: [number, number]) =>
   (
@@ -120,6 +128,10 @@ await run(async ({ database, secrets }) => {
       .executeTakeFirstOrThrow();
     customers.push({ name, token: await enter(id, 'customer') });
   }
+  if (!(await settingAt(database, 'officeAddress'))) {
+    await changeSetting(database, { name: 'officeAddress', value: OFFICE, madeBy: owner.id, reason: 'مثال' });
+  }
+  await openAnApplication(database, owner.id);
   // Also the ones that nobody has looked at yet: here they only name where a ride goes.
   const places = await database
     .selectFrom('landmarks as l')
@@ -135,3 +147,31 @@ await run(async ({ database, secrets }) => {
     JSON.stringify({ captains, customers, places: places.map(({ name, place }) => ({ name, ...place })) }),
   );
 });
+
+/** Somebody who came to the office, with no paper photographed yet. Only once, whatever became of it. */
+function openAnApplication(database: Kysely<DB>, staffId: string): Promise<void> {
+  return database.transaction().execute(async (trx) => {
+    const before = await trx
+      .selectFrom('applications')
+      .select('id')
+      .where('phone', '=', APPLICANT.phone)
+      .executeTakeFirst();
+    if (before) return;
+    const { id } = await trx
+      .insertInto('applications')
+      .values({ ...APPLICANT, state: 'sent', opened_by: staffId, sent_at: new Date() })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    await trx
+      .insertInto('consents')
+      .values({
+        ...{ application_id: id, which: 'joining', how: 'office', given_to: staffId },
+        version: JOINING_CONSENT,
+      })
+      .execute();
+    await trx
+      .insertInto('documents')
+      .values({ application_id: id, kind: 'criminalRecord', state: 'toBring' })
+      .execute();
+  });
+}

@@ -1,5 +1,5 @@
-/** Long enough to read the small print of a licence. */
-const LONGEST_SIDE = 2000;
+/** The server takes no longer one. */
+const LONGEST_SIDE = 1600;
 /** What the server takes, with a little room. */
 const MOST_BYTES = { portrait: 190 * 1024, paper: 580 * 1024 };
 

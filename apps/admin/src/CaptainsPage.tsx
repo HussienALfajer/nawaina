@@ -230,7 +230,7 @@ function Captains({ first, search, isLoading, onEnded }: CaptainsProps) {
   return (
     <>
       <TableOf
-        look="people-table"
+        look="people-table captains-table"
         label={textOf('captainsPage')}
         columns={(['captain', 'car', 'itsState', 'hisRides', 'withUs'] as const).map((id) => textOf(id))}
         rows={[...first.captains, ...(older?.captains ?? [])].map((captain) => ({

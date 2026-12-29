@@ -39,6 +39,8 @@ export const isOurMistake = ({ problem }: Failure): boolean =>
 export const failureText = (failure: Failure): ReactNode => {
   const { problem } = failure;
   if (!problem) return <SharedText id="notReachable" titled />;
+  if (problem.code === 'picture_too_large') return <Text id="pictureTooLarge" />;
+  if (problem.code === 'picture_unreadable') return <Text id="pictureUnreadable" />;
   if (problem.code === 'not_allowed') return <Text id="notAllowedNow" titled />;
   if (problem.code === 'database_unavailable') return <SharedText id="databaseDown" titled />;
   return (

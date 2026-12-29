@@ -697,7 +697,7 @@ function usePhotographs({ applicationId, send, onKept, onAll }: Photographs) {
   const input = useRef<HTMLInputElement>(null);
   const wanted = useRef<{ kind: PaperKind; parts: number[] }>(undefined);
   const [kind, setKind] = useState<PaperKind>();
-  const [mistake, setMistake] = useState<'pictureUnreadable' | 'pictureTooLarge'>();
+  const [mistake, setMistake] = useState<'pictureUnreadable'>();
 
   const begin = (next: PaperKind, arrived: number[]) => {
     const element = input.current;

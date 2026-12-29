@@ -1,6 +1,7 @@
 import { type ApplicationPaper, type OpenedPaper, openPaper } from '@nawaina/api-client';
 import { Button, Notice, syrianTime, useOnline } from '@nawaina/web';
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { longDay, type PaperKind, paperName, partsOf, printedDay } from './captains.tsx';
 import { DateFields } from './DateFields.tsx';
 import { Chips } from './parts.tsx';
@@ -66,6 +67,25 @@ export function PaperViewer({ id, kind, reader, at, onEnded, onGone, children }:
     };
   }, [load]);
 
+  const toZoom = useRef<HTMLButtonElement>(null);
+  /** What was pressed stays in the middle. */
+  const zoom = (event: MouseEvent) => {
+    const button = toZoom.current;
+    const view = button?.closest('.paper-view');
+    if (!button || !view) return;
+    const before = button.getBoundingClientRect();
+    // The keyboard presses no place.
+    const isPlace = event.detail > 0;
+    const across = isPlace ? (event.clientX - before.left) / before.width : 0.5;
+    const down = isPlace ? (event.clientY - before.top) / before.height : 0.5;
+    flushSync(() => setBig(!isBig));
+    const [after, frame] = [button.getBoundingClientRect(), view.getBoundingClientRect()];
+    view.scrollBy(
+      after.left + across * after.width - (frame.left + frame.width / 2),
+      after.top + down * after.height - (frame.top + frame.height / 2),
+    );
+  };
+
   const parts = partsOf(kind);
   const picture = paper?.pictures[part];
   const mark = `${reader}، ${longDay(now)}، ${syrianTime(now)}`;
@@ -95,9 +115,10 @@ export function PaperViewer({ id, kind, reader, at, onEnded, onGone, children }:
                 ))}
               </span>
               <button
+                ref={toZoom}
                 type="button"
                 aria-label={textOf(isBig ? 'zoomPaperOut' : 'zoomPaperIn')}
-                onClick={() => setBig(!isBig)}
+                onClick={zoom}
               />
             </div>
           ) : (

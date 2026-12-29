@@ -1813,7 +1813,7 @@ h1[tabindex="-1"]:focus {
 }
 
 /* The words and the mark are pressed, not what lies unseen above them. */
-:is(.check, .chip) input {
+:is(.check, .sheet .chip) input {
   pointer-events: none;
 }
 
@@ -1824,6 +1824,14 @@ h1[tabindex="-1"]:focus {
 .check .tick {
   border-radius: var(--corner-plate);
   background: var(--card);
+}
+
+.check .tick .icon {
+  transition: scale var(--motion-press-ends) cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.check input:not(:checked) ~ .tick .icon {
+  scale: 0;
 }
 
 .check :checked ~ .tick {
@@ -1869,6 +1877,11 @@ h1[tabindex="-1"]:focus {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: var(--space-close);
   align-items: start;
+}
+
+/* Two beside each other leave no room for it, and a number whose end is hidden is read wrong. */
+.fields-in-pairs .clear {
+  display: none;
 }
 
 .link-once {
@@ -2070,6 +2083,12 @@ h1[tabindex="-1"]:focus {
   color: var(--soft);
   background: var(--bone);
   cursor: pointer;
+  transition: scale var(--motion-press-ends) cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.paper-picture:active {
+  scale: 0.98;
+  transition-duration: var(--motion-press);
 }
 
 .paper-picture > .icon {
@@ -2141,7 +2160,12 @@ h1[tabindex="-1"]:focus {
 /* Large enough to read a date. The rest is reached by moving it. */
 .paper-view[data-big="true"] > div {
   inline-size: 260%;
-  block-size: 260%;
+  block-size: max-content;
+  min-block-size: 100%;
+}
+
+.paper-view[data-big="true"] img {
+  block-size: auto;
 }
 
 .paper-view button {
@@ -2588,6 +2612,11 @@ h1[tabindex="-1"]:focus {
   .people-table:not(.team-table) td:nth-child(4),
   .people-table td:nth-child(5) {
     color: var(--soft);
+  }
+
+  /* A number without its title says nothing. It stands in the file of the captain. */
+  .captains-table td:nth-child(n + 4) {
+    display: none;
   }
 
   .paper-picture {

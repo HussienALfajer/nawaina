@@ -125,8 +125,9 @@ test('AC-2 without `reviewCaptains` every request for an application or a paper 
 
 test('AC-2 the list finds a captain by name, by plate and by the end of the number', async () => {
   const about = { number: '+963944771122', name: 'سامر النجار' };
-  await newCaptain(nawaina, about.number, about.name);
-  await newCaptain(nawaina);
+  await newCaptain(nawaina, about.number, about.name, 'حلب 300471');
+  // Nothing here is left to chance: a plate is found by any part of it. This number has 122 in it too, and not at its end.
+  await newCaptain(nawaina, '+963941223344', 'أحمد العلي', 'حلب 555666');
   const support = await openAccount(nawaina, 'support', 'ريم');
   type List = { captains: { id: string; name: string; plate: string }[]; total: number };
   const find = async (words: string) =>

@@ -366,6 +366,8 @@ void main() {
       final app = await openWorking(tester, world: withPapers()..suspend(_why));
       app.world.lift();
       await seen(tester, 'عدت إلى العمل. شكرًا لصبرك.');
+      // The page before is still leaving.
+      await settle(tester, 900);
       expect(screen(tester), isNot(contains(_stopped)));
       expect(app.world.atWork, isFalse);
       await press(tester, 'ابدأ العمل');

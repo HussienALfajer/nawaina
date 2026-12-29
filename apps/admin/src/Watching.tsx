@@ -12,7 +12,7 @@ import type {
 import { Icon, Notice, useOnline } from '@nawaina/web';
 import type { ReactNode } from 'react';
 import { goTo } from './address.ts';
-import { mayDecide, PaperState, paperName, shortMoment, since } from './captains.tsx';
+import { mayDecide, PaperState, paperName, shortMoment, since, timeToAnswer } from './captains.tsx';
 import { newerPaper, paperOfCar, useDeciding } from './deciding.tsx';
 import {
   Avatar,
@@ -190,9 +190,9 @@ function OneSuspended({ suspension, now, person, show }: OneProps) {
           <p className="as-written">{appeal.answer}</p>
         </div>
       )}
-      {isWithOwner && !may && (
+      {isWithOwner && appeal && !may && (
         <p className="quiet">
-          <Text id="nowWithOwner" />
+          <Text id="nowWithOwner" values={{ time: timeToAnswer(appeal) }} />
         </p>
       )}
       <div className="actions">
@@ -220,9 +220,11 @@ function OneSuspended({ suspension, now, person, show }: OneProps) {
 
 /** When a paper ends, or since when it has, and what the captain did about it. */
 function ending({ daysLeft, newer, isSuspended }: ExpiringPaper): { kind: Kind; words: ReactNode } {
-  if (newer?.state === 'sent') return { kind: 'info', words: <Text id="newerCame" /> };
-  if (newer?.state === 'sentBack') return { kind: 'warn', words: <Text id="waitsForAnother" /> };
   const days = daysLeft ?? 0;
+  const isOver = days < 0;
+  // That it has ended stays to be seen, whatever is on its way (AC-2).
+  if (!isOver && newer?.state === 'sent') return { kind: 'info', words: <Text id="newerCame" /> };
+  if (!isOver && newer?.state === 'sentBack') return { kind: 'warn', words: <Text id="waitsForAnother" /> };
   if (days === 0) return { kind: 'warn', words: <Text id="endsToday" /> };
   if (days > 0) {
     return { kind: 'warn', words: <Text id="endsAfter" values={{ time: counted('day', days) }} /> };
@@ -237,10 +239,18 @@ function ending({ daysLeft, newer, isSuspended }: ExpiringPaper): { kind: Kind; 
 }
 
 export function Ending({ person, onEnded, again, ...list }: Props<ExpiringList>) {
-  const deciding = useDeciding({ person, onEnded, again });
+  const { data } = list.answer;
+  const deciding = useDeciding({ person, onEnded, again, today: data?.today });
+  const [first = 0, second = 0, third = 0] = data?.warnsBefore ?? [];
+  const before = (days: number) => counted('day', days);
+  const warns = data && { first: before(first), second: before(second), third: before(third) };
   const { show } = deciding;
   return (
-    <List {...{ ...list, again, deciding }} what={<Text id="endingWhat" />} coming={<LoadingTable />}>
+    <List
+      {...{ ...list, again, deciding }}
+      what={warns && <Text id="endingWhat" values={warns} />}
+      coming={<LoadingTable />}
+    >
       {({ papers }) => (
         <TableOf
           look="people-table ending-table"
@@ -259,9 +269,19 @@ export function Ending({ person, onEnded, again, ...list }: Props<ExpiringList>)
                   </span>
                 </RowLink>,
                 paperName(kind),
-                <Pill key="ends" kind={colour}>
-                  {words}
-                </Pill>,
+                <span key="ends" className="pills">
+                  <Pill kind={colour}>{words}</Pill>
+                  {(daysLeft ?? 0) < 0 && newer?.state === 'sent' && (
+                    <Pill kind="info">
+                      <Text id="newerCame" />
+                    </Pill>
+                  )}
+                  {(daysLeft ?? 0) < 0 && newer?.state === 'sentBack' && (
+                    <Pill kind="warn">
+                      <Text id="waitsForAnother" />
+                    </Pill>
+                  )}
+                </span>,
                 newer?.state === 'sent' ? (
                   <Text key="reminded" id="noNeed" />
                 ) : reminders === 0 ? (
@@ -283,7 +303,7 @@ export function Ending({ person, onEnded, again, ...list }: Props<ExpiringList>)
                     key="act"
                     type="button"
                     className="small-button danger"
-                    onClick={() => show({ at: 'suspend', captain, paper: kind, isAboutPaper: true })}
+                    onClick={() => show({ at: 'suspend', captain, ended: [kind], isAboutPaper: true })}
                   >
                     <Text id="suspendHim" />
                   </button>
@@ -293,7 +313,7 @@ export function Ending({ person, onEnded, again, ...list }: Props<ExpiringList>)
           })}
           icon="document"
           nothing={<Text id="nothingEnds" />}
-          nothingWhat={<Text id="nothingEndsWhat" />}
+          nothingWhat={<Text id="nothingEndsWhat" values={{ first: warns?.first ?? '' }} />}
           isLoading={list.answer.isLoading}
         />
       )}
@@ -302,7 +322,7 @@ export function Ending({ person, onEnded, again, ...list }: Props<ExpiringList>)
 }
 
 export function Changes({ person, onEnded, again, ...list }: Props<ChangeList>) {
-  const deciding = useDeciding({ person, onEnded, again });
+  const deciding = useDeciding({ person, onEnded, again, today: list.answer.data?.today });
   return (
     <List {...{ ...list, again, deciding }} coming={<LoadingCards />}>
       {({ cars, portraits }) =>
@@ -356,14 +376,15 @@ function NewCar({ change, deciding }: { change: OtherCarToReview; deciding: Deci
       </p>
       {sameCar.map((other) => (
         <Notice key={other.id} kind="warning">
-          <Text id="sameCar" values={{ name: other.name, since: since(other.since) }} />
+          <Text id="sameNewCar" values={{ name: other.name, since: since(other.since) }} />
         </Notice>
       ))}
       <ul className="paper-lines">
         {papers.map((paper) => (
           <li key={paper.kind}>
             <b>{paperName(paper.kind)}</b>
-            {paper.state === 'sent' && paper.id ? (
+            {paper.state !== 'sent' && <PaperState paper={paper} />}
+            {(paper.state === 'sent' || paper.state === 'accepted') && paper.id && (
               <button
                 type="button"
                 className="small-button plain"
@@ -372,8 +393,6 @@ function NewCar({ change, deciding }: { change: OtherCarToReview; deciding: Deci
               >
                 <Text id="openPaper" />
               </button>
-            ) : (
-              <PaperState paper={paper} />
             )}
           </li>
         ))}

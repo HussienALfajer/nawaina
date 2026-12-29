@@ -15,7 +15,7 @@ import {
 import { Button, Field, Icon, Notice, Sheet, useOnline } from '@nawaina/web';
 import { useCallback, useEffect, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
-import { CaptainState, longMoment, shortMoment, since } from './captains.tsx';
+import { CaptainState, longMoment, shortMoment, since, timeToAnswer } from './captains.tsx';
 import { useKept } from './kept.ts';
 import { OfficeForm } from './OfficeForm.tsx';
 import type { PageProps, PersonalPageProps } from './pages.ts';
@@ -81,7 +81,9 @@ function Every({ person, onEnded }: PersonalPageProps) {
     });
   }, [show]);
   const waiting = suspended.data?.suspensions.filter(({ appeal }) => appeal && !appeal.answeredAt) ?? [];
-  const late = waiting.filter(({ appeal }) => appeal?.isLate);
+  const late = waiting.flatMap(({ id, captain, appeal }) =>
+    appeal?.isLate ? [{ id, captain, appeal }] : [],
+  );
   const { cars, portraits } = changes.data ?? {};
   const words: Record<Shown, React.ReactNode> = {
     new: <Text id="joining" values={{ count: joining.data?.waiting ?? '' }} />,
@@ -111,13 +113,16 @@ function Every({ person, onEnded }: PersonalPageProps) {
   );
   const forOwner =
     person.role === 'owner' && show !== 'suspended'
-      ? late.map(({ id, captain }) => (
+      ? late.map(({ id, captain, appeal }) => (
           <Notice
             key={id}
             kind="error"
-            action={{ text: <Text id="openAppeal" />, onPress: () => showIt('suspended', { instead: false }) }}
+            action={{
+              text: <Text id="openAppeal" />,
+              onPress: () => showIt('suspended', { instead: false }),
+            }}
           >
-            <Text id="lateForOwner" values={{ name: captain.name }} />
+            <Text id="lateForOwner" values={{ name: captain.name, time: timeToAnswer(appeal) }} />
           </Notice>
         ))
       : [];

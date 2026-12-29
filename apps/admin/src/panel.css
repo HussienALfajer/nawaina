@@ -2045,13 +2045,22 @@ h1[tabindex="-1"]:focus {
   list-style: none;
 }
 
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-hair);
+}
+
 .paper-lines li {
   display: flex;
   gap: var(--space-close);
   align-items: center;
-  justify-content: space-between;
   min-block-size: var(--size-touch);
   padding-block: var(--space-hair);
+}
+
+.paper-lines b {
+  flex: 1;
 }
 
 .both {
@@ -2750,6 +2759,10 @@ h1[tabindex="-1"]:focus {
     margin-inline-end: 6px;
     color: var(--soft);
     content: attr(data-title);
+  }
+
+  .people-table.ending-table td:nth-child(4)::before {
+    content: attr(data-title) ":";
   }
 
   /* So narrow that the next role shows itself half, and says that there is more beside it. */

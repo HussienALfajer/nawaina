@@ -6,6 +6,10 @@ import { counted } from './rides.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
 
 export type PaperKind = OpenedPaper['kind'];
+/** «48 ساعة»: how long the reviewers had for this appeal, by the setting of the day it was written. */
+export const timeToAnswer = ({ at, answerBy }: { at: string; answerBy: string }): string =>
+  counted('hour', Math.round((Date.parse(answerBy) - Date.parse(at)) / 3_600_000));
+
 export const paperName = (kind: PaperKind): string => textOf(`paper_${kind}` satisfies TextId);
 /**
  * What the words on a paper are compared with: the car, or whose paper it is. On the identity card of the car's
@@ -45,10 +49,6 @@ export const shortMoment = (at: string): string => {
   if (day === syrianDay(new Date())) return syrianTime(moment);
   return day === syrianDay(new Date(Date.now() - DAY)) ? textOf('yesterday') : day;
 };
-
-const inNumbers = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Damascus' });
-/** The day in Syria, as the server writes one: `2026-12-30`. */
-export const todayInSyria = (): string => inNumbers.format(new Date());
 
 /** After 48 hours without an answer only the owner decides (CAP-24). */
 export const mayDecide = ({ isWithOwner }: Suspension, { role }: StaffPerson): boolean =>

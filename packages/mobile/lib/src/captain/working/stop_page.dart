@@ -47,10 +47,12 @@ class StopPage extends StatelessWidget {
     final newer = kind == null ? null : office.newerOf(kind)?.look;
     final paper = kind?.title(texts);
     final since = texts.dayAndTime(syrianDay(texts, suspension.at, session.now), syrianTime(suspension.at));
+    // Somebody accepted the newer one. It brings nobody back by itself (CAP-20).
+    final isGoodAgain = newer == PaperLook.missing && (office.ownPaper(kind!)?.daysLeft ?? -1) >= 0;
     // The camera leads back to the work faster than words, as long as nothing is on its way.
     final asksPaper = switch (newer) {
-      null => false,
-      PaperLook.missing || PaperLook.begun || PaperLook.sentBack || PaperLook.failed => true,
+      PaperLook.sentBack || PaperLook.failed => true,
+      PaperLook.missing || PaperLook.begun => !isGoodAgain,
       _ => false,
     };
     return Arriving(
@@ -114,11 +116,14 @@ class StopPage extends StatelessWidget {
                     NoticeKind.warning,
                     texts.needAnotherBecause(office.newerOf(kind!)?.reason ?? ''),
                   ),
+                  _ when isGoodAgain => (NoticeKind.success, texts.newerIsGood(paper)),
+                  // The reason may not say which one.
+                  _ when asksPaper => (NoticeKind.warning, texts.paperHasEnded(paper)),
                   _ => null,
                 }
                 case (final how, final text)?)
               LineComes(
-                key: ValueKey(newer),
+                key: ValueKey((newer, isGoodAgain)),
                 child: Notice(kind: how, text: text),
               ),
           if (asksPaper)

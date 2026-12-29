@@ -8,6 +8,9 @@ class ExpiringList {
 
     /// In Syria.
     required this.today,
+
+    /// So many days before the end the app warns, three falling numbers.
+    required this.warnsBefore,
     this.additionalProperties = const {},
   });
 
@@ -16,6 +19,9 @@ class ExpiringList {
         .map((item) => ExpiringPaper.fromJson(item as Map<String, Object?>))
         .toList(),
     today: json["today"] as String,
+    warnsBefore: (json["warnsBefore"] as List<Object?>)
+        .map((item) => item as int)
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -27,7 +33,10 @@ class ExpiringList {
   /// In Syria.
   final String today;
 
-  static const _knownKeys = <String>{"papers", "today"};
+  /// So many days before the end the app warns, three falling numbers.
+  final List<int> warnsBefore;
+
+  static const _knownKeys = <String>{"papers", "today", "warnsBefore"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -36,5 +45,6 @@ class ExpiringList {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "papers": this.papers.map((item) => item.toJson()).toList(),
     "today": this.today,
+    "warnsBefore": this.warnsBefore.map((item) => item).toList(),
   };
 }

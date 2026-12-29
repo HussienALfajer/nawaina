@@ -15,6 +15,9 @@ class CaptainPaper {
 
     /// In Syrian days, for one that ends.
     required this.daysLeft,
+
+    /// The app warns of it, or it has ended.
+    required this.endsSoon,
     required this.newer,
     this.additionalProperties = const {},
   });
@@ -38,6 +41,7 @@ class CaptainPaper {
       acceptedBy: json["acceptedBy"] as String,
       acceptedAt: DateTime.parse(json["acceptedAt"] as String).toUtc(),
       daysLeft: json["daysLeft"] as int?,
+      endsSoon: json["endsSoon"] as bool,
       newer: json["newer"] == null
           ? null
           : CaptainPaperNewer.fromJson(json["newer"] as Map<String, Object?>),
@@ -65,6 +69,9 @@ class CaptainPaper {
   /// In Syrian days, for one that ends.
   final int? daysLeft;
 
+  /// The app warns of it, or it has ended.
+  final bool endsSoon;
+
   final CaptainPaperNewer? newer;
 
   static const _knownKeys = <String>{
@@ -76,6 +83,7 @@ class CaptainPaper {
     "acceptedBy",
     "acceptedAt",
     "daysLeft",
+    "endsSoon",
     "newer",
   };
 
@@ -92,6 +100,7 @@ class CaptainPaper {
     "acceptedBy": this.acceptedBy,
     "acceptedAt": this.acceptedAt.toUtc().toIso8601String(),
     "daysLeft": this.daysLeft,
+    "endsSoon": this.endsSoon,
     "newer": this.newer?.toJson(),
   };
 }

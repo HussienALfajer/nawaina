@@ -61,6 +61,7 @@ const CaptainFile = z
 type CaptainFile = z.infer<typeof CaptainFile>;
 const CaptainHistory = z
   .object({
+    today: z.iso.date().describe('In Syria.'),
     suspension: Suspension.nullable().describe('The open one.'),
     papers: z.array(
       z
@@ -73,6 +74,7 @@ const CaptainHistory = z
           acceptedBy: z.string(),
           acceptedAt: Moment,
           daysLeft: z.int().nullable().describe('In Syrian days, for one that ends.'),
+          endsSoon: z.boolean().describe('The app warns of it, or it has ended.'),
           newer: NewerInOffice.nullable(),
         })
         .meta({ id: 'CaptainPaper' }),
@@ -256,6 +258,10 @@ export class CaptainController {
       )
       .select(['n.id as newer_id', 'n.version as newer_version', 'n.state as newer_state'])
       .select(daysLeft(sql.ref('d.printed_date')).as('days_left'))
+      .select(
+        sql<boolean>`coalesce(${daysLeft(sql.ref('d.printed_date'))}
+          <= (setting_at('documentWarningDays') ->> 0)::integer, false)`.as('ends_soon'),
+      )
       .where('d.captain_id', '=', id)
       .where('d.state', '=', 'accepted')
       .execute();
@@ -274,15 +280,20 @@ export class CaptainController {
       from appeals a join suspensions s on s.id = a.suspension_id join captains k on k.id = s.captain_id
       where s.captain_id = ${id}::uuid
       order by at desc limit ${EVENTS}`.execute(this.#database);
+    const { rows: days } = await sql<{ today: string }>`
+      select (clock_timestamp() at time zone 'Asia/Damascus')::date::text as today`.execute(this.#database);
     const order: string[] = DocumentKind.options;
     return {
+      today: days[0]?.today ?? '',
       papers: papers
         .sort((one, other) => order.indexOf(one.kind) - order.indexOf(other.kind))
         .map((row) => ({
           ...{ id: row.id, kind: row.kind as DocumentKind, date: row.date, isValid: row.is_valid },
           ...{ hasPicture: row.has_picture, acceptedBy: row.name },
           acceptedAt: (row.decided_at as Date).toISOString(),
-          daysLeft: dayOn(row.kind as DocumentKind) === 'ends' ? row.days_left : null,
+          ...(dayOn(row.kind as DocumentKind) === 'ends'
+            ? { daysLeft: row.days_left, endsSoon: row.ends_soon }
+            : { daysLeft: null, endsSoon: false }),
           newer: row.newer_id
             ? { id: row.newer_id, version: row.newer_version ?? 0, state: row.newer_state as 'sent' }
             : null,

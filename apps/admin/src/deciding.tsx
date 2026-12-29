@@ -20,7 +20,7 @@ import {
 } from '@nawaina/api-client';
 import { Button, Notice, Sheet, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { mayDecide, type PaperKind, paperName, standsOn, todayInSyria } from './captains.tsx';
+import { mayDecide, type PaperKind, paperName, standsOn } from './captains.tsx';
 import { Decision, PaperViewer, PictureView } from './PaperViewer.tsx';
 import { useToast } from './parts.tsx';
 import { Beginning, Question } from './Question.tsx';
@@ -35,12 +35,14 @@ type NewerPaper = {
   day: ApplicationPaper['day'];
   captain: CaptainName;
   car?: { model: string; plate: string };
+  /** As it was accepted already, for whoever corrects it. */
+  accepted?: { date: string | null };
   /** Those of the same car that wait too. */
   next: NewerPaper[];
 };
 type Open =
-  /** `paper` is the one that has ended, and whether the question came from its line. */
-  | { at: 'suspend'; captain: CaptainName; paper?: PaperKind; isAboutPaper?: boolean }
+  /** `ended`: the papers that have, and whether the question came from the line of one. */
+  | { at: 'suspend'; captain: CaptainName; ended?: PaperKind[]; isAboutPaper?: boolean }
   | { at: 'restore'; suspension: Suspension; isAfterPaper?: boolean }
   | { at: 'keep' | 'picture'; suspension: Suspension }
   | NewerPaper
@@ -49,8 +51,12 @@ type Open =
   | { at: 'acceptCar' | 'rejectCar'; car: OtherCarToReview }
   | { at: 'portraits'; portrait: PortraitToReview };
 
-/** They all mean that somebody else was faster. */
-const OLD = ['application_changed', 'application_closed', 'transition_refused', 'not_found'];
+/** They all mean that somebody or something else was faster. */
+const OLD = [
+  ...['application_changed', 'application_closed', 'transition_refused', 'not_found'],
+  // The 48 hours passed while the question stood open. The page then says whose it is.
+  'appeal_with_owner',
+];
 
 /** The newer one of a paper that ends. */
 export const newerPaper = (
@@ -67,6 +73,7 @@ export const newerPaper = (
 export function paperOfCar({ captain, car, papers }: OtherCarToReview, chosen: ApplicationPaper): NewerPaper {
   const asked = (paper: ApplicationPaper): NewerPaper => ({
     ...{ at: 'paper', id: paper.id as string, kind: paper.kind, day: paper.day, captain, car, next: [] },
+    ...(paper.state === 'accepted' && { accepted: { date: paper.date } }),
   });
   const others = papers.filter(({ state, id }) => state === 'sent' && id && id !== chosen.id);
   return { ...asked(chosen), next: others.map(asked) };
@@ -75,12 +82,14 @@ export function paperOfCar({ captain, car, papers }: OtherCarToReview, chosen: A
 type Props = {
   person: StaffPerson;
   onEnded: () => void;
+  /** In Syria, by the clock of the server. Only where papers are looked at. */
+  today?: string;
   /** Reads again what stands on the page. */
   again: () => Promise<unknown>;
 };
 
 /** What a reviewer decides about a captain who works, each in a sheet over the page that shows it (F047). */
-export function useDeciding({ person, onEnded, again }: Props) {
+export function useDeciding({ person, onEnded, today = '', again }: Props) {
   const [open, setOpen] = useState<Open>();
   const [hasChanged, setHasChanged] = useState(false);
   const { say, toast } = useToast();
@@ -121,19 +130,24 @@ export function useDeciding({ person, onEnded, again }: Props) {
   const sheet = () => {
     switch (open?.at) {
       case 'suspend': {
-        const { captain, paper, isAboutPaper } = open;
-        const reasons: TextId[] = ['why_ended', 'why_complaints', 'why_price'];
+        const { captain, ended = [], isAboutPaper } = open;
+        // Of several the captain has to read which one.
+        const isOne = ended.length < 2;
+        const named = isOne ? [] : ended.map((kind) => textOf('why_ended_which', { paper: paperName(kind) }));
+        const others: TextId[] = ['why_complaints', 'why_price'];
         return (
           <Question
             {...question}
             text={<Text id="suspendQuestion" />}
-            reasons={reasons}
+            named={named}
+            reasons={isOne ? ['why_ended', ...others] : others}
             go="suspendHim"
             isDanger
             onGo={(reason) => {
-              const isOther = reasons.slice(1).some((one) => textOf(one) === reason);
+              const isOther = others.some((one) => textOf(one) === reason);
               const isPaper = reason === textOf('why_ended') || (isAboutPaper && !isOther);
-              const body = { reason, paper: isPaper && paper ? paper : null } as NewSuspension;
+              const paper = isOne ? isPaper && ended[0] : ended[named.indexOf(reason)];
+              const body = { reason, paper: paper || null } as NewSuspension;
               decide(
                 [captain.id, body],
                 (options) => suspendCaptain({ path: { id: captain.id }, body, ...options }),
@@ -185,8 +199,7 @@ export function useDeciding({ person, onEnded, again }: Props) {
           <AppealPicture suspension={open.suspension} reader={person.name} onEnded={onEnded} onGone={isOld} />
         );
       case 'paper': {
-        const { id, kind, day, captain, car, next } = open;
-        const today = todayInSyria();
+        const { id, kind, day, captain, car, accepted, next } = open;
         return (
           <PaperViewer
             key={id}
@@ -199,7 +212,7 @@ export function useDeciding({ person, onEnded, again }: Props) {
           >
             {(seen) => (
               <Decision
-                paper={{ state: 'sent', day, date: null }}
+                paper={{ state: accepted ? 'accepted' : 'sent', day, date: accepted?.date ?? null }}
                 dates={{ today, oldestRecord: today }}
                 hasNext={next.length > 0}
                 isBusy={isBusy}
@@ -210,13 +223,17 @@ export function useDeciding({ person, onEnded, again }: Props) {
                   decide<DecidedPaper>(
                     [id, body],
                     (options) => acceptNewerPaper({ path: { id }, body, ...options }),
-                    <Text id="accepted" values={{ paper: paperName(kind) }} />,
+                    accepted ? (
+                      <Text id="dateSaved" />
+                    ) : (
+                      <Text id="accepted" values={{ paper: paperName(kind) }} />
+                    ),
                     ({ suspension }) => {
                       // Accepting a paper brings nobody back by itself (CAP-20).
                       if (suspension && mayDecide(suspension, person)) {
                         return { at: 'restore', suspension, isAfterPaper: true };
                       }
-                      const [first, ...rest] = next;
+                      const [first, ...rest] = accepted ? [] : next;
                       return first && { ...first, next: rest };
                     },
                   );

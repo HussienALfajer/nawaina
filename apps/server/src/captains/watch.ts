@@ -14,6 +14,8 @@ import { needsDate } from './storing.ts';
 import { appealOwner, touch } from './working.ts';
 
 type Trx = Transaction<DB>;
+/** Whose paper it was, and which one. Null for a paper of another car, which counts for nothing yet. */
+type Decided = { captain: string; kind: DocumentKind | null };
 const now = sql<Date>`clock_timestamp()`;
 
 /**
@@ -125,8 +127,8 @@ export class Watch {
     return { id, words, picture: opened?.toString('base64') ?? null };
   }
 
-  /** A newer paper takes the place of the old one, which is erased. Returns whose it is. */
-  accept(id: string, version: number, date: string | null, request: Request): Promise<string> {
+  /** A newer paper takes the place of the old one, which is erased. */
+  accept(id: string, version: number, date: string | null, request: Request): Promise<Decided> {
     return this.#onPaper(id, version, request, { accept: date }, async (trx, { kind, captain, change }) => {
       if (dayOn(kind)) {
         if (!date) throw new ProblemError(400, 'validation_failed', 'date: this paper carries one');
@@ -150,7 +152,7 @@ export class Watch {
     });
   }
 
-  sendBack(id: string, version: number, reason: string, request: Request): Promise<string> {
+  sendBack(id: string, version: number, reason: string, request: Request): Promise<Decided> {
     return this.#onPaper(id, version, request, { sendBack: reason }, async (trx, { kind, captain }) => {
       await logAs(trx, request.person, {
         ...{ action: 'document_sent_back', subject: captain, new: { document: id, kind } },
@@ -195,11 +197,11 @@ export class Watch {
       trx: Trx,
       paper: { kind: DocumentKind; captain: string; change: string | null },
     ) => Promise<Record<string, unknown>>,
-  ): Promise<string> {
+  ): Promise<Decided> {
     const found = await this.#database
       .selectFrom('documents as d')
       .leftJoin('car_changes as c', 'c.id', 'd.car_change_id')
-      .select(['d.car_change_id'])
+      .select(['d.car_change_id', 'd.kind'])
       .select(sql<string | null>`coalesce(d.captain_id, c.captain_id)`.as('captain'))
       .where('d.id', '=', id)
       .executeTakeFirst();
@@ -235,7 +237,7 @@ export class Watch {
         .execute();
       if (held) await touch(trx, held);
     });
-    return captain;
+    return { captain, kind: change ? null : (found.kind as DocumentKind) };
   }
 
   /** From here on the customers see this one. */

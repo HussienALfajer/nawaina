@@ -5103,7 +5103,7 @@
         },
         "responses": {
           "200": {
-            "description": "Whose it is, and whether they are suspended",
+            "description": "Whose it is, and the suspension that was for this paper, once it is accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -5166,7 +5166,7 @@
         },
         "responses": {
           "200": {
-            "description": "Whose it is, and whether they are suspended",
+            "description": "Whose it is, and the suspension that was for this paper, once it is accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -11631,6 +11631,12 @@
       "CaptainHistory": {
         "type": "object",
         "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "In Syria."
+          },
           "suspension": {
             "type": "object",
             "nullable": true,
@@ -11656,6 +11662,7 @@
           }
         },
         "required": [
+          "today",
           "suspension",
           "papers",
           "events"
@@ -11871,6 +11878,10 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "endsSoon": {
+            "type": "boolean",
+            "description": "The app warns of it, or it has ended."
+          },
           "newer": {
             "type": "object",
             "nullable": true,
@@ -11890,6 +11901,7 @@
           "acceptedBy",
           "acceptedAt",
           "daysLeft",
+          "endsSoon",
           "newer"
         ]
       },
@@ -12071,11 +12083,21 @@
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
             "description": "In Syria."
+          },
+          "warnsBefore": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "So many days before the end the app warns, three falling numbers."
           }
         },
         "required": [
           "papers",
-          "today"
+          "today",
+          "warnsBefore"
         ]
       },
       "ExpiringPaper": {

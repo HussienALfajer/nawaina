@@ -111,6 +111,9 @@ export const ExpiringList = z
         .meta({ id: 'ExpiringPaper' }),
     ),
     today: z.iso.date().describe('In Syria.'),
+    warnsBefore: z
+      .array(z.int())
+      .describe('So many days before the end the app warns, three falling numbers.'),
   })
   .meta({ id: 'ExpiringList' });
 export type ExpiringList = z.infer<typeof ExpiringList>;
@@ -142,8 +145,9 @@ export async function expiringNow(db: Kysely<DB>): Promise<ExpiringList> {
     where d.state = 'accepted' and d.kind = any (${DATED}::text[]) and (n.id is not null
       or ${daysLeft(sql.ref('d.printed_date'))} <= (setting_at('documentWarningDays') ->> 0)::integer)
     order by d.printed_date, k.short_number, d.kind limit 500`.execute(db);
-  const { rows: days } = await sql<{ today: string }>`
-    select (clock_timestamp() at time zone 'Asia/Damascus')::date::text as today`.execute(db);
+  const { rows: days } = await sql<{ today: string; warns_before: number[] }>`
+    select (clock_timestamp() at time zone 'Asia/Damascus')::date::text as today,
+      setting_at('documentWarningDays') as warns_before`.execute(db);
   return {
     papers: rows.map((row) => ({
       captain: { id: row.captain_id, name: fullName(row.first_name, row.last_name) },
@@ -154,7 +158,7 @@ export async function expiringNow(db: Kysely<DB>): Promise<ExpiringList> {
           ? { id: row.newer_id, version: row.newer_version ?? 0, state: row.newer_state }
           : null,
     })),
-    today: days[0]?.today ?? '',
+    ...{ today: days[0]?.today ?? '', warnsBefore: days[0]?.warns_before ?? [] },
   };
 }
 

@@ -817,7 +817,7 @@ abstract class Texts {
   /// No description provided for @insuranceHint.
   ///
   /// In ar, this message translates to:
-  /// **'ساري اليوم'**
+  /// **'سارٍ اليوم'**
   String get insuranceHint;
 
   /// No description provided for @carPhotos.
@@ -5109,6 +5109,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'وصلت الجديدة من {paper}. نراجعها ثم نعيدك إلى العمل.'**
   String newerThenBack(String paper);
+
+  /// No description provided for @newerIsGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبلنا الجديدة: {paper}. بقي أن يقرر الفريق عودتك إلى العمل.'**
+  String newerIsGood(String paper);
 
   /// No description provided for @needAnotherBecause.
   ///

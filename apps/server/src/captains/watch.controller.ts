@@ -61,7 +61,7 @@ const PaperDecision = (operationId: string, description: string) =>
     ApiOperation({ operationId, description }),
     ApiResponse({
       status: 200,
-      description: 'Whose it is, and whether they are suspended',
+      description: 'Whose it is, and the suspension that was for this paper, once it is accepted',
       standardSchema: DecidedPaper,
     }),
     Failure(),
@@ -187,7 +187,9 @@ export class WatchController {
     @Param('id') id: string,
     @Body({ schema: AcceptedPaper }) { version, date }: AcceptedPaper,
   ): Promise<DecidedPaper> {
-    return this.#decided(await this.#watch.accept(idIn(id), version, date, { key, person }));
+    const { captain, kind } = await this.#watch.accept(idIn(id), version, date, { key, person });
+    const [suspension = null] = kind ? await suspensionsNow(this.#database, captain) : [];
+    return { captainId: captain, suspension: suspension?.paper === kind ? suspension : null };
   }
 
   @Post('captain-papers/:id/send-back')
@@ -198,10 +200,7 @@ export class WatchController {
     @Param('id') id: string,
     @Body({ schema: Refusal }) { version, reason }: Refusal,
   ): Promise<DecidedPaper> {
-    return this.#decided(await this.#watch.sendBack(idIn(id), version, reason, { key, person }));
-  }
-
-  async #decided(captainId: string): Promise<DecidedPaper> {
-    return { captainId, suspension: (await suspensionsNow(this.#database, captainId))[0] ?? null };
+    const { captain } = await this.#watch.sendBack(idIn(id), version, reason, { key, person });
+    return { captainId: captain, suspension: null };
   }
 }

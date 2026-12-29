@@ -1,6 +1,6 @@
 # S-018: A captain is warned, suspended with a reason and answered
 
-- **Status:** building
+- **Status:** merged
 - **Milestone:** M1.2
 - **Features:** F047, F073
 - **Rules:** CAP-3, CAP-6, CAP-8, CAP-20, CAP-24, INV-6, INV-9, INV-11
@@ -14,19 +14,19 @@ Fadi reads in time that his licence ends and sends the new one. When he is suspe
 
 ## Acceptance criteria
 
-- [ ] AC-1: Given a document that ends in 30, 7 or 1 days by Syrian time, the app warns and the panel lists it with the number of reminders the app has shown.
-- [ ] AC-2: Given a document that ended yesterday, the captain still gets offers, and both sides see that it ended.
-- [ ] AC-3: Given a newer paper, the old one counts until the new one is accepted and is then erased. One that is sent back shows its reason.
-- [ ] AC-4: Given a suspension during a search, no offer reaches the captain from that moment, and an open one goes to the next. Their work ends, so that the other captain of the car can start. «ابدأ العمل» is refused with `suspended`.
-- [ ] AC-5: Given a suspension during a ride, the ride runs to its receipt, and the captain reads the news only afterwards.
-- [ ] AC-6: Given a suspension without a reason, it is refused. The captain reads exactly the written words and no name of a colleague.
-- [ ] AC-7: Given an appeal, any reviewer can answer until 48 hours have passed, also the one who suspended. After that only the owner can answer or lift it, and later appeals of that suspension too, also when the server stood still in between, and the captain reads that it went to them and stays suspended.
-- [ ] AC-8: Given two answers at the same moment, one counts. Given an answer that keeps the suspension, the captain can write again.
-- [ ] AC-9: Given a suspension because of an expired paper, accepting the new one asks whether the captain returns to work; without that answer they stay suspended.
-- [ ] AC-10: Given another car, customers see the old one until the reviewer agrees, and every earlier ride keeps the car it had. During a ride the change waits for its end. A private car without its permit is refused by the database. When another captain is at work with the new car, this one is taken off work and told why.
-- [ ] AC-11: Given a new portrait, the reviewer sees both side by side and customers the present one until then.
-- [ ] AC-12: Given no internet, an appeal is not sent and the page says so, and the words stay in the field. A photographed paper is kept and sent later.
-- [ ] AC-13: Every screen of the drawing for this, in app and panel, by day and night, on a small phone with the largest text.
+- [x] AC-1: Given a document that ends in 30, 7 or 1 days by Syrian time, the app warns and the panel lists it with the number of reminders the app has shown. *Evidence: `expiry.test.ts` (steps by Syrian days, counted once per step), `working_test.dart` (two papers at once in `test/`), `watching.spec.ts`.*
+- [x] AC-2: Given a document that ended yesterday, the captain still gets offers, and both sides see that it ended. *Evidence: `expiry.test.ts` (an offer arrives), `working_test.dart`, `watching.spec.ts`; the ended state stays beside a newer paper (`apps/admin/test/watching.spec.ts`).*
+- [x] AC-3: Given a newer paper, the old one counts until the new one is accepted and is then erased. One that is sent back shows its reason. *Evidence: `expiry.test.ts` (old paper and pictures gone, reason shown), `working_test.dart`, `watching.spec.ts`.*
+- [x] AC-4: Given a suspension during a search, no offer reaches the captain from that moment, and an open one goes to the next. Their work ends, so that the other captain of the car can start. «ابدأ العمل» is refused with `suspended`. *Evidence: `suspension.test.ts`, with the database alone and in rounds against an acceptance.*
+- [x] AC-5: Given a suspension during a ride, the ride runs to its receipt, and the captain reads the news only afterwards. *Evidence: `suspension.test.ts` (answer and open connection), `working_test.dart`.*
+- [x] AC-6: Given a suspension without a reason, it is refused. The captain reads exactly the written words and no name of a colleague. *Evidence: `suspension.test.ts`, `watching.spec.ts`.*
+- [x] AC-7: Given an appeal, any reviewer can answer until 48 hours have passed, also the one who suspended. After that only the owner can answer or lift it, and later appeals of that suspension too, also when the server stood still in between, and the captain reads that it went to them and stays suspended. *Evidence: `appeals.test.ts`, also in the database alone, `watching.spec.ts`.*
+- [x] AC-8: Given two answers at the same moment, one counts. Given an answer that keeps the suspension, the captain can write again. *Evidence: `appeals.test.ts` in rounds, `working_test.dart`, `watching.spec.ts`.*
+- [x] AC-9: Given a suspension because of an expired paper, accepting the new one asks whether the captain returns to work; without that answer they stay suspended. *Evidence: `appeals.test.ts`, `apps/server/test/working.test.ts` (only the paper that it was for asks), `working_test.dart`, `watching.spec.ts`.*
+- [x] AC-10: Given another car, customers see the old one until the reviewer agrees, and every earlier ride keeps the car it had. During a ride the change waits for its end. A private car without its permit is refused by the database. When another captain is at work with the new car, this one is taken off work and told why. *Evidence: `car-change.test.ts`, `working_test.dart`, `watching.spec.ts`.*
+- [x] AC-11: Given a new portrait, the reviewer sees both side by side and customers the present one until then. *Evidence: `expiry.test.ts`, `watching.spec.ts`.*
+- [x] AC-12: Given no internet, an appeal is not sent and the page says so, and the words stay in the field. A photographed paper is kept and sent later. *Evidence: `working_test.dart` (one key, nothing twice), `watching.spec.ts`.*
+- [x] AC-13: Every screen of the drawing for this, in app and panel, by day and night, on a small phone with the largest text. *Evidence: `working_test.dart` (360 × 640, day and night, text × 2) and `watching.spec.ts` (three widths, day and night), the rest of the states in `packages/mobile/test/working_test.dart` and `apps/admin/test/watching.spec.ts`; looked at beside the drawing.*
 
 ## Out of scope
 
@@ -38,7 +38,10 @@ Fadi reads in time that his licence ends and sends the new one. When he is suspe
 - The migration fills the car of the rides that exist and replaces `is_active`: every `false` becomes an open suspension.
 
 - Acceptance tests of the server written first, seen failing: `b1cc31e`. Corrected in `8bdab1f`: the test of a missing reason sent the default words of its helper.
-- Acceptance tests of app and panel, seen failing: `9672915`. With them `captain_world.dart` got the new fields of the contract, which the older tests of the app need too.
+- Acceptance tests of app and panel, seen failing: `9672915`. With them `captain_world.dart` got the new fields of the contract, which the older tests of the app need too. Corrected in `7769f3b` (AC-8, lifted): it now waits 0.9 seconds before it looks for the page that leaves, so an old page that lingers for less than that goes unseen.
+- The two reviews found nine mistakes in the panel and the app that no acceptance test saw: a question about the return after a paper that the suspension was not for, one of two reminders lost, a sent car erased like a draft, a page that froze on a slow line. Each has a test now in the folders `test`. What hid them: the acceptance tests used one paper, one suspension that fitted it, and a phone that answers at once.
+- A question to the owner about words of the approved drawing is in the [backlog](../backlog.md).
+- Not checked in the cloud: a real phone. The virtual phones on GitHub do not pass these pages either.
 
 ### Plan (2026-12-29)
 

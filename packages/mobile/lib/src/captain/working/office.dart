@@ -92,6 +92,9 @@ class Office {
   /// Those that end, as the page lists them.
   List<OwnPaperNow> get papers => [for (final kind in _order) ?_own(kind)];
 
+  /// Null for a paper that never ends, and for one that nobody has.
+  OwnPaperNow? ownPaper(PaperKind kind) => _order.contains(kind) ? _own(kind) : null;
+
   OwnPaperNow? _own(PaperKind kind) {
     final paper = about?.papers.where((one) => one.kind.toJson() == kind.name).firstOrNull;
     final warning = _session.kept.account.warnings.where((one) => one.kind.toJson() == kind.name).firstOrNull;
@@ -217,23 +220,25 @@ class Office {
 
   /// While the other car is being named, none of its papers goes out: it could be one of the car before.
   bool _isHeld = false;
+
+  /// Until the paper of the other car that is on its way has its answer.
   Completer<void>? _stands;
 
   Future<void> _send() async {
-    if (_isSending || _isHeld || _isOver) return;
+    if (_isSending || _isOver) return;
     _isSending = true;
-    final stands = _stands = Completer<void>();
     var goesOn = true;
-    while (goesOn && !_isOver && !_isHeld) {
+    while (goesOn && !_isOver) {
       goesOn = await _sendPicture();
       _tell();
     }
     _isSending = false;
-    stands.complete();
   }
 
   Future<bool> _sendPicture() async {
-    final picture = kept.waiting.where((one) => !_failed.contains((one.kind, one.car != null))).firstOrNull;
+    final picture = kept.waiting
+        .where((one) => !_failed.contains((one.kind, one.car != null)) && !(_isHeld && one.car != null))
+        .firstOrNull;
     // Without knowing the other car nobody can say whether it is still the same one.
     if (picture == null || about == null) return false;
     final bytes = await kept.open(picture);
@@ -244,8 +249,14 @@ class Office {
     }
     // Taken again while its file was read.
     if (!kept.waiting.contains(picture)) return true;
-    final send = picture.car == null ? _session.api.sendNewer : _session.api.sendCarPaper;
+    final isOfOtherCar = picture.car != null;
+    // The other car began to get its name while the file was read.
+    if (isOfOtherCar && _isHeld) return true;
+    final stands = isOfOtherCar ? _stands = Completer<void>() : null;
+    final send = isOfOtherCar ? _session.api.sendCarPaper : _session.api.sendNewer;
     final answer = await _session.settled(await send(picture.kind, picture.part, bytes, key: picture.key));
+    stands?.complete();
+    _stands = null;
     if (_isOver) return false;
     switch (answer) {
       case Got(:final value):
@@ -288,7 +299,9 @@ class Office {
   void took(AboutCaptain? before) {
     final now = about!;
     final own = {for (final paper in now.papers) paper.kind.toJson(), PaperKind.portrait.name};
-    final isOtherCar = before != null && before.car.plate != now.car.plate;
+    final isOtherCar =
+        before != null &&
+        (before.car.plate != now.car.plate || before.car.vehicleType != now.car.vehicleType);
     unawaited(
       kept.drop([
         for (final one in kept.waiting)
@@ -320,8 +333,10 @@ class Office {
   Future<void> _sayShown() async {
     if (_isSaying) return;
     _isSaying = true;
-    for (final what in _shown.keys.toList()) {
-      if (_shown[what]! || _isOver) continue;
+    // Another one may be shown while an answer is awaited.
+    while (!_isOver) {
+      final what = _shown.keys.where((one) => !_shown[one]!).firstOrNull;
+      if (what == null) break;
       final answer = _session.heardBeside(await _session.api.showed(what.$1, key: const Uuid().v4()));
       if (answer case final Failed<void> failed when isPassing(failed)) break;
       _shown[what] = true;
@@ -381,11 +396,11 @@ class Office {
   Future<bool> nameCar(ApplicantCar car) async {
     if (pressed != null || _isOver) return false;
     _isHeld = true;
-    if (_isSending) {
+    if (_stands case final stands?) {
       // One that is on its way arrives before the car, and the server then erases it with the others.
       pressed = 'car';
       _tell();
-      await _stands?.future;
+      await stands.future;
       pressed = null;
     }
     final isNamed = await _ask(

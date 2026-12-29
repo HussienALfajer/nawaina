@@ -91,7 +91,7 @@ class _PaperNoticesState extends State<PaperNotices> {
     final papers = [
       for (final paper in widget.office.papers)
         if (paper.isSaid) paper,
-    ];
+    ]..sort((a, b) => (a.daysLeft ?? 0).compareTo(b.daysLeft ?? 0));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: LookSpace.close,

@@ -38,7 +38,7 @@ export const inPounds = (minor: number) => amount(Math.round(minor / 100) * 100)
 type Appeals = 'appealLeft' | 'appealLate' | 'reminded';
 /** With the word that belongs to the number, such as «4 دقائق». */
 export function counted(
-  what: 'minute' | 'second' | 'day' | 'month' | 'year' | 'papersLeft' | 'peopleCount' | Appeals,
+  what: 'minute' | 'hour' | 'second' | 'day' | 'month' | 'year' | 'papersLeft' | 'peopleCount' | Appeals,
   count: number,
 ): string {
   const rest = count % 100;

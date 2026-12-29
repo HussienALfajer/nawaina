@@ -421,8 +421,6 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
 
   void _back() {
     FocusManager.instance.primaryFocus?.unfocus();
-    // The other car is on its way, and nobody knows yet how that ends.
-    if (_stack.lastOrNull is _OtherCar && _session.office.pressed != null) return;
     setState(() {
       _isBack = true;
       if (_stack.isNotEmpty) _stack.removeLast();
@@ -479,8 +477,9 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
   Future<void> _carNamed() async {
     FocusManager.instance.primaryFocus?.unfocus();
     if (!await _session.office.nameCar(_car.toCar()) || !mounted || widget.isLeaving) return;
-    if (_stack.lastOrNull is! _OtherCar) return;
     _car.fill(null);
+    // Whoever went back meanwhile finds the car on its page.
+    if (_stack.lastOrNull is! _OtherCar) return;
     setState(() {
       _isBack = _stack.any((page) => page is _CarPapers);
       _stack

@@ -12,7 +12,16 @@ import { useCallback, useEffect, useState } from 'react';
 import privateCar from '../../../packages/mobile/cars/private.webp';
 import taxi from '../../../packages/mobile/cars/taxi.webp';
 import { goTo } from './address.ts';
-import { CaptainState, mayDecide, paperName, printedDay, since, standsOn } from './captains.tsx';
+import {
+  CaptainState,
+  mayDecide,
+  type PaperKind,
+  paperName,
+  printedDay,
+  since,
+  standsOn,
+  timeToAnswer,
+} from './captains.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
 import { PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
@@ -102,7 +111,7 @@ function Reviewed(props: Props) {
   const readings = [props.again, history.again] as const;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the array is new each time, what is in it is not
   const again = useCallback(() => Promise.all(readings.map((read) => read())), readings);
-  const deciding = useDeciding({ person, onEnded, again });
+  const deciding = useDeciding({ person, onEnded, again, today: data?.today });
   const [chosen, setTab] = useState<Tab>();
   const waits = data?.papers.some(({ newer }) => newer?.state === 'sent');
   // Whoever comes while a newer paper waits comes for it. Later the tab stays where it is.
@@ -117,8 +126,8 @@ function Reviewed(props: Props) {
       type="button"
       className="small-button danger"
       onClick={() => {
-        const paper = ended.length === 1 ? ended[0]?.kind : undefined;
-        deciding.show({ at: 'suspend', captain: { id, name }, ...(paper && { paper }) });
+        const kinds = ended.map(({ kind }) => kind as PaperKind);
+        deciding.show({ at: 'suspend', captain: { id, name }, ended: kinds });
       }}
     >
       <Text id="suspendHim" />
@@ -142,10 +151,10 @@ function Reviewed(props: Props) {
           {suspension && (
             <Notice kind="warning">
               <Text id="reasonAsRead" values={{ reason: suspension.reason }} />
-              {!mayDecide(suspension, person) && (
+              {suspension.appeal && !mayDecide(suspension, person) && (
                 <>
                   {' '}
-                  <Text id="nowWithOwner" />
+                  <Text id="nowWithOwner" values={{ time: timeToAnswer(suspension.appeal) }} />
                 </>
               )}
             </Notice>
@@ -391,26 +400,24 @@ function File({ captain, tab, history, deciding, reader, onEnded }: FileProps) {
   );
 }
 
-/** From when on a file says how many days are left: the first reminder (CAP-20). */
-const SOON = 30;
-
 /** Whether a paper counts, how long still, and where its newer one stands. */
-function StateNow({ paper: { isValid, daysLeft, newer } }: { paper: CaptainPaper }) {
-  if (newer?.state === 'sent') {
+function StateNow({ paper: { isValid, daysLeft, endsSoon, newer } }: { paper: CaptainPaper }) {
+  if (newer?.state === 'sent' || newer?.state === 'sentBack') {
+    const hasCome = newer.state === 'sent';
     return (
-      <Pill kind="info">
-        <Text id="newerCameShort" />
-      </Pill>
+      <span className="pills">
+        {!isValid && (
+          <Pill kind="bad">
+            <Text id="over" />
+          </Pill>
+        )}
+        <Pill kind={hasCome ? 'info' : 'warn'}>
+          <Text id={hasCome ? 'newerCameShort' : 'askedForAnother'} />
+        </Pill>
+      </span>
     );
   }
-  if (newer?.state === 'sentBack') {
-    return (
-      <Pill kind="warn">
-        <Text id="askedForAnother" />
-      </Pill>
-    );
-  }
-  if (isValid && daysLeft !== null && daysLeft <= SOON) {
+  if (isValid && daysLeft !== null && endsSoon) {
     return (
       <Pill kind="warn">
         {daysLeft === 0 ? (

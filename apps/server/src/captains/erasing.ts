@@ -74,11 +74,15 @@ export class Erasing implements OnApplicationBootstrap, OnApplicationShutdown {
     }
   }
 
-  /** Another car that nobody finished, and one that was rejected. The papers of the second are gone already. */
-  async #eraseChanges(days: { draftKeptDays: number; rejectedKeptDays: number }): Promise<void> {
+  /** Another car that nobody finished or looked at, and one that was rejected. The papers of the second are gone already. */
+  async #eraseChanges(days: {
+    draftKeptDays: number;
+    sentKeptDays: number;
+    rejectedKeptDays: number;
+  }): Promise<void> {
     const isDue = sql<boolean>`case state
       when 'draft' then changed_at < clock_timestamp() - make_interval(days => ${days.draftKeptDays})
-      when 'sent' then changed_at < clock_timestamp() - make_interval(days => ${days.draftKeptDays})
+      when 'sent' then changed_at < clock_timestamp() - make_interval(days => ${days.sentKeptDays})
       when 'rejected' then decided_at < clock_timestamp() - make_interval(days => ${days.rejectedKeptDays})
       else false end`;
     const due = await this.#database

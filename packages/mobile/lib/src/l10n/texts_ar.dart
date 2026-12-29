@@ -447,7 +447,7 @@ class TextsAr extends Texts {
   String get insurance => 'تأمين السيارة';
 
   @override
-  String get insuranceHint => 'ساري اليوم';
+  String get insuranceHint => 'سارٍ اليوم';
 
   @override
   String get carPhotos => 'صور السيارة';
@@ -3044,6 +3044,11 @@ class TextsAr extends Texts {
   @override
   String newerThenBack(String paper) {
     return 'وصلت الجديدة من $paper. نراجعها ثم نعيدك إلى العمل.';
+  }
+
+  @override
+  String newerIsGood(String paper) {
+    return 'قبلنا الجديدة: $paper. بقي أن يقرر الفريق عودتك إلى العمل.';
   }
 
   @override

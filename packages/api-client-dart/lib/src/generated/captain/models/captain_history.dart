@@ -6,6 +6,9 @@ import 'captain_paper.dart';
 
 class CaptainHistory {
   const CaptainHistory({
+    /// In Syria.
+    required this.today,
+
     /// The open one.
     required this.suspension,
     required this.papers,
@@ -20,6 +23,7 @@ class CaptainHistory {
       throw ArgumentError("Missing required property: suspension");
     }
     return CaptainHistory(
+      today: json["today"] as String,
       suspension: json["suspension"] == null
           ? null
           : CaptainHistorySuspension.fromJson(
@@ -38,6 +42,9 @@ class CaptainHistory {
     );
   }
 
+  /// In Syria.
+  final String today;
+
   /// The open one.
   final CaptainHistorySuspension? suspension;
 
@@ -46,13 +53,14 @@ class CaptainHistory {
   /// Newest first, the application included.
   final List<CaptainEvent> events;
 
-  static const _knownKeys = <String>{"suspension", "papers", "events"};
+  static const _knownKeys = <String>{"today", "suspension", "papers", "events"};
 
   final Map<String, Object?> additionalProperties;
 
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+    "today": this.today,
     "suspension": this.suspension?.toJson(),
     "papers": this.papers.map((item) => item.toJson()).toList(),
     "events": this.events.map((item) => item.toJson()).toList(),

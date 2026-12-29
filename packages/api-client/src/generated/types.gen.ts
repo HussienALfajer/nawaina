@@ -1849,6 +1849,10 @@ export type CaptainFile = {
 
 export type CaptainHistory = {
     /**
+     * In Syria.
+     */
+    today: string;
+    /**
      * The open one.
      */
     suspension: Suspension | null;
@@ -1922,6 +1926,10 @@ export type CaptainPaper = {
      * In Syrian days, for one that ends.
      */
     daysLeft: number | null;
+    /**
+     * The app warns of it, or it has ended.
+     */
+    endsSoon: boolean;
     newer: NewerToReview | null;
 };
 
@@ -1988,6 +1996,10 @@ export type ExpiringList = {
      * In Syria.
      */
     today: string;
+    /**
+     * So many days before the end the app warns, three falling numbers.
+     */
+    warnsBefore: Array<number>;
 };
 
 export type ExpiringPaper = {
@@ -5204,7 +5216,7 @@ export type AcceptNewerPaperError = AcceptNewerPaperErrors[keyof AcceptNewerPape
 
 export type AcceptNewerPaperResponses = {
     /**
-     * Whose it is, and whether they are suspended
+     * Whose it is, and the suspension that was for this paper, once it is accepted
      */
     200: DecidedPaper;
 };
@@ -5237,7 +5249,7 @@ export type SendNewerPaperBackError = SendNewerPaperBackErrors[keyof SendNewerPa
 
 export type SendNewerPaperBackResponses = {
     /**
-     * Whose it is, and whether they are suspended
+     * Whose it is, and the suspension that was for this paper, once it is accepted
      */
     200: DecidedPaper;
 };

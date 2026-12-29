@@ -1,10 +1,11 @@
 // What the page of all rides and the page of one ride have in common.
 import type { AdminRideRow } from '@nawaina/api-client';
 import { amount } from '@nawaina/web';
+import { type Kind, Pill } from './parts.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
 
 type State = AdminRideRow['state'];
-const KIND: Record<State, 'good' | 'warn' | 'info' | 'quiet'> = {
+const KIND: Record<State, Kind> = {
   searching: 'warn',
   accepted: 'info',
   arrived: 'info',
@@ -24,9 +25,9 @@ export const isFree = ({ state }: Pick<AdminRideRow, 'state'>) => !isRunning(sta
 export function RideState({ ride }: { ride: Pick<AdminRideRow, 'state' | 'stopReason'> }) {
   const isStopped = ride.stopReason !== null && !isRunning(ride.state);
   return (
-    <span className="ride-state" data-kind={isStopped ? 'warn' : KIND[ride.state]}>
+    <Pill kind={isStopped ? 'warn' : KIND[ride.state]}>
       <Text id={isStopped ? 'state_stopped' : (`state_${ride.state}` satisfies TextId)} />
-    </span>
+    </Pill>
   );
 }
 
@@ -35,7 +36,10 @@ export const placeName = ({ name }: { name: string | null }) => name ?? textOf('
 export const inPounds = (minor: number) => amount(Math.round(minor / 100) * 100);
 
 /** With the word that belongs to the number, such as «4 دقائق». */
-export function counted(what: 'minute' | 'second', count: number): string {
+export function counted(
+  what: 'minute' | 'second' | 'day' | 'month' | 'year' | 'papersLeft' | 'peopleCount',
+  count: number,
+): string {
   const rest = count % 100;
   const form =
     count === 1 ? 'one' : count === 2 ? 'two' : count === 0 || (rest >= 3 && rest <= 10) ? 'few' : 'many';

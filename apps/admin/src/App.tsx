@@ -2,11 +2,12 @@ import { endStaffSession, getStaffSession, type StaffPerson } from '@nawaina/api
 import { Button, Icon, Loading, Nothing, textOf as sharedTextOf } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Activation } from './Activation.tsx';
-import { goTo } from './address.ts';
+import { goTo, useAddress } from './address.ts';
 import { leaveEntrance } from './Entrance.tsx';
 import { Frame } from './Frame.tsx';
 import { forgetKept } from './kept.ts';
 import { linkToken } from './link-token.ts';
+import { useRefused } from './refused.ts';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { SignIn } from './SignIn.tsx';
 import { Text } from './texts.ts';
@@ -47,6 +48,26 @@ export function App() {
   }, [look]);
 
   const ended = useCallback(() => setState({ at: 'outside', hasEnded: true }), []);
+  /** Asks again who is there and what they may do, while the page stays (AC-16). */
+  const lookAgain = useCallback(async () => {
+    const answer = await ask((signal) => getStaffSession({ signal }));
+    if (hasFailed(answer)) {
+      if (answer.problem?.code === 'signed_out') ended();
+      return;
+    }
+    setState((now) => {
+      const isSame = now.at !== 'inside' || JSON.stringify(now.person) === JSON.stringify(answer);
+      return isSame ? now : { at: 'inside', person: answer };
+    });
+  }, [ended]);
+  useRefused(lookAgain);
+  const { pathname } = useAddress();
+  const seen = useRef(pathname);
+  useEffect(() => {
+    if (seen.current === pathname) return;
+    seen.current = pathname;
+    if (state.at === 'inside') lookAgain();
+  }, [pathname, state.at, lookAgain]);
   const enter = async (person: StaffPerson) => {
     // What somebody else began to type on this computer is not for the next person.
     if (last.current !== person.id) forgetKept();

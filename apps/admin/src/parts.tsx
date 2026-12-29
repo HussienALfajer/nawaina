@@ -9,9 +9,10 @@ import {
   syrianTime,
   useOnline,
 } from '@nawaina/web';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useState } from 'react';
+import { goTo } from './address.ts';
 import { type Failure, failureText, isOurMistake } from './request.tsx';
-import { Text } from './texts.ts';
+import { Text, type TextId, textOf } from './texts.ts';
 
 /** The first letter of a person, on yellow. Their name stands beside it. */
 export const Avatar = ({ name }: { name: string }) => (
@@ -64,6 +65,8 @@ type Table = {
   rows: { id: string; cells: ReactNode[] }[];
   icon: IconName;
   nothing: ReactNode;
+  /** What to do then. */
+  nothingWhat?: ReactNode;
   isLoading: boolean;
   /** For a table with other columns than time, person and words: its own look. */
   look?: string;
@@ -73,10 +76,10 @@ type Table = {
  * On a phone each row becomes a small card. That takes its meaning as a table away from a screen
  * reader, so the roles are written out.
  */
-export const TableOf = ({ label, columns, rows, icon, nothing, isLoading, look }: Table) =>
+export const TableOf = ({ label, columns, rows, icon, nothing, nothingWhat = '', isLoading, look }: Table) =>
   rows.length === 0 ? (
     <div className="card" aria-busy={isLoading}>
-      <Nothing picture={<Icon name={icon} />} title={nothing} text="" />
+      <Nothing picture={<Icon name={icon} />} title={nothing} text={nothingWhat} />
     </div>
   ) : (
     <div className={`card table-card ${look ?? ''}`.trim()} aria-busy={isLoading}>
@@ -106,6 +109,118 @@ export const TableOf = ({ label, columns, rows, icon, nothing, isLoading, look }
       {/* biome-ignore-end lint/a11y/noRedundantRoles: lost where the rows are cards */}
     </div>
   );
+
+/** A link, so that it opens in another tab too. Its area is the whole row. */
+export function RowLink({ to, children }: { to: string; children: ReactNode }) {
+  const open = (event: MouseEvent) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    goTo(to);
+  };
+  return (
+    <a className="row-link" href={to} onClick={open}>
+      {children}
+    </a>
+  );
+}
+
+type Chips<Value extends string> = {
+  /** What is chosen here, for a screen reader. */
+  label: string;
+  choices: { value: Value; words: ReactNode; isOff?: boolean }[];
+  chosen: Value | undefined;
+  onChoose: (value: Value) => void;
+  isOff?: boolean;
+};
+/** Of a few words one is chosen. They are the browser's own radio buttons, so the arrow keys work. */
+export function Chips<Value extends string>({ label, choices, chosen, onChoose, isOff }: Chips<Value>) {
+  const name = useId();
+  return (
+    <div className="chips" role="radiogroup" aria-label={label}>
+      {choices.map(({ value, words, isOff: isThisOff }) => (
+        <label key={value} className="chip">
+          <input
+            type="radio"
+            name={name}
+            checked={value === chosen}
+            disabled={isOff || isThisOff}
+            onChange={() => onChoose(value)}
+          />
+          <span>{words}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** A tick with its words. All of it is pressed. */
+export const Check = ({
+  isOn,
+  onChange,
+  isOff,
+  label,
+  children,
+}: {
+  isOn: boolean;
+  onChange: (isOn: boolean) => void;
+  isOff?: boolean;
+  /** Where no words stand beside it. */
+  label?: string;
+  children?: ReactNode;
+}) => (
+  <label className="check">
+    <input
+      type="checkbox"
+      checked={isOn}
+      disabled={isOff}
+      aria-label={label}
+      onChange={(event) => onChange(event.target.checked)}
+    />
+    <span className="tick">
+      <Icon name="check" />
+    </span>
+    {children && <span>{children}</span>}
+  </label>
+);
+
+export type Kind = 'good' | 'info' | 'warn' | 'bad' | 'quiet';
+/** How something stands, in words and with a mark of its own shape, so that nobody needs the colour. */
+export const Pill = ({ kind, children }: { kind: Kind; children: ReactNode }) => (
+  <span className="ride-state" data-kind={kind}>
+    {children}
+  </span>
+);
+
+type PhoneNumber = {
+  hiddenNumber: string;
+  /** As soon as the server has shown it. */
+  number: string | undefined;
+  /** With the place of the hidden one. */
+  label: TextId;
+  isBusy: boolean;
+  onShow: () => void;
+};
+/** Only its end, until somebody asks for all of it, which the log keeps. */
+export function PhoneNumber({ hiddenNumber, number, label, isBusy, onShow }: PhoneNumber) {
+  const online = useOnline();
+  return number ? (
+    <a className="shown-number" dir="ltr" href={`tel:${number}`}>
+      {number.replace(/^(\+963)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}
+    </a>
+  ) : (
+    <button
+      type="button"
+      className="hidden-number"
+      aria-busy={isBusy}
+      disabled={!online}
+      aria-label={textOf(label, { number: hiddenNumber })}
+      onClick={onShow}
+    >
+      <bdi dir="ltr">{hiddenNumber}</bdi>
+      <Icon name="show" />
+    </button>
+  );
+}
 
 /** The place of cards that are on their way. */
 export const LoadingCards = () => (

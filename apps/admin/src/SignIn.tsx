@@ -10,7 +10,7 @@ import { useBusy, useIntention } from './use-intention.ts';
 
 const PAPER_CODE_LENGTH = 10;
 
-const triesLeft = (count: number): ReactNode => (
+export const triesLeft = (count: number): ReactNode => (
   <Text id={count === 1 ? 'leftOne' : count === 2 ? 'leftTwo' : 'leftFew'} values={{ count }} />
 );
 

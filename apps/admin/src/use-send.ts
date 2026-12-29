@@ -1,3 +1,4 @@
+import type { Problem } from '@nawaina/api-client';
 import { useState } from 'react';
 import { ask, type Failure, hasFailed } from './request.tsx';
 import { useBusy, useIntention } from './use-intention.ts';
@@ -6,7 +7,11 @@ type Options = { headers: { 'Idempotency-Key': string }; signal: AbortSignal };
 type Send<Data> = (options: Options) => ReturnType<Parameters<typeof ask<Data>>[0]>;
 
 /** One change after the other, each with a key of its own (INV-11). What failed is said, and may be sent again. */
-export function useSend(onEnded: () => void) {
+export function useSend(
+  onEnded: () => void,
+  /** Whether the page itself says it, and in its own way. Then there is no `failure`. */
+  isDealtWith?: (problem: Partial<Problem>) => boolean,
+) {
   const intention = useIntention();
   const { isBusy, begin, end } = useBusy();
   const [failure, setFailure] = useState<Failure>();
@@ -22,12 +27,13 @@ export function useSend(onEnded: () => void) {
     async send<Data>(
       about: unknown,
       make: Send<Data>,
-      after?: (answer: Data) => Promise<void>,
+      after?: (answer: Data) => Promise<void> | void,
+      giveUpAfter?: number,
     ): Promise<Data | undefined> {
       if (!begin()) return undefined;
       setFailure(undefined);
       const headers = { 'Idempotency-Key': intention.keyFor(about) };
-      const answer = await ask<Data>((signal) => make({ headers, signal }));
+      const answer = await ask<Data>((signal) => make({ headers, signal }), giveUpAfter);
       if (!hasFailed(answer)) {
         intention.answered();
         await after?.(answer);
@@ -36,7 +42,7 @@ export function useSend(onEnded: () => void) {
       }
       end();
       if (answer.problem?.code === 'signed_out') onEnded();
-      else setFailure(answer);
+      else if (!(answer.problem && isDealtWith?.(answer.problem))) setFailure(answer);
       return undefined;
     },
   };

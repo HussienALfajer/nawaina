@@ -2637,7 +2637,10 @@ h1[tabindex="-1"]:focus {
   }
 
   .matrix tr > :first-child {
-    min-inline-size: 118px;
+    inline-size: 128px;
+    min-inline-size: 128px;
+    max-inline-size: 128px;
+    white-space: normal;
   }
 
   /* A number without its title says nothing. It stands in the file of the captain. */

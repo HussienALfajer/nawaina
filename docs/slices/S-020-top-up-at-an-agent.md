@@ -18,14 +18,14 @@ Ahmad gives Maher cash, confirms it on his phone and has it in his balance. Mahe
 - [ ] AC-2: Given a captain's number, the agent sees name, car and plate; given another number, that nobody has it. The 61st look of a Syrian day is refused, and each look is stored.
 - [ ] AC-3: Given a top-up of 1,000 SYP, nothing is in the ledger until the captain confirms. Then the balance is 1,000 higher and the agent owes 980, with an own share of 0% 1,000.
 - [ ] AC-4: Given a refusal, a cancellation or 15 minutes, nothing was posted and both read what to do with the cash. An answer after that is refused with `handover_over`, also after a standstill of the server.
-- [ ] AC-5: Given 50 confirmations at once, or a confirmation together with a cancellation, one counts. The database refuses a second waiting hand-over of the same captain, and a confirmed one without its entries.
+- [ ] AC-5: Given 50 confirmations at once, or a confirmation together with a cancellation, one counts. The database refuses a second waiting hand-over of the same captain, a confirmed one without its entries, a top-up between the same phone number, and a settlement of our office written by its own member of the team.
 - [ ] AC-6: Given a lost answer on either phone, repeating the request shows the result and posts nothing new.
 - [ ] AC-7: Given an offer, a ride or a receipt on the captain's phone, the question does not cover it and the yellow line shows it afterwards.
-- [ ] AC-8: Given a settlement, what the agent owes falls only after the agent confirmed. More than is owed is refused, a part is possible.
+- [ ] AC-8: Given a settlement, what the agent owes falls only after the agent confirmed. More than is owed is refused, also when the debt fell while the settlement waited, and a part is possible.
 - [ ] AC-9: Given a new share for everybody or for one agent, earlier and waiting top-ups keep theirs.
 - [ ] AC-10: Given another person's session or a role without the permission, balances, statements and hand-overs are refused below the screens.
-- [ ] AC-11: Given an agent who has not settled for 7 days, the panel marks them. The page «المال» shows sums that equal the ledger, and the result of its daily check.
-- [ ] AC-12: Given `topUpsOpen` off, no top-up can be written, and both pages say it.
+- [ ] AC-11: Given at least 10 SYP that are still owed from a top-up older than 7 days, the panel marks the agent, also after a part was handed over. The page «المال» shows sums that equal the ledger, and the result of its daily check.
+- [ ] AC-12: Given `topUpsOpen` off, no top-up can be written, and both pages say it. Turning it off, or stopping an agent, cancels the top-ups that wait, also against a confirmation at the same moment.
 - [ ] AC-13: Every screen of the drawing for this, in app, agent's page and panel, by day and night, on a small phone with the largest text, without internet too.
 
 ## Out of scope

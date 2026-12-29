@@ -42,7 +42,7 @@ M1.7 may be built before M1.6: the numbers only follow the order in which things
 
 F078 covers captains here; its company invoices and resale alert are finished in M2.4.
 
-**Gate before the 20 test rides** (D-039), because a test ride has a real captain and real personal data: M1.6 and M1.7 are done, L-01, L-02, L-05, L-06, L-09, Q-04, Q-10 and Q-11 are answered, and sign-in codes reach the test phones (Q-07, or a temporary way that is written down as such). If a captain tops up real money, L-04 as well.
+**Gate before the 20 test rides** (D-039), because a test ride has a real captain and real personal data: M1.6 and M1.7 are done, L-01, L-02, L-05, L-06, L-09, Q-04, Q-10 and Q-11 are answered, and sign-in codes reach the test phones (Q-07, or a temporary way that is written down as such). The owner has set the end of the free period (CAP-11). If a captain tops up real money, L-04 as well.
 
 **Gate before the public:** also L-04, Q-07 in its final form and Q-08, and 20 real test rides were driven in Azaz.
 

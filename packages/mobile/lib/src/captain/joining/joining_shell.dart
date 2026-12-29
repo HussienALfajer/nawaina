@@ -61,6 +61,9 @@ class JoiningShell extends StatefulWidget {
   State<JoiningShell> createState() => _JoiningShellState();
 }
 
+/// What becomes of a picture that is there.
+enum _Wish { again, brings }
+
 enum _Step { name, car, papers, consent }
 
 class _JoiningShellState extends State<JoiningShell> with WidgetsBindingObserver {
@@ -196,12 +199,12 @@ class _JoiningShellState extends State<JoiningShell> with WidgetsBindingObserver
 
   // --- the papers
 
-  void _photograph(PaperKind kind, {bool isAgain = false}) {
+  void _photograph(PaperKind kind) {
     final paper = _session.papers.firstWhere((one) => one.kind == kind);
-    if (kind == PaperKind.criminalRecord && (!_session.hasRecordConsent || paper.look == PaperLook.toBring)) {
-      return _go(_Step.consent);
-    }
-    _openCamera(kind, isAgain: isAgain);
+    // Also whoever has agreed may still bring it, as long as there is no picture.
+    final isOpen = paper.look == PaperLook.missing || paper.look == PaperLook.toBring;
+    if (kind == PaperKind.criminalRecord && (!_session.hasRecordConsent || isOpen)) return _go(_Step.consent);
+    _openCamera(kind);
   }
 
   void _openCamera(PaperKind kind, {bool isAgain = false}) {
@@ -220,7 +223,7 @@ class _JoiningShellState extends State<JoiningShell> with WidgetsBindingObserver
   Future<void> _onPaper(PaperNow paper) async {
     if (!paper.isReady || paper.look == PaperLook.toBring) return _next(paper);
     final texts = Texts.of(context);
-    final isAgain = await showSheet<bool>(
+    final wish = await showSheet<_Wish>(
       context,
       title: paper.kind.title(texts),
       children: (context) => [
@@ -228,20 +231,24 @@ class _JoiningShellState extends State<JoiningShell> with WidgetsBindingObserver
         Button(
           text: texts.photographAgain,
           kind: ButtonKind.secondary,
-          onPress: () => Navigator.of(context).pop(true),
+          onPress: () => Navigator.of(context).pop(_Wish.again),
         ),
-        Button(
-          text: texts.pictureIsGood,
-          kind: ButtonKind.quiet,
-          onPress: () => Navigator.of(context).pop(false),
-        ),
+        // A consent can be taken back, and the picture goes with it (LAW-7).
+        if (paper.kind == PaperKind.criminalRecord)
+          Button(
+            text: texts.bringItInstead,
+            kind: ButtonKind.secondary,
+            onPress: () => Navigator.of(context).pop(_Wish.brings),
+          ),
+        Button(text: texts.pictureIsGood, kind: ButtonKind.quiet, onPress: () => Navigator.of(context).pop()),
       ],
     );
-    if (!mounted || widget.isLeaving || !(isAgain ?? false)) return;
+    if (!mounted || widget.isLeaving || wish == null) return;
     // Meanwhile it may have been sent.
     final now = _session.papers.where((one) => one.kind == paper.kind).firstOrNull;
     if (now == null || now.look == PaperLook.accepted || _joining?.state != JoiningState.draft) return;
-    _photograph(paper.kind, isAgain: true);
+    if (wish == _Wish.brings) return _session.answerConsent(isGiven: false);
+    _openCamera(paper.kind, isAgain: true);
   }
 
   Future<void> _sayCar() async {
@@ -360,6 +367,7 @@ class _JoiningShellState extends State<JoiningShell> with WidgetsBindingObserver
         onDelete: _askToDelete,
       ),
       'consent' => ConsentPage(
+        hasAgreed: session.hasRecordConsent,
         onBack: _back,
         onAgree: () {
           unawaited(session.answerConsent(isGiven: true));

@@ -234,7 +234,16 @@ class _PaperRow extends StatelessWidget {
 
 /// The law asks for a consent of its own before anybody keeps this paper (LAW-7).
 class ConsentPage extends StatefulWidget {
-  const ConsentPage({required this.onBack, required this.onAgree, required this.onBring, super.key});
+  const ConsentPage({
+    required this.hasAgreed,
+    required this.onBack,
+    required this.onAgree,
+    required this.onBring,
+    super.key,
+  });
+
+  /// Ticked by the person before, and not taken back since.
+  final bool hasAgreed;
   final VoidCallback onBack;
   final VoidCallback onAgree;
   final VoidCallback onBring;
@@ -244,7 +253,7 @@ class ConsentPage extends StatefulWidget {
 }
 
 class _ConsentPageState extends State<ConsentPage> {
-  bool _agrees = false;
+  late bool _agrees = widget.hasAgreed;
   final _choice = GlobalKey();
 
   /// Whoever presses too early is shown what has to be ticked.

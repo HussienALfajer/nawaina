@@ -281,6 +281,59 @@ void main() {
       expect(screen(tester), isNot(contains('أشهر')));
     });
 
+    testWidgets('AC-6 whoever has agreed can still bring it, before the picture and after it', (
+      tester,
+    ) async {
+      final app = await openJoining(tester, world: begun());
+      for (final MapEntry(key: kind, value: paper) in app.world.own.entries) {
+        if (kind != 'criminalRecord') paper.state = 'sent';
+      }
+      const next = 'التالية: ورقة «لا حكم عليه»';
+      const bring = 'لا، أحضرها معي إلى المقابلة';
+      await laterOn(tester, 'صوّرت 8 من 9');
+      await press(tester, next);
+      await settle(tester, 700);
+      await press(tester, 'أوافق أن تحفظ نوينا صورة هذه الورقة لهذا السبب فقط.');
+      await press(tester, 'أوافق وأصوّرها');
+      await settle(tester, 1300);
+      await tester.tap(find.bySemanticsLabel('أغلق').last);
+      await settle(tester, 1000);
+      // Agreed, and no picture. The answer stands ticked, and may still be the other one.
+      await press(tester, next);
+      await settle(tester, 700);
+      await press(tester, 'أوافق وأصوّرها');
+      await settle(tester, 700);
+      await takeParts(tester, 1);
+      await until(tester, 'it arrives', () => app.world.arrived.isNotEmpty);
+      await until(tester, 'all are there', () => shows('أرسل الطلب').evaluate().isNotEmpty);
+      await settle(tester, 400);
+      await press(tester, 'ورقة «لا حكم عليه»');
+      await settle(tester, 700);
+      await complete(tester, 'the sheet of the record');
+      await press(tester, bring);
+      await until(tester, 'taken back', () => app.world.own['criminalRecord']!.state == 'toBring');
+      await laterOn(tester, 'تحضرها معك إلى المقابلة');
+      await press(tester, 'أرسل الطلب');
+      await until(tester, 'sent', () => app.world.state == 'sent');
+      expect(await app.picturesOnThePhone(), 0);
+    });
+
+    testWidgets('AC-6 whoever has agreed and closed the camera brings it and sends', (tester) async {
+      final world = begun()..hasConsent = true;
+      for (final MapEntry(key: kind, value: paper) in world.own.entries) {
+        if (kind != 'criminalRecord') paper.state = 'sent';
+      }
+      await openJoining(tester, world: world);
+      await laterOn(tester, 'صوّرت 8 من 9');
+      await press(tester, 'التالية: ورقة «لا حكم عليه»');
+      await settle(tester, 700);
+      await press(tester, 'لا، أحضرها معي إلى المقابلة');
+      await until(tester, 'all are there', () => shows('أرسل الطلب').evaluate().isNotEmpty);
+      await settle(tester, 400);
+      await press(tester, 'أرسل الطلب');
+      await until(tester, 'sent', () => world.state == 'sent');
+    });
+
     testWidgets('AC-6 on a small phone a press that comes too early shows what has to be ticked', (
       tester,
     ) async {

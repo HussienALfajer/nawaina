@@ -19,5 +19,5 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-014](S-014-captain-drives.md) A captain accepts, starts with the code and takes the cash | M1.1 | merged |
 | [S-015](S-015-navigation.md) The captain is led turn by turn, also without internet | M1.1 | merged |
 | [S-016](S-016-office-makes-a-captain.md) The office makes a captain out of an applicant, and the owner decides who may | M1.2 | merged |
-| [S-017](S-017-apply-from-the-phone.md) A captain applies from the phone and follows the answer | M1.2 | ready |
+| [S-017](S-017-apply-from-the-phone.md) A captain applies from the phone and follows the answer | M1.2 | merged |
 | [S-018](S-018-expiry-suspension-appeal.md) A captain is warned, suspended with a reason and answered | M1.2 | ready |

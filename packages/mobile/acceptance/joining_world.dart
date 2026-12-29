@@ -281,6 +281,7 @@ class JoiningWorld {
         if (body['isGiven'] as bool) {
           hasConsent = true;
         } else {
+          hasConsent = false;
           own['criminalRecord'] = Paper()..state = 'toBring';
         }
       case 'POST joining/send':

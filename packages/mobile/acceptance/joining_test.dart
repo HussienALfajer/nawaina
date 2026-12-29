@@ -158,8 +158,7 @@ void main() {
       await press(tester, 'صوّر');
       await until(tester, 'the picture', () => shows('واضحة، التالية').evaluate().isNotEmpty);
       await settle(tester, 300);
-      await press(tester, 'واضحة، التالية');
-      await settle(tester, 700);
+      await sayClear(tester, 'واضحة، التالية');
       expect(screen(tester), contains('ظهر الهوية'));
       await takeParts(tester, 1);
       await until(tester, 'both sides arrive', () => world.arrived.length == 3);

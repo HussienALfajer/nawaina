@@ -451,9 +451,16 @@ Future<void> takeParts(WidgetTester tester, int parts) async {
     final button = part < parts ? 'واضحة، التالية' : 'واضحة، أرسلها';
     await until(tester, 'the picture is shown', () => shows(button).evaluate().isNotEmpty);
     await settle(tester, 300);
-    await press(tester, button);
-    await settle(tester, 700);
+    await sayClear(tester, button);
   }
+}
+
+/// Says that the picture is clear, and waits until the phone has kept it: a busy computer needs longer than any
+/// fixed time.
+Future<void> sayClear(WidgetTester tester, String button) async {
+  await press(tester, button);
+  await until(tester, 'the picture is kept', () => shows('أعد التصوير').evaluate().isEmpty);
+  await settle(tester, 700);
 }
 
 /// Follows the big button through these papers.

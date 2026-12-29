@@ -1,7 +1,9 @@
 // What GitHub runs is the whole check, and the result that main waits for looks at all of it.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { PARTS } from './changes.mjs';
 import { node, root } from './run.mjs';
@@ -48,4 +50,59 @@ test('every part of pnpm check:phone runs on an emulator, and the flows on a vir
   const onIphone = /^ +app: \[(.+)\]$/m.exec(job('iphone'))?.[1].split(', ');
   assert.deepEqual(onIphone?.sort(), parts.filter((name) => !['installed', 'rings'].includes(name)).sort());
   assert.match(job('iphone'), /^ +- run: pnpm check:phone --iphone --only \$\{\{ matrix\.app \}\}$/m);
+});
+
+/** Runs what the job `phone` starts first, with a sdkmanager whose download of the image breaks off `times` times. */
+function startEmulator(times) {
+  const script = /<<'EOF'\n([\s\S]*?)\n +EOF\n/.exec(job('phone'))?.[1].replaceAll(/^ {10}/gm, '');
+  assert.ok(script, 'the step "Start the emulator" looks different now');
+  const folder = mkdtempSync(join(tmpdir(), 'nawaina-emulator-'));
+  const programs = {
+    'cmdline-tools/latest/bin/sdkmanager': `echo "sdkmanager $*" >> "$RUNNER_TEMP/calls"
+case "$*" in *system-images*)
+  if [ "$(grep -c system-images "$RUNNER_TEMP/calls")" -le ${times} ]; then echo 'Premature EOF' >&2; exit 1; fi
+esac`,
+    'cmdline-tools/latest/bin/avdmanager': 'echo avdmanager >> "$RUNNER_TEMP/calls"',
+    'emulator/emulator': 'echo emulator >> "$RUNNER_TEMP/started"',
+    'bin/sleep': '',
+  };
+  try {
+    for (const [name, text] of Object.entries(programs)) {
+      mkdirSync(join(folder, name, '..'), { recursive: true });
+      writeFileSync(join(folder, name), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+    }
+    const { status, stdout } = spawnSync('bash', ['-c', script], {
+      encoding: 'utf8',
+      env: {
+        PATH: `${join(folder, 'bin')}:${process.env.PATH}`,
+        HOME: folder,
+        ANDROID_HOME: folder,
+        RUNNER_TEMP: folder,
+      },
+    });
+    const calls = readFileSync(join(folder, 'calls'), 'utf8').trim().split('\n');
+    return { status, stdout, calls: calls.filter((call) => !call.includes('--licenses')) };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+// The script is for GitHub's Ubuntu.
+const onlyWithBash = { skip: process.platform === 'win32' && 'needs the bash of Linux or macOS' };
+
+test('a download of the emulator that breaks off is attempted again, before the NDK', onlyWithBash, () => {
+  const image = /^sdkmanager --install emulator system-images;/;
+  const { status, calls } = startEmulator(2);
+  assert.equal(status, 0);
+  assert.equal(calls.length, 5, calls.join('\n'));
+  for (const call of calls.slice(0, 3)) assert.match(call, image);
+  assert.equal(calls[3], 'avdmanager');
+  assert.match(calls[4], /^sdkmanager --install ndk;/);
+});
+
+test('an emulator that cannot be downloaded ends the job, and says so', onlyWithBash, () => {
+  const { status, stdout, calls } = startEmulator(99);
+  assert.notEqual(status, 0);
+  assert.equal(calls.length, 3, calls.join('\n'));
+  assert.match(stdout, /could not be downloaded from Google in 3 attempts/);
 });

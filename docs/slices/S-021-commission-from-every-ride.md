@@ -20,13 +20,14 @@ Before he accepts, Ahmad reads what stays with him. Afterwards exactly that was 
 - [ ] AC-4: Given thousands of random rides, withdrawals and changes of terms, no cap of a ride's own terms is exceeded, none is below zero, and every balance equals its lines.
 - [ ] AC-5: Given a ride that was stopped midway because the customer wanted out, the commission follows the lower price. Cancelled, no-show and broken down: none.
 - [ ] AC-6: Given waived terms, nothing is posted, and «رصيدي» shows the sum it would have been, never above the caps. A ride ordered before the end of the free period stays free.
-- [ ] AC-7: Given terms that cost more, the database refuses a start in less than 7 days, and a free period that ends before the latest end ever announced, also after that was taken back. A smaller margin counts as costing more. Captains read old and new until the start. Terms that cost less start at once.
+- [ ] AC-7: Given terms that cost more, the database refuses a start in less than 7 days, and a free period that ends before the latest end ever announced, also after that was taken back. A smaller margin counts as costing more. Captains read old and new until the start. Terms that cost less start at once. After an announcement was taken back nobody reads it any more.
 - [ ] AC-8: Given −199 SYP, offers come; given −200, none and the app says why; after a top-up of 10, they come at once. An open offer and a running ride are never stopped.
 - [ ] AC-9: Given a balance for 2 rides or fewer, below zero and at the margin, the app warns each time in its own words.
-- [ ] AC-10: Given a day, week or month, «دخلي» equals the rides and the ledger, with a week from Saturday and Syrian days.
+- [ ] AC-10: Given a day, week or month, also an earlier one, «دخلي» and the rides listed under it equal the rides and the ledger, with a week from Saturday and Syrian days.
 - [ ] AC-11: Given a session that is not the owner's, terms and shares cannot be changed.
 - [ ] AC-12: Given the receipt of a ride that ended without internet, it says that commission and balance come later, and shows them afterwards.
-- [ ] AC-13: Every screen of the drawing for this, in app and panel, by day and night, on a small phone with the largest text, without internet too.
+- [ ] AC-13: Given captains who are paused, below zero or low, the panel finds and filters them, and whoever needs attention stands first.
+- [ ] AC-14: Every screen of the drawing for this, in app and panel, by day and night, on a small phone with the largest text, without internet too.
 
 ## Out of scope
 

@@ -18,8 +18,8 @@ When a customer did not pay, a top-up was wrong or we deducted by mistake, the c
 - [ ] AC-2: Given a second report on a ride, one after 48 hours, one on another captain's ride or two decisions at once, only the first valid one counts. A yes above the limit of the person waits for the second one, and the captain reads the answer only then.
 - [ ] AC-3: Given a person who added 150 to a captain today, another 60 waits for a second person. The one who asked cannot approve it, the owner neither, and maker and approver come from the sessions.
 - [ ] AC-4: Given two approvals, or an approval together with a withdrawal, one counts.
-- [ ] AC-5: Given a top-up that was wrong, taking it back leaves both accounts as if it had not been, the share included, with a new line in each. A second time is refused, and so is a top-up that was paid out since. A wrong settlement or payout is taken back in the same way.
-- [ ] AC-6: Given a ride with a mark, its commission can be given back with a reason, once, also when a report on it exists; whichever is posted first closes the other.
+- [ ] AC-5: Given a top-up that was wrong, taking it back leaves both accounts as if it had not been, the share included, with a new line in each. A second time is refused, and so is a top-up that was paid out since. A wrong settlement or payout is taken back in the same way, and «النقد في المكتب اليوم» follows.
+- [ ] AC-6: Given a ride with a mark, its commission can be given back with a reason, once, also when a report on it exists; whichever is posted first closes the other. The ride in «رحلاتي» carries the state of its report.
 - [ ] AC-7: Given a captain who topped up 300, got 50 as a gift and then paid 100 commission, at most 250 can be returned; one who topped up 300, paid 300 and then got 200 as a gift gets nothing back. The balance falls only after the captain confirmed, and is checked again then.
 - [ ] AC-8: Given support, they correct and decide reports, but approve nothing, return nothing and see no agent.
 - [ ] AC-9: Every action has a line in the log with who, what and why, and the captain sees the reason and the first name, as drawn.

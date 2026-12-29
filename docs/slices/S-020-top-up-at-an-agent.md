@@ -24,9 +24,10 @@ Ahmad gives Maher cash, confirms it on his phone and has it in his balance. Mahe
 - [ ] AC-8: Given a settlement, what the agent owes falls only after the agent confirmed. More than is owed is refused, also when the debt fell while the settlement waited, and a part is possible.
 - [ ] AC-9: Given a new share for everybody or for one agent, earlier and waiting top-ups keep theirs.
 - [ ] AC-10: Given another person's session or a role without the permission, balances, statements and hand-overs are refused below the screens.
-- [ ] AC-11: Given at least 10 SYP that are still owed from a top-up older than 7 days, the panel marks the agent, also after a part was handed over. The page «المال» shows sums that equal the ledger, and the result of its daily check.
-- [ ] AC-12: Given `topUpsOpen` off, no top-up can be written, and both pages say it. Turning it off, or stopping an agent, cancels the top-ups that wait, also against a confirmation at the same moment.
-- [ ] AC-13: Every screen of the drawing for this, in app, agent's page and panel, by day and night, on a small phone with the largest text, without internet too.
+- [ ] AC-11: Given at least 10 SYP that are still owed from a top-up older than 7 days, the panel marks the agent, also after a part was handed over. The page «المال» shows sums that equal the ledger, and the result of its daily check. «النقد في المكتب اليوم» equals the settlements confirmed on this Syrian day.
+- [ ] AC-12: Given `topUpsOpen` off, no top-up can be written, and both pages say it. Only the owner switches it, in the panel. Turning it off, or stopping an agent, cancels the top-ups that wait, also against a confirmation at the same moment.
+- [ ] AC-13: Given an agent's hours and closed day, the captain reads «مفتوح حتى …» or when it opens, right at both limits and on the closed day, and calls the shop from there.
+- [ ] AC-14: Every screen of the drawing for this, in app, agent's page and panel, by day and night, on a small phone with the largest text, without internet too.
 
 ## Out of scope
 

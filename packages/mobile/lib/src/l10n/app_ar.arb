@@ -725,6 +725,8 @@
   "@thenTurn": { "placeholders": { "turn": { "type": "String" } } },
   "turnNow": "الآن",
   "inFrontOfYou": "أمامك",
+  "onYourRight": "على يمينك",
+  "onYourLeft": "على يسارك",
   "personAt": "{name} عند {place}",
   "@personAt": { "placeholders": { "name": { "type": "String" }, "place": { "type": "String" } } },
   "followTheLine": "اتبع الخط على الخريطة",

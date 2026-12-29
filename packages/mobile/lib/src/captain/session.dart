@@ -59,6 +59,7 @@ class CaptainSession extends ChangeNotifier {
     keep: (way) => unawaited(kept.keepWay(way)),
     places: () => places,
     isOffline: () => isOffline,
+    isWaiting: () => kept.steps.isNotEmpty,
     say: speak,
     choice: () => kept.voice,
     onChanged: _tell,

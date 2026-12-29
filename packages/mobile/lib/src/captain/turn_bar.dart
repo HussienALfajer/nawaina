@@ -38,6 +38,9 @@ String _wordsOf(Texts texts, WayTurn turn) => switch (turn.kind) {
 /// The lines of a sign, on the square of 24.
 const _line = 3.25;
 
+/// A place this many metres beside the street is no longer in front of the car.
+const _besideFrom = 20.0;
+
 /// The next turn, over the map: its sign, how far it is, what to do, and what follows at once. Everything in it changes
 /// at once (AC-6 of S-015): a number that rolls is not read in a glance.
 class TurnBar extends StatelessWidget {
@@ -63,15 +66,22 @@ class TurnBar extends StatelessWidget {
         isThere ? texts.newWayFromHere : texts.newWayLookedFor,
       ),
       WeakPlace() => (LookIcons.straightOn, texts.keepGoing, texts.weakPlace),
+      WrongWay() => (LookIcons.turnAround, texts.uTurn, texts.backToSavedWay),
       BackToWay(:final metres) => (LookIcons.straightOn, farText(texts, metres), texts.backToSavedWay),
       NextTurn(:final turn, :final metres, :final landmark) => (
         _signOf(turn.kind),
         metres < nowMetres ? texts.turnNow : farText(texts, metres),
         landmark == null ? _wordsOf(texts, turn) : texts.turnNear(_wordsOf(texts, turn), landmark),
       ),
-      ToTheEnd(:final metres) => (
+      ToTheEnd(:final metres, :final beside) => (
         LookIcons.straightOn,
-        metres < nowMetres ? texts.inFrontOfYou : farText(texts, metres),
+        metres >= nowMetres
+            ? farText(texts, metres)
+            : beside.abs() < _besideFrom
+            ? texts.inFrontOfYou
+            : beside > 0
+            ? texts.onYourRight
+            : texts.onYourLeft,
         end,
       ),
       AlongTheLine(:final metres) => (LookIcons.straightOn, farText(texts, metres), texts.followTheLine),
@@ -83,9 +93,10 @@ class TurnBar extends StatelessWidget {
     final ground = isNow ? colours.brand : colours.onBrand;
     final ink = isNow ? colours.onBrand : colours.onDark;
     final mark = isNow ? colours.onBrand : colours.brand;
-    final next = switch (told) {
-      NextTurn(:final next) => next,
-      _ => null,
+    final (below, belowSign) = switch (told) {
+      NextTurn(isNew: true) => (texts.newWay, LookIcons.newWay),
+      NextTurn(:final next?) => (texts.thenTurn(_wordsOf(texts, next)), _signOf(next.kind)),
+      _ => (null, null),
     };
     // Which turn it is, and not how far: the sign springs up with a new one only.
     final which = switch (told) {
@@ -98,6 +109,9 @@ class TurnBar extends StatelessWidget {
         : LookIcon(sign, colour: mark, size: size, line: _line);
     if (told case BackToWay(:final turned)) {
       signed = Transform.rotate(angle: turned * pi / 180, child: signed);
+    }
+    if (told case ToTheEnd(:final beside) when isNow && beside.abs() >= _besideFrom) {
+      signed = Transform.rotate(angle: beside.sign * pi / 2, child: signed);
     }
     if (told is NewWay) signed = _Spins(child: signed);
     return MediaQuery.withClampedTextScaling(
@@ -164,7 +178,7 @@ class TurnBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (next != null)
+                    if (below != null)
                       ColoredBox(
                         color: isNow ? colours.onBrand : colours.turnAfter,
                         child: Padding(
@@ -174,17 +188,12 @@ class TurnBar extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  texts.thenTurn(_wordsOf(texts, next)),
+                                  below,
                                   style: LookType.turnWordsLow.copyWith(color: colours.onDark),
                                 ),
                               ),
                               ExcludeSemantics(
-                                child: LookIcon(
-                                  _signOf(next.kind),
-                                  colour: colours.brand,
-                                  size: 26,
-                                  line: _line,
-                                ),
+                                child: LookIcon(belowSign!, colour: colours.brand, size: 26, line: _line),
                               ),
                             ],
                           ),

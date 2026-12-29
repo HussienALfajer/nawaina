@@ -441,11 +441,14 @@ async function watchFrames({ serial, shell }) {
   const shown = new Set();
   let refresh = 0;
   let isOver = false;
+  let [missed, readAt] = [0, 0];
   /** The display remembers the last 127, which are two seconds. */
   const read = async () => {
     const answer = await adb(serial, ['shell', `dumpsys SurfaceFlinger --latency '${layer}'`]);
     const [first, ...lines] = answer.trim().split('\n');
     refresh = Number(first);
+    if (readAt > 0 && Date.now() - readAt > 2_000) missed += 1;
+    readAt = Date.now();
     for (const line of lines) {
       const at = Number(line.trim().split(/\s+/)[1]);
       // One that is still on its way has no time yet.
@@ -465,11 +468,10 @@ async function watchFrames({ serial, shell }) {
     await reading;
     const times = [...shown].filter((at) => at > begun).sort((one, other) => one - other);
     const gaps = times.slice(1).map((at, index) => (at - times[index]) / refresh);
-    // Longer than half a second nothing moved: the car stood.
-    const [moving, still] = [gaps.filter((gap) => gap < 30), gaps.filter((gap) => gap >= 30)];
-    const lost = moving.reduce((sum, gap) => sum + Math.max(0, Math.round(gap) - 1), 0);
+    // The car drives all the time, so a picture that stands was lost, however long it stands.
+    const lost = gaps.reduce((sum, gap) => sum + Math.max(0, Math.round(gap) - 1), 0);
     writeFileSync(join(folder, 'frames.json'), JSON.stringify({ refresh, times }));
-    return { frames: times.length, lost, longest: Math.max(...moving), still: still.length };
+    return { frames: times.length, lost, longest: Math.max(...gaps), missed };
   };
 }
 
@@ -559,10 +561,10 @@ async function lead() {
     await shot('long-begins');
     const seen = await watchFrames(opened);
     await drive(line, from, longOf(line) - 20, { at: { [from + far / 2]: () => shot('long-middle') } });
-    const { frames, lost, longest, still } = await seen();
+    const { frames, lost, longest, missed } = await seen();
     const share = ((lost / (frames + lost)) * 100).toFixed(2);
     console.log(
-      `${frames} frames in ${minutes} minutes and ${lost} lost, ${share} of 100. At most ${Math.round(longest) - 1} in a row; the picture stood ${still} times.`,
+      `${frames} frames in ${minutes} minutes and ${lost} lost, ${share} of 100. At most ${Math.round(longest) - 1} in a row. The display was asked too late ${missed} times: what it showed then counts as lost.`,
     );
   }
 }

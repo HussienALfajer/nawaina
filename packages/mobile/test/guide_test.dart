@@ -1,4 +1,6 @@
 // The guide on ways that the recorded drive does not have.
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nawaina_mobile/src/captain/guide.dart';
 import 'package:nawaina_mobile/src/captain/way.dart';
@@ -72,5 +74,26 @@ void main() {
     }
     expect(guide.speed, 0);
     expect(guide.along, closeTo(101, 4));
+  });
+
+  group('a way on which the car has not been yet', () {
+    final way = Way(line: [at(0, 0), at(0, 2000)], seconds: 200);
+
+    test('whoever drives another street far away is not on it', () {
+      final guide = Guide(way, since: start);
+      for (var second = 0; second < 9; second += 1) {
+        guide.found(at(400, 300 + second * 11), 5, start.add(Duration(seconds: second)));
+      }
+      expect(guide.courseAt(start.add(const Duration(seconds: 8))), Course.off);
+    });
+
+    test('whoever stands in a yard, or drives out of it towards the street, has not left it', () {
+      final guide = Guide(way, since: start);
+      for (var second = 0; second < 60; second += 1) {
+        final now = start.add(Duration(seconds: second));
+        guide.found(at(second < 30 ? 120 : max(0, 120 - (second - 30) * 6), 5), 5, now);
+        expect(guide.courseAt(now), Course.on, reason: 'after $second s');
+      }
+    });
   });
 }

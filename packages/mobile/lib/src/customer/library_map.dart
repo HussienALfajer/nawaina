@@ -114,9 +114,12 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     }
     if (was.start != now.start || was.end != now.end || was.me != now.me) _showPoints();
     final (from, to) = (was.car?.spot, now.car?.spot);
+    if (now.carHeading case final known?) _heading = known;
     if (from != to) {
       _carFrom = _carAt(from);
-      if (from != null && to != null && metresBetween(from, to) > 4) _heading = _bearing(from, to);
+      if (now.carHeading == null && from != null && to != null && metresBetween(from, to) > 4) {
+        _heading = _bearing(from, to);
+      }
       if (_isOnStreet) {
         // It stands on the screen: the map has none to move sixty times a second.
         _drives.value = 1;
@@ -149,7 +152,8 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
 
   /// How far the map lies back, and how far below the upper edge the car stands (Nav.tsx of the drawing).
   static const _tilt = 50 * pi / 180;
-  double get _carAtHeight => _size.height < 360 ? .84 : .76;
+  double get _carAtHeight =>
+      _size.height < 360 ? min(.84, 1 - (_OnStreet._long / 2 + 32) / max(200, _size.height)) : .76;
 
   /// The camera of the library stands one and a half heights above the middle of the map.
   CameraPosition _cameraOn(StreetView street) {
@@ -159,7 +163,9 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     final ahead = far * below / (far * cos(_tilt) + below * sin(_tilt));
     final larger = far / (far - ahead * sin(_tilt));
     final latitude = street.next.latitude;
-    final perMetre = max(40, _size.width) / street.metresWide / larger;
+    final above = max(0, _size.height / 2 - street.covered);
+    final seen = ahead + far * above / (far * cos(_tilt) - above * sin(_tilt));
+    final perMetre = min(max(40, _size.width) / street.metresWide / larger, seen / max(1, street.ahead));
     final metres = ahead / perMetre;
     final turned = street.heading * pi / 180;
     return CameraPosition(
@@ -389,6 +395,7 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
   void _showCar() {
     final car = widget.scene.car;
     final at = _carAt(car?.spot);
+    _heading ??= widget.scene.carHeading;
     if (_heading == null && at != null && widget.scene.route.length > 1) {
       // It has not moved yet. It looks along its way.
       final route = widget.scene.route;

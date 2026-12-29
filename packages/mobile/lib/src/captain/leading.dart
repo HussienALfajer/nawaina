@@ -28,6 +28,11 @@ class WeakPlace extends Told {
   const WeakPlace();
 }
 
+/// Without a new way, and driving along the saved one in the wrong direction.
+class WrongWay extends Told {
+  const WrongWay();
+}
+
 /// Without a new way: back to the saved one, this far in this direction, in degrees from where the car looks.
 class BackToWay extends Told {
   const BackToWay(this.metres, this.turned);
@@ -36,19 +41,26 @@ class BackToWay extends Told {
 }
 
 class NextTurn extends Told {
-  const NextTurn(this.turn, this.metres, {this.next, this.landmark});
+  const NextTurn(this.turn, this.metres, {this.next, this.landmark, this.isNew = false});
   final WayTurn turn;
   final double metres;
 
   /// The one that follows at once.
   final WayTurn? next;
   final String? landmark;
+
+  /// The way has just changed, and this turn is too near to wait until that is said.
+  final bool isNew;
 }
 
 /// No turn is left.
 class ToTheEnd extends Told {
-  const ToTheEnd(this.metres);
+  const ToTheEnd(this.metres, {this.beside = 0});
   final double metres;
+
+  /// So far to the right of the end of the way the place itself is, or to its left when it is below 0. A street does
+  /// not reach every door.
+  final double beside;
 }
 
 /// Only the line is known, and no turn of it.
@@ -68,6 +80,7 @@ class Leading {
     required this.keep,
     required this.places,
     required this.isOffline,
+    required this.isWaiting,
     required this.say,
     required this.choice,
     required this.onChanged,
@@ -77,6 +90,9 @@ class Leading {
   final void Function(Map<String, dynamic>? way) keep;
   final PlaceList Function() places;
   final bool Function() isOffline;
+
+  /// Something that the captain did has not arrived at the server yet. It would answer for the leg before this one.
+  final bool Function() isWaiting;
   final void Function(List<String> sentence) say;
   final VoiceChoice Function() choice;
   final void Function() onChanged;
@@ -100,6 +116,9 @@ class Leading {
   DateTime? _askedAt;
   DateTime? _offSince;
   Duration _pause = Duration.zero;
+
+  /// The last question brought no way.
+  bool _hasNone = false;
   DateTime? _newAt;
   Timer? _newEnds;
   int _passed = 0;
@@ -133,6 +152,7 @@ class Leading {
       _askedAt = null;
       _offSince = null;
       _pause = Duration.zero;
+      _hasNone = false;
       if (leg == null) return kept == null ? null : keep(null);
       final isKept = kept?['leg'] == leg;
       _way = isKept ? kept!['way'] as Map<String, dynamic>? : null;
@@ -206,7 +226,10 @@ class Leading {
     final guide = _guide;
     final (ride, here) = (_ride, _here);
     final isOff = guide?.courseAt(now) == Course.off;
-    if (!isOff) _offSince = null;
+    if (!isOff) {
+      _offSince = null;
+      _hasNone = false;
+    }
     if (_leg == null || ride == null) return;
     if (guide != null && !isOff) return;
     if (isOff) _offSince ??= now;
@@ -214,7 +237,7 @@ class Leading {
       _hasSaidBack = true;
       _speak(['back-to-way']);
     }
-    if (here == null || _isAsking || isOffline()) return;
+    if (here == null || _isAsking || isOffline() || isWaiting()) return;
     if (_askedAt != null && now.difference(_askedAt!) < _pause) return;
     unawaited(_askWay(ride.id, here));
   }
@@ -232,6 +255,7 @@ class Leading {
         if (asker != null && asker.courseAt(clock.now()) != Course.off) break;
         _way = value;
         _offSince = null;
+        _hasNone = false;
         _pause = const Duration(seconds: 3);
         _begin(_read(value), isNew: asker != null);
         if (_here case final now?) _guide!.found(now, 0, clock.now());
@@ -241,15 +265,17 @@ class Leading {
           _newEnds = Timer(_newFor + const Duration(milliseconds: 20), onChanged);
         }
       case Refused():
+        _hasNone = true;
         _pause = const Duration(seconds: 20);
       default:
+        _hasNone = true;
         _pause = const Duration(seconds: 3);
     }
     onChanged();
   }
 
   bool _isBack(DateTime now) =>
-      isOffline() || _pause > Duration.zero && !_isAsking || now.difference(_offSince ?? now) >= _waits;
+      isOffline() || _hasNone && !_isAsking || now.difference(_offSince ?? now) >= _waits;
 
   /// The approved place beside a turn.
   Place? landmarkAt(Spot spot) => switch (places().near(spot)) {
@@ -269,23 +295,37 @@ class Leading {
     if (course == Course.weak) return const WeakPlace();
     if (course == Course.off) {
       if (!_isBack(now)) return const NewWay(isThere: false);
-      final (spot, along) = (guide.spot!, guide.way.nearest(guide.spot!).along);
-      return BackToWay(guide.away, bearingOf(spot, guide.way.spotAt(along)) - (guide.heading ?? 0));
+      if (guide.isAgainst) return const WrongWay();
+      // To where the way goes on, and not to the corner at which the car has left it: that one lies behind.
+      final (spot, left) = (guide.spot!, guide.along ?? 0);
+      final near = guide.way.nearest(spot, from: left);
+      final (:along, :away) = guide.way.nearest(spot, from: left + near.away);
+      return BackToWay(away, bearingOf(spot, guide.way.spotAt(along)) - (guide.heading ?? 0));
     }
-    if (_newAt != null && now.difference(_newAt!) < _newFor) return const NewWay(isThere: true);
+    final isNew = _newAt != null && now.difference(_newAt!) < _newFor;
     final Way(:turns, :length, :hasTurns) = guide.way;
     final along = guide.alongAt(now);
+    final near = turns.elementAtOrNull(guide.nextAt(now));
+    if (isNew && (near == null || near.at - along > 150)) return const NewWay(isThere: true);
     if (!hasTurns) return AlongTheLine(length - along);
     final index = guide.nextAt(now);
     final turn = turns.elementAtOrNull(index);
-    if (turn == null) return ToTheEnd(length - along);
+    if (turn == null) return ToTheEnd(length - along, beside: _besideTheEnd(guide.way));
     final next = turns.elementAtOrNull(index + 1);
     return NextTurn(
       turn,
       max(0, turn.at - along),
       next: next != null && next.at - turn.until < 120 ? next : null,
       landmark: landmarkAt(turn.spot)?.name,
+      isNew: isNew,
     );
+  }
+
+  double _besideTheEnd(Way way) {
+    final goal = _ride!.stage == RideStage.accepted ? _ride!.from.spot : _ride!.to.spot;
+    final end = way.spotAt(way.length);
+    final turned = (bearingOf(end, goal) - way.bearingAt(way.length)) * pi / 180;
+    return metresBetween(end, goal) * sin(turned);
   }
 
   /// How far it still is and how long that takes, along the way that is followed.

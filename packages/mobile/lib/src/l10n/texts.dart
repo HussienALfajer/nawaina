@@ -3706,6 +3706,18 @@ abstract class Texts {
   /// **'أمامك'**
   String get inFrontOfYou;
 
+  /// No description provided for @onYourRight.
+  ///
+  /// In ar, this message translates to:
+  /// **'على يمينك'**
+  String get onYourRight;
+
+  /// No description provided for @onYourLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'على يسارك'**
+  String get onYourLeft;
+
   /// No description provided for @personAt.
   ///
   /// In ar, this message translates to:

@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'captain_test.dart' show onTheWay;
+import 'captain_test.dart' show onTheWay, typeCode;
 import 'captain_world.dart';
 import 'customer_world.dart' show landmark;
 import 'navigation_world.dart';
@@ -184,6 +184,54 @@ void main() {
       expect(barOf(tester), contains(next.word));
       expect(bar(tester), isNot(contains(_back)));
     });
+
+    testWidgets('AC-3 whoever turns round without internet is told to turn around', (tester) async {
+      final app = await atTheStart(tester);
+      await second(tester, app, way.placeAt(1500));
+      await driveOn(tester, app, way, 1510, 1600);
+      app.world.cut();
+      for (var metres = 1600.0; metres > 1500; metres -= 10) {
+        await second(tester, app, way.placeAt(metres));
+      }
+      expect(bar(tester), allOf(contains('استدر للخلف'), contains(_back)));
+      expect(
+        metresIn(bar(tester)),
+        isNull,
+        reason: 'the car is on the saved way: no distance leads back to it',
+      );
+      await driveOn(tester, app, way, 1500, 1560);
+      expect(bar(tester), isNot(contains(_back)));
+    });
+
+    testWidgets(
+      'AC-3 no way is asked for while the server does not know yet that the customer sits in the car',
+      (tester) async {
+        final world = NavigationWorld();
+        final app = await onTheWay(tester, world: world);
+        await app.phone.standAt(meeting);
+        world.cut();
+        await press(tester, 'وصلت');
+        await wait(tester, 1000);
+        await typeCode(tester, world.code);
+        expect(shows('توقفنا قبل الوجهة'), findsOneWidget, reason: screen(tester));
+        final before = world.asked.length;
+        final aside = {
+          'longitude': (meeting['longitude'] as double) + .01,
+          'latitude': (meeting['latitude'] as double) + .01,
+        };
+        for (var metres = 0; metres < 12; metres += 1) {
+          await second(tester, app, {...aside, 'latitude': (aside['latitude'] as double) + metres * .0001});
+        }
+        world.restore();
+        for (var passed = 0; passed < 600 && world.asked.length == before; passed += 1) {
+          await app.phone.standAt(aside);
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(world.asked.length, greaterThan(before), reason: 'afterwards it has to ask');
+        expect(world.askedIn.skip(before), everyElement('in_progress'));
+        await wait(tester, 1000);
+      },
+    );
 
     testWidgets('AC-3 when the internet is back the new way comes by itself', (tester) async {
       final app = await atTheStart(tester);

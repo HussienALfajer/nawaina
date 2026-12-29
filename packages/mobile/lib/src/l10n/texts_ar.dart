@@ -2217,6 +2217,12 @@ class TextsAr extends Texts {
   String get inFrontOfYou => 'أمامك';
 
   @override
+  String get onYourRight => 'على يمينك';
+
+  @override
+  String get onYourLeft => 'على يسارك';
+
+  @override
   String personAt(String name, String place) {
     return '$name عند $place';
   }

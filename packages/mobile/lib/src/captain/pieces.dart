@@ -21,6 +21,7 @@ import 'guide.dart';
 import 'leading.dart';
 import 'session.dart';
 import 'turn_bar.dart';
+import 'way.dart';
 import 'way_voice.dart';
 import 'work.dart';
 
@@ -361,6 +362,12 @@ class _DriveMapState extends State<DriveMap> {
     _ => 184,
   };
 
+  /// Around a second turn that follows at once the arrow goes on. Otherwise it would lead past it.
+  static double _endOfArrow(Way way, WayTurn turn) {
+    final next = way.turns.elementAtOrNull(way.turns.indexOf(turn) + 1);
+    return next != null && next.at - turn.until < 45 ? next.until + 20 : turn.until + 32;
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
@@ -370,7 +377,11 @@ class _DriveMapState extends State<DriveMap> {
     final guide = leading.guide;
     final line = leading.line ?? widget.line;
     final now = clock.now();
-    final isOn = guide != null && guide.along != null && guide.courseAt(now) != Course.off;
+    final isOn =
+        guide != null &&
+        guide.along != null &&
+        guide.courseAt(now) != Course.off &&
+        guide.away <= Guide.offAfter;
     final along = guide?.alongAt(now) ?? 0;
     // On the way the car stands on its street, also when the phone finds itself in the houses beside it.
     final here = isOn ? guide.way.spotAt(along) : guide?.spot ?? session.here;
@@ -385,12 +396,24 @@ class _DriveMapState extends State<DriveMap> {
         next: isOn ? guide.way.spotAt(next) : here,
         heading: isOn ? guide.way.bearingAt(next + 9) : guide.heading ?? guide.way.bearingAt(along),
         // A short map shows less of the street ahead. From further above it is enough again.
-        metresWide:
-            (isLowScreen(context) ? 1.35 : 1) *
-            _wideFor(switch (told) {
-              NextTurn(:final metres) || ToTheEnd(:final metres) => metres,
-              _ => double.infinity,
-            }),
+        ahead: switch (told) {
+          // The junction and the street behind it stay below the bar.
+          NextTurn(:final metres) when metres < 150 => metres + 30,
+          _ => 0,
+        },
+        covered:
+            MediaQuery.paddingOf(context).top +
+            (isLowScreen(context) ? 86 : 104) * (hasLargeText(context) ? 1.35 : 1) +
+            (told is NextTurn && (told.isNew || told.next != null) ? 40 : 0),
+        metresWide: max(
+          // The place itself is seen too, when it lies beside the street.
+          told is ToTheEnd && told.metres < 120 ? min(told.beside.abs(), 150) * 2.6 : 0,
+          (isLowScreen(context) ? 1.35 : 1) *
+              _wideFor(switch (told) {
+                NextTurn(:final metres) || ToTheEnd(:final metres) => metres,
+                _ => double.infinity,
+              }),
+        ),
       );
     }
     return Stack(
@@ -405,12 +428,18 @@ class _DriveMapState extends State<DriveMap> {
             route: line,
             car: here == null ? null : (type: ride.type, spot: here),
             isStale: session.isPlaceOld,
+            carHeading: isOn ? guide.way.bearingAt(along) : guide?.heading,
             names: session.places.namesNear(here ?? goal).take(street == null ? 16 : 4).toList(),
             street: street,
             // On the street only what is seen of it.
-            driven: isOn ? guide.way.part(street == null ? 0 : max(0, along - 200), along) : const [],
+            driven: guide?.along != null
+                ? guide!.way.part(street == null ? 0 : max(0, along - 200), along)
+                : const [],
             arrow: switch (told) {
-              NextTurn(:final turn) when street != null => guide!.way.part(turn.at - 20, turn.until + 32),
+              NextTurn(:final turn) when street != null => guide!.way.part(
+                turn.at - 20,
+                _endOfArrow(guide.way, turn),
+              ),
               _ => const [],
             },
           ),
@@ -467,7 +496,21 @@ class _OnTheMap extends StatelessWidget {
       width: 50,
       height: 50,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: coloursOf(context).card),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: coloursOf(context).card,
+        // White streets run below it by day, and by night the map is as dark as the button.
+        border: Theme.brightnessOf(context) == Brightness.dark
+            ? Border.all(color: coloursOf(context).edge)
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: LookColours.day.onBrand.withValues(alpha: .27),
+            blurRadius: 18,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
       child: LookIcon(icon, colour: coloursOf(context).ink),
     ),
   );

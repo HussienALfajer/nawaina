@@ -46,7 +46,9 @@ class Guide {
   /// Until it has been on the way once: a way that begins on the street before a yard is not left by whoever still
   /// stands in the yard.
   bool _hasJoined = false;
-  double? _firstAway;
+
+  /// Where a car that has not been on the way yet was nearest to it.
+  ({Spot spot, double away})? _nearest;
 
   Spot? _spot;
   DateTime? _at;
@@ -70,6 +72,9 @@ class Guide {
 
   /// The last good place of the car.
   Spot? get spot => _spot;
+
+  /// It drives along the way, but in the wrong direction.
+  bool get isAgainst => _isOff && _against >= _againstMetres && _away <= guess;
 
   /// How far it is from the way.
   double get away => _away;
@@ -193,7 +198,8 @@ class Guide {
     _leave(min(near.away, other.away));
   }
 
-  /// A way on which the car has not been yet: from wherever it stands.
+  /// A way on which the car has not been yet: from wherever it stands. Whoever drives on without coming nearer is on
+  /// another street, for example after the customer has chosen another destination.
   void _join(Spot spot) {
     final near = way.nearest(spot);
     if (near.away <= guess) {
@@ -201,8 +207,10 @@ class Guide {
       _set(near);
       return;
     }
-    final first = _firstAway ??= near.away;
-    if (near.away <= first + offAfter) {
+    final nearest = _nearest;
+    if (nearest == null || near.away < nearest.away - 10) _nearest = (spot: spot, away: near.away);
+    final passed = metresBetween(_nearest!.spot, spot);
+    if (near.away <= offAfter || !_isOff && passed < offAfter) {
       _set(near);
       _away = near.away;
     } else {

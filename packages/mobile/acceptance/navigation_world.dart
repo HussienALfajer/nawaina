@@ -161,12 +161,16 @@ class NavigationWorld extends CaptainWorld {
   /// What the phone sent with each question for a way.
   final asked = <Json>[];
 
+  /// What this Nawaina knew of the ride at each of these questions.
+  final askedIn = <Object?>[];
+
   @override
   MockClient get client => _client;
   late final _client = MockClient.streaming((request, body) async {
     final bytes = await body.toBytes();
     if (!isCut && request.url.path.endsWith('captain/way')) {
       asked.add(jsonDecode(utf8.decode(bytes)) as Json);
+      askedIn.add(ride?['state']);
       final answer = ways.length > 1 ? ways.removeAt(0) : ways.single;
       final after = answersAfter;
       if (after == null) {

@@ -137,6 +137,25 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('AC-8 with internet nobody is called back to the way that a new one replaces', (tester) async {
+    chosenVoice = voice;
+    final phone = CaptainPhone(tester);
+    final app = await atTheStart(tester);
+    final heard = HeardVoice(tester, phone)..listen();
+    await second(tester, app, way.placeAt(asideMetres - 20));
+    await second(tester, app, way.placeAt(asideMetres));
+    for (var passed = 0; passed < 9; passed += 1) {
+      await second(tester, app, asideAt);
+    }
+    // And once more, beside the new one.
+    await driveOn(tester, app, newWay, 0, 100);
+    for (var passed = 0; passed < 9; passed += 1) {
+      await second(tester, app, newWay.placeAt(110.0 + passed * 10, beside: 90));
+    }
+    expect(heard.said.where((parts) => parts.contains('new-way')), hasLength(greaterThan(1)));
+    expect(heard.said.where((parts) => parts.contains('back-to-way')), isEmpty);
+  });
+
   testWidgets('AC-9 the three choices are there, and the last one stays after a restart', (tester) async {
     chosenVoice = voice;
     final app = await open(tester);

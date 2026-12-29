@@ -190,7 +190,8 @@ class _AppealPageState extends State<AppealPage> {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
     final office = widget.office;
-    final isBusy = office.pressed == 'appeal';
+    // Also while something else is on its way: only one goes at a time.
+    final isBusy = office.pressed != null;
     final hasWords = _words.text.trim().characters.length >= 4;
     final hasPicture = office.picture != null;
     return Arriving(

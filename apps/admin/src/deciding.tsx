@@ -144,9 +144,12 @@ export function useDeciding({ person, onEnded, today = '', again }: Props) {
             go="suspendHim"
             isDanger
             onGo={(reason) => {
-              const isOther = others.some((one) => textOf(one) === reason);
-              const isPaper = reason === textOf('why_ended') || (isAboutPaper && !isOther);
-              const paper = isOne ? isPaper && ended[0] : ended[named.indexOf(reason)];
+              // A reason that is ready may be written on: it stays about its paper.
+              const isOther = others.some((one) => reason.startsWith(textOf(one)));
+              const isPaper = reason.startsWith(textOf('why_ended')) || (isAboutPaper && !isOther);
+              const paper = isOne
+                ? isPaper && ended[0]
+                : ended[named.findIndex((words) => reason.startsWith(words))];
               const body = { reason, paper: paper || null } as NewSuspension;
               decide(
                 [captain.id, body],

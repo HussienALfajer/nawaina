@@ -78,11 +78,14 @@ test('AC-6 of two ended papers the captain reads which one', async ({ page, nawa
   await inside('captainReviewer', `/captains/${captain.id}`, 'جمال');
   await page.getByRole('button', { name: 'أوقفه', exact: true }).click();
   await sheet(page).getByText('وثيقة منتهية: رخصة القيادة', { exact: true }).click();
+  // Written on, it stays about its paper.
+  const why = 'وثيقة منتهية: رخصة القيادة. أرسل الجديدة من التطبيق.';
+  await sheet(page).getByLabel('أو اكتب بكلماتك').fill(why);
   await answer(page, 'أوقفه');
   await expect(sheet(page)).toHaveCount(0);
   await expect
     .poll(async () => (await nowOf(nawaina, captain)).suspension)
-    .toMatchObject({ reason: 'وثيقة منتهية: رخصة القيادة', paper: 'drivingLicence' });
+    .toMatchObject({ reason: why, paper: 'drivingLicence' });
 });
 
 test('AC-10 the date of an accepted paper of another car is corrected before the car is', async ({
@@ -141,6 +144,46 @@ test('AC-7 whoever answers after the time reads whose the answer is now', async 
   await expect(sheet(page)).toHaveCount(0);
   await expect(card(page, captain.name)).toContainText('مرت 48 ساعة، فانتقل الجواب إلى المالك.');
   await expect(page.getByText('خطأ')).toHaveCount(0);
+
+  // The hours are a setting, and the panel names those of this appeal.
+  await page.route('**/v1/admin/suspensions', async (route) => {
+    const whole = await route.fetch();
+    const body = (await whole.json()) as {
+      suspensions: { appeal: { at: string; answerBy: string } | null }[];
+    };
+    for (const { appeal: one } of body.suspensions) {
+      if (one) one.answerBy = new Date(Date.parse(one.at) + 24 * 3_600_000).toISOString();
+    }
+    await route.fulfill({ response: whole, json: body });
+  });
+  await page.reload();
+  await expect(card(page, captain.name)).toContainText('مرت 24 ساعة، فانتقل الجواب إلى المالك.');
+});
+
+test('CAP-20 the panel says when the app warns as the settings have it', async ({
+  page,
+  nawaina,
+  inside,
+  jamal,
+}) => {
+  const warnBefore = (days: string) =>
+    nawaina.query(
+      `insert into setting_changes (name, value, made_by, reason)
+       values ('documentWarningDays', $1::jsonb, gen_random_uuid(), 'a test')`,
+      [days],
+    );
+  const captain = await newWorking(nawaina, jamal, named('أنس'));
+  await endsIn(nawaina, captain, 'drivingLicence', 45);
+  await warnBefore('[60, 14, 2]');
+  try {
+    await inside('captainReviewer', '/captains?show=ending', 'جمال');
+    await expect(page.getByText('نذكّر الكابتن وحدنا قبل 60 يومًا وقبل 14 يومًا وقبل يومين.')).toBeVisible();
+    await page.goto(`${nawaina.webUrl}/captains/${captain.id}`);
+    await page.getByText('وثائقه', { exact: true }).click();
+    await expect(row(page, 'رخصة القيادة')).toContainText('بعد 45 يومًا');
+  } finally {
+    await warnBefore('[30, 7, 1]');
+  }
 });
 
 test('AC-13 every sheet by day and night, wide and on a small phone', async ({
@@ -184,14 +227,33 @@ test('AC-13 every sheet by day and night, wide and on a small phone', async ({
   };
   const his = `/captains/${captain.id}`;
   await looks(his, () => page.getByRole('button', { name: 'أوقفه', exact: true }).click());
-  await looks('/captains?show=ending', () => page.getByRole('button', { name: 'راجعها' }).click());
+  await looks('/captains?show=ending', () =>
+    row(page, captain.name).getByRole('button', { name: 'راجعها' }).click(),
+  );
   const changes = '/captains?show=changes';
-  await looks(changes, () => page.getByRole('button', { name: /التأمين/ }).click());
-  await looks(changes, () => page.getByRole('button', { name: 'ارفض', exact: true }).first().click());
-  await looks(changes, () => page.getByRole('button', { name: 'افتح الصورتين' }).click());
+  await looks(changes, () =>
+    card(page, captain.name)
+      .getByRole('button', { name: /التأمين/ })
+      .click(),
+  );
+  await looks(changes, () =>
+    card(page, captain.name).getByRole('button', { name: 'ارفض', exact: true }).click(),
+  );
+  await looks(changes, () =>
+    page
+      .getByRole('listitem')
+      .filter({ hasText: captain.name })
+      .last()
+      .getByRole('button', { name: 'افتح الصورتين' })
+      .click(),
+  );
   good(await suspend(nawaina, jamal, captain, 'وثيقة منتهية: التأمين', 'insurance'));
   good(await appeal(nawaina, captain, 'كلام طويل يكتبه الكابتن من هاتفه ليشرح ما حدث معه. '.repeat(8)));
   const suspended = '/captains?show=suspended';
-  await looks(suspended, () => page.getByRole('button', { name: 'أعده إلى العمل', exact: true }).click());
-  await looks(suspended, () => page.getByRole('button', { name: 'أجب وأبقِ الإيقاف' }).click());
+  await looks(suspended, () =>
+    card(page, captain.name).getByRole('button', { name: 'أعده إلى العمل', exact: true }).click(),
+  );
+  await looks(suspended, () =>
+    card(page, captain.name).getByRole('button', { name: 'أجب وأبقِ الإيقاف' }).click(),
+  );
 });

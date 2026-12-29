@@ -73,6 +73,8 @@ class CarPage extends StatelessWidget {
               ],
             ),
           ),
+          // Whoever went back while the car was being named reads here that it failed.
+          if (OfficeSays.isShown(session.office)) OfficeSays(session.office),
           ..._next(texts),
         ],
       ],
@@ -224,7 +226,7 @@ class OtherCarPapersPage extends StatelessWidget {
               text: texts.sendForReview,
               offline: office.isOffline,
               // The last picture is still on its way.
-              busy: office.pressed == 'sendCar' || !office.isCarThere,
+              busy: office.pressed != null || !office.isCarThere,
               // It then stands on the page of the car, and this one falls away.
               onPress: () => unawaited(office.sendCar()),
             ),

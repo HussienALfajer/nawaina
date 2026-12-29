@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show RideSummary;
 
 import '../api.dart';
+import '../arrive.dart';
 import '../button.dart';
 import '../customer/account_page.dart' show AboutAppPage, LicencesPage;
 import '../customer/map_file.dart';
+import '../customer/phone.dart';
 import '../customer/pieces.dart';
 import '../customer/ride.dart' show RideStage;
 import '../customer/turning.dart';
@@ -16,7 +18,8 @@ import '../floating_bar.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_choice.dart';
-import '../look_icon.dart';
+import '../notice.dart';
+import '../pressable.dart';
 import '../sheet.dart';
 import '../signed_in.dart';
 import '../theme.dart';
@@ -209,6 +212,57 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     // Not over an order: whoever answers that one is there.
     if (_session.asksUntil != null && !_isAsking && _session.offer == null) unawaited(_askIfHere());
     if (_session.asksUntil == null && _isAsking) _closeSheets();
+    if (_session.carIsBusy != null && !_showsBusyCar) unawaited(_showBusyCar());
+  }
+
+  bool _showsBusyCar = false;
+
+  /// Two captains share a car, and the other one is at work. Trying again is one press away.
+  Future<void> _showBusyCar() async {
+    _showsBusyCar = true;
+    final texts = Texts.of(context);
+    final phone = _session.kept.home?.supportPhone;
+    await showSheet<void>(
+      context,
+      title: texts.carIsBusy,
+      children: (context) => [
+        Say(texts.carIsBusyWhat(ltr(_session.car?.plate ?? ''))),
+        ListenableBuilder(
+          listenable: _session,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: LookSpace.close,
+            children: [
+              if (_session.trouble case final trouble? when !_session.isOffline)
+                LineComes(
+                  child: Notice(kind: NoticeKind.error, text: failureText(texts, trouble)),
+                )
+              else if ((_session.carIsBusy ?? 0) > 1 && !_session.isStartingWork)
+                LineComes(
+                  child: Notice(kind: NoticeKind.warning, text: texts.carStillBusy),
+                ),
+              Button(
+                text: texts.tryCarAgain,
+                busy: _session.isStartingWork,
+                offline: _session.isOffline,
+                onPress: () => unawaited(_session.startWork()),
+              ),
+            ],
+          ),
+        ),
+        Button(text: texts.iWait, kind: ButtonKind.quiet, onPress: () => Navigator.of(context).pop()),
+        if (phone != null)
+          Center(
+            child: UnderlinedAction(
+              texts.whoDrivesIt,
+              colour: coloursOf(context).bad,
+              onPress: () => unawaited(dial(phone)),
+            ),
+          ),
+      ],
+    );
+    _showsBusyCar = false;
+    if (mounted && !widget.isLeaving) _session.forgetBusyCar();
   }
 
   bool _hadNewDestination = false;
@@ -409,7 +463,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         body: Stack(
           fit: StackFit.expand,
           children: [
-            _UnderStrip(
+            UnderStrip(
               strip: strip,
               child: Turning(at: id, turn: _turn, child: _page(id)),
             ),
@@ -432,54 +486,6 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The lost connection, over the page and never on it.
-class _UnderStrip extends StatelessWidget {
-  const _UnderStrip({required this.strip, required this.child});
-  final String? strip;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colours = coloursOf(context);
-    final strip = this.strip;
-    final phone = MediaQuery.of(context);
-    return Column(
-      children: [
-        Growing(
-          alignment: Alignment.bottomCenter,
-          child: strip == null
-              ? const SizedBox(width: double.infinity)
-              : Container(
-                  color: colours.offline,
-                  padding: EdgeInsets.fromLTRB(18, 9 + phone.padding.top, 18, 9),
-                  child: Row(
-                    spacing: 10,
-                    children: [
-                      LookIcon(LookIcons.offline, colour: colours.onOffline),
-                      Expanded(
-                        child: Semantics(
-                          liveRegion: true,
-                          child: Text(
-                            '${Texts.of(context).offline}. $strip',
-                            style: LookType.driving.copyWith(color: colours.onOffline, height: 1.35),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
-        Expanded(
-          child: MediaQuery(
-            data: strip == null ? phone : phone.copyWith(padding: phone.padding.copyWith(top: 0)),
-            child: child,
-          ),
-        ),
-      ],
     );
   }
 }

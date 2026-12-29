@@ -10,8 +10,8 @@ class Home {
     required this.now,
     required this.supportPhone,
 
-    /// Where somebody helps whoever wants to become a captain. Null before the team has written it.
-    required this.office,
+    /// Where somebody helps whoever wants to become a captain. Absent before the team has written it.
+    this.office,
     required this.announcement,
     required this.ordersPaused,
 
@@ -33,9 +33,6 @@ class Home {
     if (!json.containsKey("supportPhone")) {
       throw ArgumentError("Missing required property: supportPhone");
     }
-    if (!json.containsKey("office")) {
-      throw ArgumentError("Missing required property: office");
-    }
     if (!json.containsKey("announcement")) {
       throw ArgumentError("Missing required property: announcement");
     }
@@ -51,9 +48,9 @@ class Home {
     return Home(
       now: DateTime.parse(json["now"] as String).toUtc(),
       supportPhone: json["supportPhone"] as String?,
-      office: json["office"] == null
-          ? null
-          : HomeOffice.fromJson(json["office"] as Map<String, Object?>),
+      office: json.containsKey("office")
+          ? HomeOffice.fromJson(json["office"] as Map<String, Object?>)
+          : null,
       announcement: json["announcement"] == null
           ? null
           : HomeAnnouncement.fromJson(
@@ -85,7 +82,7 @@ class Home {
 
   final String? supportPhone;
 
-  /// Where somebody helps whoever wants to become a captain. Null before the team has written it.
+  /// Where somebody helps whoever wants to become a captain. Absent before the team has written it.
   final HomeOffice? office;
 
   final HomeAnnouncement? announcement;
@@ -123,7 +120,7 @@ class Home {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "now": this.now.toUtc().toIso8601String(),
     "supportPhone": this.supportPhone,
-    "office": this.office?.toJson(),
+    if (this.office != null) "office": this.office?.toJson(),
     "announcement": this.announcement?.toJson(),
     "ordersPaused": this.ordersPaused?.toJson(),
     "pricesRiseAt": this.pricesRiseAt?.toUtc().toIso8601String(),

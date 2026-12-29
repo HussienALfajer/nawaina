@@ -20,7 +20,7 @@ export type Phone = {
   /** The size, the text size and the setting for dark as they were. */
   restoreScreen(): Promise<void>;
   screenshot(name: string): Promise<void>;
-  /** Everything that the page «جهّز هاتفك للعمل» of the captain app asks for (S-014). */
+  /** Everything that the page «جهّز هاتفك للعمل» of the captain app asks for (S-014), and the camera (S-017). */
   allowEverything(): Promise<void>;
   /** The phone finds itself here. */
   standAt(place: { longitude: number; latitude: number }): Promise<void>;
@@ -225,6 +225,25 @@ export async function startPhoneLine(environment: TestEnvironment, phone: Phone)
         [number],
       );
       return { number };
+    },
+    /** Whoever has no captain may begin an application (S-017). This is a number of such a person. */
+    async 'new-applicant'() {
+      askedApp = 'captain';
+      await environment.query(
+        `insert into setting_changes (name, value, made_by, reason)
+         values ('joiningOpen', 'true'::jsonb, gen_random_uuid(), 'a test')`,
+      );
+      return { number: newNumber() };
+    },
+    /** Which sides of which papers have arrived, such as `identityCard-2`. */
+    async 'papers-of'({ number }: { number: string }) {
+      const rows = await environment.query<{ side: string }>(
+        `select d.kind || '-' || p.part as side from document_pictures p
+         join documents d on d.id = p.document_id join applications a on a.id = d.application_id
+         where a.phone = $1 order by d.kind, p.part`,
+        [number],
+      );
+      return { sides: rows.map(({ side }) => side) };
     },
     code: ({ number }: { number: string }) => ({ code: codeFor(number, askedApp) }),
     /** How many phones the person is signed in on. */

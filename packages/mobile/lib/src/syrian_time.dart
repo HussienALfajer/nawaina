@@ -32,6 +32,12 @@ String syrianDay(Texts texts, DateTime moment, DateTime now) {
   };
 }
 
+/// The weekday, the day and its month: a day that somebody has to keep in mind.
+String syrianDate(Texts texts, DateTime moment) {
+  final there = TZDateTime.from(moment, _syria);
+  return '${texts.weekday('d${there.weekday}')} ${there.day} ${texts.month('m${there.month}')}';
+}
+
 /// The month and its year, for the titles of a long list.
 ({int month, int year}) syrianMonth(DateTime moment) {
   final there = TZDateTime.from(moment, _syria);

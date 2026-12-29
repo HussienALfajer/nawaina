@@ -23,20 +23,15 @@ abstract class PersonApi {
   @protected
   Future<Answer<Value>> ask<Result, Value>(
     Future<Result> Function(Future<void> givenUp) send,
-    Answer<Value> Function(Result) read,
-  ) async {
-    final answer = await api.ask(send, read);
+    Answer<Value> Function(Result) read, {
+    Duration within = giveUpAfter,
+  }) async {
+    final answer = await api.ask(send, read, within: within);
     if (answer case Refused(:final problem) when problem.code == 'signed_out') onSignedOut();
     return answer;
   }
 
-  Future<Answer<Home>> home() => ask(
-    (givenUp) => api.server.home.getHome(abortTrigger: givenUp),
-    (result) => switch (result) {
-      GetHome200(:final value) => Got(value),
-      GetHomeDefault(:final value) => Refused(value),
-    },
-  );
+  Future<Answer<Home>> home() => api.home();
 
   /// The list, or null when it is still the one with this [mark].
   Future<Answer<({List<Landmark> places, String? mark})?>> landmarks(String? mark) => ask(

@@ -6083,8 +6083,7 @@
             "type": "string"
           },
           "office": {
-            "nullable": true,
-            "description": "Where somebody helps whoever wants to become a captain. Null before the team has written it.",
+            "description": "Where somebody helps whoever wants to become a captain. Absent before the team has written it.",
             "type": "object",
             "properties": {
               "address": {
@@ -6166,7 +6165,6 @@
         "required": [
           "now",
           "supportPhone",
-          "office",
           "announcement",
           "ordersPaused",
           "pricesRiseAt",

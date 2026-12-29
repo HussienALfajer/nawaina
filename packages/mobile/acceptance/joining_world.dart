@@ -177,7 +177,9 @@ class JoiningWorld {
   };
 
   late final client = MockClient.streaming((request, body) async {
-    final whole = http.Request(request.method, request.url)
+    // Whoever hangs up is heard behind this one too.
+    final hangsUp = request is http.Abortable ? request.abortTrigger : null;
+    final whole = http.AbortableRequest(request.method, request.url, abortTrigger: hangsUp)
       ..headers.addAll(request.headers)
       ..bodyBytes = await body.toBytes();
     final path = request.url.path.replaceFirst('/v1/', '');
@@ -230,7 +232,8 @@ class JoiningWorld {
         if (state == 'activated') return _json(201, {'token': 'a-session', 'person': captain.me});
         return _json(201, {
           ...{'token': state == null ? 'a-form' : 'a-session', 'person': null},
-          'joining': state == null ? null : joining,
+          // As the contract says it: absent, and not null, for somebody new.
+          if (state != null) 'joining': joining,
         });
       case 'DELETE sign-in/sessions/current':
         return http.Response('', 204);

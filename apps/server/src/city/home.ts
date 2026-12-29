@@ -15,8 +15,10 @@ const Home = z
     supportPhone: z.string().nullable(),
     office: z
       .object({ address: z.string(), hours: z.string().nullable() })
-      .nullable()
-      .describe('Where somebody helps whoever wants to become a captain. Null before the team has written it.'),
+      .optional()
+      .describe(
+        'Where somebody helps whoever wants to become a captain. Absent before the team has written it.',
+      ),
     announcement: z.object({ text: z.string(), until: Moment }).nullable(),
     ordersPaused: z.object({ reason: z.enum(PAUSE_REASONS) }).nullable(),
     pricesRiseAt: Moment.nullable().describe(
@@ -73,7 +75,7 @@ export class HomeController {
     return {
       ...{ now: now.toISOString(), supportPhone, ordersPaused, resendOrderMinutes },
       ...{ captainsPerRound, serviceArea: area },
-      office: address ? { address, hours } : null,
+      ...(address ? { office: { address, hours } } : {}),
       announcement: announcement && new Date(announcement.until) > now ? announcement : null,
       // Whichever comes first.
       pricesRiseAt: [startsAt, border].filter((at) => at !== null).sort()[0] ?? null,

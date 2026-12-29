@@ -235,6 +235,8 @@ export const size = {
   iconOfNothing: 40,
   noonLarge: 104,
   noonWaiting: 74,
+  /** The button of the camera with which a captain photographs papers. */
+  shutter: 82,
   /** The outline of the large noon, drawn inside its shape. */
   noonOutline: 5,
   /** A row that does not fit makes every seat of the plan narrower, never under `seatLeast`. */
@@ -330,6 +332,8 @@ export const motion = {
   receiptPrints: 1150,
   /** The chosen car drives out and comes in again. */
   carDrives: 980,
+  /** The car of a new captain comes onto the page that greets them, after the page itself. */
+  carArrives: 1350,
   /** The drop that runs through the bar of the customer, and the bar itself when it goes. */
   tabMark: 720,
   tabIcon: 820,

@@ -162,7 +162,7 @@ jobs:
           yes | "$tools/sdkmanager" --licenses > /dev/null || true
           "$tools/sdkmanager" --install emulator "$image" > /dev/null
           echo no | "$tools/avdmanager" create avd --force --name test --package "$image" --device pixel_6
-          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics &
+          "$ANDROID_HOME/emulator/emulator" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back emulated -camera-front emulated &
           echo $! > "$RUNNER_TEMP/emulator.pid"
           # GitHub's computer has other versions of it, and Gradle would fetch this one inside the first
           # build (about 50 seconds). After the image, because two sdkmanagers disturb each other.

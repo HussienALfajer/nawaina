@@ -59,7 +59,7 @@ export async function androidPhone(serial, pictures) {
       const names = ['FINE_LOCATION', 'COARSE_LOCATION', 'BACKGROUND_LOCATION'].map(
         (name) => `ACCESS_${name}`,
       );
-      for (const name of [...names, 'POST_NOTIFICATIONS'])
+      for (const name of [...names, 'POST_NOTIFICATIONS', 'CAMERA'])
         await shell('pm', 'grant', id, `android.permission.${name}`);
       await shell('dumpsys', 'deviceidle', 'whitelist', `+${id}`);
     },

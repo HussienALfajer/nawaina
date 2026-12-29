@@ -364,6 +364,15 @@ class CaptainSession extends ChangeNotifier {
 
   final _startIntention = Intention();
 
+  /// How often in a row the server said that somebody else works with the car (CAP-8). Null: nobody does.
+  int? carIsBusy;
+
+  void forgetBusyCar() {
+    if (carIsBusy == null) return;
+    carIsBusy = null;
+    _tell();
+  }
+
   Future<void> startWork() async {
     if (isStartingWork || !canWork) return;
     isStartingWork = true;
@@ -387,7 +396,12 @@ class CaptainSession extends ChangeNotifier {
     switch (answer) {
       case Got(:final value):
         _startIntention.end();
+        carIsBusy = null;
         _take(value);
+      case Refused(:final problem) when problem.code == 'car_busy':
+        // The next try asks anew.
+        _startIntention.end();
+        carIsBusy = (carIsBusy ?? 0) + 1;
       case final Failed<Map<String, dynamic>> failed:
         trouble = failed;
     }

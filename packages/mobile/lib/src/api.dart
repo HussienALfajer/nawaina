@@ -86,11 +86,12 @@ class Api {
   /// Every request goes through here, so that each has a time limit and none throws.
   Future<Answer<Value>> ask<Result, Value>(
     Future<Result> Function(Future<void> givenUp) send,
-    Answer<Value> Function(Result) read,
-  ) async {
+    Answer<Value> Function(Result) read, {
+    Duration within = giveUpAfter,
+  }) async {
     final givenUp = Completer<void>();
     try {
-      return read(await send(givenUp.future).timeout(giveUpAfter));
+      return read(await send(givenUp.future).timeout(within));
     } catch (_) {
       return NotReachable<Value>();
     } finally {
@@ -149,6 +150,29 @@ class Api {
     (result) => switch (result) {
       CreateCustomer201(:final value) => Got(value),
       CreateCustomerDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// Begins an application, with the token of a number without a captain.
+  Future<Answer<PhoneSession>> join(String token, {required String consentVersion, required String key}) =>
+      ask(
+        (givenUp) => server.joining.startJoining(
+          idempotencyKey: key,
+          abortTrigger: givenUp,
+          options: asPerson(token),
+          body: JoiningStart(consentVersion: consentVersion),
+        ),
+        (result) => switch (result) {
+          StartJoining201(:final value) => Got(value),
+          StartJoiningDefault(:final value) => Refused(value),
+        },
+      );
+
+  Future<Answer<Home>> home() => ask(
+    (givenUp) => server.home.getHome(abortTrigger: givenUp),
+    (result) => switch (result) {
+      GetHome200(:final value) => Got(value),
+      GetHomeDefault(:final value) => Refused(value),
     },
   );
 

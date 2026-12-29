@@ -368,7 +368,8 @@ void main() {
       await openJoining(tester, world: world);
       world.cut();
       await laterOn(tester, _strip);
-      await tester.tap(shows('أرسل الطلب').last, warnIfMissed: false);
+      // Its words say why it waits, and a press does nothing.
+      await tester.tap(shows('ينتظر الإنترنت').last, warnIfMissed: false);
       await settle(tester, 600);
       world.restore();
       await settle(tester, 300);
@@ -428,6 +429,7 @@ void main() {
       await openJoining(tester, world: world);
       world.activate();
       await laterOn(tester, 'أهلًا بك كابتن فادي');
+      await settle(tester, 1000);
       await press(tester, 'هيا نبدأ');
       await settle(tester, 1500);
       if (shows('هاتفي جاهز').evaluate().isNotEmpty) {
@@ -535,7 +537,7 @@ void main() {
       await press(tester, 'احذف الطلب وأوراقه');
       await settle(tester, 1000);
       if (shows('احذف الطلب وأوراقه').evaluate().isNotEmpty) await press(tester, 'احذف الطلب وأوراقه');
-      await until(tester, 'the sign-in', () => shows('أرسل الرمز').evaluate().isNotEmpty);
+      await until(tester, 'the sign-in', () => shows('اكتب رقمك أولًا').evaluate().isNotEmpty);
       await expectNothingLeft(app);
     });
 
@@ -551,7 +553,7 @@ void main() {
         ..over('application_over')
         ..restore();
       await laterOn(tester, 'انتهى طلبك');
-      expect(shows('أرسل الرمز'), findsOneWidget);
+      expect(shows('اكتب رقمك أولًا'), findsOneWidget);
       await expectNothingLeft(app);
       expect(app.world.arrived, isEmpty);
     });
@@ -604,6 +606,10 @@ void main() {
       await press(tester, 'التالي');
       await settle(tester, 1000);
       await look('the car');
+      await press(tester, 'سيارة خاصة');
+      // A choice that is half scrolled away is smaller than a thumb, and no mistake of the page.
+      await tester.ensureVisible(shows('بأي سيارة تعمل؟'));
+      await look('a private car');
       await press(tester, 'تكسي أصفر');
       await tester.enterText(find.byType(EditableText).at(0), 'كيا ريو 2012');
       await settle(tester, 300);
@@ -632,7 +638,7 @@ void main() {
       await settle(tester, 700);
       await look('a locked camera');
       phone.isLocked = false;
-      await tester.tap(find.bySemanticsLabel('إغلاق').last);
+      await tester.tap(find.bySemanticsLabel('أغلق').last);
       await settle(tester, 1000);
       for (final kind in ['identityCard', 'drivingLicence']) {
         world.own[kind]!.state = 'sent';
@@ -679,12 +685,39 @@ void main() {
       world.activate();
       await laterOn(tester, 'أهلًا بك كابتن فادي');
       await look('welcome');
+      await settle(tester, 1500);
+      world.captain.refusals['POST captain/work'] = (409, {'code': 'car_busy'});
+      await press(tester, 'هيا نبدأ');
+      await until(tester, 'the work', () => shows('هيا نبدأ').evaluate().isEmpty);
+      await settle(tester, 1000);
+      if (shows('هاتفي جاهز').evaluate().isNotEmpty) {
+        await press(tester, 'هاتفي جاهز');
+        await settle(tester, 1000);
+      }
+      await press(tester, 'ابدأ العمل');
+      await laterOn(tester, 'سيارتك في العمل الآن');
+      await look('a busy car');
+      world.captain.refusals.clear();
+      await press(tester, 'أنتظر');
     }
+
+    /// With everything that the team can set: a phone to call and an office to come to.
+    JoiningWorld withOffice() => JoiningWorld()
+      ..captain.home.addAll({
+        'supportPhone': '+963944000999',
+        'office': {'address': 'أعزاز، شارع مخترع 1', 'hours': 'من 9:00 إلى 17:00'},
+      });
 
     for (final setting in Brightness.values) {
       for (final textSize in [1.0, 2.0]) {
         testWidgets('AC-13 by ${setting.name}, text × $textSize: nothing is cut or hidden', (tester) async {
-          final app = await openJoining(tester, setting: setting, textSize: textSize, still: true);
+          final app = await openJoining(
+            tester,
+            world: withOffice(),
+            setting: setting,
+            textSize: textSize,
+            still: true,
+          );
           await everyPage(tester, app, (page) async {
             await settle(tester, 300);
             expect(tester.takeException(), isNull, reason: page);
@@ -696,7 +729,7 @@ void main() {
 
     testWidgets('AC-13 a screen reader finds a name on everything that can be pressed', (tester) async {
       final handle = tester.ensureSemantics();
-      final app = await openJoining(tester, still: true);
+      final app = await openJoining(tester, world: withOffice(), still: true);
       await everyPage(tester, app, (page) async {
         await settle(tester, 300);
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: page);
@@ -704,6 +737,21 @@ void main() {
       });
       handle.dispose();
     });
+
+    for (final textSize in [1.0, 2.0]) {
+      testWidgets('AC-1 AC-13 the sheet that says what to bring, text × $textSize', (tester) async {
+        await openJoining(tester, world: withOffice(), isIn: false, textSize: textSize, still: true);
+        await press(tester, 'كيف أصير كابتنًا في نوينا؟');
+        await settle(tester, 800);
+        await complete(tester, 'what to bring');
+        for (final paper in ['هويتك ورخصة قيادتك', 'أفضّل أن أتصل']) {
+          expect(screen(tester), contains(paper));
+        }
+        await press(tester, 'أكتب رقمي');
+        await settle(tester, 800);
+        expect(shows('كن كابتنًا معنا'), findsNothing);
+      });
+    }
 
     testWidgets('AC-13 with the largest text the button of the camera is seen without scrolling', (
       tester,

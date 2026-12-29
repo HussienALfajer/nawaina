@@ -11,12 +11,16 @@ class SignedIn {
     required this.firstName,
     required this.lastName,
     required this.number,
+    this.isApplicant = false,
   });
 
   final String token;
   final String firstName;
   final String lastName;
   final String number;
+
+  /// No captain yet: behind their sign-in is their application. The names are empty as long as it has none.
+  final bool isApplicant;
 
   String get name => '$firstName $lastName';
 }
@@ -49,6 +53,7 @@ abstract final class KeptSignIn {
         firstName: person['firstName'] as String,
         lastName: person['lastName'] as String,
         number: person['number'] as String,
+        isApplicant: person['isApplicant'] as bool? ?? false,
       );
     } on Object catch (error) {
       // The person signs in again. The kind of the error only, because its text may hold what was read.
@@ -66,6 +71,7 @@ abstract final class KeptSignIn {
         'firstName': person.firstName,
         'lastName': person.lastName,
         'number': person.number,
+        if (person.isApplicant) 'isApplicant': true,
       }),
     ),
   );

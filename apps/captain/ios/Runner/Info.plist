@@ -24,10 +24,14 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>لتصوّر أوراقك وسيارتك.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>لنرسل إليك أقرب الطلبات والشاشة مطفأة. نتوقف حين توقف العمل.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>لنرسل إليك أقرب الطلبات. نتوقف حين توقف العمل.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>لتختار صورة ورقة عندك.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

@@ -138,22 +138,643 @@ class TextsAr extends Texts {
   String get joinTitle => 'كن كابتنًا معنا';
 
   @override
-  String get joinPapers => 'جهّز هذه الأوراق، ثم اتصل بنا:';
+  String get joinPapers => 'جهّز هذه الأوراق، ثم اكتب رقمك وصوّرها من هاتفك:';
 
   @override
-  String get joinIdentity => 'الهوية';
-
-  @override
-  String get joinLicence => 'رخصة القيادة';
+  String get joinIdentity => 'هويتك ورخصة قيادتك';
 
   @override
   String get joinRecord => 'ورقة «لا حكم عليه» حديثة';
 
   @override
-  String get joinCar => 'أوراق السيارة وصور لها';
+  String get joinCar => 'أوراق السيارة وتأمينها وصور لها';
+
+  @override
+  String get joinOwner => 'إن لم تكن باسمك: موافقة صاحبها وهويته';
 
   @override
   String get joinThen => 'نراجعها ونقابلك ونفحص السيارة، ثم نفتح حسابك.';
+
+  @override
+  String get writeMyNumber => 'أكتب رقمي';
+
+  @override
+  String get ratherCall => 'أفضّل أن أتصل';
+
+  @override
+  String get joiningClosed => 'لم نفتح باب الانضمام بعد. نراك قريبًا.';
+
+  @override
+  String get joining => 'انضم إلى نوينا';
+
+  @override
+  String get joiningWhat => 'هذا الرقم ليس لكابتن بعد. نفتح لك حسابًا في 4 خطوات:';
+
+  @override
+  String get stepPhotograph => 'تصوّر أوراقك من هنا';
+
+  @override
+  String get stepPhotographWhat => 'تكمل متى شئت، وما أرسلته يبقى محفوظًا';
+
+  @override
+  String get stepReview => 'نراجعها';
+
+  @override
+  String get stepReviewWhat => 'تجد الجواب هنا';
+
+  @override
+  String get stepMeet => 'نقابلك ونفحص السيارة';
+
+  @override
+  String get stepMeetWhat => 'وتوقّع الاتفاق في الموعد نفسه';
+
+  @override
+  String get stepBegin => 'تبدأ العمل';
+
+  @override
+  String get joiningAgrees => 'حين تبدأ الطلب، توافق أن تحفظ نوينا بياناتك وصور أوراقك لتراجع طلبك.';
+
+  @override
+  String get startJoining => 'ابدأ الطلب';
+
+  @override
+  String get wantHelp => 'أريد من يساعدني';
+
+  @override
+  String get officeHelps => 'نساعدك في المكتب';
+
+  @override
+  String get officeHelpsWhat =>
+      'أحضر أوراقك وسيارتك، ونصوّرها نحن بدلًا عنك. وتتابع طلبك من هنا بالرقم نفسه.';
+
+  @override
+  String get officeOfNawaina => 'مكتب نوينا';
+
+  @override
+  String get aboutApplicant => 'عنك';
+
+  @override
+  String get whatIsYourName => 'ما اسمك؟';
+
+  @override
+  String get asOnTheIdentity => 'كما هو مكتوب في الهوية.';
+
+  @override
+  String get bothNamesFirst => 'اكتب اسمك وكنيتك';
+
+  @override
+  String get next => 'التالي';
+
+  @override
+  String get yourCar => 'سيارتك';
+
+  @override
+  String get whichCarDoYouDrive => 'بأي سيارة تعمل؟';
+
+  @override
+  String get yellowTaxi => 'تكسي أصفر';
+
+  @override
+  String get carModelAndYear => 'النوع وسنة الصنع';
+
+  @override
+  String get carModelExample => 'كيا ريو 2012';
+
+  @override
+  String get carColours => 'أبيض|أسود|فضي|رمادي|أحمر|أزرق';
+
+  @override
+  String get carYellow => 'أصفر';
+
+  @override
+  String get plateNumber => 'رقم اللوحة';
+
+  @override
+  String get plateExample => 'حلب 156640';
+
+  @override
+  String get isCarYours => 'هل السيارة باسمك؟';
+
+  @override
+  String get carIsMine => 'نعم، باسمي';
+
+  @override
+  String get carIsOthers => 'لا، لشخص آخر';
+
+  @override
+  String get carIsOthersWhat => 'نحتاج موافقته الموقّعة وصورة هويته';
+
+  @override
+  String get chooseCarFirst => 'اختر نوع السيارة';
+
+  @override
+  String get modelFirst => 'اكتب نوعها';
+
+  @override
+  String get colourFirst => 'اختر لونها';
+
+  @override
+  String get plateFirst => 'اكتب رقم اللوحة';
+
+  @override
+  String get yourPapers => 'أوراقك';
+
+  @override
+  String get papersOfCar => 'السيارة';
+
+  @override
+  String photographPapers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'صوّر $count ورقة',
+      many: 'صوّر $count ورقة',
+      few: 'صوّر $count أوراق',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String photographedOf(int done, int all) {
+    return 'صوّرت $done من $all';
+  }
+
+  @override
+  String get allPapersReady => 'كل الأوراق جاهزة';
+
+  @override
+  String papersKept(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يومًا',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يومًا واحدًا',
+    );
+    return 'تستطيع أن تخرج وتكمل لاحقًا. ما أرسلته محفوظ، ونحذفه إن تركت الطلب $_temp0.';
+  }
+
+  @override
+  String get papersKeptSent => 'تستطيع أن تخرج وتكمل لاحقًا. ما أرسلته محفوظ.';
+
+  @override
+  String get whoSeesPapers => 'لا يراها إلا من يراجع طلبك، ونكتب اسم كل من فتحها.';
+
+  @override
+  String get deleteApplication => 'احذف الطلب';
+
+  @override
+  String firstPaper(String paper) {
+    return 'ابدأ: $paper';
+  }
+
+  @override
+  String nextPaper(String paper) {
+    return 'التالية: $paper';
+  }
+
+  @override
+  String get sendItAgain => 'أرسلها مرة أخرى';
+
+  @override
+  String get sendApplication => 'أرسل الطلب';
+
+  @override
+  String get sendPapers => 'أرسل الأوراق';
+
+  @override
+  String get paperSending => 'نرسلها';
+
+  @override
+  String get paperArrived => 'وصلت';
+
+  @override
+  String get paperAccepted => 'قبلناها';
+
+  @override
+  String get paperWaits => 'محفوظة على هاتفك، تُرسل حين يعود الإنترنت';
+
+  @override
+  String get paperFailed => 'لم تصل، وهي محفوظة على هاتفك';
+
+  @override
+  String get paperToBring => 'تحضرها معك إلى المقابلة';
+
+  @override
+  String paperLacks(String part) {
+    return 'ينقصها: $part';
+  }
+
+  @override
+  String pictureNotTaken(String paper) {
+    return '$paper: لم تُفتح الصورة عندنا. صوّرها مرة أخرى.';
+  }
+
+  @override
+  String get paperIsHere => 'وصلت الصورة. تستطيع أن تبدلها قبل أن ترسل الطلب.';
+
+  @override
+  String get paperIsKept => 'الصورة محفوظة على هاتفك. تستطيع أن تبدلها قبل أن ترسل الطلب.';
+
+  @override
+  String get photographAgain => 'صوّرها من جديد';
+
+  @override
+  String get pictureIsGood => 'الصورة جيدة';
+
+  @override
+  String get portrait => 'صورتك الشخصية';
+
+  @override
+  String get portraitHint => 'يراها الزبون قبل أن يركب معك';
+
+  @override
+  String get portraitPart => 'وجهك، بلا نظارة شمسية';
+
+  @override
+  String get identityCard => 'الهوية';
+
+  @override
+  String get bothSides => 'الوجهان';
+
+  @override
+  String get identityFront => 'وجه الهوية';
+
+  @override
+  String get identityBack => 'ظهر الهوية';
+
+  @override
+  String get drivingLicence => 'رخصة القيادة';
+
+  @override
+  String get licenceFront => 'وجه الرخصة';
+
+  @override
+  String get licenceBack => 'ظهر الرخصة';
+
+  @override
+  String get criminalRecord => 'ورقة «لا حكم عليه»';
+
+  @override
+  String get criminalRecordHint => 'صدرت خلال آخر 3 أشهر';
+
+  @override
+  String get wholePaper => 'الورقة كاملة';
+
+  @override
+  String get carPapers => 'أوراق السيارة';
+
+  @override
+  String get carPapersFront => 'الوجه الأول';
+
+  @override
+  String get carPapersBack => 'الوجه الثاني';
+
+  @override
+  String get insurance => 'تأمين السيارة';
+
+  @override
+  String get insuranceHint => 'ساري اليوم';
+
+  @override
+  String get carPhotos => 'صور السيارة';
+
+  @override
+  String get carPhotosHint => '4 صور';
+
+  @override
+  String get carFromFront => 'من الأمام، واللوحة ظاهرة';
+
+  @override
+  String get carFromBack => 'من الخلف';
+
+  @override
+  String get carFromSide => 'من الجانب';
+
+  @override
+  String get carInside => 'من الداخل';
+
+  @override
+  String get transportPermit => 'تصريح النقل بالتطبيق';
+
+  @override
+  String get transportPermitHint => 'للسيارة الخاصة فقط';
+
+  @override
+  String get ownerConsent => 'موافقة صاحب السيارة';
+
+  @override
+  String get ownerConsentHint => 'ورقة موقّعة، فيها اسمك ورقم اللوحة';
+
+  @override
+  String get ownerIdentityCard => 'هوية صاحب السيارة';
+
+  @override
+  String get beforeRecord => 'قبل أن تصوّرها';
+
+  @override
+  String get recordIsPrivate => 'هذه الورقة خاصة جدًا، والقانون يطلب موافقتك المكتوبة عليها وحدها.';
+
+  @override
+  String get recordWhy => 'لماذا نطلبها؟';
+
+  @override
+  String get recordWhyAnswer => 'لنطمئن الزبائن أن كل كابتن رُوجع.';
+
+  @override
+  String get recordWho => 'من يراها؟';
+
+  @override
+  String get recordWhoAnswer => 'من يراجع طلبك في نوينا فقط، ويُكتب اسمه حين يفتحها.';
+
+  @override
+  String get recordHowLong => 'إلى متى؟';
+
+  @override
+  String get recordHowLongAnswer => 'نحذف صورتها يوم نقرر في طلبك، ونحفظ أننا رأيناها وتاريخها.';
+
+  @override
+  String get recordConsent => 'أوافق أن تحفظ نوينا صورة هذه الورقة لهذا السبب فقط.';
+
+  @override
+  String get agreeFirst => 'وافق أولًا';
+
+  @override
+  String get agreeAndPhotograph => 'أوافق وأصوّرها';
+
+  @override
+  String get bringItInstead => 'لا، أحضرها معي إلى المقابلة';
+
+  @override
+  String get takePicture => 'صوّر';
+
+  @override
+  String get fromMyPictures => 'من صوري';
+
+  @override
+  String get isTextClear => 'هل تُقرأ كل الكتابة؟';
+
+  @override
+  String get isPictureClear => 'هل الصورة واضحة؟';
+
+  @override
+  String get unclearAsksAgain => 'إن لم تكن واضحة، نطلبها منك مرة أخرى.';
+
+  @override
+  String get tipDaylight => 'في ضوء النهار.';
+
+  @override
+  String get tipFace => 'انظر إلى الهاتف، والضوء أمامك.';
+
+  @override
+  String get tipPaper => 'ضعها على سطح داكن، داخل الإطار.';
+
+  @override
+  String get clearNext => 'واضحة، التالية';
+
+  @override
+  String get clearSend => 'واضحة، أرسلها';
+
+  @override
+  String get takeAgain => 'أعد التصوير';
+
+  @override
+  String pictureOf(int at, int all) {
+    return 'الصورة $at من $all';
+  }
+
+  @override
+  String get cameraLocked => 'الكاميرا مقفلة على نوينا';
+
+  @override
+  String get cameraLockedWhat => 'اسمح بها من إعدادات هاتفك، أو اختر صورة عندك.';
+
+  @override
+  String get openSettings => 'افتح الإعدادات';
+
+  @override
+  String get cameraBroken => 'لم تفتح الكاميرا';
+
+  @override
+  String get cameraBrokenWhat => 'أغلق أي تطبيق آخر يستعملها وجرّب مرة أخرى، أو اختر صورة عندك.';
+
+  @override
+  String get pictureUnreadable => 'لم نستطع فتح هذه الصورة. صوّرها، أو اختر صورة أخرى.';
+
+  @override
+  String get pictureNotKept => 'لم نستطع حفظ الصورة. تأكد أن في هاتفك مساحة، ثم جرّب مرة أخرى.';
+
+  @override
+  String get yourApplication => 'طلبك';
+
+  @override
+  String get needAnotherPicture => 'نحتاج صورة أخرى';
+
+  @override
+  String get needAnotherPictureWhat => 'الباقي وصل ومحفوظ.';
+
+  @override
+  String get waitForPapers => 'ننتظر أوراقك';
+
+  @override
+  String get waitForPapersWhat => 'يصوّرها المكتب عنك، أو صوّرها أنت من هنا.';
+
+  @override
+  String get weReview => 'نراجع أوراقك';
+
+  @override
+  String get weReviewWhat => 'تجد الجواب هنا، ونتصل بك إن احتجنا شيئًا.';
+
+  @override
+  String get weMeet => 'نلتقي بك';
+
+  @override
+  String get weMeetWhat => 'أحضر الأوراق الأصلية، وتعال بالسيارة.';
+
+  @override
+  String get weMeetWhatRecord => 'أحضر الأوراق الأصلية، ومعها ورقة «لا حكم عليه»، وتعال بالسيارة.';
+
+  @override
+  String get papersAccepted => 'أوراقك مقبولة';
+
+  @override
+  String get papersAcceptedWhat => 'نتصل بك لنتفق على موعد المقابلة.';
+
+  @override
+  String get oneStepLeft => 'بقيت خطوة عندنا';
+
+  @override
+  String get oneStepLeftWhat => 'نفتح حسابك بعد قليل.';
+
+  @override
+  String get yourMeeting => 'موعدك';
+
+  @override
+  String atHour(String time) {
+    return 'الساعة $time';
+  }
+
+  @override
+  String beforeMeeting(String note) {
+    return 'قبل الموعد: $note';
+  }
+
+  @override
+  String papersLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'بقيت $count ورقة',
+      many: 'بقيت $count ورقة',
+      few: 'بقيت $count أوراق',
+      two: 'بقيت ورقتان',
+      one: 'بقيت ورقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String papersLeftPhotograph(String left) {
+    return '$left، صوّرها';
+  }
+
+  @override
+  String get allArrived => 'وصل كل شيء. لا حاجة أن تنتظر هنا.';
+
+  @override
+  String get pathArrived => 'وصل طلبك';
+
+  @override
+  String get pathPapers => 'الأوراق';
+
+  @override
+  String get pathPapersBring => 'بقيت ورقة تحضرها معك';
+
+  @override
+  String get pathPapersAccepted => 'قبلناها كلها';
+
+  @override
+  String get pathPapersPicture => 'ننتظر صورة منك';
+
+  @override
+  String get pathPapersReview => 'نراجعها الآن';
+
+  @override
+  String get pathMeet => 'المقابلة وفحص السيارة';
+
+  @override
+  String get pathMeetWhat => 'وتوقّع الاتفاق';
+
+  @override
+  String get withdrawApplication => 'اسحب الطلب';
+
+  @override
+  String get timeDoesNotFit => 'لا يناسبني الموعد';
+
+  @override
+  String get whenDoesItFit => 'متى يناسبك؟';
+
+  @override
+  String get whenDoesItFitWhat => 'اتصل بنا ونغيّر الموعد معك. الموعد الجديد يظهر هنا.';
+
+  @override
+  String get keepMeeting => 'أبقي الموعد';
+
+  @override
+  String get rejected => 'لم نقبل طلبك هذه المرة';
+
+  @override
+  String get reviewerWrote => 'كتب لك من راجعه';
+
+  @override
+  String rejectedWhat(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يومًا',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يومًا واحدًا',
+    );
+    return 'إن أصلحت هذا، فقدّم من جديد. تبقى أوراقك المقبولة $_temp0 حتى لا تصوّرها مرة ثانية، ثم نحذفها. أما ورقة «لا حكم عليه» فحذفناها الآن.';
+  }
+
+  @override
+  String get againAgrees => 'حين تقدّم من جديد، توافق أن تحفظ نوينا بياناتك وصور أوراقك لتراجع طلبك.';
+
+  @override
+  String get applyAgain => 'قدّم من جديد';
+
+  @override
+  String get deletePapersNow => 'احذف أوراقي الآن';
+
+  @override
+  String get deleteQuestion => 'تحذف الطلب؟';
+
+  @override
+  String get deleteQuestionWhat => 'نحذف كل الأوراق التي أرسلتها الآن. وتستطيع أن تبدأ من جديد في أي يوم.';
+
+  @override
+  String get deleteForGood => 'احذف الطلب وأوراقه';
+
+  @override
+  String get keepIt => 'لا، أبقِه';
+
+  @override
+  String get applicationOver => 'انتهى طلبك. حذفنا أوراقه، وتستطيع أن تبدأ من جديد في أي يوم.';
+
+  @override
+  String get signOutWhatApplicant => 'طلبك محفوظ عندنا. ترجع إليه برقمك ورمز جديد.';
+
+  @override
+  String get signOutDropsPictures =>
+      'على هاتفك صور لم تصل إلينا بعد. إن خرجت الآن نحذفها، وتصوّرها مرة ثانية.';
+
+  @override
+  String get picturesWaitHere => 'ما تصوّره يبقى على هاتفك ونرسله وحدنا.';
+
+  @override
+  String get pageDidNotOpen => 'لم تفتح هذه الصفحة';
+
+  @override
+  String get pageDidNotOpenWhat => 'الخطأ عندنا وليس منك، وأوراقك محفوظة.';
+
+  @override
+  String get pageNeedsInternet => 'نحتاج الإنترنت لنفتحها أول مرة. أوراقك محفوظة.';
+
+  @override
+  String get changedMeanwhile => 'تغيّر طلبك قبل قليل. هذا حاله الآن.';
+
+  @override
+  String helloCaptainNow(String name) {
+    return 'أهلًا بك كابتن $name';
+  }
+
+  @override
+  String get accountIsReady => 'صار حسابك جاهزًا. تصلك الطلبات حين تضغط «ابدأ العمل».';
+
+  @override
+  String get letsBegin => 'هيا نبدأ';
+
+  @override
+  String get carIsBusy => 'سيارتك في العمل الآن';
+
+  @override
+  String carIsBusyWhat(String plate) {
+    return 'كابتن آخر يعمل بالسيارة $plate. تبدأ أنت حين يخرج هو من العمل.';
+  }
+
+  @override
+  String get carStillBusy => 'ما زال يعمل بها.';
+
+  @override
+  String get tryCarAgain => 'جرّب مرة أخرى';
+
+  @override
+  String get whoDrivesIt => 'لا أعرف من يعمل بها';
 
   @override
   String get understood => 'فهمت';

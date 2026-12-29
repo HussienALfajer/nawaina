@@ -7,6 +7,9 @@ import 'package:nawaina_api_client/nawaina_api_client.dart';
 
 import '../api.dart';
 import '../app.dart';
+import '../captain/joining/ask_page.dart';
+import '../captain/joining/joining_api.dart' show joiningConsentVersion;
+import '../captain/joining/pieces.dart' show showOffice;
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
@@ -24,16 +27,26 @@ import 'pages.dart';
 /// After this another message can be asked for. The server decides how many a day.
 const _newCodeAfter = Duration(seconds: 20);
 
-enum _Page { number, code, about }
+enum _Page { number, code, ask, about }
 
 /// Entry, number, code and, for whoever is new, the page about them: one paper below the city.
 class SignIn extends StatefulWidget {
-  const SignIn({required this.api, required this.onEntered, required this.entrance, this.said, super.key});
+  const SignIn({
+    required this.api,
+    required this.onEntered,
+    required this.onJoining,
+    required this.entrance,
+    this.said,
+    super.key,
+  });
 
   final Api api;
 
   /// Somebody is signed in. [entrance] runs from then on, and this page leaves with it.
   final ValueChanged<SignedIn> onEntered;
+
+  /// Somebody who has an application and is no captain yet.
+  final void Function(SignedIn person, Joining joining) onJoining;
 
   /// From 0 to 1 while the person enters. Stands at 0 before.
   final Animation<double> entrance;
@@ -86,6 +99,14 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
   bool _isSendingAbout = false;
   Failed<Object?>? _aboutFailure;
 
+  final _joinIntention = Intention();
+  bool _isStarting = false;
+  Failed<Object?>? _startFailure;
+
+  /// Where the office is and whom to call. Asked for once somebody wants to become a captain.
+  final _home = ValueNotifier<Home?>(null);
+  bool _isLookingHome = false;
+
   /// Goes into the greeting while the page leaves.
   String _firstName = '';
 
@@ -99,6 +120,14 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
     _numberFocus.addListener(_onFocus);
   }
 
+  Future<void> _lookHome() async {
+    if (_isLookingHome || _home.value != null) return;
+    _isLookingHome = true;
+    final answer = await widget.api.home();
+    _isLookingHome = false;
+    if (answer case Got(:final value) when mounted) _home.value = value;
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -108,6 +137,7 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
     _scroll.dispose();
     _about.dispose();
     _world.dispose();
+    _home.dispose();
     super.dispose();
   }
 
@@ -257,8 +287,13 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
           _enter(value.token, person);
           return;
         }
+        if (value.joining case final joining?) {
+          _join(value.token, joining);
+          return;
+        }
         _formToken = value.token;
-        _open(_Page.about);
+        _open(_isCaptain ? _Page.ask : _Page.about);
+        if (_isCaptain) unawaited(_lookHome());
       case final Failed<PhoneSession> failed:
         if (_isAnswered(failed)) _codeIntention.end();
         final why = failed is Refused<PhoneSession> ? failed.problem.code : null;
@@ -321,6 +356,56 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
     }
   }
 
+  // To become a captain ---------------------------------------------------------------------------------
+
+  Future<void> _start() async {
+    if (_isStarting) return;
+    final token = _formToken!;
+    setState(() {
+      _isStarting = true;
+      _startFailure = null;
+    });
+    final answer = await widget.api.join(
+      token,
+      consentVersion: joiningConsentVersion,
+      key: _joinIntention.keyFor(token),
+    );
+    if (!mounted) return;
+    setState(() => _isStarting = false);
+    switch (answer) {
+      case Got(:final value) when value.joining != null:
+        _joinIntention.end();
+        _join(value.token, value.joining!);
+      case Got(:final value) when value.person != null:
+        // The office was faster, and there is a captain already.
+        _joinIntention.end();
+        _enter(value.token, value.person!);
+      case Refused(:final problem) when problem.code == 'signed_out':
+        _joinIntention.end();
+        _said = Texts.of(context).signedOut;
+        _open(_Page.number);
+      case final Failed<PhoneSession> failed:
+        if (_isAnswered(failed)) _joinIntention.end();
+        setState(() => _startFailure = failed);
+      case Got():
+        setState(() => _startFailure = const NotReachable<PhoneSession>());
+    }
+  }
+
+  void _join(String token, Joining joining) {
+    _countdown?.cancel();
+    widget.onJoining(
+      SignedIn(
+        token: token,
+        firstName: joining.firstName ?? '',
+        lastName: joining.lastName ?? '',
+        number: _sentTo!.number!,
+        isApplicant: true,
+      ),
+      joining,
+    );
+  }
+
   void _enter(String token, PhoneSessionPerson person) {
     _countdown?.cancel();
     setState(() => _firstName = person.firstName);
@@ -339,13 +424,14 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
         _number.clear();
         _typedBefore = '';
       }
-      if (page != _Page.about) {
+      if (page != _Page.about && page != _Page.ask) {
         _code = '';
         _isRight = false;
         _codeFailure = null;
         _nothingPasted = false;
         _formToken = null;
         _aboutFailure = null;
+        _startFailure = null;
       }
       _page = page;
     });
@@ -356,7 +442,7 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
   /// Back to the number, which stands there as it was typed.
   void _back() {
     final isLeaving = _isRight && _page == _Page.code || widget.entrance.value > 0;
-    if (_isChecking || _isSendingAbout || isLeaving) return;
+    if (_isChecking || _isSendingAbout || _isStarting || isLeaving) return;
     final typed = _number.text;
     _open(_Page.number);
     _typedBefore = typed;
@@ -496,6 +582,8 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
             failure: _numberFailure,
             said: _said,
             isLow: isLow,
+            home: _home,
+            onJoin: () => unawaited(_lookHome()),
             onSend: _send,
           ),
           _Page.code => CodePage(
@@ -516,6 +604,16 @@ class _SignInState extends State<SignIn> with WidgetsBindingObserver {
             onPaste: _paste,
             onNewCode: _newCode,
             onRetry: _check,
+          ),
+          _Page.ask => AskPage(
+            isSending: _isStarting,
+            failure: _startFailure,
+            isLow: isLow,
+            onStart: _start,
+            onHelp: () {
+              unawaited(_lookHome());
+              unawaited(showOffice(context, _home));
+            },
           ),
           _Page.about => AboutPage(
             about: _about,

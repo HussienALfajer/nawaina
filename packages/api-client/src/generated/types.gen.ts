@@ -346,12 +346,12 @@ export type Home = {
     now: string;
     supportPhone: string | null;
     /**
-     * Where somebody helps whoever wants to become a captain. Null before the team has written it.
+     * Where somebody helps whoever wants to become a captain. Absent before the team has written it.
      */
-    office: {
+    office?: {
         address: string;
         hours: string | null;
-    } | null;
+    };
     announcement: {
         text: string;
         until: string;

@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show Joining;
 
 import 'api.dart';
 import 'app.dart';
+import 'captain/joining/joining_shell.dart';
 import 'captain/kept.dart';
 import 'captain/shell.dart';
 import 'customer/kept.dart';
@@ -16,6 +18,7 @@ import 'personal_shelf.dart';
 import 'press_motion.dart';
 import 'sign_in/sign_in.dart';
 import 'signed_in.dart';
+import 'theme.dart';
 
 /// Shows the sign-in or what is behind it, and the way between them.
 class Gate extends StatefulWidget {
@@ -44,6 +47,13 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
   late final _api = Api(widget.client, widget.app);
   late final _entrance = AnimationController(vsync: this, duration: LookMotion.entrance);
   late final _end = AnimationController(vsync: this, duration: LookMotion.endReveals, value: 1);
+
+  /// Whoever has an application comes to the next page, and not into the city: that is for captains.
+  late final _push = AnimationController(
+    vsync: this,
+    duration: LookMotion.pageWaits + LookMotion.pageComes,
+    value: 1,
+  );
 
   late SignedIn? _person = widget.person;
 
@@ -76,6 +86,9 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     _end.addStatusListener((status) {
       if (status.isCompleted) setState(() => _leaving = null);
     });
+    _push.addStatusListener((status) {
+      if (status.isCompleted) setState(() {});
+    });
     if (_person != null) unawaited(_ask());
   }
 
@@ -84,6 +97,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     WidgetsBinding.instance.removeObserver(this);
     _entrance.dispose();
     _end.dispose();
+    _push.dispose();
     super.dispose();
   }
 
@@ -106,12 +120,18 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
           firstName: value.firstName,
           lastName: value.lastName,
           number: value.number,
+          // The page of the application says itself that it is over, with a greeting.
+          isApplicant: asked.isApplicant,
         );
         if (now.name == asked.name && now.number == asked.number) return;
         _change(now);
       case Refused(:final problem) when problem.code == 'signed_out':
         final texts = Texts.of(context);
-        _leave(problem.reason == 'other_phone' ? texts.signedOutByOtherPhone : texts.signedOut);
+        _leave(switch (problem.reason) {
+          'other_phone' => texts.signedOutByOtherPhone,
+          'application_over' => texts.applicationOver,
+          _ => texts.signedOut,
+        });
       case Failed():
         break;
     }
@@ -135,6 +155,40 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     setState(() => _person = person);
   }
 
+  void _enterJoining(SignedIn person, Joining joining) {
+    if (_kept case final KeptCaptain kept) {
+      kept.joining.joining = joining;
+      unawaited(_forgotten.then((_) => KeptSignIn.keep(person)).then((_) => kept.joining.keep()));
+    }
+    _said = null;
+    if (!MediaQuery.disableAnimationsOf(context)) _push.forward(from: 0);
+    setState(() => _person = person);
+  }
+
+  /// The work begins: the same phone and the same sign-in, and from now on a captain. The greeting falls away and the first
+  /// page of the work lies under it.
+  void _begin(String firstName, String lastName) {
+    final applicant = _person;
+    if (applicant == null) return;
+    final kept = _kept as KeptCaptain;
+    final captain = SignedIn(
+      token: applicant.token,
+      firstName: firstName,
+      lastName: lastName,
+      number: applicant.number,
+    );
+    unawaited(KeptSignIn.keep(captain).then((_) => kept.joining.clear()));
+    _leavingKept = kept;
+    _leavingPages = _pages;
+    _pages = GlobalKey();
+    setState(() {
+      _leaving = applicant;
+      _person = captain;
+    });
+    _fall();
+    unawaited(_ask());
+  }
+
   void _signOut() {
     final person = _person;
     if (person == null) return;
@@ -154,6 +208,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     // A sheet of the person must not stay above the sign-in.
     Navigator.of(context).popUntil((route) => route.isFirst);
     _entrance.value = 0;
+    _push.value = 1;
     setState(() {
       _leaving = _person;
       _person = null;
@@ -161,6 +216,11 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
       _isEntering = false;
       _round++;
     });
+    _fall();
+  }
+
+  /// What was there falls away, and what lies under it steps forward.
+  void _fall() {
     if (MediaQuery.disableAnimationsOf(context)) {
       _end.value = 1;
       _leaving = null;
@@ -172,6 +232,19 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
   Widget _home(SignedIn person, {required bool isLeaving}) {
     final after = _isEntering && !isLeaving ? LookMotion.entranceContents : Duration.zero;
     final kept = isLeaving ? _leavingKept! : _kept;
+    if (kept is KeptCaptain && person.isApplicant) {
+      return JoiningShell(
+        key: isLeaving ? _leavingPages : _pages,
+        api: _api,
+        person: person,
+        kept: kept,
+        isLeaving: isLeaving,
+        onSignedOut: () => unawaited(_ask()),
+        onSignOut: _signOut,
+        onOver: () => _leave(null),
+        onBegin: _begin,
+      );
+    }
     if (kept is KeptCaptain) {
       return CaptainShell(
         key: isLeaving ? _leavingPages : _pages,
@@ -201,6 +274,31 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     );
   }
 
+  /// Always the same widgets around a page, whether it moves or not: otherwise it would be built anew.
+  Widget _stepsForward({required Key key, required bool isComing, required Widget child}) => AnimatedBuilder(
+    key: key,
+    animation: Listenable.merge([_end, _push]),
+    builder: (context, page) {
+      final whole = _push.duration!.inMilliseconds;
+      double part(int from, int length, Curve curve) =>
+          curve.transform(((_push.value * whole - from) / length).clamp(0.0, 1.0));
+      // Forward comes from the left, and the old page leaves to the right.
+      final come = part(LookMotion.pageWaits.inMilliseconds, LookMotion.pageComes.inMilliseconds, comes);
+      final out = _push.isAnimating ? part(0, LookMotion.pageLeaves.inMilliseconds, leaves) : 0.0;
+      return IgnorePointer(
+        ignoring: !isComing && _push.isAnimating,
+        child: FractionalTranslation(
+          translation: Offset(isComing ? -.3 * (1 - come) : .22 * out, 0),
+          child: Opacity(
+            opacity: isComing ? come : 1 - out,
+            child: Transform.scale(scale: .94 + .06 * comes.transform(_end.value), child: page),
+          ),
+        ),
+      );
+    },
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final person = _person;
@@ -208,14 +306,25 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (person != null) _home(person, isLeaving: false),
-        if (person == null || _isEntering)
-          AnimatedBuilder(
+        // Two pages that pass each other are both a little transparent.
+        if (_push.isAnimating) ColoredBox(key: const ValueKey('ground'), color: coloursOf(context).ground),
+        if (person != null)
+          _stepsForward(
+            key: const ValueKey('person'),
+            isComing: true,
+            child: _home(person, isLeaving: false),
+          ),
+        if (person == null || _isEntering || _push.isAnimating)
+          _stepsForward(
             key: ValueKey('sign-in $_round'),
-            animation: _end,
-            builder: (context, page) =>
-                Transform.scale(scale: .94 + .06 * comes.transform(_end.value), child: page),
-            child: SignIn(api: _api, said: _said, entrance: _entrance, onEntered: _enter),
+            isComing: false,
+            child: SignIn(
+              api: _api,
+              said: _said,
+              entrance: _entrance,
+              onEntered: _enter,
+              onJoining: _enterJoining,
+            ),
           ),
         if (leaving != null)
           AnimatedBuilder(

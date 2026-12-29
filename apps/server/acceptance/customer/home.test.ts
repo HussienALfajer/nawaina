@@ -66,6 +66,14 @@ test('AC-4, AC-8 without news the home page has none, and what the owner sets is
   expect(await home()).toMatchObject({ announcement: null, ordersPaused: null });
 });
 
+test('S-017 where the office helps a future captain is there once the team has written it', async () => {
+  expect(await home()).not.toHaveProperty('office');
+  await say('officeAddress', 'شارع مخترع 1');
+  expect((await home()).office).toEqual({ address: 'شارع مخترع 1', hours: null });
+  await say('officeHours', 'من 9:00 إلى 17:00');
+  expect((await home()).office).toEqual({ address: 'شارع مخترع 1', hours: 'من 9:00 إلى 17:00' });
+});
+
 test('INV-8 a tariff that rises is announced from its approval, one that only falls is not', async () => {
   const { nawaina, owner } = world;
   const cheaper = { ...RATES, kmInside: RATES.kmInside - 10_00 };

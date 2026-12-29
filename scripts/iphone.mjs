@@ -2,7 +2,7 @@
 // on it, and how it gets back what it had. It shares the network of the computer, so there is no line
 // to put up or to cut: packages/test-environment refuses its connections instead.
 import { createWriteStream } from 'node:fs';
-import { copyFile, readdir, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { flutter } from './mobile.mjs';
@@ -13,10 +13,84 @@ const MINUTE = 60_000;
 const simctl = (...args) => output('xcrun', ['simctl', ...args], { longest: 3 * MINUTE });
 /** Took up to 3 minutes at GitHub. */
 const START = 10 * MINUTE;
+/**
+ * The first question to `simctl` waits until macOS has looked through the systems of all its virtual iPhones, now and
+ * then for more than 3 minutes (https://github.com/actions/runner-images/issues/15247).
+ */
+const FIRST_ANSWER = 10 * MINUTE;
 /** Took 9 minutes at GitHub, the build included. */
 const FLOW = 20 * MINUTE;
 /** From the start of the app until Flutter reaches it. */
 const REACHED = 90_000;
+
+/**
+ * What Apple runs on every new iPhone and neither app needs. GitHub's Mac has 3 processors and 7 GB. On its first
+ * start the iPhone brought up about 250 programs there, the load reached 590, and the whole Mac stood still for up to
+ * a minute, the app and the server of the test with it: whichever request met such a moment ran out of time.
+ * Three of four trials failed so on 2026-12-29. Without these programs the load stays below 90, and a price comes in
+ * 0.3 seconds instead of 3 to 5.
+ * What must stay, because something waits for it: nanoregistryd (the iPhone does not start), sleepd and healthd
+ * (SpringBoard asks for them without end), assistantd (the keyboard asks it about dictation without end, and the
+ * app stands still) and sirittsd (the voice of the captain app).
+ * Notifications (M1.6) need apsd: it then leaves this list.
+ */
+const NOT_NEEDED = [
+  // Widgets, wallpapers and what stands on the locked screen.
+  ...['chronod', 'liveactivitiesd', 'PosterBoard', 'weatherd', 'newsd', 'navd'],
+  // Siri, search and what the phone learns about its owner.
+  ...['assistant_cdmd', 'assistant_service', 'siri.context.service', 'siriactionsd'],
+  ...['siriinferenced', 'siriknowledged', 'linkd', 'parsecd', 'parsec-fbf', 'searchd', 'fileindexerd'],
+  ...['spotlightknowledged', 'spotlightknowledged.updater', 'hybridsearchd', 'suggestd', 'triald'],
+  ...['generativeexperiencesd', 'intelligencecontextd', 'intelligenceflowd', 'intelligenceplatformd'],
+  ...['intelligencetasksd', 'knowledgeconstructiond', 'modelcatalogd', 'textunderstandingd'],
+  // Photos, letters, calendars, contacts of others, games and money.
+  ...['assetsd', 'mediaanalysisd', 'medialibraryd', 'photoanalysisd', 'email.maild', 'icloudmailagent'],
+  ...['calaccessd', 'dataaccess.dataaccessd', 'remindd', 'followupd', 'peopled', 'sociallayerd', 'avatarsd'],
+  ...[
+    'amsengagementd',
+    'financed',
+    'passd',
+    'gamed',
+    'SafariBookmarksSyncAgent',
+    'WebBookmarks.webbookmarksd',
+  ],
+  // Health, home, screen time and other devices.
+  ...['fitcore', 'fitnesscoachingd', 'fitnessintelligenced', 'homed', 'FamilyControlsAgent'],
+  ...['ScreenTimeAgent', 'ScreenTimeSettingsAgent', 'UsageTrackingAgent', 'nanoprefsyncd.2'],
+  ...['nanotimekitcompaniond', 'rapportd', 'sharingd', 'findmy.findmylocated'],
+  ...['telephonyutilities.callservicesd'],
+  // The shops, iCloud, the family and Apple Watch, each with the memory that the server of the test needs.
+  ...['appstored', 'itunesstored', 'itunescloudd', 'storekitd', 'amsondevicestoraged', 'askpermissiond'],
+  ...['ap.adprivacyd', 'ap.promotedcontentd', 'backgroundassets.user', 'assetsubscriptiond', 'jetpackassetd'],
+  ...['videosubscriptionsd', 'tvremoted', 'businessservicesd', 'ClipServices.clipserviced', 'bird', 'cloudd'],
+  ...['familycircled', 'coreidvd', 'Safari.passwordbreachd', 'StatusKitAgent', 'voicebankingd'],
+  ...['healthappd', 'finhealthd', 'homeeventsd', 'Maps.mapssyncd', 'nanomapscd', 'nanosystemsettingsd'],
+  ...['nanoappregistryd', 'addressbooksyncd', 'eventkitsyncd', 'companionappd', 'brook.brookcompaniond'],
+  ...['NPKCompanionAgent', 'bulletindistributord', 'appconduitd', 'wcd', 'replicatord'],
+  // The push service. It finds no Apple there and tries again without end, a processor full of log lines.
+  'apsd',
+].map((name) => `com.apple.${name}`);
+
+/**
+ * Turns those programs off on an iPhone that is not running. Its launchd reads this file when it starts;
+ * `simctl boot --disabledJob` is accepted and does nothing.
+ */
+export async function keepQuiet(udid, place = '/private/var/tmp') {
+  const folder = join(place, `com.apple.CoreSimulator.SimDevice.${udid}`);
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const lines = NOT_NEEDED.map((name) => `  <key>${name}</key>\n  <true/>`).join('\n');
+  await writeFile(
+    join(folder, 'disabled.plist'),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+${lines}
+</dict>
+</plist>
+`,
+  );
+}
 
 /** The iPhone that is named or running, or else the smallest one, which is started. */
 export async function chooseIphone(wanted) {
@@ -25,7 +99,9 @@ export async function chooseIphone(wanted) {
       'A virtual iPhone runs only on a Mac with Xcode. GitHub runs this part on every pull request that can reach it.',
     );
   }
-  const { devices } = JSON.parse(await simctl('list', 'devices', 'available', '--json'));
+  const { devices } = JSON.parse(
+    await output('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { longest: FIRST_ANSWER }),
+  );
   const phones = Object.values(devices)
     .flat()
     .filter(({ name }) => name.startsWith('iPhone'));
@@ -41,6 +117,8 @@ export async function chooseIphone(wanted) {
         : 'This Mac has no virtual iPhone. Open Xcode, Settings, Components, and add an iOS platform.',
     );
   }
+  // At GitHub alone, where it is thrown away: on somebody's own Mac the iPhone belongs to them.
+  if (process.env.GITHUB_ACTIONS && found.state === 'Shutdown') await keepQuiet(found.udid);
   // Starts it when it is not running, and waits until it is ready.
   await output('xcrun', ['simctl', 'bootstatus', found.udid, '-b'], { longest: START });
   console.log(`Using the virtual ${found.name}.`);

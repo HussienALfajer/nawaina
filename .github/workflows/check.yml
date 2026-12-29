@@ -240,6 +240,12 @@ jobs:
           echo $? > "$RUNNER_TEMP/database.ended"
           EOF
           nohup bash "$RUNNER_TEMP/database.sh" > "$RUNNER_TEMP/database.log" 2>&1 &
+      # Neither helps a test, and both take the processors of one (scripts/iphone.mjs says how little there is):
+      # the search of macOS reads every new file, and the first question to simctl looks through all virtual iPhones.
+      - name: Turn off the search of macOS, and let it find its virtual iPhones
+        run: |
+          sudo mdutil -a -i off
+          nohup xcrun simctl list devices available > /dev/null 2>&1 &
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7

@@ -1,12 +1,12 @@
 // What `pnpm check:phone --iphone` does when Flutter or the virtual iPhone gets stuck. The iPhone itself
 // runs only on a Mac: at GitHub, on main.
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { keepCrashes, watchStart, withoutTrace } from './iphone.mjs';
+import { keepCrashes, keepQuiet, watchStart, withoutTrace } from './iphone.mjs';
 import { output } from './run.mjs';
 
 /** As `flutter --verbose` 3.50.4 prints it on GitHub's Mac. */
@@ -131,4 +131,20 @@ test('the report of a crash during this check is kept, and nothing older or othe
   await keepCrashes(pictures, Date.now() - 60_000, reports);
   assert.deepEqual(readdirSync(pictures), ['crash-Runner-now.ips']);
   await keepCrashes(pictures, 0, join(reports, 'missing'));
+});
+
+test('an iPhone starts without what the apps do not need, and keeps what it cannot start without', async () => {
+  const place = mkdtempSync(join(tmpdir(), 'nawaina-quiet-'));
+  try {
+    await keepQuiet('0CB5E252', place);
+    const file = join(place, 'com.apple.CoreSimulator.SimDevice.0CB5E252', 'disabled.plist');
+    const off = [...readFileSync(file, 'utf8').matchAll(/<key>com\.apple\.(.+)<\/key>\s*<true\/>/g)].map(
+      ([, name]) => name,
+    );
+    for (const name of ['chronod', 'PosterBoard', 'apsd']) assert.ok(off.includes(name), name);
+    for (const name of ['nanoregistryd', 'sleepd', 'healthd', 'assistantd', 'locationd', 'sirittsd'])
+      assert.ok(!off.includes(name), name);
+  } finally {
+    rmSync(place, { recursive: true });
+  }
 });

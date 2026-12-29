@@ -75,8 +75,17 @@ export async function newCustomer(nawaina: TestEnvironment, number = inventedNum
   return { number, token: String(made.body.token) };
 }
 
-export async function newCaptain(nawaina: TestEnvironment, number = inventedNumber(), name = 'أحمد العلي') {
-  const { code, output } = await command(nawaina, 'captain:add', [number, '--name', name]);
+/** Without a plate the car gets one at random. */
+export async function newCaptain(
+  nawaina: TestEnvironment,
+  number = inventedNumber(),
+  name = 'أحمد العلي',
+  plate?: string,
+) {
+  const { code, output } = await command(nawaina, 'captain:add', [
+    ...[number, '--name', name],
+    ...(plate ? ['--plate', plate] : []),
+  ]);
   if (code !== 0) throw new Error(output);
   return { number };
 }

@@ -123,6 +123,7 @@ export interface Consents {
   given_to: string | null;
   how: Generated<string>;
   id: Generated<Int8>;
+  is_given: Generated<boolean>;
   version: string;
   which: Generated<string>;
 }
@@ -243,6 +244,7 @@ export interface PhoneRequests {
 }
 
 export interface PhoneSessions {
+  application_id: string | null;
   captain_id: string | null;
   created_at: Generated<Timestamp>;
   customer_id: string | null;

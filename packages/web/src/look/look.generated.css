@@ -76,6 +76,7 @@
   --size-icon-of-nothing: 40px;
   --size-noon-large: 104px;
   --size-noon-waiting: 74px;
+  --size-shutter: 82px;
   --size-noon-outline: 5px;
   --size-seat: 72px;
   --size-seat-height: 52px;
@@ -139,6 +140,7 @@
   --motion-word-comes: 500ms;
   --motion-receipt-prints: 1150ms;
   --motion-car-drives: 980ms;
+  --motion-car-arrives: 1350ms;
   --motion-tab-mark: 720ms;
   --motion-tab-icon: 820ms;
   --motion-tab-bar-goes: 500ms;

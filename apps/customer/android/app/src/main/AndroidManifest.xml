@@ -1,9 +1,18 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Flutter's template gives it to development builds only. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Where the captain meets the customer. Asked for while the app is open, and never behind it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- The apps share their packages, and only the captain photographs papers inside the app. The photo of the account
+         comes from the camera app of the phone, which needs nothing of this. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false" tools:node="replace"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" tools:node="replace"/>
     <uses-feature android:name="android.hardware.location" android:required="false"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <!-- Who is signed in stays on this phone: in no backup, and not moved to a new one (INV-12). -->

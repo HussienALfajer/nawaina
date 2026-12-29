@@ -53,7 +53,8 @@ export type RefusalCode =
   | 'date_not_valid'
   | 'picture_unreadable'
   | 'picture_too_large'
-  | 'car_busy';
+  | 'car_busy'
+  | 'joining_closed';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

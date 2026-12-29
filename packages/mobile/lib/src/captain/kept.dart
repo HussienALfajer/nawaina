@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../customer/map_scene.dart';
 import '../personal_shelf.dart';
+import 'joining/kept_joining.dart';
 import 'way_voice.dart' show VoiceChoice;
 import 'work.dart';
 
@@ -19,6 +20,9 @@ class KeptCaptain implements Kept {
 
   final SharedPreferences? _open;
   final _shelf = PersonalShelf();
+
+  /// Of somebody who is no captain yet: their application, and the pictures that have not arrived.
+  late final joining = KeptJoining(_shelf);
 
   /// The ride as the server said it last, without what has not arrived yet.
   CaptainRide? ride;
@@ -122,6 +126,7 @@ class KeptCaptain implements Kept {
       (json) =>
           kept.rides = [for (final ride in json as List) RideSummary.fromJson(ride as Map<String, dynamic>)],
     );
+    read(KeptJoining.name, mine[KeptJoining.name], kept.joining.read);
     read(_about, mine[_about], (json) => kept.about = json as Map<String, dynamic>);
     read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));
     read(_landmarks, open.getString(_landmarks), (json) {
@@ -175,5 +180,8 @@ class KeptCaptain implements Kept {
   Future<void> keepVoice(VoiceChoice value) async => _open?.setString(_voice, (voice = value).name);
 
   @override
-  Future<void> end() => _shelf.end();
+  Future<void> end() {
+    joining.end();
+    return _shelf.end();
+  }
 }

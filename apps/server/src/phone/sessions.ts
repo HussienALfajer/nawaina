@@ -6,10 +6,21 @@ import { ProblemError } from '../http/problem.ts';
 import { hashOf, Secrets } from '../staff/secrets.ts';
 import type { App } from './channel.ts';
 
-export type PhonePerson = { id: string; app: App; firstName: string; lastName: string; number: string };
+/** Whoever is not a captain yet has only an application, and its ID (F037). */
+export type PhonePerson = {
+  id: string;
+  app: App | 'applicant';
+  firstName: string;
+  lastName: string;
+  number: string;
+};
 
-export const signedOut = (reason?: 'other_phone' | 'ended') =>
+export const signedOut = (reason?: 'other_phone' | 'ended' | 'application_over') =>
   new ProblemError(401, 'signed_out', 'Nobody is signed in', reason && { reason });
+export const notACaptain = (title = 'No captain has this number') =>
+  new ProblemError(403, 'not_a_captain', title);
+const WHOSE = { customer: 'customer_id', captain: 'captain_id', applicant: 'application_id' } as const;
+const ENDED = { other_phone: 'other_phone', over: 'application_over' } as const;
 
 /** The sessions of the two apps. They have no end by time; a new phone ends the old one (D-047). */
 @Injectable()
@@ -33,7 +44,7 @@ export class PhoneSessions {
    */
   async open(db: Kysely<DB>, person: Pick<PhonePerson, 'id' | 'app'>, id: string): Promise<string> {
     const token = this.tokenOf(id);
-    const whose = person.app === 'customer' ? 'customer_id' : 'captain_id';
+    const whose = WHOSE[person.app];
     const there = await db.selectFrom('phone_sessions').select('id').where('id', '=', id).executeTakeFirst();
     if (there) return token;
     await db
@@ -56,19 +67,20 @@ export class PhoneSessions {
       .selectFrom('phone_sessions as s')
       .leftJoin('customers as c', 'c.id', 's.customer_id')
       .leftJoin('captains as k', 'k.id', 's.captain_id')
-      .select(['s.customer_id', 's.captain_id', 's.ended_at', 's.ended_why'])
+      .leftJoin('applications as a', 'a.id', 's.application_id')
+      .select(['s.customer_id', 's.captain_id', 's.application_id', 's.ended_at', 's.ended_why'])
       .select((eb) => [
-        eb.fn.coalesce('c.first_name', 'k.first_name').as('first_name'),
-        eb.fn.coalesce('c.last_name', 'k.last_name').as('last_name'),
-        eb.fn.coalesce('c.number', 'k.number').as('number'),
+        eb.fn.coalesce('c.first_name', 'k.first_name', 'a.first_name').as('first_name'),
+        eb.fn.coalesce('c.last_name', 'k.last_name', 'a.last_name').as('last_name'),
+        eb.fn.coalesce('c.number', 'k.number', 'a.phone').as('number'),
       ])
       .where('s.token_hash', '=', hashOf(token))
       .executeTakeFirst();
     if (!session) throw signedOut();
-    if (session.ended_at) throw signedOut(session.ended_why === 'other_phone' ? 'other_phone' : 'ended');
+    if (session.ended_at) throw signedOut(ENDED[session.ended_why as keyof typeof ENDED] ?? 'ended');
     return {
-      id: session.customer_id ?? session.captain_id ?? '',
-      app: session.customer_id ? 'customer' : 'captain',
+      id: session.customer_id ?? session.captain_id ?? session.application_id ?? '',
+      app: session.customer_id ? 'customer' : session.captain_id ? 'captain' : 'applicant',
       firstName: session.first_name ?? '',
       lastName: session.last_name ?? '',
       number: session.number ?? '',

@@ -2,16 +2,31 @@
 // the name of an owner (AC-7 of S-008).
 import { randomUUID } from 'node:crypto';
 import { Words } from './rides/shapes.ts';
-import { changeSetting, LINES, lockSetting, type Numbers, RANGES, settingAt } from './settings/settings.ts';
+import {
+  changeSetting,
+  LINES,
+  lockSetting,
+  type Numbers,
+  RANGES,
+  SWITCHES,
+  settingAt,
+} from './settings/settings.ts';
 import { writeLog } from './staff/audit-log.ts';
 import { ask, Mistake, run, words } from './staff/command.ts';
 import { may } from './staff/roles.ts';
 
 const isNumber = (name: string): name is keyof Numbers => Object.hasOwn(RANGES, name);
+const isSwitch = (name: string): name is (typeof SWITCHES)[number] =>
+  (SWITCHES as readonly string[]).includes(name);
 const isLine = (name: string): name is keyof typeof LINES => Object.hasOwn(LINES, name);
 
+type Changeable = keyof Numbers | keyof typeof LINES | (typeof SWITCHES)[number];
 /** The value that somebody typed. `none` takes a line of words away. */
-function readValue(name: keyof Numbers | keyof typeof LINES, typed: string): number | string | null {
+function readValue(name: Changeable, typed: string): number | string | boolean | null {
+  if (isSwitch(name)) {
+    if (typed === 'on' || typed === 'off') return typed === 'on';
+    throw new Mistake(`${name} is \`on\` or \`off\`.`);
+  }
   if (isLine(name)) {
     if (typed === 'none') return null;
     const line = Words(LINES[name]).safeParse(typed);
@@ -24,11 +39,13 @@ function readValue(name: keyof Numbers | keyof typeof LINES, typed: string): num
   throw new Mistake(`${name} is a whole number from ${least} to ${most}. "${typed}" is not.`);
 }
 
+const say = (value: unknown) => (typeof value === 'boolean' ? (value ? 'on' : 'off') : (value ?? 'none'));
+
 await run(async ({ signIn }) => {
   const { positionals, options } = words('pnpm setting <name> <value> --reason "<why>"', 2, ['reason']);
   const [name = '', typed = ''] = positionals;
-  if (!isNumber(name) && !isLine(name)) {
-    const all = [...Object.keys(RANGES), ...Object.keys(LINES)].join(', ');
+  if (!isNumber(name) && !isLine(name) && !isSwitch(name)) {
+    const all = [...Object.keys(RANGES), ...Object.keys(LINES), ...SWITCHES].join(', ');
     throw new Mistake(`There is no setting "${name}". There are: ${all}.`);
   }
   const value = readValue(name, typed);
@@ -59,5 +76,5 @@ await run(async ({ signIn }) => {
     return { old: before };
   });
   if (old === undefined) throw new Mistake('This account may not change settings. Nothing was changed.');
-  console.log(`✓ ${name} was ${old ?? 'none'} and is ${value ?? 'none'} now.`);
+  console.log(`✓ ${name} was ${say(old)} and is ${say(value)} now.`);
 });

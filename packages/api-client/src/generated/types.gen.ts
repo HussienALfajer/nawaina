@@ -59,15 +59,92 @@ export type PhoneSession = {
      */
     token: string;
     /**
-     * Null for somebody new. The token then opens only `POST /v1/me`, for half an hour.
+     * Null for an applicant, and for somebody new. The token of somebody new opens for half an hour only `POST /v1/me` in the app of the customers, and `POST /v1/joining` in the app of the captains.
      */
     person: Me | null;
+    /**
+     * Of an applicant, whose token reaches only `/v1/joining`.
+     */
+    joining?: Joining;
 };
 
 export type Me = {
     firstName: string;
     lastName: string;
     number: string;
+};
+
+export type Joining = {
+    state: 'draft' | 'sent' | 'rejected' | 'activated';
+    firstName: string | null;
+    lastName: string | null;
+    car: ApplicantCar | null;
+    /**
+     * That this car needs, in the order in which they are asked for.
+     */
+    papers: Array<JoiningPaper>;
+    /**
+     * The picture of the criminal record may be sent (LAW-7).
+     */
+    hasConsent: boolean;
+    sentAt: string | null;
+    interview: {
+        at: string;
+        note: string | null;
+    } | null;
+    /**
+     * Face, car and agreement are done. Only the activation is left.
+     */
+    isMet: boolean;
+    /**
+     * Why the application was rejected.
+     */
+    reason: string | null;
+    officeAddress: string | null;
+    officeHours: string | null;
+    /**
+     * A draft that nobody changes is erased after so many days.
+     */
+    draftKeptDays: number;
+    /**
+     * The same for the papers of a rejected application.
+     */
+    rejectedKeptDays: number;
+    /**
+     * How old a criminal record may be.
+     */
+    criminalRecordMonths: number;
+};
+
+export type ApplicantCar = {
+    type: 'taxi' | 'private';
+    /**
+     * With the year in which it was built.
+     */
+    model: string;
+    colour: string;
+    plate: string;
+    /**
+     * It is registered in the name of the applicant.
+     */
+    isOwn: boolean;
+};
+
+export type JoiningPaper = {
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+    state: 'missing' | 'arriving' | 'sent' | 'accepted' | 'sentBack' | 'toBring';
+    /**
+     * How many belong to it.
+     */
+    pictures: number;
+    /**
+     * The parts that are here, from 1.
+     */
+    arrived: Array<number>;
+    /**
+     * Why it was sent back, as somebody wrote it.
+     */
+    reason: string | null;
 };
 
 export type NewCustomer = {
@@ -272,6 +349,13 @@ export type PermissionSwitch = {
 export type Home = {
     now: string;
     supportPhone: string | null;
+    /**
+     * Where somebody helps whoever wants to become a captain. Absent before the team has written it.
+     */
+    office?: {
+        address: string;
+        hours: string | null;
+    };
     announcement: {
         text: string;
         until: string;
@@ -1493,20 +1577,6 @@ export type NewApplication = {
     hasConsented: true;
 };
 
-export type ApplicantCar = {
-    type: 'taxi' | 'private';
-    /**
-     * With the year in which it was built.
-     */
-    model: string;
-    colour: string;
-    plate: string;
-    /**
-     * It is registered in the name of the applicant.
-     */
-    isOwn: boolean;
-};
-
 export type Application = {
     id: string;
     number: string;
@@ -1765,6 +1835,37 @@ export type CaptainEvent = {
      * Which paper, with those about one.
      */
     document: string | null;
+};
+
+export type JoiningStart = {
+    /**
+     * Of the text that the person has agreed to.
+     */
+    consentVersion: string;
+};
+
+export type JoiningAbout = {
+    firstName: string;
+    lastName: string;
+    car: ApplicantCar | null;
+};
+
+export type RecordConsent = {
+    /**
+     * False when the person brings the paper to the interview.
+     */
+    isGiven: boolean;
+    /**
+     * Of the text that the person has agreed to.
+     */
+    version: string;
+};
+
+export type JoiningPicture = {
+    /**
+     * JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64.
+     */
+    picture: string;
 };
 
 export type CreateSignInCodeData = {
@@ -4495,3 +4596,248 @@ export type ReadCaptainHistoryResponses = {
 };
 
 export type ReadCaptainHistoryResponse = ReadCaptainHistoryResponses[keyof ReadCaptainHistoryResponses];
+
+export type WithdrawJoiningData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/joining';
+};
+
+export type WithdrawJoiningErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WithdrawJoiningError = WithdrawJoiningErrors[keyof WithdrawJoiningErrors];
+
+export type WithdrawJoiningResponses = {
+    /**
+     * Nothing of it is here any more
+     */
+    204: void;
+};
+
+export type WithdrawJoiningResponse = WithdrawJoiningResponses[keyof WithdrawJoiningResponses];
+
+export type ReadJoiningData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/joining';
+};
+
+export type ReadJoiningErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadJoiningError = ReadJoiningErrors[keyof ReadJoiningErrors];
+
+export type ReadJoiningResponses = {
+    /**
+     * As it is now
+     */
+    200: Joining;
+};
+
+export type ReadJoiningResponse = ReadJoiningResponses[keyof ReadJoiningResponses];
+
+export type StartJoiningData = {
+    body: JoiningStart;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/joining';
+};
+
+export type StartJoiningErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type StartJoiningError = StartJoiningErrors[keyof StartJoiningErrors];
+
+export type StartJoiningResponses = {
+    /**
+     * A draft, and signed in
+     */
+    201: PhoneSession;
+};
+
+export type StartJoiningResponse = StartJoiningResponses[keyof StartJoiningResponses];
+
+export type SayAboutMeData = {
+    body: JoiningAbout;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/joining';
+};
+
+export type SayAboutMeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SayAboutMeError = SayAboutMeErrors[keyof SayAboutMeErrors];
+
+export type SayAboutMeResponses = {
+    /**
+     * As it is now
+     */
+    200: Joining;
+};
+
+export type SayAboutMeResponse = SayAboutMeResponses[keyof SayAboutMeResponses];
+
+export type AnswerRecordConsentData = {
+    body: RecordConsent;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/joining/consents';
+};
+
+export type AnswerRecordConsentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerRecordConsentError = AnswerRecordConsentErrors[keyof AnswerRecordConsentErrors];
+
+export type AnswerRecordConsentResponses = {
+    /**
+     * As it is now
+     */
+    200: Joining;
+};
+
+export type AnswerRecordConsentResponse = AnswerRecordConsentResponses[keyof AnswerRecordConsentResponses];
+
+export type SendPaperPictureData = {
+    body: JoiningPicture;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+        part: number;
+    };
+    query?: never;
+    url: '/v1/joining/documents/{kind}/pictures/{part}';
+};
+
+export type SendPaperPictureErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendPaperPictureError = SendPaperPictureErrors[keyof SendPaperPictureErrors];
+
+export type SendPaperPictureResponses = {
+    /**
+     * As it is now
+     */
+    200: Joining;
+};
+
+export type SendPaperPictureResponse = SendPaperPictureResponses[keyof SendPaperPictureResponses];
+
+export type SendJoiningData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/joining/send';
+};
+
+export type SendJoiningErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendJoiningError = SendJoiningErrors[keyof SendJoiningErrors];
+
+export type SendJoiningResponses = {
+    /**
+     * As it is now
+     */
+    200: Joining;
+};
+
+export type SendJoiningResponse = SendJoiningResponses[keyof SendJoiningResponses];
+
+export type JoinAgainData = {
+    body: JoiningStart;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/joining/again';
+};
+
+export type JoinAgainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type JoinAgainError = JoinAgainErrors[keyof JoinAgainErrors];
+
+export type JoinAgainResponses = {
+    /**
+     * As it is now
+     */
+    200: Joining;
+};
+
+export type JoinAgainResponse = JoinAgainResponses[keyof JoinAgainResponses];

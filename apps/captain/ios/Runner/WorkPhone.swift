@@ -57,6 +57,8 @@ class WorkPhone: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDe
     case "quiet": quiet()
     case "say": voice.say(words["files"] as? [String] ?? [])
     case "hush": voice.hush()
+    case "settings": openSettings()
+    case "keepOutOfBackups": keepOutOfBackups(call.arguments as? String ?? "")
     default: return result(FlutterMethodNotImplemented)
     }
     result(nil)
@@ -105,6 +107,14 @@ class WorkPhone: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDe
         }
       }
     }
+  }
+
+  /// The pictures of papers that wait for the internet belong to this phone alone (INV-12).
+  private func keepOutOfBackups(_ path: String) {
+    var folder = URL(fileURLWithPath: path, isDirectory: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? folder.setResourceValues(values)
   }
 
   private func openSettings() {

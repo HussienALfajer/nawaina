@@ -5,9 +5,10 @@ import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import { settingAt } from '../settings/settings.ts';
-import { Secrets } from '../staff/secrets.ts';
+import { hashOf, Secrets } from '../staff/secrets.ts';
 import { type App, CodeChannel } from './channel.ts';
 import { countryCodeOf } from './number.ts';
+import { notACaptain, signedOut } from './sessions.ts';
 
 /** Longer than the longest limit counts, which is one Syrian day. */
 const FORGET_AFTER = sql`interval '2 days'`;
@@ -33,6 +34,20 @@ type Purpose = 'signIn' | 'application';
 /** One after the other for everything that these words name, until the transaction ends. */
 export const lockFor = (db: Kysely<DB>, what: string, words: string) =>
   sql`select pg_advisory_xact_lock(hashtextextended(${`${what} ${words}`}, 0))`.execute(db);
+
+/**
+ * The application that this number may still follow or continue. The caller holds the lock of the number, and
+ * with `isHeld` nobody decides about it, or erases it, until the transaction ends.
+ */
+export const openApplicationOf = (db: Kysely<DB>, number: string, isHeld = false) =>
+  db
+    .selectFrom('applications')
+    .select(['id', 'state'])
+    .where('phone', '=', number)
+    .orderBy('created_at', 'desc')
+    .limit(1)
+    .$if(isHeld, (query) => query.forUpdate())
+    .executeTakeFirst();
 
 @Injectable()
 export class Codes {
@@ -100,7 +115,10 @@ export class Codes {
         await forOffice(db);
       }
       const reached = await this.#sharedLimit(db, countryCode, addressHash);
-      if (app === 'captain' && !known && !forOffice) {
+      // Whoever has begun an application follows it, also when nobody new may begin one (F037).
+      const isApplicant = app === 'captain' && !known && (await openApplicationOf(db, number)) !== undefined;
+      const isStranger = app === 'captain' && !known && !isApplicant && !forOffice;
+      if (isStranger && !(await settingAt(db, 'joiningOpen'))) {
         // Counted, so that nobody asks for one number after the other who drives for us.
         if (reached === 'address') {
           this.#report(reached, countryCode);
@@ -110,7 +128,7 @@ export class Codes {
           .insertInto('sign_in_messages')
           .values({ country_code: countryCode, address_hash: addressHash })
           .execute();
-        return { refusal: new ProblemError(403, 'not_a_captain', 'No captain has this number') };
+        return { refusal: notACaptain() };
       }
 
       const sent = await db
@@ -124,7 +142,7 @@ export class Codes {
       if (!this.#channel.works) return this.#refused('shared');
       if (reached) {
         this.#report(reached, countryCode);
-        if (!known) return this.#refused('shared');
+        if (!known && !isApplicant) return this.#refused('shared');
       }
 
       await db
@@ -242,6 +260,36 @@ export class Codes {
       .where('id', '=', codeId)
       .where('sign_up_hash', 'is', null)
       .execute();
+  }
+
+  /**
+   * Whose code let them say who they are, in the transaction that makes the account or the application. It
+   * holds the lock of the number from here on, like every other step of this number.
+   */
+  async signingUp(
+    db: Kysely<DB>,
+    token: string,
+    app: App,
+    key: string,
+  ): Promise<{ id: string; number: string }> {
+    const mine = db
+      .selectFrom('sign_in_codes')
+      .where('sign_up_hash', '=', hashOf(token))
+      .where('app', '=', app);
+    const found = await mine.select('number').executeTakeFirst();
+    if (!found) throw signedOut();
+    await lockFor(db, 'number', found.number);
+    const code = await mine
+      .select(['id', 'number', 'signed_up_key'])
+      .select(sql<boolean>`sign_up_until > clock_timestamp()`.as('in_time'))
+      .executeTakeFirst();
+    // In its time the form opens as often as it is sent, always with the same account and session: whoever
+    // lost the answer may have changed a word before trying again, which makes it another request.
+    if (!code || !(code.in_time || code.signed_up_key === key)) throw signedOut();
+    if (!code.signed_up_key) {
+      await db.updateTable('sign_in_codes').set({ signed_up_key: key }).where('id', '=', code.id).execute();
+    }
+    return { id: code.id, number: code.number };
   }
 
   async #sharedLimit(db: Kysely<DB>, countryCode: string, addressHash: Buffer) {

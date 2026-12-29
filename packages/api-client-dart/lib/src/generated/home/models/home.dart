@@ -2,12 +2,16 @@
 
 import 'city_place.dart';
 import 'home_announcement.dart';
+import 'home_office.dart';
 import 'home_orders_paused.dart';
 
 class Home {
   const Home({
     required this.now,
     required this.supportPhone,
+
+    /// Where somebody helps whoever wants to become a captain. Absent before the team has written it.
+    this.office,
     required this.announcement,
     required this.ordersPaused,
 
@@ -44,6 +48,9 @@ class Home {
     return Home(
       now: DateTime.parse(json["now"] as String).toUtc(),
       supportPhone: json["supportPhone"] as String?,
+      office: json.containsKey("office")
+          ? HomeOffice.fromJson(json["office"] as Map<String, Object?>)
+          : null,
       announcement: json["announcement"] == null
           ? null
           : HomeAnnouncement.fromJson(
@@ -75,6 +82,9 @@ class Home {
 
   final String? supportPhone;
 
+  /// Where somebody helps whoever wants to become a captain. Absent before the team has written it.
+  final HomeOffice? office;
+
   final HomeAnnouncement? announcement;
 
   final HomeOrdersPaused? ordersPaused;
@@ -94,6 +104,7 @@ class Home {
   static const _knownKeys = <String>{
     "now",
     "supportPhone",
+    "office",
     "announcement",
     "ordersPaused",
     "pricesRiseAt",
@@ -109,6 +120,7 @@ class Home {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "now": this.now.toUtc().toIso8601String(),
     "supportPhone": this.supportPhone,
+    if (this.office != null) "office": this.office?.toJson(),
     "announcement": this.announcement?.toJson(),
     "ordersPaused": this.ordersPaused?.toJson(),
     "pricesRiseAt": this.pricesRiseAt?.toUtc().toIso8601String(),

@@ -14,8 +14,9 @@ import { Bearer, ForPhones, personIn } from '../rides/person.ts';
 import { notFound, placeOf } from '../rides/ride.ts';
 import { NamedPlace, RidePlace, Words } from '../rides/shapes.ts';
 import { Codes } from './codes.ts';
+import { Name } from './name.ts';
 import { PhoneSessions } from './sessions.ts';
-import { BirthDate, Gender, Name } from './sign-in.ts';
+import { BirthDate, Gender } from './sign-in.ts';
 
 /** Enough for everybody, and an end for somebody who would fill the database. */
 const MOST_PLACES = 20;

@@ -13,6 +13,7 @@ import 'exports.dart'
         CustomerRideClient,
         DocumentClient,
         HomeClient,
+        JoiningClient,
         LandmarkClient,
         LandmarkReviewClient,
         LogClient,
@@ -78,6 +79,11 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.HomeClient home = clients.HomeClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.JoiningClient joining = clients.JoiningClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

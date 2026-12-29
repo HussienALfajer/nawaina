@@ -449,6 +449,7 @@ abstract final class LookSize {
   static const double iconOfNothing = 40;
   static const double noonLarge = 104;
   static const double noonWaiting = 74;
+  static const double shutter = 82;
   static const double noonOutline = 5;
   static const double seat = 72;
   static const double seatHeight = 52;
@@ -515,6 +516,7 @@ abstract final class LookMotion {
   static const wordComes = Duration(milliseconds: 500);
   static const receiptPrints = Duration(milliseconds: 1150);
   static const carDrives = Duration(milliseconds: 980);
+  static const carArrives = Duration(milliseconds: 1350);
   static const tabMark = Duration(milliseconds: 720);
   static const tabIcon = Duration(milliseconds: 820);
   static const tabBarGoes = Duration(milliseconds: 500);
@@ -1375,6 +1377,30 @@ abstract final class LookIcons {
     ..moveTo(10, 18)
     ..lineTo(4, 12)
     ..lineTo(10, 6));
+
+  static final gallery = LookShape(line: Path()
+    ..moveTo(12, 22)
+    ..cubicTo(7.2859, 22, 4.9289, 22, 3.4645, 20.5355)
+    ..cubicTo(2, 19.0711, 2, 16.714, 2, 12)
+    ..cubicTo(2, 7.2859, 2, 4.9289, 3.4645, 3.4645)
+    ..cubicTo(4.9289, 2, 7.2859, 2, 12, 2)
+    ..cubicTo(16.714, 2, 19.0711, 2, 20.5355, 3.4645)
+    ..cubicTo(22, 4.9289, 22, 7.2859, 22, 12)
+    ..cubicTo(22, 16.714, 22, 19.0711, 20.5355, 20.5355)
+    ..cubicTo(19.0711, 22, 16.714, 22, 12, 22)
+    ..close()
+    ..moveTo(14, 8)
+    ..arcToPoint(const Offset(18, 8), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: true, clockwise: true)
+    ..arcToPoint(const Offset(14, 8), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: true, clockwise: true)
+    ..close()
+    ..moveTo(2, 12.5001)
+    ..lineTo(3.7516, 10.9675)
+    ..cubicTo(4.6629, 10.1702, 6.0363, 10.2159, 6.8925, 11.0721)
+    ..lineTo(11.1822, 15.3618)
+    ..cubicTo(11.8694, 16.0491, 12.9512, 16.1428, 13.7464, 15.5839)
+    ..lineTo(14.0446, 15.3744)
+    ..cubicTo(15.1888, 14.5702, 16.7369, 14.6634, 17.7765, 15.599)
+    ..lineTo(21, 18.5001));
 
   static final home = LookShape(line: Path()
     ..moveTo(7.884, 3.8669)

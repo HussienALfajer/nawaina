@@ -38,8 +38,9 @@ Each file is named after what it means, not what it shows, so that a drawing can
 | `emergency.svg` | `siren-rounded-linear` | Emergency |
 | `copy.svg` | `copy-linear` | Admin panel: copy the paper codes |
 | `download.svg` | `download-minimalistic-linear` | Admin panel: the paper codes as a file |
-| `camera.svg` | `camera-linear` | Admin panel: photographs a paper (S-016) |
-| `document.svg` | `document-text-linear` | Admin panel: a paper that is here (S-016) |
+| `camera.svg` | `camera-linear` | Photographs a paper: admin panel (S-016) and captain app (S-017) |
+| `gallery.svg` | `gallery-linear` | Captain app: a picture that the person already has (S-017) |
+| `document.svg` | `document-text-linear` | A paper: admin panel (S-016) and captain app (S-017) |
 | `team.svg` | `users-group-rounded-linear` | Admin panel: the team (S-016) |
 
 They are [Solar by 480 Design](https://www.figma.com/community/file/1166831539721848736), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), taken from `@iconify-json/solar` 1.2.18 on 2026-12-25 and 2026-12-26. Changed: their colours, and all lines of an icon are one path. An icon of which one is chosen has the area from its `-bold-duotone` drawing as a yellow layer. The authors also ask not to sell the set, pass it on under another name or build templates from it without asking.

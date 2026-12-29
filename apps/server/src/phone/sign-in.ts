@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Post, Req } fr
 import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { z } from 'zod';
+import { Joining } from '../captains/joining-shapes.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { Problem } from '../http/problem.ts';
 import { Secrets } from '../staff/secrets.ts';
@@ -10,7 +11,8 @@ import { CodeChannel } from './channel.ts';
 import { Codes } from './codes.ts';
 import { CONSENTS } from './consent.ts';
 import { Customers, type Entered } from './customers.ts';
-import { type PhonePerson, PhoneSessions } from './sessions.ts';
+import { Name } from './name.ts';
+import { notACaptain, type PhonePerson, PhoneSessions } from './sessions.ts';
 
 const App = z.enum(['customer', 'captain']);
 export const Number_ = z.string().max(20).describe('In its clean form, such as +963944000123.');
@@ -25,23 +27,18 @@ const NewPhoneSession = z
 type NewPhoneSession = z.infer<typeof NewPhoneSession>;
 const Me = z.object({ firstName: z.string(), lastName: z.string(), number: z.string() }).meta({ id: 'Me' });
 type Me = z.infer<typeof Me>;
-const PhoneSession = z
+export const PhoneSession = z
   .object({
     token: z.string().describe('For `Authorization`, after the word Bearer.'),
     person: Me.nullable().describe(
-      'Null for somebody new. The token then opens only `POST /v1/me`, for half an hour.',
+      'Null for an applicant, and for somebody new. The token of somebody new opens for half an hour only ' +
+        '`POST /v1/me` in the app of the customers, and `POST /v1/joining` in the app of the captains.',
     ),
+    joining: Joining.optional().describe('Of an applicant, whose token reaches only `/v1/joining`.'),
   })
   .meta({ id: 'PhoneSession' });
-type PhoneSession = z.infer<typeof PhoneSession>;
+export type PhoneSession = z.infer<typeof PhoneSession>;
 
-/** Printed on seats and tickets later, so nothing that breaks a line or turns the writing around. */
-export const Name = z
-  .string()
-  .trim()
-  .min(1)
-  .max(40)
-  .regex(/^[^\p{Cc}\p{Cs}\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/u, 'Letters only');
 const isBirthDate = (date: string) => date >= '1900-01-01' && date <= new Date().toISOString().slice(0, 10);
 export const BirthDate = z.iso.date().refine(isBirthDate, 'A day since 1900');
 export const Gender = z.enum(['man', 'woman']);
@@ -66,7 +63,10 @@ export const bearerOf = (request: Request): string | undefined =>
   /^Bearer (\S{1,100})$/.exec(request.header('Authorization') ?? '')?.[1];
 
 const shown = ({ firstName, lastName, number }: PhonePerson): Me => ({ firstName, lastName, number });
-const answer = ({ token, person }: Entered): PhoneSession => ({ token, person: person && shown(person) });
+export const answer = ({ token, person, joining }: Entered): PhoneSession => ({
+  ...{ token, person: person && shown(person) },
+  ...(joining && { joining }),
+});
 
 /** How customers and captains enter their app with a number and a code (D-047, D-050). */
 @Controller('v1')
@@ -125,7 +125,9 @@ export class PhoneSignInController {
   @ApiResponse({ status: 200, description: 'Who is signed in on this phone', standardSchema: Me })
   @Failure()
   async me(@Req() request: Request): Promise<Me> {
-    return shown(await this.#sessions.use(bearerOf(request)));
+    const person = await this.#sessions.use(bearerOf(request));
+    if (person.app === 'applicant') throw notACaptain();
+    return shown(person);
   }
 
   @Post('me')

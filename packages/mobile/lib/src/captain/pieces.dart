@@ -584,3 +584,51 @@ class EndOfOffer extends StatelessWidget {
     ),
   );
 }
+
+/// The lost connection, over the page and never on it.
+class UnderStrip extends StatelessWidget {
+  const UnderStrip({required this.strip, required this.child, super.key});
+  final String? strip;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    final strip = this.strip;
+    final phone = MediaQuery.of(context);
+    return Column(
+      children: [
+        Growing(
+          alignment: Alignment.bottomCenter,
+          child: strip == null
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  color: colours.offline,
+                  padding: EdgeInsets.fromLTRB(18, 9 + phone.padding.top, 18, 9),
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      LookIcon(LookIcons.offline, colour: colours.onOffline),
+                      Expanded(
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            '${Texts.of(context).offline}. $strip',
+                            style: LookType.driving.copyWith(color: colours.onOffline, height: 1.35),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+        Expanded(
+          child: MediaQuery(
+            data: strip == null ? phone : phone.copyWith(padding: phone.padding.copyWith(top: 0)),
+            child: child,
+          ),
+        ),
+      ],
+    );
+  }
+}

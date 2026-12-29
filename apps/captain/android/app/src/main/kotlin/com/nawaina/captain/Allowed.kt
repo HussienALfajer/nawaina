@@ -100,7 +100,8 @@ class Allowed(private val context: Context) {
         screen.requestPermissions(permissions.toTypedArray(), number)
     }
 
-    private fun openOwnPage(screen: Activity) =
+    /** Where the camera is allowed again after a second no, for which Android never asks. */
+    fun openOwnPage(screen: Activity) =
         open(
             screen,
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),

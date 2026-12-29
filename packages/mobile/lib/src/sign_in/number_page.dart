@@ -1,9 +1,15 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show Home;
 
 import '../api.dart';
 import '../app.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../captain/joining/pieces.dart' show TileAndWords;
+import '../customer/phone.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
@@ -28,8 +34,16 @@ class NumberPage extends StatelessWidget {
     required this.said,
     required this.isLow,
     required this.onSend,
+    required this.home,
+    required this.onJoin,
     super.key,
   });
+
+  /// Whom to call about becoming a captain. Null until the server has said it.
+  final ValueListenable<Home?> home;
+
+  /// Somebody reads how to become a captain.
+  final VoidCallback onJoin;
 
   final MobileApp app;
   final TextEditingController controller;
@@ -161,12 +175,18 @@ class NumberPage extends StatelessWidget {
     );
 
     if (failure case final failed?) {
-      return notice(NoticeKind.error, switch (failed) {
+      final why = notice(NoticeKind.error, switch (failed) {
         Refused(:final problem) when problem.code == 'not_a_captain' => texts.notCaptain,
         Refused(:final problem) when problem.code == 'too_many_messages' =>
           problem.reason == 'number' ? texts.tooManyMessages : texts.noMessagesNow,
         _ => failureText(texts, failed),
       });
+      if (failed is! Refused || failed.problem.code != 'not_a_captain') return why;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LookSpace.tight,
+        children: [why, line(texts.joiningClosed)],
+      );
     }
     if (isEmpty) {
       return said == null
@@ -217,29 +237,41 @@ class NumberPage extends StatelessWidget {
 
   void _showJoin(BuildContext context) {
     final texts = Texts.of(context);
+    onJoin();
     showSheet<void>(
       context,
       title: texts.joinTitle,
       children: (context) {
-        final colours = coloursOf(context);
-        final soft = LookType.text.copyWith(color: colours.soft);
+        final soft = LookType.text.copyWith(color: coloursOf(context).soft);
         return [
           Text(texts.joinPapers, style: soft),
-          for (final paper in [texts.joinIdentity, texts.joinLicence, texts.joinRecord, texts.joinCar])
-            Row(
-              spacing: LookSpace.tight,
-              children: [
-                LookIcon(LookIcons.check, colour: colours.good, line: 2),
-                Expanded(
-                  child: Text(paper, style: LookType.label.copyWith(color: colours.ink)),
-                ),
-              ],
-            ),
+          for (final (icon, paper) in [
+            (LookIcons.account, texts.joinIdentity),
+            (LookIcons.document, texts.joinRecord),
+            (LookIcons.taxi, texts.joinCar),
+            (LookIcons.captain, texts.joinOwner),
+          ])
+            TileAndWords(icon: icon, title: paper, isStrong: false),
           Text(texts.joinThen, style: soft),
           Button(
-            text: texts.understood,
-            kind: ButtonKind.secondary,
-            onPress: () => Navigator.of(context).pop(),
+            text: texts.writeMyNumber,
+            onPress: () {
+              Navigator.of(context).pop();
+              focus.requestFocus();
+            },
+          ),
+          // Last, so that nothing moves when it comes.
+          ValueListenableBuilder(
+            valueListenable: home,
+            builder: (context, home, _) => home?.supportPhone == null
+                ? const SizedBox()
+                : LineComes(
+                    child: Button(
+                      text: texts.ratherCall,
+                      kind: ButtonKind.call,
+                      onPress: () => unawaited(dial(home!.supportPhone!)),
+                    ),
+                  ),
           ),
         ];
       },

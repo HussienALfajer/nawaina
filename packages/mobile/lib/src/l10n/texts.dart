@@ -283,20 +283,14 @@ abstract class Texts {
   /// No description provided for @joinPapers.
   ///
   /// In ar, this message translates to:
-  /// **'جهّز هذه الأوراق، ثم اتصل بنا:'**
+  /// **'جهّز هذه الأوراق، ثم اكتب رقمك وصوّرها من هاتفك:'**
   String get joinPapers;
 
   /// No description provided for @joinIdentity.
   ///
   /// In ar, this message translates to:
-  /// **'الهوية'**
+  /// **'هويتك ورخصة قيادتك'**
   String get joinIdentity;
-
-  /// No description provided for @joinLicence.
-  ///
-  /// In ar, this message translates to:
-  /// **'رخصة القيادة'**
-  String get joinLicence;
 
   /// No description provided for @joinRecord.
   ///
@@ -307,14 +301,1142 @@ abstract class Texts {
   /// No description provided for @joinCar.
   ///
   /// In ar, this message translates to:
-  /// **'أوراق السيارة وصور لها'**
+  /// **'أوراق السيارة وتأمينها وصور لها'**
   String get joinCar;
+
+  /// No description provided for @joinOwner.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن لم تكن باسمك: موافقة صاحبها وهويته'**
+  String get joinOwner;
 
   /// No description provided for @joinThen.
   ///
   /// In ar, this message translates to:
   /// **'نراجعها ونقابلك ونفحص السيارة، ثم نفتح حسابك.'**
   String get joinThen;
+
+  /// No description provided for @writeMyNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكتب رقمي'**
+  String get writeMyNumber;
+
+  /// No description provided for @ratherCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'أفضّل أن أتصل'**
+  String get ratherCall;
+
+  /// No description provided for @joiningClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نفتح باب الانضمام بعد. نراك قريبًا.'**
+  String get joiningClosed;
+
+  /// No description provided for @joining.
+  ///
+  /// In ar, this message translates to:
+  /// **'انضم إلى نوينا'**
+  String get joining;
+
+  /// No description provided for @joiningWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الرقم ليس لكابتن بعد. نفتح لك حسابًا في 4 خطوات:'**
+  String get joiningWhat;
+
+  /// No description provided for @stepPhotograph.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصوّر أوراقك من هنا'**
+  String get stepPhotograph;
+
+  /// No description provided for @stepPhotographWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكمل متى شئت، وما أرسلته يبقى محفوظًا'**
+  String get stepPhotographWhat;
+
+  /// No description provided for @stepReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجعها'**
+  String get stepReview;
+
+  /// No description provided for @stepReviewWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجد الجواب هنا'**
+  String get stepReviewWhat;
+
+  /// No description provided for @stepMeet.
+  ///
+  /// In ar, this message translates to:
+  /// **'نقابلك ونفحص السيارة'**
+  String get stepMeet;
+
+  /// No description provided for @stepMeetWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'وتوقّع الاتفاق في الموعد نفسه'**
+  String get stepMeetWhat;
+
+  /// No description provided for @stepBegin.
+  ///
+  /// In ar, this message translates to:
+  /// **'تبدأ العمل'**
+  String get stepBegin;
+
+  /// No description provided for @joiningAgrees.
+  ///
+  /// In ar, this message translates to:
+  /// **'حين تبدأ الطلب، توافق أن تحفظ نوينا بياناتك وصور أوراقك لتراجع طلبك.'**
+  String get joiningAgrees;
+
+  /// No description provided for @startJoining.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ الطلب'**
+  String get startJoining;
+
+  /// No description provided for @wantHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'أريد من يساعدني'**
+  String get wantHelp;
+
+  /// No description provided for @officeHelps.
+  ///
+  /// In ar, this message translates to:
+  /// **'نساعدك في المكتب'**
+  String get officeHelps;
+
+  /// No description provided for @officeHelpsWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحضر أوراقك وسيارتك، ونصوّرها نحن بدلًا عنك. وتتابع طلبك من هنا بالرقم نفسه.'**
+  String get officeHelpsWhat;
+
+  /// No description provided for @officeOfNawaina.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكتب نوينا'**
+  String get officeOfNawaina;
+
+  /// No description provided for @aboutApplicant.
+  ///
+  /// In ar, this message translates to:
+  /// **'عنك'**
+  String get aboutApplicant;
+
+  /// No description provided for @whatIsYourName.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما اسمك؟'**
+  String get whatIsYourName;
+
+  /// No description provided for @asOnTheIdentity.
+  ///
+  /// In ar, this message translates to:
+  /// **'كما هو مكتوب في الهوية.'**
+  String get asOnTheIdentity;
+
+  /// No description provided for @bothNamesFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب اسمك وكنيتك'**
+  String get bothNamesFirst;
+
+  /// No description provided for @next.
+  ///
+  /// In ar, this message translates to:
+  /// **'التالي'**
+  String get next;
+
+  /// No description provided for @yourCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيارتك'**
+  String get yourCar;
+
+  /// No description provided for @whichCarDoYouDrive.
+  ///
+  /// In ar, this message translates to:
+  /// **'بأي سيارة تعمل؟'**
+  String get whichCarDoYouDrive;
+
+  /// No description provided for @yellowTaxi.
+  ///
+  /// In ar, this message translates to:
+  /// **'تكسي أصفر'**
+  String get yellowTaxi;
+
+  /// No description provided for @carModelAndYear.
+  ///
+  /// In ar, this message translates to:
+  /// **'النوع وسنة الصنع'**
+  String get carModelAndYear;
+
+  /// No description provided for @carModelExample.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيا ريو 2012'**
+  String get carModelExample;
+
+  /// No description provided for @carColours.
+  ///
+  /// In ar, this message translates to:
+  /// **'أبيض|أسود|فضي|رمادي|أحمر|أزرق'**
+  String get carColours;
+
+  /// No description provided for @carYellow.
+  ///
+  /// In ar, this message translates to:
+  /// **'أصفر'**
+  String get carYellow;
+
+  /// No description provided for @plateNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم اللوحة'**
+  String get plateNumber;
+
+  /// No description provided for @plateExample.
+  ///
+  /// In ar, this message translates to:
+  /// **'حلب 156640'**
+  String get plateExample;
+
+  /// No description provided for @isCarYours.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل السيارة باسمك؟'**
+  String get isCarYours;
+
+  /// No description provided for @carIsMine.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، باسمي'**
+  String get carIsMine;
+
+  /// No description provided for @carIsOthers.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، لشخص آخر'**
+  String get carIsOthers;
+
+  /// No description provided for @carIsOthersWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتاج موافقته الموقّعة وصورة هويته'**
+  String get carIsOthersWhat;
+
+  /// No description provided for @chooseCarFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر نوع السيارة'**
+  String get chooseCarFirst;
+
+  /// No description provided for @modelFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب نوعها'**
+  String get modelFirst;
+
+  /// No description provided for @colourFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر لونها'**
+  String get colourFirst;
+
+  /// No description provided for @plateFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب رقم اللوحة'**
+  String get plateFirst;
+
+  /// No description provided for @yourPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوراقك'**
+  String get yourPapers;
+
+  /// No description provided for @papersOfCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'السيارة'**
+  String get papersOfCar;
+
+  /// No description provided for @photographPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, few{صوّر {count} أوراق} many{صوّر {count} ورقة} other{صوّر {count} ورقة}}'**
+  String photographPapers(int count);
+
+  /// No description provided for @photographedOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'صوّرت {done} من {all}'**
+  String photographedOf(int done, int all);
+
+  /// No description provided for @allPapersReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل الأوراق جاهزة'**
+  String get allPapersReady;
+
+  /// No description provided for @papersKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'تستطيع أن تخرج وتكمل لاحقًا. ما أرسلته محفوظ، ونحذفه إن تركت الطلب {days, plural, =1{يومًا واحدًا} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}.'**
+  String papersKept(int days);
+
+  /// No description provided for @papersKeptSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'تستطيع أن تخرج وتكمل لاحقًا. ما أرسلته محفوظ.'**
+  String get papersKeptSent;
+
+  /// No description provided for @whoSeesPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يراها إلا من يراجع طلبك، ونكتب اسم كل من فتحها.'**
+  String get whoSeesPapers;
+
+  /// No description provided for @deleteApplication.
+  ///
+  /// In ar, this message translates to:
+  /// **'احذف الطلب'**
+  String get deleteApplication;
+
+  /// No description provided for @firstPaper.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابدأ: {paper}'**
+  String firstPaper(String paper);
+
+  /// No description provided for @nextPaper.
+  ///
+  /// In ar, this message translates to:
+  /// **'التالية: {paper}'**
+  String nextPaper(String paper);
+
+  /// No description provided for @sendItAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلها مرة أخرى'**
+  String get sendItAgain;
+
+  /// No description provided for @sendApplication.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل الطلب'**
+  String get sendApplication;
+
+  /// No description provided for @sendPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل الأوراق'**
+  String get sendPapers;
+
+  /// No description provided for @paperSending.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرسلها'**
+  String get paperSending;
+
+  /// No description provided for @paperArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت'**
+  String get paperArrived;
+
+  /// No description provided for @paperAccepted.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبلناها'**
+  String get paperAccepted;
+
+  /// No description provided for @paperWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'محفوظة على هاتفك، تُرسل حين يعود الإنترنت'**
+  String get paperWaits;
+
+  /// No description provided for @paperFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تصل، وهي محفوظة على هاتفك'**
+  String get paperFailed;
+
+  /// No description provided for @paperToBring.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحضرها معك إلى المقابلة'**
+  String get paperToBring;
+
+  /// No description provided for @paperLacks.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينقصها: {part}'**
+  String paperLacks(String part);
+
+  /// No description provided for @pictureNotTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: لم تُفتح الصورة عندنا. صوّرها مرة أخرى.'**
+  String pictureNotTaken(String paper);
+
+  /// No description provided for @paperIsHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت الصورة. تستطيع أن تبدلها قبل أن ترسل الطلب.'**
+  String get paperIsHere;
+
+  /// No description provided for @paperIsKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة محفوظة على هاتفك. تستطيع أن تبدلها قبل أن ترسل الطلب.'**
+  String get paperIsKept;
+
+  /// No description provided for @photographAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'صوّرها من جديد'**
+  String get photographAgain;
+
+  /// No description provided for @pictureIsGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة جيدة'**
+  String get pictureIsGood;
+
+  /// No description provided for @portrait.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورتك الشخصية'**
+  String get portrait;
+
+  /// No description provided for @portraitHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يراها الزبون قبل أن يركب معك'**
+  String get portraitHint;
+
+  /// No description provided for @portraitPart.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجهك، بلا نظارة شمسية'**
+  String get portraitPart;
+
+  /// No description provided for @identityCard.
+  ///
+  /// In ar, this message translates to:
+  /// **'الهوية'**
+  String get identityCard;
+
+  /// No description provided for @bothSides.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوجهان'**
+  String get bothSides;
+
+  /// No description provided for @identityFront.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجه الهوية'**
+  String get identityFront;
+
+  /// No description provided for @identityBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظهر الهوية'**
+  String get identityBack;
+
+  /// No description provided for @drivingLicence.
+  ///
+  /// In ar, this message translates to:
+  /// **'رخصة القيادة'**
+  String get drivingLicence;
+
+  /// No description provided for @licenceFront.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجه الرخصة'**
+  String get licenceFront;
+
+  /// No description provided for @licenceBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظهر الرخصة'**
+  String get licenceBack;
+
+  /// No description provided for @criminalRecord.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورقة «لا حكم عليه»'**
+  String get criminalRecord;
+
+  /// No description provided for @criminalRecordHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'{months, plural, =1{صدرت خلال آخر شهر} =2{صدرت خلال آخر شهرين} few{صدرت خلال آخر {months} أشهر} many{صدرت خلال آخر {months} شهرًا} other{صدرت خلال آخر {months} شهر}}'**
+  String criminalRecordHint(int months);
+
+  /// No description provided for @wholePaper.
+  ///
+  /// In ar, this message translates to:
+  /// **'الورقة كاملة'**
+  String get wholePaper;
+
+  /// No description provided for @carPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوراق السيارة'**
+  String get carPapers;
+
+  /// No description provided for @carPapersFront.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوجه الأول'**
+  String get carPapersFront;
+
+  /// No description provided for @carPapersBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوجه الثاني'**
+  String get carPapersBack;
+
+  /// No description provided for @insurance.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأمين السيارة'**
+  String get insurance;
+
+  /// No description provided for @insuranceHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ساري اليوم'**
+  String get insuranceHint;
+
+  /// No description provided for @carPhotos.
+  ///
+  /// In ar, this message translates to:
+  /// **'صور السيارة'**
+  String get carPhotos;
+
+  /// No description provided for @carPhotosHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'4 صور'**
+  String get carPhotosHint;
+
+  /// No description provided for @carFromFront.
+  ///
+  /// In ar, this message translates to:
+  /// **'من الأمام، واللوحة ظاهرة'**
+  String get carFromFront;
+
+  /// No description provided for @carFromBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'من الخلف'**
+  String get carFromBack;
+
+  /// No description provided for @carFromSide.
+  ///
+  /// In ar, this message translates to:
+  /// **'من الجانب'**
+  String get carFromSide;
+
+  /// No description provided for @carInside.
+  ///
+  /// In ar, this message translates to:
+  /// **'من الداخل'**
+  String get carInside;
+
+  /// No description provided for @transportPermit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصريح النقل بالتطبيق'**
+  String get transportPermit;
+
+  /// No description provided for @transportPermitHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'للسيارة الخاصة فقط'**
+  String get transportPermitHint;
+
+  /// No description provided for @ownerConsent.
+  ///
+  /// In ar, this message translates to:
+  /// **'موافقة صاحب السيارة'**
+  String get ownerConsent;
+
+  /// No description provided for @ownerConsentHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورقة موقّعة، فيها اسمك ورقم اللوحة'**
+  String get ownerConsentHint;
+
+  /// No description provided for @ownerIdentityCard.
+  ///
+  /// In ar, this message translates to:
+  /// **'هوية صاحب السيارة'**
+  String get ownerIdentityCard;
+
+  /// No description provided for @beforeRecord.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل أن تصوّرها'**
+  String get beforeRecord;
+
+  /// No description provided for @recordIsPrivate.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه الورقة خاصة جدًا، والقانون يطلب موافقتك المكتوبة عليها وحدها.'**
+  String get recordIsPrivate;
+
+  /// No description provided for @recordWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'لماذا نطلبها؟'**
+  String get recordWhy;
+
+  /// No description provided for @recordWhyAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'لنطمئن الزبائن أن كل كابتن رُوجع.'**
+  String get recordWhyAnswer;
+
+  /// No description provided for @recordWho.
+  ///
+  /// In ar, this message translates to:
+  /// **'من يراها؟'**
+  String get recordWho;
+
+  /// No description provided for @recordWhoAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'من يراجع طلبك في نوينا فقط، ويُكتب اسمه حين يفتحها.'**
+  String get recordWhoAnswer;
+
+  /// No description provided for @recordHowLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى متى؟'**
+  String get recordHowLong;
+
+  /// No description provided for @recordHowLongAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحذف صورتها يوم نقرر في طلبك، ونحفظ أننا رأيناها وتاريخها.'**
+  String get recordHowLongAnswer;
+
+  /// No description provided for @recordConsent.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوافق أن تحفظ نوينا صورة هذه الورقة لهذا السبب فقط.'**
+  String get recordConsent;
+
+  /// No description provided for @agreeFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'وافق أولًا'**
+  String get agreeFirst;
+
+  /// No description provided for @agreeAndPhotograph.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوافق وأصوّرها'**
+  String get agreeAndPhotograph;
+
+  /// No description provided for @bringItInstead.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، أحضرها معي إلى المقابلة'**
+  String get bringItInstead;
+
+  /// No description provided for @takePicture.
+  ///
+  /// In ar, this message translates to:
+  /// **'صوّر'**
+  String get takePicture;
+
+  /// No description provided for @fromMyPictures.
+  ///
+  /// In ar, this message translates to:
+  /// **'من صوري'**
+  String get fromMyPictures;
+
+  /// No description provided for @isTextClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تُقرأ كل الكتابة؟'**
+  String get isTextClear;
+
+  /// No description provided for @isPictureClear.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل الصورة واضحة؟'**
+  String get isPictureClear;
+
+  /// No description provided for @unclearAsksAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن لم تكن واضحة، نطلبها منك مرة أخرى.'**
+  String get unclearAsksAgain;
+
+  /// No description provided for @tipDaylight.
+  ///
+  /// In ar, this message translates to:
+  /// **'في ضوء النهار.'**
+  String get tipDaylight;
+
+  /// No description provided for @tipFace.
+  ///
+  /// In ar, this message translates to:
+  /// **'انظر إلى الهاتف، والضوء أمامك.'**
+  String get tipFace;
+
+  /// No description provided for @tipPaper.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضعها على سطح داكن، داخل الإطار.'**
+  String get tipPaper;
+
+  /// No description provided for @clearNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'واضحة، التالية'**
+  String get clearNext;
+
+  /// No description provided for @clearSend.
+  ///
+  /// In ar, this message translates to:
+  /// **'واضحة، أرسلها'**
+  String get clearSend;
+
+  /// No description provided for @takeAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعد التصوير'**
+  String get takeAgain;
+
+  /// No description provided for @pictureOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصورة {at} من {all}'**
+  String pictureOf(int at, int all);
+
+  /// No description provided for @cameraLocked.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكاميرا مقفلة على نوينا'**
+  String get cameraLocked;
+
+  /// No description provided for @cameraLockedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بها من إعدادات هاتفك، أو اختر صورة عندك.'**
+  String get cameraLockedWhat;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الإعدادات'**
+  String get openSettings;
+
+  /// No description provided for @cameraBroken.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تفتح الكاميرا'**
+  String get cameraBroken;
+
+  /// No description provided for @cameraBrokenWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغلق أي تطبيق آخر يستعملها وجرّب مرة أخرى، أو اختر صورة عندك.'**
+  String get cameraBrokenWhat;
+
+  /// No description provided for @pictureUnreadable.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نستطع فتح هذه الصورة. صوّرها، أو اختر صورة أخرى.'**
+  String get pictureUnreadable;
+
+  /// No description provided for @pictureNotKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نستطع حفظ الصورة. تأكد أن في هاتفك مساحة، ثم جرّب مرة أخرى.'**
+  String get pictureNotKept;
+
+  /// No description provided for @yourApplication.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك'**
+  String get yourApplication;
+
+  /// No description provided for @needAnotherPicture.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتاج صورة أخرى'**
+  String get needAnotherPicture;
+
+  /// No description provided for @needAnotherPictureWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'الباقي وصل ومحفوظ.'**
+  String get needAnotherPictureWhat;
+
+  /// No description provided for @waitForPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'ننتظر أوراقك'**
+  String get waitForPapers;
+
+  /// No description provided for @waitForPapersWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'يصوّرها المكتب عنك، أو صوّرها أنت من هنا.'**
+  String get waitForPapersWhat;
+
+  /// No description provided for @weReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع أوراقك'**
+  String get weReview;
+
+  /// No description provided for @weReviewWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تجد الجواب هنا، ونتصل بك إن احتجنا شيئًا.'**
+  String get weReviewWhat;
+
+  /// No description provided for @weMeet.
+  ///
+  /// In ar, this message translates to:
+  /// **'نلتقي بك'**
+  String get weMeet;
+
+  /// No description provided for @weMeetWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحضر الأوراق الأصلية، وتعال بالسيارة.'**
+  String get weMeetWhat;
+
+  /// No description provided for @weMeetWhatRecord.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحضر الأوراق الأصلية، ومعها ورقة «لا حكم عليه»، وتعال بالسيارة.'**
+  String get weMeetWhatRecord;
+
+  /// No description provided for @papersAccepted.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوراقك مقبولة'**
+  String get papersAccepted;
+
+  /// No description provided for @papersAcceptedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نتصل بك لنتفق على موعد المقابلة.'**
+  String get papersAcceptedWhat;
+
+  /// No description provided for @oneStepLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقيت خطوة عندنا'**
+  String get oneStepLeft;
+
+  /// No description provided for @oneStepLeftWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نفتح حسابك بعد قليل.'**
+  String get oneStepLeftWhat;
+
+  /// No description provided for @recordLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقيت ورقة «لا حكم عليه»'**
+  String get recordLeft;
+
+  /// No description provided for @recordLeftWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحضرها إلى المكتب لنفتح حسابك.'**
+  String get recordLeftWhat;
+
+  /// No description provided for @yourMeeting.
+  ///
+  /// In ar, this message translates to:
+  /// **'موعدك'**
+  String get yourMeeting;
+
+  /// No description provided for @atHour.
+  ///
+  /// In ar, this message translates to:
+  /// **'الساعة {time}'**
+  String atHour(String time);
+
+  /// No description provided for @beforeMeeting.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل الموعد: {note}'**
+  String beforeMeeting(String note);
+
+  /// No description provided for @papersLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{بقيت ورقة واحدة} =2{بقيت ورقتان} few{بقيت {count} أوراق} many{بقيت {count} ورقة} other{بقيت {count} ورقة}}'**
+  String papersLeft(int count);
+
+  /// No description provided for @papersLeftPhotograph.
+  ///
+  /// In ar, this message translates to:
+  /// **'{left}، صوّرها'**
+  String papersLeftPhotograph(String left);
+
+  /// No description provided for @allArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل كل شيء. لا حاجة أن تنتظر هنا.'**
+  String get allArrived;
+
+  /// No description provided for @pathArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل طلبك'**
+  String get pathArrived;
+
+  /// No description provided for @pathPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأوراق'**
+  String get pathPapers;
+
+  /// No description provided for @pathPapersBring.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقيت ورقة تحضرها معك'**
+  String get pathPapersBring;
+
+  /// No description provided for @pathPapersAccepted.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبلناها كلها'**
+  String get pathPapersAccepted;
+
+  /// No description provided for @pathPapersPicture.
+  ///
+  /// In ar, this message translates to:
+  /// **'ننتظر صورة منك'**
+  String get pathPapersPicture;
+
+  /// No description provided for @pathPapersReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجعها الآن'**
+  String get pathPapersReview;
+
+  /// No description provided for @pathMeet.
+  ///
+  /// In ar, this message translates to:
+  /// **'المقابلة وفحص السيارة'**
+  String get pathMeet;
+
+  /// No description provided for @pathMeetWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'وتوقّع الاتفاق'**
+  String get pathMeetWhat;
+
+  /// No description provided for @withdrawApplication.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسحب الطلب'**
+  String get withdrawApplication;
+
+  /// No description provided for @timeDoesNotFit.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يناسبني الموعد'**
+  String get timeDoesNotFit;
+
+  /// No description provided for @whenDoesItFit.
+  ///
+  /// In ar, this message translates to:
+  /// **'متى يناسبك؟'**
+  String get whenDoesItFit;
+
+  /// No description provided for @whenDoesItFitWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل بنا ونغيّر الموعد معك. الموعد الجديد يظهر هنا.'**
+  String get whenDoesItFitWhat;
+
+  /// No description provided for @keepMeeting.
+  ///
+  /// In ar, this message translates to:
+  /// **'أبقي الموعد'**
+  String get keepMeeting;
+
+  /// No description provided for @rejected.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نقبل طلبك هذه المرة'**
+  String get rejected;
+
+  /// No description provided for @reviewerWrote.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتب لك من راجعه'**
+  String get reviewerWrote;
+
+  /// No description provided for @rejectedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن أصلحت هذا، فقدّم من جديد. تبقى أوراقك المقبولة {days, plural, =1{يومًا واحدًا} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}} حتى لا تصوّرها مرة ثانية، ثم نحذفها. أما ورقة «لا حكم عليه» فحذفناها الآن.'**
+  String rejectedWhat(int days);
+
+  /// No description provided for @againAgrees.
+  ///
+  /// In ar, this message translates to:
+  /// **'حين تقدّم من جديد، توافق أن تحفظ نوينا بياناتك وصور أوراقك لتراجع طلبك.'**
+  String get againAgrees;
+
+  /// No description provided for @applyAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'قدّم من جديد'**
+  String get applyAgain;
+
+  /// No description provided for @deletePapersNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'احذف أوراقي الآن'**
+  String get deletePapersNow;
+
+  /// No description provided for @deleteQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحذف الطلب؟'**
+  String get deleteQuestion;
+
+  /// No description provided for @deleteQuestionWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحذف كل الأوراق التي أرسلتها الآن. وتستطيع أن تبدأ من جديد في أي يوم.'**
+  String get deleteQuestionWhat;
+
+  /// No description provided for @deleteForGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'احذف الطلب وأوراقه'**
+  String get deleteForGood;
+
+  /// No description provided for @keepIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، أبقِه'**
+  String get keepIt;
+
+  /// No description provided for @applicationOver.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى طلبك. حذفنا أوراقه، وتستطيع أن تبدأ من جديد في أي يوم.'**
+  String get applicationOver;
+
+  /// No description provided for @signOutWhatApplicant.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك محفوظ عندنا. ترجع إليه برقمك ورمز جديد.'**
+  String get signOutWhatApplicant;
+
+  /// No description provided for @signOutDropsPictures.
+  ///
+  /// In ar, this message translates to:
+  /// **'على هاتفك صور لم تصل إلينا بعد. إن خرجت الآن نحذفها، وتصوّرها مرة ثانية.'**
+  String get signOutDropsPictures;
+
+  /// No description provided for @picturesWaitHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما تصوّره يبقى على هاتفك ونرسله وحدنا.'**
+  String get picturesWaitHere;
+
+  /// No description provided for @pageDidNotOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تفتح هذه الصفحة'**
+  String get pageDidNotOpen;
+
+  /// No description provided for @pageDidNotOpenWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'الخطأ عندنا وليس منك، وأوراقك محفوظة.'**
+  String get pageDidNotOpenWhat;
+
+  /// No description provided for @pageNeedsInternet.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتاج الإنترنت لنفتحها أول مرة. أوراقك محفوظة.'**
+  String get pageNeedsInternet;
+
+  /// No description provided for @changedMeanwhile.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّر طلبك قبل قليل. هذا حاله الآن.'**
+  String get changedMeanwhile;
+
+  /// No description provided for @helloCaptainNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'أهلًا بك كابتن {name}'**
+  String helloCaptainNow(String name);
+
+  /// No description provided for @accountIsReady.
+  ///
+  /// In ar, this message translates to:
+  /// **'صار حسابك جاهزًا. تصلك الطلبات حين تضغط «ابدأ العمل».'**
+  String get accountIsReady;
+
+  /// No description provided for @letsBegin.
+  ///
+  /// In ar, this message translates to:
+  /// **'هيا نبدأ'**
+  String get letsBegin;
+
+  /// No description provided for @carIsBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيارتك في العمل الآن'**
+  String get carIsBusy;
+
+  /// No description provided for @carIsBusyWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'كابتن آخر يعمل بالسيارة {plate}. تبدأ أنت حين يخرج هو من العمل.'**
+  String carIsBusyWhat(String plate);
+
+  /// No description provided for @carStillBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما زال يعمل بها.'**
+  String get carStillBusy;
+
+  /// No description provided for @tryCarAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'جرّب مرة أخرى'**
+  String get tryCarAgain;
+
+  /// No description provided for @whoDrivesIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا أعرف من يعمل بها'**
+  String get whoDrivesIt;
 
   /// No description provided for @understood.
   ///

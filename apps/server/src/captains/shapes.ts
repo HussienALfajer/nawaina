@@ -3,10 +3,11 @@ import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
-import { Name } from '../phone/sign-in.ts';
+import { Name } from '../phone/name.ts';
 import type { VehicleType as Type } from '../prices/price.ts';
 import { VehicleType, Words } from '../rides/shapes.ts';
 import { PAPERS, PaperKind } from './papers.ts';
+import { mayKeepRecord } from './storing.ts';
 
 export const Moment = z.iso.datetime();
 export const applicationNumber = (number: string | number) => `J-${number}`;
@@ -210,13 +211,6 @@ export const readApplication = (database: Kysely<DB>, id: string): Promise<Appli
         .where('d.kind', '=', 'agreement')
         .where('d.state', '=', 'accepted')
         .executeTakeFirst();
-      const consent = await db
-        .selectFrom('consents')
-        .select('id')
-        .where('application_id', '=', id)
-        .where('which', '=', 'criminalRecord')
-        .limit(1)
-        .executeTakeFirst();
       const done = (by: string | null, at: Date | null) => at && { by: by ?? '', at: at.toISOString() };
       const car =
         row.vehicle_type && row.plate
@@ -244,7 +238,7 @@ export const readApplication = (database: Kysely<DB>, id: string): Promise<Appli
         openedBy: row.opened,
         sameCar: car ? await sameCar(db, car) : [],
         papers,
-        hasSignedConsent: consent !== undefined,
+        hasSignedConsent: await mayKeepRecord(db, id),
         canMeet: canMeet(papers),
         officeAddress: row.address,
         interview: row.interview_at && { at: row.interview_at.toISOString(), note: row.interview_note },

@@ -137,6 +137,7 @@ object WorkPhone {
                 )
                 screen?.show()
             }
+            "settings" -> screen?.let(allowed::openOwnPage)
             "quiet" -> bell.quiet()
             "say" -> voice.say(call.argument<List<String>>("files")!!)
             "hush" -> voice.hush()

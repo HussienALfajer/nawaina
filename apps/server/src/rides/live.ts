@@ -14,7 +14,7 @@ import pg from 'pg';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
 import { ProblemError } from '../http/problem.ts';
-import { PhoneSessions } from '../phone/sessions.ts';
+import { notACaptain, PhoneSessions } from '../phone/sessions.ts';
 import { bearerOf } from '../phone/sign-in.ts';
 import { Secrets } from '../staff/secrets.ts';
 import { type CurrentRide, currentRide, type Ride, type Work, workOf } from './shapes.ts';
@@ -91,7 +91,8 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
 
   async open(request: Request, response: Response): Promise<void> {
     const token = bearerOf(request);
-    const { id } = await this.#sessions.use(token);
+    const { id, app } = await this.#sessions.use(token);
+    if (app === 'applicant') throw notACaptain('This application is not decided');
     // It may have gone away meanwhile, and then nobody would hear of its end.
     if (response.destroyed) return;
     if (this.#isOver) throw new ProblemError(503, 'database_unavailable', 'This server is about to stop');

@@ -335,3 +335,28 @@ test('AC-14 and AC-23 every page says that it loads, and why it did not open', a
     await expect(page.getByText('لم تفتح هذه الصفحة.'), path).toHaveCount(0);
   }
 });
+
+test('the viewer says which name or car has to stand on a paper, and none on the card of the owner', async ({
+  page,
+  nawaina,
+  inside,
+}) => {
+  const jamal = await openAccount(nawaina, 'captainReviewer', 'جمال');
+  const { id, about } = await openApplication(nawaina, jamal);
+  const papers: [Kind, string, string | undefined][] = [
+    ['identityCard', 'الهوية', 'فادي سلوم'],
+    ['insurance', 'التأمين', about.car.plate],
+    ['ownerIdentityCard', 'هوية صاحب السيارة', undefined],
+  ];
+  for (const [kind] of papers) await send(nawaina, jamal, id, kind);
+  await inside('captainReviewer', `/captains/application/${id}`, 'جمال');
+  for (const [, name, words] of papers) {
+    const card = page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
+    await card.getByRole('button').first().click();
+    await expect(sheet(page).getByRole('img').first()).toBeVisible();
+    if (words) await expect(sheet(page)).toContainText(words);
+    else await expect(sheet(page)).not.toContainText(/فادي|كيا/);
+    await page.keyboard.press('Escape');
+    await expect(sheet(page)).toHaveCount(0);
+  }
+});

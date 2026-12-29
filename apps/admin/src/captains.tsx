@@ -7,6 +7,15 @@ import { Text, type TextId, textOf } from './texts.ts';
 
 export type PaperKind = OpenedPaper['kind'];
 export const paperName = (kind: PaperKind): string => textOf(`paper_${kind}` satisfies TextId);
+/**
+ * What the words on a paper are compared with: the car, or whose paper it is. On the identity card of the car's
+ * owner stands a name that we do not know, so nothing is said there.
+ */
+export const standsOn = (kind: PaperKind, name: string, car?: { model: string; plate: string } | null) => {
+  if (kind === 'ownerIdentityCard') return undefined;
+  const isOfCar = ['carPapers', 'carPhotos', 'insurance', 'transportPermit', 'ownerConsent'].includes(kind);
+  return isOfCar && car ? textOf('carOfPaper', { model: car.model, plate: car.plate }) : name;
+};
 /** What is on each of its pictures, in the order in which they are taken. */
 export const partsOf = (kind: PaperKind): string[] => {
   const id: TextId =

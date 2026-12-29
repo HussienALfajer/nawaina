@@ -11,7 +11,7 @@ import { useCallback, useState } from 'react';
 import privateCar from '../../../packages/mobile/cars/private.webp';
 import taxi from '../../../packages/mobile/cars/taxi.webp';
 import { goTo } from './address.ts';
-import { CaptainState, paperName, printedDay, since } from './captains.tsx';
+import { CaptainState, paperName, printedDay, since, standsOn } from './captains.tsx';
 import { PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
 import {
@@ -119,7 +119,7 @@ function Captain({ captain, isReviewer, reader, onEnded }: Props) {
       {tab === 'overview' ? (
         <Overview captain={captain} />
       ) : (
-        <File id={id} name={name} tab={tab} reader={reader} say={say} onEnded={onEnded} />
+        <File id={id} captain={captain} tab={tab} reader={reader} say={say} onEnded={onEnded} />
       )}
       {toast}
     </>
@@ -167,14 +167,14 @@ function Overview({ captain }: { captain: CaptainFile }) {
 
 type FileProps = {
   id: string;
-  name: string;
+  captain: CaptainFile;
   tab: 'hisPapers' | 'hisHistory';
   reader: string;
   say: (words: React.ReactNode, isDone?: boolean) => void;
   onEnded: () => void;
 };
 /** Papers and what happened, for whoever may open papers. */
-function File({ id, name, tab, reader, say, onEnded }: FileProps) {
+function File({ id, captain, tab, reader, say, onEnded }: FileProps) {
   const send = useCallback((signal: AbortSignal) => readCaptainHistory({ path: { id }, signal }), [id]);
   const { data, failure, again } = useLastAnswer<CaptainHistory>(send, onEnded);
   const [opened, setOpened] = useState<CaptainPaper>();
@@ -283,7 +283,7 @@ function File({ id, name, tab, reader, say, onEnded }: FileProps) {
           <PaperViewer
             id={opened.id}
             kind={opened.kind}
-            of={name}
+            of={standsOn(opened.kind, captain.name, captain)}
             reader={reader}
             onEnded={onEnded}
             onGone={() => {

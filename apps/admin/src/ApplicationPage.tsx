@@ -26,6 +26,7 @@ import {
   partsOf,
   printedDay,
   since,
+  standsOn,
 } from './captains.tsx';
 import { DateFields } from './DateFields.tsx';
 import { InterviewForm } from './InterviewForm.tsx';
@@ -136,11 +137,6 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
   const path = { id };
   const { car } = now;
   const name = `${now.firstName} ${now.lastName}`;
-  /** What the words on a paper are compared with: whose it is, or which car. */
-  const paperOwner = (kind: PaperKind) =>
-    car && ['carPapers', 'carPhotos', 'insurance', 'transportPermit'].includes(kind)
-      ? textOf('carOfPaper', { model: car.model, plate: car.plate })
-      : name;
 
   /** Every change answers with the application as it is then. */
   const change = async (
@@ -414,7 +410,7 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
             kind={paper.kind}
             reader={reader}
             at={<Text id="paperAt" values={{ at: papers.indexOf(paper) + 1, all: papers.length }} />}
-            of={paperOwner(paper.kind)}
+            of={standsOn(paper.kind, name, car)}
             onEnded={onEnded}
             onGone={isOld}
           >

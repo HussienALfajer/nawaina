@@ -36,9 +36,11 @@ Send the screenshots with the file tool. They stay in the scratchpad or in `buil
 
 ## Pictures and films of the mobile apps, without a phone
 
-`pnpm pictures <group>` draws every state that the widget tests walk through, by day and by night, with the text once and twice as large, in seconds and also in the cloud. `pnpm pictures films` draws every movement frame beside frame. Without a word it names the groups; the head of `scripts/pictures.mjs` explains the rest.
+`pnpm pictures <group>` draws every state that the widget tests walk through, in seconds and also in the cloud: by day and by night, with the text twice as large by day and 1.3 times by night. `pnpm pictures films` draws every movement frame beside frame. Without a word it names the groups; the head of `scripts/pictures.mjs` explains the rest.
 
 - Look at the sheets in `build/pictures/<group>` yourself, all of them for a page that is new or changed, before you show one.
+- A page is drawn as somebody finds it: from its top, and with the keyboard open where the app itself moves it. What lies further down follows as `↓1`, `↓2`. So a button that is only on `↓1` is one that nobody sees at first.
+- Pages hide each other, and a page drawn alone does not show it. Whatever a feature lets the server, the other person or the connection bring gets a line in `captain_meets_test.dart` or `customer_meets_test.dart`; that test fails by itself where the news is not seen.
 - A new page appears there by itself when its test walks through `complete` of its file. A state apart gets `await picture(tester, '<name>')`. The four looks have `text × 1` and `text × 2` in the names of their tests; keep that, because the command chooses by it.
 - They are the real pages with an invented Nawaina. The map is drawn, and what only a phone has is not there: its keyboard and camera, a sound, the dialler, how fast it is. So they say nothing about the last lines of the table above.
 

@@ -428,6 +428,22 @@ void main() {
       },
     );
 
+    testWidgets('AC-7 of two announcements the second is compared with the first', (tester) async {
+      final world = CommissionWorld.free(until: firstOfApril)
+        ..announced = [
+          {'from': firstOfApril, 'isFree': false, 'terms': usualTerms},
+          {
+            ...{'from': '2027-04-30T21:00:00.000Z', 'isFree': false},
+            'terms': {...usualTerms, 'rate': 1500},
+          },
+        ];
+      await openBooks(tester, world: world);
+      await toBalance(tester);
+      expect(screen(tester), contains('من 1 أيار: عمولة الرحلة 15% بدل 10%.'));
+      expect(screen(tester), isNot(contains('من 1 نيسان:')));
+      expect(valueOf(tester, 'عمولتنا من كل رحلة'), '10%');
+    });
+
     testWidgets('AC-7 AC-8 whoever is paused reads that before what is announced', (tester) async {
       final world = CommissionWorld(balance: -200_00, state: 'paused', covers: 0)
         ..announced = [
@@ -642,7 +658,15 @@ void main() {
     await settle(tester, 1200);
     expect(today(), startsWith('استلمت اليوم 150 ل.س، '));
     expect(screen(tester), isNot(contains('بقي لك اليوم')));
-    app.books.restore();
+    // The end has arrived, and the list that says its commission has not.
+    app.books
+      ..slow['GET captain/rides'] = const Duration(seconds: 5)
+      ..restore();
+    await until(tester, 'the end', () => app.books.lines.any((line) => line['kind'] == 'commission'));
+    for (var passed = 0; passed < 3000; passed += 300) {
+      await settle(tester, 300);
+      expect(today(), anyOf(startsWith('استلمت اليوم 150 ل.س، '), startsWith('بقي لك اليوم 135 ل.س، ')));
+    }
     await until(tester, 'what stays', () => shows('بقي لك اليوم').evaluate().isNotEmpty);
     expect(today(), startsWith('بقي لك اليوم 135 ل.س، '));
     await press(tester, 'العمل');

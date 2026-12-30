@@ -347,6 +347,40 @@ void main() {
       },
     );
 
+    testWidgets('AC-4 pressed again after an alarm that was closed unseen, it rings anew', (tester) async {
+      final Customer(:world) = await onRide(tester);
+      await pressHelp(tester);
+      world.losesAnswerTo = 'POST alarms';
+      await press(tester, 'اتصل بالشرطة');
+      world.isCut = true;
+      expect(world.alarmsMade, 1);
+      world.closeAlarm(DateTime.now().toUtc().toIso8601String());
+      await wait(tester, 20000);
+      await press(tester, 'اتصل بالشرطة');
+      world.isCut = false;
+      await wait(tester, 11000);
+      expect(world.alarmsMade, 2);
+      expect(world.alarm!['state'], 'ringing');
+    });
+
+    testWidgets('AC-13 on the next ride the police hear of the car of that ride', (tester) async {
+      final Customer(:world) = await onRide(tester);
+      await pressHelp(tester);
+      await press(tester, 'اتصل بالشرطة');
+      expect(screen(tester), contains('حلب 123456'));
+      // This ride ended, and another car came. The alarm is still open.
+      world.change({
+        'id': id(77),
+        'captain': {
+          ...world.ride!['captain'] as Json,
+          ...{'firstName': 'سامر', 'model': 'هيونداي', 'colour': 'أبيض', 'plate': 'إدلب 654321'},
+        },
+      });
+      await wait(tester, 6000);
+      expect(screen(tester), contains('إدلب 654321'));
+      expect(screen(tester), isNot(contains('حلب 123456')));
+    });
+
     testWidgets(
       'AC-14 the family gets the point where no place has a name, and the way when nobody knows it',
       (tester) async {
@@ -419,6 +453,14 @@ void main() {
       await wait(tester, 6000);
       expect(screen(tester), isNot(contains('لا تنتظرنا')));
       expect(shows('وصلنا أنك بخير'), findsOneWidget);
+      // What is true of the team is still said.
+      expect(screen(tester), contains('وصل مكانك، ولم يجب أحد بعد'));
+      world.follow('ريم');
+      await wait(tester, 6000);
+      world.loseFollower();
+      await wait(tester, 6000);
+      expect(shows('وصلنا أنك بخير'), findsOneWidget);
+      expect(screen(tester), contains('انقطع الاتصال مع ريم، ونرن عند الجميع'));
       final before = world.alarmPlaces.length;
       await wait(tester, 6000);
       expect(world.alarmPlaces.length, greaterThan(before));

@@ -80,8 +80,11 @@ async function opens(staff: Staff, options?: { hasSound: boolean }): Promise<Ope
 const pressed = async (options?: Parameters<typeof press>[2]) =>
   good(await press(world.nawaina, customer, options)) as Json & { id: string };
 /** Longer than a server needs to notice, on a slow computer. */
-const rung = (staff: Staff, id: unknown, within = 8_000) =>
-  until(`an alarm at ${staff.name}`, () => ringsAt(world.nawaina, staff, id), within);
+const rung = (staff: Staff, id: unknown) =>
+  until(`an alarm at ${staff.name}`, () => ringsAt(world.nawaina, staff, id), 8_000);
+let startedAt = 0;
+/** After a start the server waits 15 seconds for the panels to come back. Before that it takes no alarm from anybody. */
+const judgesFollowers = () => sleep(startedAt + 16_000 - Date.now());
 const eventsOf = (id: unknown) =>
   world.nawaina.query<{ kind: string; staff_id: string | null; details: Json }>(
     'select kind, staff_id, details from alarm_events where alarm_id = $1 order by id',
@@ -202,6 +205,7 @@ test('AC-5 a server that restarts in between forgets nothing', async () => {
   await nawaina.stopServer();
   await letAlarmAge(nawaina, id, 20);
   await nawaina.startServer();
+  startedAt = Date.now();
   await rung(huda, id);
   const kinds = (await eventsOf(id)).map(({ kind }) => kind);
   expect(kinds).toEqual(['pressed', 'rang', 'rang']);
@@ -230,6 +234,7 @@ test('AC-6 of two who press at the same moment one follows, and the other reads 
 
 test('AC-6 a follower whose panel is away for 60 seconds gives the alarm back to everybody', async () => {
   const { nawaina, owner } = world;
+  await judgesFollowers();
   const hers = await opens(reem);
   const { id } = await pressed();
   await panel(nawaina, reem, 'POST', `alarms/${id}/follow`, {});
@@ -240,8 +245,7 @@ test('AC-6 a follower whose panel is away for 60 seconds gives the alarm back to
   expect(await ringsAt(nawaina, huda, id)).toBe(false);
   await letAlarmAge(nawaina, id, 11);
   await letPanelsAge(nawaina, reem, 11);
-  // A test before this one may have started the server anew: for 15 seconds it waits for the panels to come back.
-  await rung(huda, id, 23_000);
+  await rung(huda, id);
   await rung(owner, id);
   expect(await alarmOf(nawaina, customer)).toMatchObject({
     state: 'ringing',
@@ -265,6 +269,7 @@ test('AC-6 a server that was away for longer than a minute takes the alarm from 
   await letAlarmAge(nawaina, id, 70);
   await letPanelsAge(nawaina, reem, 70);
   await nawaina.startServer();
+  startedAt = Date.now();
   // Longer than the first look, and until the panel has said again that it is there.
   await sleep(5_000);
   expect(await alarmOf(nawaina, customer)).toMatchObject({ state: 'followed', follower: 'ريم' });
@@ -272,6 +277,7 @@ test('AC-6 a server that was away for longer than a minute takes the alarm from 
 
 test('AC-6 a follower who closes the page keeps the alarm for 60 seconds, and one who is back in time keeps it', async () => {
   const { nawaina } = world;
+  await judgesFollowers();
   const hers = await opens(reem);
   const { id } = await pressed();
   await panel(nawaina, reem, 'POST', `alarms/${id}/follow`, {});

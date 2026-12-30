@@ -6,7 +6,9 @@
 //   pnpm try return --device <serial>          its own place again, and the apps of Nawaina are gone
 //   pnpm try enter --device emulator-5580      the captain app: from the number to work
 //   pnpm try ride --device emulator-5580       one whole ride with a picture of every state, and one sheet of all
-//   pnpm try ride --device … --offline         the same without internet from the arrival to the cash
+//   pnpm try ride --device … --offline         the same without internet from the arrival to the cash; the receipt is
+//                                              looked at again when the internet is back
+//   pnpm try ride --device … --asked           the same while a shop asks: the order takes the place of its question
 //   pnpm try lead --device emulator-5580       a drive to the customer that is led turn by turn, with a picture of every
 //                                              state: another street, without internet, the whole way
 //   pnpm try lead --device … --minutes 20      a long drive, and how many frames were lost. For numbers that count, build
@@ -18,6 +20,7 @@
 //   pnpm try money --device emulator-5580      the captain app at work: the question of a shop put aside, answered and taken
 //                                              back, the balance and where to pay, with a picture of every state. Where to pay
 //                                              is there only after `pnpm try terms 200`: nobody needs a top-up while it is free
+//   pnpm try money --device … --offline        a question that cannot be answered without internet, and then can
 //   pnpm try terms <pounds> | free             from this moment each ride costs a commission, and orders pause that many
 //                                              pounds below zero; or nothing is taken. Without the seven days of notice
 //   pnpm try commission --device emulator-5580 the captain app at work with nothing on the balance: a ride that costs, the
@@ -56,6 +59,7 @@ const { values, positionals } = parseArgs({
     device: { type: 'string' },
     captain: { type: 'string', default: CAPTAIN },
     offline: { type: 'boolean', default: false },
+    asked: { type: 'boolean', default: false },
     minutes: { type: 'string' },
   },
 });
@@ -280,6 +284,8 @@ async function people() {
   return JSON.parse(made);
 }
 let world = existsSync(kept) ? JSON.parse(readFileSync(kept, 'utf8')) : undefined;
+// Kept by a version that made no shops yet.
+if (!world?.agents) world = undefined;
 
 async function ask(method, path, body, of = () => ({ Authorization: `Bearer ${world.customers[0].token}` })) {
   world ??= await people();
@@ -357,7 +363,8 @@ async function shop([first, pounds]) {
 
 /** The captain is at work (`pnpm try enter`) and nobody orders meanwhile. */
 async function money() {
-  const { phone, has, tap, connect } = await openPhone();
+  const opened = await openPhone();
+  const { borrowed, phone, has, tap, connect } = opened;
   const taken = [];
   const shot = async (name) => {
     await sleep(1_200);
@@ -366,6 +373,8 @@ async function money() {
     taken.push(picture(file));
   };
   await connect();
+  if (borrowed) await phone.standAt((await twoPlaces())[0]);
+  if (values.offline) return await withoutInternet();
   await has(texts.waitForNext, 40);
   await topUp(300);
   await has(texts.didYouPay);
@@ -393,6 +402,32 @@ async function money() {
   await shot('where-to-pay');
   await tap(texts.close);
   await sheet('money', taken);
+
+  async function withoutInternet() {
+    const line = await openLine(opened);
+    try {
+      await has(texts.waitForNext, 40);
+      await topUp(150);
+      await has(texts.didYouPay);
+      line.cut();
+      await has(texts.answerNeedsInternet, 60);
+      await shot('offline-question');
+      await tap(texts.waitsForInternet);
+      await has(texts.answerNeedsInternet);
+      await shot('offline-pressed');
+      const { topUps } = await asShop('GET', 'home');
+      if (topUps[0].state !== 'waiting') stop(`The shop reads «${topUps[0].state}» before anybody answered.`);
+      line.mend();
+      await has(texts.answerAfterPaying.split('{')[0].trim(), 60);
+      await tap(texts.yesPaid.split('{')[0].trim());
+      await has(texts.topUpArrived);
+      await shot('online-arrived');
+      await tap(texts.done);
+      await sheet('money-offline', taken);
+    } finally {
+      await line.close();
+    }
+  }
 }
 
 /** One ride takes the balance to the margin, and a top-up brings the orders back. */
@@ -436,7 +471,7 @@ async function commission() {
 
 // ---- One whole ride
 
-async function ride(name = values.offline ? 'ride-offline' : 'ride') {
+async function ride(name = values.offline ? 'ride-offline' : values.asked ? 'ride-asked' : 'ride') {
   const opened = await openPhone();
   const { phone, has, tap, digits, connect } = opened;
   const taken = [];
@@ -459,6 +494,11 @@ async function ride(name = values.offline ? 'ride-offline' : 'ride') {
     await phone.standAt({ ...from, longitude: from.longitude + 0.004 });
     await has(texts.waitForNext, 30);
     await sleep(4_000);
+    if (values.asked) {
+      await topUp(150);
+      await has(texts.didYouPay);
+      await shot('question');
+    }
     await order(from, to);
     await has(texts.acceptRide);
     await shot('order');
@@ -488,7 +528,11 @@ async function ride(name = values.offline ? 'ride-offline' : 'ride') {
     await tap(texts.iReceived.replace('{amount}', (price / 100).toLocaleString('en-US')));
     await has(texts.goOnWorking);
     await shot('end');
-    line?.mend();
+    if (line) {
+      line.mend();
+      await has([texts.balanceNow, texts.wouldHaveBeen], 60);
+      await shot('end-online');
+    }
     await tap(texts.goOnWorking);
     await has([texts.waitForNext, texts.ordersStopped], 30);
     // What waited on the phone goes one after another.
@@ -497,6 +541,10 @@ async function ride(name = values.offline ? 'ride-offline' : 'ride') {
     for (let tries = 0; tries < 30 && last?.state !== 'completed'; tries += 1) {
       await sleep(1_000);
       last = await newest();
+    }
+    if (values.asked) {
+      await has(texts.didYouPayAmount.replace('{amount}', '150 ل.س'));
+      await shot('waits');
     }
     if (last?.state !== 'completed') stop(`The server says «${last?.state}» about the ride.`);
     await sheet(name, taken);

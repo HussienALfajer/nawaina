@@ -23,6 +23,8 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface AdminRequests {
@@ -261,6 +263,20 @@ export interface Consents {
   which: Generated<string>;
 }
 
+export interface Conversations {
+  captain_id: string | null;
+  captain_read: Generated<number>;
+  closed_at: Timestamp | null;
+  customer_id: string | null;
+  customer_read: Generated<number>;
+  id: Generated<string>;
+  last_at: Timestamp | null;
+  last_number: Generated<number>;
+  opened_at: Generated<Timestamp>;
+  ride_id: string | null;
+  waits_since: Timestamp | null;
+}
+
 export interface Corrections {
   agent_id: string | null;
   amount: Int8;
@@ -401,6 +417,16 @@ export interface LedgerLines {
   number: Generated<Int8>;
 }
 
+export interface Messages {
+  conversation_id: string;
+  key: string;
+  made_at: Generated<Timestamp>;
+  number: number;
+  text: string;
+  writer: string;
+  writer_id: string;
+}
+
 export interface NonPaymentReports {
   amount: Int8;
   captain_id: string;
@@ -437,6 +463,25 @@ export interface PhoneSessions {
 export interface Photos {
   captain_id: string;
   picture: Buffer;
+}
+
+export interface RatingAverages {
+  average: Numeric | null;
+  changed_on: Timestamp;
+  counted: number;
+  person_id: string;
+  tags: Generated<Json>;
+}
+
+export interface Ratings {
+  captain_id: string;
+  customer_id: string;
+  given_at: Generated<Timestamp>;
+  rated_id: Generated<string>;
+  ride_id: string;
+  side: string;
+  stars: number;
+  tags: Generated<string[]>;
 }
 
 export interface RideCommissions {
@@ -789,6 +834,7 @@ export interface DB {
   city_areas: CityAreas;
   commission_terms: CommissionTerms;
   consents: Consents;
+  conversations: Conversations;
   corrections: Corrections;
   customer_photos: CustomerPhotos;
   customers: Customers;
@@ -804,10 +850,13 @@ export interface DB {
   ledger_checks: LedgerChecks;
   ledger_entries: LedgerEntries;
   ledger_lines: LedgerLines;
+  messages: Messages;
   non_payment_reports: NonPaymentReports;
   phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;
   photos: Photos;
+  rating_averages: RatingAverages;
+  ratings: Ratings;
   ride_commissions: RideCommissions;
   ride_events: RideEvents;
   ride_offers: RideOffers;

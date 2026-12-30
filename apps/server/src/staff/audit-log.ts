@@ -28,6 +28,8 @@ export type LogLine =
   /** Of an alarm, which may have no ride. Never the number, and what happened stands with the alarm. */
   | ({ action: 'alarm_number_shown'; subject: string; new: { whose: string; person: string } } & By)
   | ({ action: 'alarm_closed'; subject: string } & By)
+  /** The subject is the ride. What stood there never comes here. */
+  | ({ action: 'ride_chat_read'; subject: string; new: { alarm: string } } & By)
   | TeamLine
   | PersonLine
   | MoneyLine;

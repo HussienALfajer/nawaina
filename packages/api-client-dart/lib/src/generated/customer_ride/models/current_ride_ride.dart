@@ -2,7 +2,9 @@
 
 import '../../about/models/ride_place.dart';
 import 'ride_captain2.dart';
+import 'ride_chat2.dart';
 import 'ride_ended_by.dart';
+import 'ride_my_rating.dart';
 import 'ride_question.dart';
 import 'ride_receipt2.dart';
 import 'ride_state.dart';
@@ -39,6 +41,15 @@ class CurrentRideRide {
 
     /// Only of a ride that was completed.
     required this.receipt,
+
+    /// With the present captain, or with the last one after the end.
+    this.chat,
+
+    /// What whoever asks gave this ride. Never what they got.
+    this.myRating,
+
+    /// Until then it can be rated. Null when it cannot, or was.
+    this.rateUntil,
 
     /// The clock of the server, for the rings and the minutes.
     required this.now,
@@ -111,6 +122,23 @@ class CurrentRideRide {
       receipt: json["receipt"] == null
           ? null
           : RideReceipt2.fromJson(json["receipt"] as Map<String, Object?>),
+      chat: json.containsKey("chat")
+          ? json["chat"] == null
+                ? null
+                : RideChat2.fromJson(json["chat"] as Map<String, Object?>)
+          : null,
+      myRating: json.containsKey("myRating")
+          ? json["myRating"] == null
+                ? null
+                : RideMyRating.fromJson(
+                    json["myRating"] as Map<String, Object?>,
+                  )
+          : null,
+      rateUntil: json.containsKey("rateUntil")
+          ? json["rateUntil"] == null
+                ? null
+                : DateTime.parse(json["rateUntil"] as String).toUtc()
+          : null,
       now: DateTime.parse(json["now"] as String).toUtc(),
       quoteId: json["quoteId"] as String,
       searchEndsAt: json["searchEndsAt"] == null
@@ -170,6 +198,15 @@ class CurrentRideRide {
   /// Only of a ride that was completed.
   final RideReceipt2? receipt;
 
+  /// With the present captain, or with the last one after the end.
+  final RideChat2? chat;
+
+  /// What whoever asks gave this ride. Never what they got.
+  final RideMyRating? myRating;
+
+  /// Until then it can be rated. Null when it cannot, or was.
+  final DateTime? rateUntil;
+
   /// The clock of the server, for the rings and the minutes.
   final DateTime now;
 
@@ -207,6 +244,9 @@ class CurrentRideRide {
     "endedBy",
     "stop",
     "receipt",
+    "chat",
+    "myRating",
+    "rateUntil",
     "now",
     "quoteId",
     "searchEndsAt",
@@ -237,6 +277,10 @@ class CurrentRideRide {
     "endedBy": this.endedBy?.toJson(),
     "stop": this.stop?.toJson(),
     "receipt": this.receipt?.toJson(),
+    if (this.chat != null) "chat": this.chat?.toJson(),
+    if (this.myRating != null) "myRating": this.myRating?.toJson(),
+    if (this.rateUntil != null)
+      "rateUntil": this.rateUntil?.toUtc().toIso8601String(),
     "now": this.now.toUtc().toIso8601String(),
     "quoteId": this.quoteId,
     "searchEndsAt": this.searchEndsAt?.toUtc().toIso8601String(),

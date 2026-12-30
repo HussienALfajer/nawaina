@@ -8,7 +8,8 @@ enum PermissionSwitchPermissionValue {
   readMoney("readMoney"),
   changeMoney("changeMoney"),
   correctBalances("correctBalances"),
-  followAlarms("followAlarms");
+  followAlarms("followAlarms"),
+  answerPeople("answerPeople");
 
   const PermissionSwitchPermissionValue(this.value);
   final String value;
@@ -39,6 +40,9 @@ sealed class PermissionSwitchPermission {
   );
   static const followAlarms = PermissionSwitchPermissionKnown(
     PermissionSwitchPermissionValue.followAlarms,
+  );
+  static const answerPeople = PermissionSwitchPermissionKnown(
+    PermissionSwitchPermissionValue.answerPeople,
   );
   factory PermissionSwitchPermission.fromJson(Object? json) {
     if (!(json is String)) {

@@ -6,12 +6,16 @@ class RideCustomer {
 
     /// How many rides they completed.
     required this.rides,
+
+    /// Of the last ratings, with one decimal. Null while there are too few: «جديد».
+    this.rating,
     this.additionalProperties = const {},
   });
 
   factory RideCustomer.fromJson(Map<String, Object?> json) => RideCustomer(
     firstName: json["firstName"] as String,
     rides: _readJsonInteger(json["rides"]),
+    rating: json.containsKey("rating") ? json["rating"] as num? : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -23,7 +27,10 @@ class RideCustomer {
   /// How many rides they completed.
   final int rides;
 
-  static const _knownKeys = <String>{"firstName", "rides"};
+  /// Of the last ratings, with one decimal. Null while there are too few: «جديد».
+  final num? rating;
+
+  static const _knownKeys = <String>{"firstName", "rides", "rating"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -32,6 +39,7 @@ class RideCustomer {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "firstName": this.firstName,
     "rides": this.rides,
+    if (this.rating != null) "rating": this.rating,
   };
 }
 

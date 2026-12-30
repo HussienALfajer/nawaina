@@ -151,7 +151,7 @@ test('AC-10 four are «جديد», five are an average, and after that only thre
   };
   /** Both places where it is read: the ride of the customer and the offer of the captain. */
   const everywhere = async () => {
-    await clearStreetsButKeepRatings(nawaina);
+    await emptyStreet(nawaina);
     await works(nawaina, captain, HERE);
     const { id } = await orderNow(nawaina, customer);
     const offer = await ring(nawaina, captain);
@@ -216,7 +216,7 @@ test('AC-11 nothing that the rated one can ask for changes with a rating', async
   good(await rate(nawaina, customer, id, 1, ['unkind']));
   expect(await all(captain, ofCaptain)).toEqual(before[0]);
   const after = await all(customer, ofCustomer);
-  good(await rate(nawaina, captain, id, 1, ['unkind']));
+  good(await rate(nawaina, captain, id, 1, ['kept_waiting']));
   expect(await all(customer, ofCustomer)).toEqual(after);
   // Not in what a new average brings either.
   await night();
@@ -242,9 +242,8 @@ test('AC-11 a low average gets the same offers in the same order', async () => {
   expect(good(await workOf(nawaina, better)).offer).toBeNull();
 });
 
-/** Rides are cleared so that each pass begins on an empty street. The averages stay. */
-async function clearStreetsButKeepRatings(nawaina: typeof world.nawaina) {
-  await nawaina.query(`set session_replication_role = replica;
+/** Nobody at work and no open offer. Rides, ratings and averages stay. */
+const emptyStreet = (nawaina: typeof world.nawaina) =>
+  nawaina.query(`set session_replication_role = replica;
     update ride_offers set answer = 'missed', answered_at = now() where answer is null;
-    update captain_work set at_work_since = null, missed = 0, asked_at = null`);
-}
+    delete from captain_work`);

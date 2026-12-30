@@ -8,6 +8,7 @@ import { ApplicationPage } from './ApplicationPage.tsx';
 import { BordersPage } from './BordersPage.tsx';
 import { CaptainPage } from './CaptainPage.tsx';
 import { CaptainsPage } from './CaptainsPage.tsx';
+import { ConversationsPage } from './ConversationsPage.tsx';
 import { LogPage } from './LogPage.tsx';
 import { MoneyPage } from './MoneyPage.tsx';
 import { NowPage } from './NowPage.tsx';
@@ -56,6 +57,10 @@ const PAGES: Page[] = [
     ...{ path: '/alarms', name: 'alarmsPage', icon: 'emergency', permission: 'followAlarms' },
     Content: AlarmsPage,
     Ones: [{ name: 'alarmsPage', Content: AlarmPage }],
+  },
+  {
+    ...{ path: '/conversations', name: 'conversationsPage', icon: 'messages', permission: 'answerPeople' },
+    Content: ConversationsPage,
   },
   { path: '/now', name: 'nowPage', icon: 'whole-way', permission: 'readRides', Content: NowPage },
   {

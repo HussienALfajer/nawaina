@@ -17,6 +17,7 @@ import { RidesModule } from './rides/rides.module.ts';
 import { SafetyModule } from './safety/safety.module.ts';
 import { SettingsModule } from './settings/settings.module.ts';
 import { StaffModule } from './staff/staff.ts';
+import { WritingModule } from './writing/writing.module.ts';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { StaffModule } from './staff/staff.ts';
     SettingsModule,
     RidesModule,
     SafetyModule,
+    WritingModule,
     CaptainsModule,
     MoneyModule,
   ],

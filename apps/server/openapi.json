@@ -4696,6 +4696,678 @@
         ]
       }
     },
+    "/v1/rides/{id}/messages": {
+      "get": {
+        "description": "For the customer of the ride, and for each captain what they wrote with this customer.",
+        "operationId": "getRideChat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The number of the last message that the phone has."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The messages after that one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chat"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneChat"
+        ]
+      },
+      "post": {
+        "description": "With the same key until there is an answer. `chat_closed` when the conversation has ended.",
+        "operationId": "writeMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "As it stands in the conversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneChat"
+        ]
+      }
+    },
+    "/v1/rides/{id}/messages/read": {
+      "post": {
+        "description": "It never goes back, so it needs no order.",
+        "operationId": "readRideChat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The news of these messages are gone"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneChat"
+        ]
+      }
+    },
+    "/v1/team/messages": {
+      "get": {
+        "description": "Also for somebody who is suspended.",
+        "operationId": "getTeamChat",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The number of the last message that the phone has."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The messages after that one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamChat"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneChat"
+        ]
+      },
+      "post": {
+        "operationId": "writeToTeam",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTeamMessage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It waits for an answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMessage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneChat"
+        ]
+      }
+    },
+    "/v1/team/messages/read": {
+      "post": {
+        "operationId": "readTeamChat",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadTeamChat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "These answers are no news any more"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneChat"
+        ]
+      }
+    },
+    "/v1/rides/{id}/rating": {
+      "post": {
+        "description": "Once per side, and never changed. `rating_closed` with the reason `given` or `too_late`. The tags of the other side are refused.",
+        "operationId": "rateRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRating"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was given",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GivenRating"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Rating"
+        ]
+      }
+    },
+    "/v1/captain/rating": {
+      "get": {
+        "description": "Moves at midnight in Syria and never between.",
+        "operationId": "getCaptainRating",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "What customers say together",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnRating"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Rating"
+        ]
+      }
+    },
+    "/v1/admin/conversations": {
+      "get": {
+        "operationId": "readConversations",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page «المحادثات»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conversations"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelChat"
+        ]
+      }
+    },
+    "/v1/admin/conversations/{id}": {
+      "get": {
+        "operationId": "readConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The last messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelChat"
+        ]
+      }
+    },
+    "/v1/admin/conversations/{id}/answers": {
+      "post": {
+        "operationId": "answerConversation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "With what others wrote meanwhile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelChat"
+        ]
+      }
+    },
+    "/v1/admin/alarms/{id}/chat": {
+      "post": {
+        "description": "Writes a line in the log, each time.",
+        "operationId": "readAlarmChat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the two wrote to each other",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmChat"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelChat"
+        ]
+      }
+    },
     "/v1/admin/applications": {
       "get": {
         "operationId": "readApplications",
@@ -9954,7 +10626,8 @@
                 "readMoney",
                 "changeMoney",
                 "correctBalances",
-                "followAlarms"
+                "followAlarms",
+                "answerPeople"
               ]
             },
             "description": "The panel hides what is not in here. The server refuses it."
@@ -10453,7 +11126,8 @@
               "readMoney",
               "changeMoney",
               "correctBalances",
-              "followAlarms"
+              "followAlarms",
+              "answerPeople"
             ]
           },
           "isOn": {
@@ -12212,6 +12886,33 @@
               }
             ]
           },
+          "chat": {
+            "type": "object",
+            "description": "With the present captain, or with the last one after the end.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideChat"
+              }
+            ]
+          },
+          "myRating": {
+            "type": "object",
+            "description": "What whoever asks gave this ride. Never what they got.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GivenRating"
+              }
+            ]
+          },
+          "rateUntil": {
+            "description": "Until then it can be rated. Null when it cannot, or was.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
           "now": {
             "type": "string",
             "format": "date-time",
@@ -12359,6 +13060,83 @@
           "at"
         ]
       },
+      "RideChat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Changes with the captain."
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The number of the last message. With a higher one than the phone has, it asks."
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many of the other side were not read here."
+          },
+          "text": {
+            "nullable": true,
+            "description": "The last one of these.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isOpen",
+          "last",
+          "unread",
+          "text"
+        ]
+      },
+      "GivenRating": {
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatingTag"
+            }
+          }
+        },
+        "required": [
+          "stars",
+          "tags"
+        ]
+      },
+      "RatingTag": {
+        "type": "string",
+        "enum": [
+          "clean_car",
+          "calm_driving",
+          "polite",
+          "on_time",
+          "late",
+          "fast_driving",
+          "dirty_car",
+          "asked_for_more",
+          "unkind",
+          "was_ready",
+          "clear_address",
+          "kept_waiting",
+          "did_not_pay_all",
+          "wrong_address"
+        ]
+      },
       "RideCaptain": {
         "type": "object",
         "properties": {
@@ -12386,6 +13164,13 @@
           },
           "hasPhoto": {
             "type": "boolean"
+          },
+          "rating": {
+            "description": "Of the last ratings, with one decimal. Null while there are too few: «جديد».",
+            "nullable": true,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
           },
           "position": {
             "type": "object",
@@ -12564,6 +13349,23 @@
           },
           "reportUntil": {
             "description": "Until then it can be reported. Null when it cannot any more.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "myRating": {
+            "type": "object",
+            "description": "What whoever asks gave this ride. Never what they got.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GivenRating"
+              }
+            ]
+          },
+          "rateUntil": {
+            "description": "Until then it can be rated. Null when it cannot, or was.",
             "nullable": true,
             "type": "string",
             "format": "date-time",
@@ -13025,6 +13827,13 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "How many rides they completed."
+          },
+          "rating": {
+            "description": "Of the last ratings, with one decimal. Null while there are too few: «جديد».",
+            "nullable": true,
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
           }
         },
         "required": [
@@ -13224,6 +14033,33 @@
                 "$ref": "#/components/schemas/RideReceipt"
               }
             ]
+          },
+          "chat": {
+            "type": "object",
+            "description": "With the present captain, or with the last one after the end.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideChat"
+              }
+            ]
+          },
+          "myRating": {
+            "type": "object",
+            "description": "What whoever asks gave this ride. Never what they got.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GivenRating"
+              }
+            ]
+          },
+          "rateUntil": {
+            "description": "Until then it can be rated. Null when it cannot, or was.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "payment": {
             "type": "string",
@@ -16210,6 +17046,544 @@
           "follower",
           "place",
           "placeAt"
+        ]
+      },
+      "Chat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Goes with every message, so that none reaches another captain than it was meant for."
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Ask again, after the last one of these."
+          },
+          "keptDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So many days after the end the messages are erased."
+          }
+        },
+        "required": [
+          "id",
+          "isOpen",
+          "closedAt",
+          "messages",
+          "hasMore",
+          "keptDays"
+        ]
+      },
+      "ChatMessage": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The order, by the server. Without a gap."
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "number",
+          "isMine",
+          "text",
+          "sentAt"
+        ]
+      },
+      "NewMessage": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "1 to 500 characters. Shown as plain text everywhere."
+          }
+        },
+        "required": [
+          "conversationId",
+          "text"
+        ]
+      },
+      "ReadChat": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The last one that was seen."
+          }
+        },
+        "required": [
+          "conversationId",
+          "number"
+        ]
+      },
+      "TeamChat": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMessage"
+            }
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Ask again, after the last one of these."
+          },
+          "last": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Answers that were not read."
+          },
+          "isWaiting": {
+            "type": "boolean",
+            "description": "Nobody has answered the last message."
+          }
+        },
+        "required": [
+          "messages",
+          "hasMore",
+          "last",
+          "unread",
+          "isWaiting"
+        ]
+      },
+      "TeamMessage": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The order, by the server. Without a gap."
+          },
+          "isMine": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "from": {
+            "nullable": true,
+            "description": "The first name of whoever answered. Null with your own.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "isMine",
+          "text",
+          "sentAt",
+          "from"
+        ]
+      },
+      "NewTeamMessage": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "1 to 500 characters. Shown as plain text everywhere."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ReadTeamChat": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "number"
+        ]
+      },
+      "NewRating": {
+        "type": "object",
+        "properties": {
+          "stars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RatingTag"
+            }
+          }
+        },
+        "required": [
+          "stars",
+          "tags"
+        ],
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GivenRating"
+          }
+        ]
+      },
+      "OwnRating": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "nullable": true,
+            "description": "Of the last ratings, with one decimal. Null while there are too few.",
+            "type": "number"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountedTag"
+            },
+            "description": "What was said, the most frequent first. Never by whom."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many there were at midnight. Those of today stand nowhere."
+          },
+          "covers": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "An average covers so many of the last ratings."
+          },
+          "shownFrom": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So many are needed for an average."
+          },
+          "perChange": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So many new ones change it, at the next midnight."
+          }
+        },
+        "required": [
+          "average",
+          "tags",
+          "count",
+          "covers",
+          "shownFrom",
+          "perChange"
+        ]
+      },
+      "CountedTag": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "$ref": "#/components/schemas/RatingTag"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "tag",
+          "count"
+        ]
+      },
+      "Conversations": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "conversations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationRow"
+            },
+            "description": "Whoever waits first, the longest on top. Then those who were answered, the latest on top."
+          }
+        },
+        "required": [
+          "now",
+          "waiting",
+          "conversations"
+        ]
+      },
+      "ConversationRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "nullable": true,
+            "description": "The last message. Null when all of them were erased by time.",
+            "type": "string"
+          },
+          "isOurs": {
+            "type": "boolean",
+            "description": "The team wrote it."
+          },
+          "lastAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "waitsSince": {
+            "nullable": true,
+            "description": "From the first message that nobody has answered.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "side",
+          "name",
+          "text",
+          "isOurs",
+          "lastAt",
+          "waitsSince"
+        ]
+      },
+      "ConversationPage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "waitsSince": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationMessage"
+            }
+          },
+          "hasOlder": {
+            "type": "boolean",
+            "description": "Ask with `before` for the ones before these."
+          }
+        },
+        "required": [
+          "id",
+          "now",
+          "side",
+          "name",
+          "firstName",
+          "waitsSince",
+          "messages",
+          "hasOlder"
+        ]
+      },
+      "ConversationMessage": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "person",
+              "team"
+            ]
+          },
+          "name": {
+            "nullable": true,
+            "description": "Of whoever answered. Null with the person.",
+            "type": "string"
+          },
+          "isMe": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "number",
+          "by",
+          "name",
+          "isMe",
+          "text",
+          "sentAt"
+        ]
+      },
+      "ConversationAnswer": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "seen": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "The last message on the page. A question after it goes on waiting."
+          }
+        },
+        "required": [
+          "text",
+          "seen"
+        ]
+      },
+      "AlarmChat": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlarmMessage"
+            }
+          }
+        },
+        "required": [
+          "messages"
+        ]
+      },
+      "AlarmMessage": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "by": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "number",
+          "by",
+          "text",
+          "sentAt"
         ]
       },
       "ApplicationList": {

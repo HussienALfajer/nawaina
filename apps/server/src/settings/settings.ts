@@ -93,6 +93,18 @@ export type Numbers = {
   alarmDays: number;
   /** How long the driven route of a ride is kept. */
   trackDays: number;
+  /** How long the chat of a ride is kept after its end (D-077). */
+  chatDays: number;
+  /** The same for each message between a person and the team. **P** until L-09. */
+  teamChatDays: number;
+  /** How long after a ride both sides may rate it. */
+  ratingDays: number;
+  /** How many of the last ratings an average covers. */
+  ratingsForAverage: number;
+  /** With fewer ratings everybody reads «جديد». */
+  ratingsShownFrom: number;
+  /** Fewer new ones change no average, because one of them could be told from the jump. */
+  ratingsPerChange: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -167,6 +179,12 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   shareAfterArrivalMinutes: [0, 1_440],
   alarmDays: [30, 1_095],
   trackDays: [30, 1_095],
+  chatDays: [1, 365],
+  teamChatDays: [30, 1_095],
+  ratingDays: [1, 30],
+  ratingsForAverage: [10, 1_000],
+  ratingsShownFrom: [1, 20],
+  ratingsPerChange: [1, 20],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */

@@ -199,7 +199,7 @@ test('AC-3 nobody else reads or writes, and nobody hears that there is something
   // A conversation of one's own does not open another ride.
   const { id: mine } = await rideIn(nawaina, 'accepted', { customer: stranger, captain: other });
   expect((await write(nawaina, stranger, mine, 'سلام', { conversationId })).status).toBe(404);
-  expect((await write(nawaina, stranger, id, 'سلام')).status).toBe(404);
+  expect((await write(nawaina, stranger, id, 'سلام', { conversationId })).status).toBe(404);
 });
 
 test('AC-3 the team reads it only from an alarm on that ride, and each time stands in the log', async () => {

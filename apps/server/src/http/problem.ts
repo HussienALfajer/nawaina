@@ -74,7 +74,9 @@ export type RefusalCode =
   | 'share_over'
   | 'alarm_closed'
   | 'already_followed'
-  | 'duty_taken';
+  | 'duty_taken'
+  | 'chat_closed'
+  | 'rating_closed';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

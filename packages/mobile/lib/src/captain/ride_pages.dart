@@ -24,6 +24,7 @@ import 'money/stays.dart';
 import 'pieces.dart';
 import 'session.dart';
 import 'work.dart';
+import 'written_amount.dart';
 
 /// A question over the page, which goes on hearing what happens meanwhile.
 Future<T?> _ask<T>(
@@ -579,91 +580,41 @@ class CashPage extends StatelessWidget {
 }
 
 /// What the customer really gave, in whole pounds. One far above the price is asked about before it is sent.
-class _OtherAmount extends StatefulWidget {
+class _OtherAmount extends StatelessWidget {
   const _OtherAmount({required this.price});
   final int price;
 
   @override
-  State<_OtherAmount> createState() => _OtherAmountState();
-}
-
-class _OtherAmountState extends State<_OtherAmount> {
-  static const _most = 5;
-  String _typed = '';
-
-  int get _minor => (int.tryParse(_typed) ?? 0) * 100;
-
-  void _type(String digit) {
-    if (_typed.length == _most) return;
-    // Nothing at all is an amount too: the customer did not pay.
-    setState(() => _typed = _typed == '0' ? digit : _typed + digit);
-  }
-
-  @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final colours = coloursOf(context);
-    final price = widget.price;
-    final isLow = isLowScreen(context);
-    final isTyped = _typed.isNotEmpty;
-    final isLarge = hasLargeText(context);
-    final seen = Text(
-      texts.customerSeesAmount,
-      textAlign: TextAlign.center,
-      style: LookType.small.copyWith(color: colours.soft),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: isLow ? LookSpace.tight : LookSpace.close,
-      children: [
-        Semantics(
-          label: isTyped ? texts.amountTyped(amount(_minor)) : texts.amountFirst,
-          liveRegion: true,
-          excludeSemantics: true,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text.rich(
-              TextSpan(
-                text: digits(_minor),
-                children: [TextSpan(text: '\u00a0$currency', style: LookType.strong)],
-              ),
-              style: (isLow ? LookType.orderPriceLow : LookType.price).copyWith(
-                color: isTyped ? colours.ink : colours.soft,
-              ),
+    final soft = coloursOf(context).soft;
+    return WrittenAmount(
+      about: (minor) => (minor ?? 0) > price * 3
+          ? LineComes(
+              key: const ValueKey('far'),
+              child: Notice(kind: NoticeKind.warning, text: texts.farAbovePrice(digits(price))),
+            )
+          : Text(
+              minor == null
+                  ? texts.lockedPriceIs(amount(price))
+                  : minor < price
+                  ? texts.belowPrice(amount(price - minor))
+                  : minor > price
+                  ? texts.abovePrice(amount(minor - price))
+                  : texts.samePrice,
+              textAlign: TextAlign.center,
+              style: LookType.text.copyWith(color: soft),
             ),
-          ),
-        ),
-        if (_minor > price * 3)
-          LineComes(
-            key: const ValueKey('far'),
-            child: Notice(kind: NoticeKind.warning, text: texts.farAbovePrice(digits(price))),
-          )
-        else
-          Text(
-            !isTyped
-                ? texts.lockedPriceIs(amount(price))
-                : _minor < price
-                ? texts.belowPrice(amount(price - _minor))
-                : _minor > price
-                ? texts.abovePrice(amount(_minor - price))
-                : texts.samePrice,
-            textAlign: TextAlign.center,
-            style: LookType.text.copyWith(color: colours.soft),
-          ),
-        NumberKeys(
-          height: isLow ? LookSize.touch : 62,
-          gap: isLow ? 7 : 9,
-          onDigit: _type,
-          onErase: isTyped ? () => setState(() => _typed = _typed.substring(0, _typed.length - 1)) : null,
-        ),
-        if (!isLarge) seen,
-        Button(
-          text: texts.recordAmount(amount(_minor)),
-          missing: isTyped ? null : texts.amountFirst,
-          onPress: () => Navigator.of(context).pop(_minor),
-        ),
-        if (isLarge) seen,
-      ],
+      button: (minor) => Button(
+        text: texts.recordAmount(amount(minor ?? 0)),
+        missing: minor == null ? texts.amountFirst : null,
+        onPress: () => Navigator.of(context).pop(minor),
+      ),
+      foot: Text(
+        texts.customerSeesAmount,
+        textAlign: TextAlign.center,
+        style: LookType.small.copyWith(color: soft),
+      ),
     );
   }
 }

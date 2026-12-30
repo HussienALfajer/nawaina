@@ -9,6 +9,14 @@ import 'kept_money.dart';
 
 enum HandoverState { waiting, confirmed, declined, cancelled, expired }
 
+/// Cash of ours into the hand of the captain, and not a top-up.
+extension Payout on CaptainMoneyHandover {
+  bool get isPayout => kind?.toJson() == 'payout';
+
+  /// What it does to the balance.
+  int get change => isPayout ? -amount : amount;
+}
+
 /// The balance of the captain, the shops that take cash for it, and the question of such a shop (CAP-15).
 class Purse {
   Purse(this._session);
@@ -170,7 +178,8 @@ class Purse {
     switch (answer) {
       case Got(:final value):
         take(value, now);
-      case Refused(:final problem) when problem.code == 'handover_over':
+      case Refused(:final problem)
+          when problem.code == 'handover_over' || problem.code == 'more_than_refundable':
         _endedAs(one, _became[one.id]!);
         unawaited(_session.askWork());
       case final Failed<CaptainMoney> failed:
@@ -181,9 +190,12 @@ class Purse {
     _session.tell();
   }
 
+  static const _outdated = 'outdated';
+
   static String? _outcome(Answer<CaptainMoney> answer, {required bool isPaid}) => switch (answer) {
     Got() => isPaid ? 'confirmed' : 'declined',
     Refused(:final problem) when problem.code == 'handover_over' => problem.reason ?? 'cancelled',
+    Refused(:final problem) when problem.code == 'more_than_refundable' => _outdated,
     _ => null,
   };
 
@@ -223,7 +235,9 @@ class Purse {
 
   CaptainMoneyHandover _with(CaptainMoneyHandover one, String state) => CaptainMoneyHandover.fromJson({
     ...one.toJson(),
-    'state': state,
+    // Said yes to, and the balance had changed while it waited.
+    'state': state == _outdated ? 'cancelled' : state,
+    if (state == _outdated) 'isOutdated': true,
     'endedAt': now.toUtc().toIso8601String(),
   });
 
@@ -285,13 +299,14 @@ class Purse {
             : Balance(
                 now: value.now,
                 balance: value.balance,
-                lines: [...value.lines, ...read!.lines.skip(overlap + 1)],
+                lines: _marked([...value.lines, ...read!.lines.skip(overlap + 1)]),
                 next: read.next,
                 standing: value.standing,
                 terms: value.terms,
                 announced: value.announced,
                 caps: value.caps,
                 free: value.free,
+                refund: value.refund,
               );
         kept.statement = value;
         unawaited(kept.keep());
@@ -300,6 +315,22 @@ class Purse {
     }
     _session.tell();
     if (_isBehind) unawaited(askBalance());
+  }
+
+  static String? _aboutOf(BalanceLine line) => line.handoverId ?? line.ride?.id;
+
+  /// A line that was read earlier does not know yet that a newer one takes it back.
+  static List<BalanceLine> _marked(List<BalanceLine> lines) {
+    final gone = {
+      for (final line in lines)
+        if (line.takesBack != null) ?_aboutOf(line),
+    };
+    return [
+      for (final line in lines)
+        line.takesBack == null && !(line.isTakenBack ?? false) && gone.contains(_aboutOf(line))
+            ? BalanceLine.fromJson({...line.toJson(), 'isTakenBack': true})
+            : line,
+    ];
   }
 
   Future<void> askOlder() async {
@@ -317,13 +348,14 @@ class Purse {
         _all = Balance(
           now: now.now,
           balance: now.balance,
-          lines: [...now.lines, ...value.lines],
+          lines: _marked([...now.lines, ...value.lines]),
           next: value.next,
           standing: now.standing,
           terms: now.terms,
           announced: now.announced,
           caps: now.caps,
           free: now.free,
+          refund: now.refund,
         );
       case final Failed<Balance> failed:
         balanceTrouble = failed;

@@ -48,6 +48,7 @@ class ListRow extends StatelessWidget {
     required this.onPress,
     this.text,
     this.end,
+    this.state,
     super.key,
   });
 
@@ -57,6 +58,9 @@ class ListRow extends StatelessWidget {
   /// Without it the title stands alone.
   final String? text;
   final String? end;
+
+  /// How something about it stands, below the words. A square is what a good end is not, for whoever sees no colours.
+  final ({String words, Color colour, bool isSquare})? state;
   final VoidCallback onPress;
 
   @override
@@ -64,16 +68,50 @@ class ListRow extends StatelessWidget {
     final colours = coloursOf(context);
     final soft = LookType.small.copyWith(color: colours.soft);
     return Pressable(
-      label: [title, text, end].nonNulls.join(Texts.of(context).comma),
+      label: [title, text, state?.words, end].nonNulls.join(Texts.of(context).comma),
       onPress: onPress,
       child: _Line(
         tile: PlaceTile(place),
         title: Text(title, style: LookType.strong.copyWith(color: colours.ink)),
-        text: text == null ? const SizedBox.shrink() : Text(text!, style: soft),
+        text: state == null
+            ? text == null
+                  ? const SizedBox.shrink()
+                  : Text(text!, style: soft)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (text case final text?) Text(text, style: soft),
+                  _State(state!),
+                ],
+              ),
         end: end == null ? null : Text(end!, style: soft),
       ),
     );
   }
+}
+
+class _State extends StatelessWidget {
+  const _State(this.state);
+  final ({String words, Color colour, bool isSquare}) state;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: LookSpace.tight,
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(
+          shape: state.isSquare ? BoxShape.rectangle : BoxShape.circle,
+          color: state.colour,
+        ),
+      ),
+      Flexible(
+        child: Text(state.words, style: LookType.label.copyWith(color: coloursOf(context).ink)),
+      ),
+    ],
+  );
 }
 
 class _Line extends StatelessWidget {

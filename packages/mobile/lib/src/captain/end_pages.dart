@@ -10,6 +10,7 @@ import '../customer/phone.dart';
 import '../customer/pieces.dart';
 import '../customer/ride.dart' show RideStage;
 import '../customer/ride_page.dart' show YellowPage;
+import '../pressable.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
@@ -20,6 +21,8 @@ import '../ticket.dart';
 import 'money/calculation.dart';
 import 'money/words.dart';
 import 'pieces.dart';
+import 'report_pieces.dart';
+import 'reports.dart';
 import 'session.dart';
 import 'work.dart';
 
@@ -59,12 +62,12 @@ class _FinishedPageState extends State<FinishedPage> {
     super.dispose();
   }
 
-  List<Widget> _commission(Texts texts, int received, Commission its) {
+  List<Widget> _commission(Texts texts, int received, Commission its, Report? report) {
     final purse = widget.session.purse;
     return [
-      NameAndValue(texts.ourCommission, commissionWords(texts, its)),
+      NameAndValue(texts.ourCommission, commissionAfter(texts, its, report)),
       const ThinLine(),
-      NameAndValue(texts.stayedYours, signed(received - its.amount), isLarge: true),
+      NameAndValue(texts.stayedYours, signed(received - cutOf(its, report)), isLarge: true),
       if (its.isFree)
         NameAndValue(texts.wouldHaveBeen, amount(its.wouldBe))
       else if (purse.money case final money?)
@@ -84,27 +87,41 @@ class _FinishedPageState extends State<FinishedPage> {
     final before = session.today(without: ride.id);
     final isDone = _isCounted || MediaQuery.disableAnimationsOf(context);
     final its = ride.commission;
+    final report = session.reports.of(ride.json);
+    final canReport = session.kept.steps.isEmpty && session.reports.canReport(ride.json);
+    // What we can do about it comes before the next ride.
+    final asksFirst = canReport && received < ride.price;
     final waits = session.waitsForCommissionOf(ride) && session.purse.standing != null;
     return YellowPage(
       child: Theme(
         data: themeOf(Brightness.light),
         child: PaperPage(
           foot: [
-            Button(text: texts.goOnWorking, kind: ButtonKind.onBrand, onPress: widget.onGoOn),
-            Button(text: texts.stopWork, kind: ButtonKind.secondary, onPress: widget.onStop),
+            Button(
+              text: texts.goOnWorking,
+              kind: asksFirst ? ButtonKind.secondary : ButtonKind.onBrand,
+              onPress: widget.onGoOn,
+            ),
+            Button(
+              text: texts.stopWork,
+              kind: asksFirst ? ButtonKind.quiet : ButtonKind.secondary,
+              onPress: widget.onStop,
+            ),
           ],
           children: [
             Column(
               spacing: LookSpace.tight,
               children: [
-                ExcludeSemantics(
-                  child: RoundMark(
-                    LookIcons.check,
-                    ground: LookColours.day.onBrand,
-                    colour: LookColours.day.brand,
-                    size: 62,
+                // Nothing is ticked off when a part of the price is missing, and what can be done about it is seen sooner.
+                if (received >= ride.price)
+                  ExcludeSemantics(
+                    child: RoundMark(
+                      LookIcons.check,
+                      ground: LookColours.day.onBrand,
+                      colour: LookColours.day.brand,
+                      size: 62,
+                    ),
                   ),
-                ),
                 Semantics(
                   header: true,
                   liveRegion: true,
@@ -142,7 +159,7 @@ class _FinishedPageState extends State<FinishedPage> {
                   if (waits)
                     Say(texts.commissionComesLater)
                   else if (its != null)
-                    ..._commission(texts, received, its)
+                    ..._commission(texts, received, its, report)
                   else ...[
                     // From a server that says nothing of a commission.
                     NameAndValue(texts.rideNumber, ltr(ride.number)),
@@ -156,7 +173,7 @@ class _FinishedPageState extends State<FinishedPage> {
                 ],
               ),
             ),
-            if (its != null && !waits)
+            if (its != null && !waits && report == null)
               if (_whyLess(texts, its) case (final title, final text)?)
                 LineComes(
                   child: PaperCard(
@@ -169,6 +186,19 @@ class _FinishedPageState extends State<FinishedPage> {
                     ),
                   ),
                 ),
+            if (report != null)
+              ReportCard(session: session, report: report, its: its)
+            else if (asksFirst)
+              PaidLessCard(session: session, rideId: ride.id, price: ride.price, received: received, its: its)
+            else if (canReport)
+              Center(
+                child: UnderlinedAction(
+                  texts.iReceivedOther,
+                  colour: LookColours.day.onBrand,
+                  onPress: () =>
+                      unawaited(showPaidLess(context, session, rideId: ride.id, price: ride.price)),
+                ),
+              ),
           ],
         ),
       ),

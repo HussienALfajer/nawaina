@@ -2747,7 +2747,7 @@ class TextsAr extends Texts {
 
   @override
   String get askUnpaidAnswer =>
-      'اكتب المبلغ الذي استلمته فعلًا، ولو كان صفرًا. نراه إلى جانب السعر، ويراه الزبون على وصله.';
+      'اكتب المبلغ الذي استلمته فعلًا، ولو كان صفرًا، ثم اضغط «أخبر نوينا». نسأل الزبون، وإن صحّ ذلك نعيد لك عمولة الرحلة.';
 
   @override
   String get myCar => 'سيارتي';
@@ -3788,4 +3788,185 @@ class TextsAr extends Texts {
     );
     return '$_temp0';
   }
+
+  @override
+  String get notPaidInFull => 'لم يدفع كاملًا؟';
+
+  @override
+  String restOfPrice(String amount) {
+    return 'بقي $amount من السعر.';
+  }
+
+  @override
+  String get weAskCustomer => 'نسأل الزبون، وإن صحّ ذلك نعيد لك العمولة كاملة.';
+
+  @override
+  String get tellNawaina => 'أخبر نوينا';
+
+  @override
+  String get correctReceived => 'عدّل المبلغ الذي استلمته';
+
+  @override
+  String get customerPaidLess => 'لم يدفع الزبون كاملًا؟';
+
+  @override
+  String get howMuchPaid => 'كم دفع الزبون؟';
+
+  @override
+  String get lessThanPrice => 'اكتب أقل من السعر';
+
+  @override
+  String get reportTooLate => 'مرّت 48 ساعة على هذه الرحلة، فلم نعد نستطيع أن نسأل الزبون عنها.';
+
+  @override
+  String get reportSent => 'وصلنا بلاغك';
+
+  @override
+  String reportSentWhat(String amount) {
+    return 'نسأل الزبون. إن صحّ ذلك، نعيد لك العمولة كاملة، $amount. تجد الجواب في «رحلاتي».';
+  }
+
+  @override
+  String get reportSentFree => 'نسأل الزبون. تجد الجواب في «رحلاتي».';
+
+  @override
+  String get reportYes => 'أعدنا لك العمولة';
+
+  @override
+  String reportYesWhat(String amount) {
+    return 'تأكدنا أن الزبون لم يدفع كاملًا. أعدنا $amount إلى رصيدك.';
+  }
+
+  @override
+  String get reportTrue => 'تأكدنا من بلاغك';
+
+  @override
+  String get reportTrueWhat => 'تأكدنا أن الزبون لم يدفع كاملًا. لم نأخذ منك عمولة على هذه الرحلة.';
+
+  @override
+  String get reportNo => 'بقيت العمولة كما هي';
+
+  @override
+  String get reportNoShort => 'بقيت العمولة';
+
+  @override
+  String get nothingGivenBack => '0، أعدناها لك';
+
+  @override
+  String get didYouReceive => 'هل استلمت المبلغ؟';
+
+  @override
+  String didYouReceiveAmount(String amount) {
+    return 'هل استلمت $amount؟';
+  }
+
+  @override
+  String inCashFrom(String name) {
+    return 'نقدًا من $name';
+  }
+
+  @override
+  String get ourOffice => 'مكتب نوينا';
+
+  @override
+  String answerAfterCounting(String amount) {
+    return 'أجب بعد أن تعدّ المال في يدك. يصير رصيدك $amount حين تؤكد.';
+  }
+
+  @override
+  String yesReceived(String amount) {
+    return 'نعم، استلمت $amount';
+  }
+
+  @override
+  String get moneyGivenBack => 'أعدنا لك المال';
+
+  @override
+  String shrankBy(String amount) {
+    return 'نقص $amount، وهي الآن معك';
+  }
+
+  @override
+  String get teamTookItBack => 'ألغى الموظف الاستعادة';
+
+  @override
+  String teamTookItBackWhat(String amount) {
+    return 'لم نخصم شيئًا من رصيدك. إن أخذت $amount، فأعدها إلى الموظف.';
+  }
+
+  @override
+  String timeIsOverPayout(String time) {
+    return 'مرّت $time بلا جواب، فلم نسجل شيئًا. اطلب من الموظف أن يعيدها.';
+  }
+
+  @override
+  String get declinedPayout => 'لم نخصم شيئًا. اطلب من الموظف كتابة المبلغ الصحيح.';
+
+  @override
+  String balanceChangedMeanwhile(String amount) {
+    return 'تغيّر رصيدك أثناء الانتظار، فلم نخصم شيئًا. أعد $amount إلى الموظف، واطلب منه كتابة المبلغ من جديد.';
+  }
+
+  @override
+  String get takeBalanceHome => 'أريد استعادة رصيدي';
+
+  @override
+  String get takeHome => 'استعادة رصيدك';
+
+  @override
+  String get youCanTake => 'يمكنك استعادة';
+
+  @override
+  String restIsGift(String amount) {
+    return 'من رصيدك $amount. الباقي هدية منا، تستعمله في العمل.';
+  }
+
+  @override
+  String restIsSmall(String amount) {
+    return 'أصغر ورقة 10 ل.س، فيبقى $amount في رصيدك';
+  }
+
+  @override
+  String get allWasPaidIn => 'دفعتها أنت ولم تستعملها';
+
+  @override
+  String get comeToOffice => 'تعال إلى مكتبنا ومعك هويتك. نعطيك المال، وتؤكد على هاتفك.';
+
+  @override
+  String get weAdded => 'أضفنا إلى رصيدك';
+
+  @override
+  String get weDeducted => 'خصمنا من رصيدك';
+
+  @override
+  String topUpTakenBack(String shop) {
+    return 'ألغينا شحن من $shop';
+  }
+
+  @override
+  String get payoutTakenBack => 'ألغينا استعادة رصيدك';
+
+  @override
+  String get balanceGivenBack => 'أعدنا لك من رصيدك';
+
+  @override
+  String get youReceivedCash => 'استلمت نقدًا';
+
+  @override
+  String get whoGaveIt => 'سلّمها';
+
+  @override
+  String get theReason => 'السبب';
+
+  @override
+  String get whoWroteIt => 'سجّلها';
+
+  @override
+  String get whoApprovedIt => 'وافق عليها';
+
+  @override
+  String get lineGone => 'أُلغي هذا السطر بسطر جديد.';
+
+  @override
+  String get commissionLineGone => 'أعدنا هذه العمولة بسطر جديد.';
 }

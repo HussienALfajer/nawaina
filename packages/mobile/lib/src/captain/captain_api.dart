@@ -279,6 +279,21 @@ class CaptainApi extends PersonApi {
     },
   );
 
+  Future<Answer<RideSummary>> reportNonPayment(String rideId, {required int amount, required String key}) =>
+      ask(
+        (givenUp) => api.server.captainRide.reportNonPayment(
+          id: rideId,
+          idempotencyKey: key,
+          body: PaidLess(amount: amount),
+          abortTrigger: givenUp,
+          options: options,
+        ),
+        (result) => switch (result) {
+          ReportNonPayment200(:final value) => Got(value),
+          ReportNonPaymentDefault(:final value) => Refused(value),
+        },
+      );
+
   /// The same step again has the same key and the same time. Only `sentAt` is new.
   Future<Answer<CaptainRide>> send(Step step, DateTime now) {
     final Step(:key, rideId: id) = step;

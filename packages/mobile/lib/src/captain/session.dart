@@ -21,6 +21,8 @@ import 'kept.dart';
 import 'leading.dart';
 import 'money/income.dart';
 import 'money/purse.dart';
+import 'money/words.dart';
+import 'reports.dart';
 import 'way_voice.dart';
 import 'work.dart';
 import 'work_phone.dart';
@@ -41,6 +43,7 @@ class CaptainSession extends ChangeNotifier {
   /// The balance and whoever tops it up.
   late final purse = Purse(this);
   late final income = Income(this);
+  late final reports = Reports(this);
 
   final CaptainApi api;
   final KeptCaptain kept;
@@ -280,6 +283,20 @@ class CaptainSession extends ChangeNotifier {
       return true;
     }
     return false;
+  }
+
+  /// A ride of the list became another one.
+  void takeSummary(RideSummary news) {
+    if (_isOver) return;
+    unawaited(kept.keepRides([for (final one in kept.rides) one.id == news.id ? news : one]));
+    if (kept.ride case final ride? when ride.id == news.id) {
+      final json = news.toJson();
+      kept.ride = ride.but({
+        for (final part in const ['report', 'reportUntil']) part: json[part],
+      });
+      unawaited(kept.keepWork());
+    }
+    _tell();
   }
 
   Future<void> _askLandmarks() async {
@@ -1042,7 +1059,15 @@ class CaptainSession extends ChangeNotifier {
         if (ride.id != without && ride.state.toJson() == 'completed' && isToday(ride)) ride,
     ];
     final received = done.fold(0, (sum, one) => sum + (one.received ?? 0));
-    final taken = done.fold(0, (sum, one) => sum + (one.commission?.amount ?? 0));
+    final taken = done.fold(
+      0,
+      (sum, one) =>
+          sum +
+          switch (Commission.of(one.commission?.toJson())) {
+            final its? => cutOf(its, reports.of(one.toJson())),
+            _ => 0,
+          },
+    );
     final waits = done.any((one) => one.commission == null);
     return (received: received, stays: waits ? null : received - taken, count: done.length);
   }
@@ -1114,7 +1139,14 @@ class CaptainSession extends ChangeNotifier {
     final (wasAtWork, before) = (kept.atWork, kept.ride);
 
     _takeAccount(Account.ofWork(work));
-    if (work['money'] case final Map<String, dynamic> money) purse.take(CaptainMoney.fromJson(money), at);
+    if (work['money'] case final Map<String, dynamic> money) {
+      final balance = purse.money?.balance;
+      purse.take(CaptainMoney.fromJson(money), at);
+      // A yes gives the commission back, and the list of rides says of which one.
+      if (balance != purse.money?.balance && kept.rides.any((one) => one.report?.state.toJson() == 'sent')) {
+        unawaited(askRides());
+      }
+    }
     // Balance and ride come in one message, so this balance is the one after the ride.
     if (work['ride'] case {'id': final String id, 'state': 'completed'}) {
       _paidFor = id;
@@ -1250,7 +1282,9 @@ class CaptainSession extends ChangeNotifier {
   }
 
   static String _worth(CaptainRide ride) => [
-    for (final part in const ['state', 'price', 'commission', 'to', 'stop', 'wrongCode', 'noShowAt'])
+    for (final part in const [
+      ...['state', 'price', 'commission', 'to', 'stop', 'wrongCode', 'noShowAt', 'report', 'reportUntil'],
+    ])
       ride.json[part],
     ride.lineToPickup.length,
   ].join('|');

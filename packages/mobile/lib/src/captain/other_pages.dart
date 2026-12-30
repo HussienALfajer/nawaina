@@ -31,6 +31,8 @@ import 'joining/paper_now.dart';
 import 'money/pieces.dart';
 import 'money/words.dart';
 import 'pieces.dart';
+import 'report_pieces.dart';
+import 'reports.dart';
 import 'session.dart';
 import 'way_voice.dart';
 import 'working/pieces.dart' show asSentence;
@@ -113,6 +115,7 @@ class CaptainRidesPage extends StatelessWidget {
                           title: placeText(texts, endOf(ride)),
                           text: _said(texts, ride),
                           end: _isPaid(ride) ? amount(ride.received ?? ride.price) : null,
+                          state: _reported(context, ride),
                           onPress: () => onRide(ride),
                         ),
                     ],
@@ -122,6 +125,24 @@ class CaptainRidesPage extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  ({String words, Color colour, bool isSquare})? _reported(BuildContext context, RideSummary ride) {
+    final report = session.reports.of(ride.toJson());
+    if (report == null) return null;
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    return (
+      words: report.isRefused
+          ? texts.reportNoShort
+          : titleOfReport(texts, report, Commission.of(ride.commission?.toJson())),
+      colour: report.isRefused
+          ? colours.warn
+          : report.isAccepted
+          ? colours.good
+          : colours.link,
+      isSquare: report.isRefused,
     );
   }
 
@@ -172,6 +193,8 @@ class RideOfCaptain extends StatelessWidget {
     final texts = Texts.of(context);
     final (from, to) = (startOf(ride), endOf(ride));
     final received = ride.received;
+    final its = Commission.of(ride.commission?.toJson());
+    final report = session.reports.of(ride.toJson());
     return PaperPage(
       top: PageTop(title: texts.rideOf(_timeOf(ride)), onBack: onBack),
       children: [
@@ -200,9 +223,9 @@ class RideOfCaptain extends StatelessWidget {
               if (_isPaid(ride) && received != ride.price)
                 NameAndValue(texts.lockedPrice, amount(ride.price)),
               if (_isPaid(ride) && received != null)
-                if (Commission.of(ride.commission?.toJson()) case final its?) ...[
-                  NameAndValue(texts.ourCommission, commissionWords(texts, its)),
-                  NameAndValue(texts.stayedYours, signed(received - its.amount)),
+                if (its != null) ...[
+                  NameAndValue(texts.ourCommission, commissionAfter(texts, its, report)),
+                  NameAndValue(texts.stayedYours, signed(received - cutOf(its, report))),
                 ],
               if (ride.customer case final customer?) NameAndValue(texts.theCustomer, customer),
               NameAndValue(
@@ -213,6 +236,14 @@ class RideOfCaptain extends StatelessWidget {
             ],
           ),
         ),
+        if (report != null)
+          ReportCard(session: session, report: report, its: its)
+        else if (session.reports.canReport(ride.toJson()))
+          Button(
+            text: texts.customerPaidLess,
+            kind: ButtonKind.secondary,
+            onPress: () => unawaited(showPaidLess(context, session, rideId: ride.id, price: ride.price)),
+          ),
       ],
     );
   }

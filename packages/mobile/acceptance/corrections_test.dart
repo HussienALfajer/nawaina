@@ -127,7 +127,9 @@ void main() {
       await settle(tester, 600);
       app.office.cut();
       await settle(tester, 9000);
-      await press(tester, _tell);
+      // The button says what it waits for, in place of its own words.
+      expect(shows(_tell), findsNothing);
+      await press(tester, 'ينتظر الإنترنت');
       expect(app.office.reported, isEmpty);
       app.office.restore();
       await settle(tester, 9000);
@@ -175,8 +177,7 @@ void main() {
       expect(screen(tester), contains('السعر المقفل 160 ل.س'));
       expect(screen(tester), contains('اكتب المبلغ أولًا'));
       await typeAmount(tester, '160');
-      expect(screen(tester), contains('اكتب أقل من السعر'));
-      await press(tester, _tell);
+      await press(tester, 'اكتب أقل من السعر');
       expect(world.reported, isEmpty);
       await tester.tap(find.byKey(const ValueKey('key-erase')).last);
       await tester.pump(const Duration(milliseconds: 100));
@@ -272,6 +273,7 @@ void main() {
       app.office.end('cancelled');
       await seen(tester, 'ألغى الموظف الاستعادة');
       expect(screen(tester), contains('إن أخذت 200 ل.س، فأعدها إلى الموظف.'));
+      await settle(tester, 600);
       await press(tester, 'تمام');
       app.office.giveBack(200_00, left: const Duration(seconds: 6));
       await seen(tester, _question);
@@ -354,7 +356,8 @@ void main() {
       world
         ..most = 0
         ..stands(50_00, 'enough', 3);
-      await settle(tester, 900);
+      // Off work the phone asks by itself every few seconds.
+      await settle(tester, 9000);
       expect(shows(_takeHome), findsNothing);
       await app.back();
     });

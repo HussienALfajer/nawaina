@@ -4645,7 +4645,7 @@ abstract class Texts {
   /// No description provided for @askUnpaidAnswer.
   ///
   /// In ar, this message translates to:
-  /// **'اكتب المبلغ الذي استلمته فعلًا، ولو كان صفرًا. نراه إلى جانب السعر، ويراه الزبون على وصله.'**
+  /// **'اكتب المبلغ الذي استلمته فعلًا، ولو كان صفرًا، ثم اضغط «أخبر نوينا». نسأل الزبون، وإن صحّ ذلك نعيد لك عمولة الرحلة.'**
   String get askUnpaidAnswer;
 
   /// No description provided for @myCar.
@@ -6303,6 +6303,312 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'{count, plural, =0{لحظة} =1{ثانية واحدة} =2{ثانيتان} few{{count} ثوانٍ} many{{count} ثانية} other{{count} ثانية}}'**
   String secondsOnly(int count);
+
+  /// No description provided for @notPaidInFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يدفع كاملًا؟'**
+  String get notPaidInFull;
+
+  /// No description provided for @restOfPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي {amount} من السعر.'**
+  String restOfPrice(String amount);
+
+  /// No description provided for @weAskCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسأل الزبون، وإن صحّ ذلك نعيد لك العمولة كاملة.'**
+  String get weAskCustomer;
+
+  /// No description provided for @tellNawaina.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخبر نوينا'**
+  String get tellNawaina;
+
+  /// No description provided for @correctReceived.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدّل المبلغ الذي استلمته'**
+  String get correctReceived;
+
+  /// No description provided for @customerPaidLess.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يدفع الزبون كاملًا؟'**
+  String get customerPaidLess;
+
+  /// No description provided for @howMuchPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'كم دفع الزبون؟'**
+  String get howMuchPaid;
+
+  /// No description provided for @lessThanPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب أقل من السعر'**
+  String get lessThanPrice;
+
+  /// No description provided for @reportTooLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرّت 48 ساعة على هذه الرحلة، فلم نعد نستطيع أن نسأل الزبون عنها.'**
+  String get reportTooLate;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا بلاغك'**
+  String get reportSent;
+
+  /// No description provided for @reportSentWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسأل الزبون. إن صحّ ذلك، نعيد لك العمولة كاملة، {amount}. تجد الجواب في «رحلاتي».'**
+  String reportSentWhat(String amount);
+
+  /// No description provided for @reportSentFree.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسأل الزبون. تجد الجواب في «رحلاتي».'**
+  String get reportSentFree;
+
+  /// No description provided for @reportYes.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدنا لك العمولة'**
+  String get reportYes;
+
+  /// No description provided for @reportYesWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكدنا أن الزبون لم يدفع كاملًا. أعدنا {amount} إلى رصيدك.'**
+  String reportYesWhat(String amount);
+
+  /// No description provided for @reportTrue.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكدنا من بلاغك'**
+  String get reportTrue;
+
+  /// No description provided for @reportTrueWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأكدنا أن الزبون لم يدفع كاملًا. لم نأخذ منك عمولة على هذه الرحلة.'**
+  String get reportTrueWhat;
+
+  /// No description provided for @reportNo.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقيت العمولة كما هي'**
+  String get reportNo;
+
+  /// No description provided for @reportNoShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقيت العمولة'**
+  String get reportNoShort;
+
+  /// No description provided for @nothingGivenBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'0، أعدناها لك'**
+  String get nothingGivenBack;
+
+  /// No description provided for @didYouReceive.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل استلمت المبلغ؟'**
+  String get didYouReceive;
+
+  /// No description provided for @didYouReceiveAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل استلمت {amount}؟'**
+  String didYouReceiveAmount(String amount);
+
+  /// No description provided for @inCashFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'نقدًا من {name}'**
+  String inCashFrom(String name);
+
+  /// No description provided for @ourOffice.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكتب نوينا'**
+  String get ourOffice;
+
+  /// No description provided for @answerAfterCounting.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجب بعد أن تعدّ المال في يدك. يصير رصيدك {amount} حين تؤكد.'**
+  String answerAfterCounting(String amount);
+
+  /// No description provided for @yesReceived.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، استلمت {amount}'**
+  String yesReceived(String amount);
+
+  /// No description provided for @moneyGivenBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدنا لك المال'**
+  String get moneyGivenBack;
+
+  /// No description provided for @shrankBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نقص {amount}، وهي الآن معك'**
+  String shrankBy(String amount);
+
+  /// No description provided for @teamTookItBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغى الموظف الاستعادة'**
+  String get teamTookItBack;
+
+  /// No description provided for @teamTookItBackWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نخصم شيئًا من رصيدك. إن أخذت {amount}، فأعدها إلى الموظف.'**
+  String teamTookItBackWhat(String amount);
+
+  /// No description provided for @timeIsOverPayout.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرّت {time} بلا جواب، فلم نسجل شيئًا. اطلب من الموظف أن يعيدها.'**
+  String timeIsOverPayout(String time);
+
+  /// No description provided for @declinedPayout.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نخصم شيئًا. اطلب من الموظف كتابة المبلغ الصحيح.'**
+  String get declinedPayout;
+
+  /// No description provided for @balanceChangedMeanwhile.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّر رصيدك أثناء الانتظار، فلم نخصم شيئًا. أعد {amount} إلى الموظف، واطلب منه كتابة المبلغ من جديد.'**
+  String balanceChangedMeanwhile(String amount);
+
+  /// No description provided for @takeBalanceHome.
+  ///
+  /// In ar, this message translates to:
+  /// **'أريد استعادة رصيدي'**
+  String get takeBalanceHome;
+
+  /// No description provided for @takeHome.
+  ///
+  /// In ar, this message translates to:
+  /// **'استعادة رصيدك'**
+  String get takeHome;
+
+  /// No description provided for @youCanTake.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك استعادة'**
+  String get youCanTake;
+
+  /// No description provided for @restIsGift.
+  ///
+  /// In ar, this message translates to:
+  /// **'من رصيدك {amount}. الباقي هدية منا، تستعمله في العمل.'**
+  String restIsGift(String amount);
+
+  /// No description provided for @restIsSmall.
+  ///
+  /// In ar, this message translates to:
+  /// **'أصغر ورقة 10 ل.س، فيبقى {amount} في رصيدك'**
+  String restIsSmall(String amount);
+
+  /// No description provided for @allWasPaidIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'دفعتها أنت ولم تستعملها'**
+  String get allWasPaidIn;
+
+  /// No description provided for @comeToOffice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعال إلى مكتبنا ومعك هويتك. نعطيك المال، وتؤكد على هاتفك.'**
+  String get comeToOffice;
+
+  /// No description provided for @weAdded.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضفنا إلى رصيدك'**
+  String get weAdded;
+
+  /// No description provided for @weDeducted.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمنا من رصيدك'**
+  String get weDeducted;
+
+  /// No description provided for @topUpTakenBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغينا شحن من {shop}'**
+  String topUpTakenBack(String shop);
+
+  /// No description provided for @payoutTakenBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغينا استعادة رصيدك'**
+  String get payoutTakenBack;
+
+  /// No description provided for @balanceGivenBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدنا لك من رصيدك'**
+  String get balanceGivenBack;
+
+  /// No description provided for @youReceivedCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت نقدًا'**
+  String get youReceivedCash;
+
+  /// No description provided for @whoGaveIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'سلّمها'**
+  String get whoGaveIt;
+
+  /// No description provided for @theReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب'**
+  String get theReason;
+
+  /// No description provided for @whoWroteIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجّلها'**
+  String get whoWroteIt;
+
+  /// No description provided for @whoApprovedIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'وافق عليها'**
+  String get whoApprovedIt;
+
+  /// No description provided for @lineGone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُلغي هذا السطر بسطر جديد.'**
+  String get lineGone;
+
+  /// No description provided for @commissionLineGone.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدنا هذه العمولة بسطر جديد.'**
+  String get commissionLineGone;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

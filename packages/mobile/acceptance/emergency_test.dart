@@ -254,6 +254,121 @@ void main() {
     });
   });
 
+  group('what is told is still true', () {
+    testWidgets('AC-13 a place from long ago is not told to the police', (tester) async {
+      var isLost = false;
+      final world = World();
+      world.ride = world.newRide(world.quoteOf(quba, hospital));
+      world
+        ..accept()
+        ..arrive()
+        ..start();
+      await open(
+        tester,
+        world: world,
+        phone: SafetyPhone(tester),
+        phoneSays: () =>
+            isLost ? Completer<Json>().future : at(quba['longitude'] as double, quba['latitude'] as double),
+      );
+      isLost = true;
+      await wait(tester, 70000);
+      await pressHelp(tester);
+      expect(screen(tester), isNot(contains('أنا قرب')));
+      expect(screen(tester), contains('من مسجد قباء إلى مستشفى الحكمة التخصصي'));
+    });
+
+    testWidgets('AC-13 opening the sheet looks for the phone again', (tester) async {
+      var isAtHospital = false;
+      await open(
+        tester,
+        phone: SafetyPhone(tester),
+        phoneSays: () {
+          final place = isAtHospital ? hospital : quba;
+          return at(place['longitude'] as double, place['latitude'] as double);
+        },
+      );
+      isAtHospital = true;
+      await wait(tester, 70000);
+      await pressHelp(tester);
+      await wait(tester, 500);
+      expect(screen(tester), contains('أنا قرب'));
+      expect(screen(tester), contains('مستشفى الحكمة التخصصي'));
+      expect(screen(tester), isNot(contains('مسجد قباء')));
+    });
+
+    testWidgets('AC-13 an alarm stays about the car of its press when another captain takes the ride', (
+      tester,
+    ) async {
+      final Customer(:world, :phone) = await onRide(tester, isRiding: false);
+      world.isCut = true;
+      await wait(tester, 4000);
+      await pressHelp(tester);
+      await press(tester, 'اتصل بالشرطة');
+      // Ahmad leaves, and somebody else comes.
+      world.change({
+        'captain': {
+          ...world.ride!['captain'] as Json,
+          ...{'firstName': 'سامر', 'model': 'هيونداي', 'colour': 'أبيض', 'plate': 'إدلب 654321'},
+        },
+      });
+      world.isCut = false;
+      await wait(tester, 11000);
+      expect(pressOf(world)['plate'], 'حلب 123456');
+      expect(screen(tester), contains(_team));
+      expect(screen(tester), contains('حلب 123456'));
+      expect(screen(tester), isNot(contains('إدلب 654321')));
+      await press(tester, 'أرسل مكاني إلى أهلي');
+      expect(plain(phone.shared.single), contains('حلب 123456'));
+    });
+
+    testWidgets(
+      'AC-4 pressed again before it could leave, the first time counts and a newer place is added',
+      (tester) async {
+        final phone = SafetyPhone(tester);
+        final world = World();
+        await open(tester, world: world, phone: phone, phoneSays: () => Completer<Json>().future);
+        world.isCut = true;
+        await wait(tester, 4000);
+        await pressHelp(tester);
+        await press(tester, 'اتصل بالشرطة');
+        await wait(tester, 20000);
+        await phone.moveTo(37.05, 36.585);
+        await press(tester, 'اتصل بالشرطة');
+        expect(phone.dialled, hasLength(2));
+        world.isCut = false;
+        await wait(tester, 11000);
+        expect(world.alarmsMade, 1);
+        final sent = pressOf(world);
+        final [pressedAt, sentAt] = [
+          for (final name in ['pressedAt', 'sentAt']) DateTime.parse(sent[name] as String),
+        ];
+        expect(sentAt.difference(pressedAt), greaterThan(const Duration(seconds: 20)));
+        expect((sent['place'] as Json)['longitude'], 37.05);
+      },
+    );
+
+    testWidgets(
+      'AC-14 the family gets the point where no place has a name, and the way when nobody knows it',
+      (tester) async {
+        final world = World();
+        world.ride = world.newRide(world.quoteOf(quba, hospital));
+        world
+          ..accept()
+          ..arrive()
+          ..start();
+        final phone = SafetyPhone(tester);
+        await open(tester, world: world, phone: phone, phoneSays: () => at(37.12, 36.62));
+        await pressHelp(tester);
+        await press(tester, 'أرسل مكاني إلى أهلي');
+        expect(plain(phone.shared.single), contains('mlat=36.62000&mlon=37.12000'));
+        world.isCut = true;
+        await wait(tester, 70000);
+        await press(tester, 'أرسل مكاني إلى أهلي');
+        expect(plain(phone.shared.last), contains('من مسجد قباء إلى مستشفى الحكمة التخصصي'));
+      },
+    );
+  });
+
   group('while somebody follows', () {
     testWidgets('AC-6 AC-14 a second press opens the page, and whoever follows stays', (tester) async {
       final Customer(:world, :phone) = await onRide(tester);
@@ -297,8 +412,13 @@ void main() {
       await press(tester, 'اتصل بالشرطة');
       await press(tester, 'أنا بخير الآن');
       expect(world.to('POST alarms/ID/fine'), hasLength(1));
-      expect(screen(tester), contains('وصلنا أنك بخير.'));
+      expect(shows('وصلنا أنك بخير'), findsOneWidget);
       expect(shows('أنا بخير الآن'), findsNothing);
+      // Nobody is told to hurry who has just said that all is well.
+      world.ringAtEverybody();
+      await wait(tester, 6000);
+      expect(screen(tester), isNot(contains('لا تنتظرنا')));
+      expect(shows('وصلنا أنك بخير'), findsOneWidget);
       final before = world.alarmPlaces.length;
       await wait(tester, 6000);
       expect(world.alarmPlaces.length, greaterThan(before));
@@ -321,7 +441,7 @@ void main() {
       world.isCut = false;
       await wait(tester, 11000);
       expect(world.to('POST alarms/ID/fine'), hasLength(1));
-      expect(screen(tester), contains('وصلنا أنك بخير.'));
+      expect(shows('وصلنا أنك بخير'), findsOneWidget);
     });
 
     testWidgets('AC-14 «أرسل مكاني إلى أهلي» hands over place, car, plate and link', (tester) async {
@@ -466,6 +586,20 @@ void main() {
       await press(tester, 'تمام');
       expect(screen(tester), contains('الطلب التالي'));
     });
+
+    testWidgets('AC-10 the next ride stands before the word about the one that was left', (tester) async {
+      final captain.CaptainApp(:world) = await toKhaled(tester);
+      await press(tester, 'لا أستطيع الوصول');
+      await press(tester, 'الطريق مغلق');
+      await wait(tester, 1000);
+      expect(screen(tester), contains('تركت الرحلة'));
+      world.order();
+      await wait(tester, 1500);
+      await press(tester, 'أقبل الرحلة');
+      await wait(tester, 1200);
+      expect(screen(tester), isNot(contains('تركت الرحلة')));
+      expect(screen(tester), contains('لا أستطيع الوصول'));
+    });
   });
 
   group('AC-16 every screen', () {
@@ -535,6 +669,39 @@ void main() {
         await wait(tester, 1500);
         expect(screen(tester), contains('سلامتك أولًا.'));
         expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('of the captain with the customer, ${setting.name}, text × $textSize', (tester) async {
+        final app = await captain.open(tester, setting: setting, textSize: textSize, still: true);
+        void fits(String page) {
+          expect(tester.takeException(), isNull, reason: page);
+          expect(hasHelp(), isTrue, reason: page);
+        }
+
+        await press(tester, 'ابدأ العمل');
+        await app.phone.standAt(market);
+        await wait(tester, 600);
+        app.world.order();
+        await wait(tester, 1500);
+        await press(tester, 'أقبل الرحلة');
+        await wait(tester, 1200);
+        await app.phone.standAt(captain.meeting);
+        await press(tester, 'وصلت');
+        await wait(tester, 1000);
+        expect(shows('اطلب الرمز من خالد'), findsOneWidget);
+        fits('at the pickup');
+        await pressHelp(tester);
+        expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('أغلق').last);
+        await wait(tester, 1100);
+        for (final digit in app.world.code.split('')) {
+          final key = find.byKey(ValueKey('key-$digit')).last;
+          await tester.ensureVisible(key);
+          await tester.tap(key);
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+        await wait(tester, 1800);
+        fits('with the customer');
       });
     }
   });

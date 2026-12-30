@@ -58,6 +58,8 @@ type Press = {
   place?: Point | null;
   /** Why there is no place. */
   noPlace?: 'refused' | 'unknown' | null;
+  /** Of the car at the press. */
+  plate?: string;
   /** How long ago the button was pressed, in seconds. */
   ago?: number;
   key?: string;
@@ -65,11 +67,12 @@ type Press = {
 export function press(
   nawaina: TestEnvironment,
   { token }: Phone,
-  { rideId = null, place = HERE, noPlace = null, ago = 0, key }: Press = {},
+  { rideId = null, plate, place = HERE, noPlace = null, ago = 0, key }: Press = {},
 ) {
   const now = Date.now();
   const body = {
     rideId,
+    ...(plate && { plate }),
     place,
     accuracy: place ? 8 : null,
     noPlace,

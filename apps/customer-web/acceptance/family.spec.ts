@@ -57,6 +57,19 @@ const says = (page: Page, text: string | RegExp) =>
 /** The first words of the page, as a heading or as the title of a page with nothing on it. */
 const title = (page: Page, text: string | RegExp) =>
   expect(page.locator('h1, strong').filter({ hasText: text })).toBeVisible({ timeout: 12_000 });
+/** The car and the pin of the destination stand inside the box of the map, with their dark ring of 3 pixels. */
+const isOnTheMap = (page: Page) =>
+  expect(async () => {
+    const map = await page.locator('.city-map').boundingBox();
+    for (const what of ['.map-car', '.map-pin']) {
+      const mark = await page.locator(what).boundingBox();
+      if (!map || !mark) throw new Error(`no ${what} on the map`);
+      expect(mark.x - 3).toBeGreaterThanOrEqual(map.x);
+      expect(mark.y - 3).toBeGreaterThanOrEqual(map.y);
+      expect(mark.x + mark.width + 3).toBeLessThanOrEqual(map.x + map.width);
+      expect(mark.y + mark.height + 3).toBeLessThanOrEqual(map.y + map.height);
+    }
+  }).toPass({ timeout: 10_000 });
 
 test('AC-1 opens without an account and shows who, which car, where to and the map', async ({
   page,
@@ -75,6 +88,12 @@ test('AC-1 opens without an account and shows who, which car, where to and the m
   await says(page, captain.plate);
   await expect(page.getByRole('img', { name: 'السيارة هنا' })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole('button', { name: 'اتصل بفريق نوينا' })).toBeVisible();
+  // The map is on the car and on where it goes, also after the phone was turned.
+  await isOnTheMap(page);
+  await page.setViewportSize({ width: 640, height: 360 });
+  await isOnTheMap(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await isOnTheMap(page);
   // Nobody else hears that this address was opened.
   expect(asked.filter((url) => !url.startsWith(nawaina.webUrl) && /^https?:/.test(url))).toEqual([]);
   expect(await page.locator('meta[name=robots]').getAttribute('content')).toContain('noindex');
@@ -192,6 +211,13 @@ test('AC-16 without a line it says so, and goes on by itself', async ({
   await says(page, /هذا آخر ما وصل إلى هاتفك قبل/);
   await page.unroute('**/v1/shared-rides/**');
   await says(page, /آخر تحديث قبل/);
+  // What the phone knows itself is said at once, and the net near the car is not blamed for it.
+  await letTimePass(nawaina, id, 120);
+  await says(page, /لم يصلنا مكان السيارة منذ/);
+  await page.context().setOffline(true);
+  await expect(page.getByText(/هذا آخر ما وصل إلى هاتفك قبل دقيقتين/)).toBeVisible({ timeout: 3_000 });
+  await expect(page.getByText(/لم يصلنا مكان السيارة منذ/)).toHaveCount(0);
+  await page.context().setOffline(false);
 });
 
 test('the front page of the website stays as light as it was', async ({ page, nawaina }) => {

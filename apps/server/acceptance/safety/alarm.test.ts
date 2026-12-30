@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { ask } from '@nawaina/test-environment/phones';
 import {
+  accept,
   act,
   around,
   type Captain,
@@ -15,11 +16,13 @@ import {
   newCustomer,
   rideIn,
   rideOf,
+  ring,
   sendPosition,
   setAtWork,
   sleep,
   until,
   workOf,
+  works,
 } from '@nawaina/test-environment/rides';
 import {
   alarmOf,
@@ -77,8 +80,8 @@ async function opens(staff: Staff, options?: { hasSound: boolean }): Promise<Ope
 const pressed = async (options?: Parameters<typeof press>[2]) =>
   good(await press(world.nawaina, customer, options)) as Json & { id: string };
 /** Longer than a server needs to notice, on a slow computer. */
-const rung = (staff: Staff, id: unknown) =>
-  until(`an alarm at ${staff.name}`, () => ringsAt(world.nawaina, staff, id), 8_000);
+const rung = (staff: Staff, id: unknown, within = 8_000) =>
+  until(`an alarm at ${staff.name}`, () => ringsAt(world.nawaina, staff, id), within);
 const eventsOf = (id: unknown) =>
   world.nawaina.query<{ kind: string; staff_id: string | null; details: Json }>(
     'select kind, staff_id, details from alarm_events where alarm_id = $1 order by id',
@@ -237,7 +240,8 @@ test('AC-6 a follower whose panel is away for 60 seconds gives the alarm back to
   expect(await ringsAt(nawaina, huda, id)).toBe(false);
   await letAlarmAge(nawaina, id, 11);
   await letPanelsAge(nawaina, reem, 11);
-  await rung(huda, id);
+  // A test before this one may have started the server anew: for 15 seconds it waits for the panels to come back.
+  await rung(huda, id, 23_000);
   await rung(owner, id);
   expect(await alarmOf(nawaina, customer)).toMatchObject({
     state: 'ringing',
@@ -250,6 +254,20 @@ test('AC-6 a follower whose panel is away for 60 seconds gives the alarm back to
     follower: 'هدى',
     lostFollower: null,
   });
+});
+
+test('AC-6 a server that was away for longer than a minute takes the alarm from nobody whose panel stays open', async () => {
+  const { nawaina } = world;
+  const { id } = await pressed();
+  await opens(reem);
+  await panel(nawaina, reem, 'POST', `alarms/${id}/follow`, {});
+  await nawaina.stopServer();
+  await letAlarmAge(nawaina, id, 70);
+  await letPanelsAge(nawaina, reem, 70);
+  await nawaina.startServer();
+  // Longer than the first look, and until the panel has said again that it is there.
+  await sleep(5_000);
+  expect(await alarmOf(nawaina, customer)).toMatchObject({ state: 'followed', follower: 'ريم' });
 });
 
 test('AC-6 a follower who closes the page keeps the alarm for 60 seconds, and one who is back in time keeps it', async () => {
@@ -394,6 +412,8 @@ test('AC-10 a captain who withdraws because the area is dangerous loses nothing,
   const path = `captain/rides/${id}/withdraw`;
   good(await ask(nawaina, 'POST', path, { token: captain.token, body }));
   expect(await about()).toEqual(before);
+  const { rides: theirs } = good(await ask(nawaina, 'GET', 'captain/rides', { token: captain.token }));
+  expect((theirs as Json[]).map((ride) => ride.id)).not.toContain(id);
   expect(good(await workOf(nawaina, captain))).toMatchObject({ atWork: true, ride: null });
   const ride = good(await rideOf(nawaina, customer, id));
   expect(ride.state).toBe('searching');
@@ -461,6 +481,21 @@ test('AC-13 the car of the alarm stays the one of the press when the captain wit
   const { id: rideId } = await rideIn(nawaina, 'accepted', { customer, captain });
   const { id } = await pressed({ rideId });
   good(await act(nawaina, captain, rideId, 'withdraw'));
+  expect(await panel(nawaina, reem, 'GET', `alarms/${id}`)).toMatchObject({
+    car: { plate: captain.plate },
+    captain: { name: 'أحمد العلي' },
+  });
+});
+
+test('AC-13 an alarm that arrives late names the car of the press, not the one of the next captain', async () => {
+  const { nawaina } = world;
+  const other = await newCaptain(nawaina, { name: 'سامر النجار' });
+  const { id: rideId } = await rideIn(nawaina, 'accepted', { customer, captain });
+  good(await act(nawaina, captain, rideId, 'withdraw'));
+  await works(nawaina, other, HERE);
+  good(await accept(nawaina, other, (await ring(nawaina, other)).id));
+  expect(good(await rideOf(nawaina, customer, rideId))).toMatchObject({ captain: { plate: other.plate } });
+  const { id } = await pressed({ rideId, plate: captain.plate, ago: 90 });
   expect(await panel(nawaina, reem, 'GET', `alarms/${id}`)).toMatchObject({
     car: { plate: captain.plate },
     captain: { name: 'أحمد العلي' },

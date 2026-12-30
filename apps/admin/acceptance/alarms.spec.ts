@@ -28,10 +28,10 @@ import {
   sayFine,
   setPolicePhone,
 } from '@nawaina/test-environment/safety';
-import { openAccount, type Staff } from '@nawaina/test-environment/staff';
+import { atTheStartOfACode, changingCode, openAccount, type Staff } from '@nawaina/test-environment/staff';
 import type { Page } from '@playwright/test';
 import { fits, test as inCity, mapIsReady } from './city.ts';
-import { button, expect, PC, PHONE, title } from './panel.ts';
+import { button, email, expect, fillIn, PC, PHONE, title } from './panel.ts';
 
 const test = inCity.extend<
   { owner: Staff; khaled: Customer; ahmad: Captain },
@@ -151,6 +151,34 @@ test('AC-5 an alarm that nobody answers says so and shows everybody with what th
   await expect(page.getByText('لم يجب أحد خلال دقيقة. يرن الآن عند الجميع.')).toBeVisible(SOON);
   await expect(page.locator('.alarm-people').getByText('هدى')).toBeVisible();
   await hers.close();
+});
+
+test('AC-5 a colleague who signs in on the same page has an open panel of their own', async ({
+  page,
+  nawaina,
+  inside,
+  owner: _,
+}) => {
+  const asked: string[] = [];
+  page.on('request', (request) =>
+    asked.push(new URL(request.url()).pathname + new URL(request.url()).search),
+  );
+  await inside('support', '/alarms', 'ريم');
+  const huda = await openAccount(nawaina, 'support', 'هدى');
+  await button(page, 'تسجيل الخروج').click();
+  await expect(email(page)).toBeVisible();
+  await atTheStartOfACode();
+  await fillIn(page, huda, changingCode(huda.secret));
+  await button(page, 'ادخل').click();
+  await expect(page.getByText('هدى').first()).toBeVisible(SOON);
+  const isOpen = async () =>
+    (await nawaina.query('select is_panel_open($1, false) as is_open', [huda.id]))[0]?.is_open;
+  await expect.poll(isOpen, SOON).toBe(true);
+  await expect(bar(page, /لا يصلك نداء طوارئ/)).toHaveCount(0);
+  // An open page on an empty desk must not keep somebody inside.
+  const lines = asked.filter((path) => path.startsWith('/v1/admin/alarms/live'));
+  expect(lines.length).toBeGreaterThan(1);
+  expect(lines.filter((path) => !path.includes('byItself=true'))).toEqual([]);
 });
 
 test('AC-6 whoever comes second reads who follows it', async ({ page, nawaina, inside, owner, khaled }) => {

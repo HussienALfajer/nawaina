@@ -26,7 +26,10 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 - [ ] AC-10: Given a captain who withdraws with «المنطقة خطرة», no count about them changes and the ride goes back to the search. The team sees the reason on the ride.
 - [ ] AC-11: Given a week of duty with a night across midnight and hours without anybody, the page counts them rightly in Syrian time, and only the owner changes it.
 - [ ] AC-12: «الآن» shows running rides, free captains at work and alarms, and no captain who is off work. Without `policePhone` no phone shows the button, and the panel says why.
-- [ ] AC-13: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too.
+- [ ] AC-13: Given an alarm on a ride, the phone shows the nearest known place by name, the car with its colour and the plate, before the dialler opens and when the person returns. Without internet, or with no place within 500 m, it names start and destination. Outside a ride neither phone nor panel names a car or a captain.
+- [ ] AC-14: Given an alarm that somebody follows, a second press opens its page and the follower stays. «أرسل مكاني إلى أهلي» hands the phone's own list a message with place, car, plate and link.
+- [ ] AC-15: Given a car without news for 60 seconds, the family and the customer both see it grey with the time of the last place.
+- [ ] AC-16: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too.
 
 ## Out of scope
 

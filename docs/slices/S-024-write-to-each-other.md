@@ -21,7 +21,8 @@ Customer and captain settle where they meet without knowing each other's number,
 - [ ] AC-5: Given a customer who writes to the team, the panel shows who waits longest first, and the answer arrives with a first name while the app is open. Two who answer at once see each other's answer.
 - [ ] AC-6: Given messages with links, code or 501 characters, the first two are shown as plain text and the last is refused.
 - [ ] AC-7: Given a connection that breaks and returns, both phones show the same conversation without a gap.
-- [ ] AC-8: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too.
+- [ ] AC-8: Given a message that comes while the ride is open, its words appear there and «رد» opens the chat; once read, it is gone. The number of the other side is nowhere.
+- [ ] AC-9: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too.
 
 ## Out of scope
 

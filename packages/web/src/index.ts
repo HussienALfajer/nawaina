@@ -29,7 +29,15 @@ export { Sheet, SheetPaper } from './Sheet.tsx';
 export { Logo, Soon } from './Soon.tsx';
 export { type Passenger, type SeatLook, type SeatState, seatLook } from './seat-look.ts';
 export { withNewest, withOlder } from './statement.ts';
-export { dayInWords, openingHours, syrianDate, syrianDay, syrianTime, weekday } from './syrian-time.ts';
+export {
+  dayAndMonth,
+  dayInWords,
+  openingHours,
+  syrianDate,
+  syrianDay,
+  syrianTime,
+  weekday,
+} from './syrian-time.ts';
 export { type Tab, TabBar } from './TabBar.tsx';
 export { Table } from './Table.tsx';
 export { Text, textOf, textsFrom } from './Text.tsx';

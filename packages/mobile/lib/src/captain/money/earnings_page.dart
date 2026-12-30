@@ -158,7 +158,7 @@ class _EarningsPageState extends State<EarningsPage> {
         ?time,
         texts.iReceived(digits(part.received)),
         if (!part.isFree)
-          part.commission == 0 ? texts.noCommission : '${texts.ourCommission} ${digits(part.commission)}',
+          part.commission == 0 ? texts.noCommission : '${texts.ourCommission}\u00a0${digits(part.commission)}',
       ].join(texts.comma),
       sum: digits(part.received - part.commission),
       onPress: ride == null
@@ -229,6 +229,7 @@ class _Periods extends StatelessWidget {
               corners: corners,
               child: Container(
                 constraints: const BoxConstraints(minHeight: LookSize.touch),
+                padding: const EdgeInsets.symmetric(horizontal: LookSpace.close),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: colours.card,

@@ -141,7 +141,7 @@ test('AC-7 terms that cost less begin at once, and a smaller margin counts as co
   await button(page, REVIEW).click();
   await expect(dialog(page, AGREE)).toContainText('ما يخص الكباتن لا يأخذ منهم أكثر، فيبدأ الآن.');
   await press(page, AGREE, 'اعتمده');
-  await expect(page.getByText('بدأ الآن.')).toBeVisible();
+  await expect(page.getByText('بدأ الآن.', { exact: true })).toBeVisible();
   await expect(main(page)).not.toContainText('أُعلن التغيير');
   const told = await reads(captain);
   expect([told.terms.rate, told.announced]).toEqual([800, []]);
@@ -168,7 +168,7 @@ test('AC-7 what an agent keeps and what a captain pays are agreed to together', 
   await button(page, REVIEW).click();
   await expect(dialog(page, AGREE)).toContainText('فيبدأ الآن. ما يخص الوكلاء يبدأ من الشحن التالي.');
   await press(page, AGREE, 'اعتمده');
-  await expect(page.getByText('بدأ الآن.')).toBeVisible();
+  await expect(page.getByText('بدأ الآن.', { exact: true })).toBeVisible();
   await page.reload();
   await expect(field(page, RATE)).toHaveValue('9');
   await expect(field(page, 'حصة الوكيل من كل شحن')).toHaveValue('2.5');
@@ -200,7 +200,7 @@ test('AC-7 a number out of range is said beside its field, and what somebody els
   await expect(field(page, RATE)).toHaveValue('9');
   await button(page, REVIEW).click();
   await press(page, AGREE, 'اعتمده');
-  await expect(page.getByText('بدأ الآن.')).toBeVisible();
+  await expect(page.getByText('بدأ الآن.', { exact: true })).toBeVisible();
 });
 
 test('AC-6 AC-7 only the owner is reminded to set the end of the free period, and it only moves away', async ({
@@ -210,6 +210,8 @@ test('AC-6 AC-7 only the owner is reminded to set the end of the free period, an
   begins,
   reads,
 }) => {
+  // Two people sign in, and a code of the authenticator counts once.
+  test.slow();
   await begins({ isFree: true });
   const captain = await newCaptain(nawaina, { name: 'سامر العلي' });
   const REMINDER = 'حدّد نهاية الفترة المجانية قبل أول كابتن حقيقي. يرى كل كابتن الموعد من أول يوم.';
@@ -226,16 +228,15 @@ test('AC-6 AC-7 only the owner is reminded to set the end of the free period, an
   await expect(question).toContainText('يصل الموعد إلى كل الكباتن. تستطيع تمديده بعدها، ولا تستطيع تقصيره.');
   await expect(question.getByRole('button', { name: 'اعتمده وأعلنه', exact: true })).toHaveCount(0);
   const choices = question.getByRole('radio');
-  const second = (await choices.nth(1).getAttribute('aria-label')) ?? (await choices.nth(1).inputValue());
-  expect(second).not.toBe('');
   await choices.nth(1).check({ force: true });
+  await expect(choices.nth(1)).toBeChecked();
   await press(page, 'متى تنتهي الفترة المجانية؟', 'اعتمده وأعلنه');
   await expect(page.getByText(/^مجانية حتى .+\. وصل الخبر إلى الكباتن\.$/)).toBeVisible();
   await expect(main(page)).not.toContainText(REMINDER);
   const first = Date.parse((await reads(captain)).standing.freeUntil ?? '');
   expect(first).toBeGreaterThan(Date.now() + 7 * 86_400_000);
 
-  await chip(page, 'العمولة والحدود').check({ force: true });
+  await chip(page, 'العمولة والحدود').check();
   await expect(main(page)).toContainText(
     'يرى كل كابتن هذا التاريخ والعمولة التي بعده. تستطيع تمديدها، ولا تستطيع تقصيرها.',
   );
@@ -290,13 +291,21 @@ test('AC-13 whoever is paused stands first, then below zero and low, each with a
   const places = ['فراس المتوقف', 'هاني السالب', 'رامي القليل', 'غسان الكافي'].map((one) => all.indexOf(one));
   expect(places).toEqual([...places].sort((one, other) => one - other));
   expect(places[0]).toBe(0);
-  for (const [words, name] of [
-    [/^توقفت الطلبات 1$/, 'فراس المتوقف'],
-    [/^تحت الصفر 1$/, 'هاني السالب'],
-    [/^قليل 1$/, 'رامي القليل'],
+  // Captains of the other tests may be in the list too.
+  for (const [state, name] of [
+    ['توقفت الطلبات', 'فراس المتوقف'],
+    ['تحت الصفر', 'هاني السالب'],
+    ['قليل', 'رامي القليل'],
   ] as const) {
-    await chip(page, words).check({ force: true });
-    await expect(names).toHaveText([name]);
+    const filter = chip(page, new RegExp(`^${state} \\d+$`));
+    await filter.check();
+    await expect(names.filter({ hasNotText: name }).filter({ hasText: /فراس|هاني|رامي|غسان/ })).toHaveCount(
+      0,
+    );
+    await expect(names.filter({ hasText: name })).toHaveCount(1);
+    const shown = await names.count();
+    await expect(main(page).getByRole('row').filter({ hasText: state })).toHaveCount(shown);
+    await expect(filter).toHaveAccessibleName(`${state} ${shown}`);
   }
 });
 

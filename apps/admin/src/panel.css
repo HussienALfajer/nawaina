@@ -2433,9 +2433,35 @@ h1[tabindex="-1"]:focus {
   align-items: start;
 }
 
-.sections > section {
+.sections section {
   display: grid;
   gap: 10px;
+}
+
+/* What belongs below each other stays there, however long the column beside it is. */
+.sections > .column {
+  display: grid;
+  gap: 20px;
+}
+
+.cap-so-far {
+  display: grid;
+  gap: var(--space-hair);
+}
+
+.cap-so-far > span {
+  overflow: hidden;
+  block-size: var(--space-tight);
+  border-radius: var(--corner-full);
+  background: var(--line);
+}
+
+.cap-so-far i {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--corner-full);
+  background: var(--ink);
+  transform-origin: right;
 }
 
 .save-bar {
@@ -2996,9 +3022,8 @@ button.row-link {
     align-self: start;
   }
 
-  .money-table:not(.agents-table) td:nth-child(3),
-  .agents-table td:nth-child(3),
-  .agents-table td:nth-child(4) {
+  .money-table td:nth-child(3),
+  .money-table td:nth-child(4) {
     display: none;
   }
 

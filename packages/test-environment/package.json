@@ -15,6 +15,7 @@
     "./working": "./acceptance/working.ts",
     "./city": "./acceptance/city.ts",
     "./commission": "./acceptance/commission.ts",
+    "./corrections": "./acceptance/corrections.ts",
     "./web-application": "./acceptance/web-application.ts"
   },
   "scripts": {

@@ -1003,6 +1003,42 @@ export type RideSummary = {
      * The first name, for the captain alone.
      */
     customer?: string | null;
+    /**
+     * For the captain alone, when the ride was completed.
+     */
+    commission?: SummaryCommission | null;
+};
+
+export type SummaryCommission = {
+    /**
+     * What is taken. Nothing while it is free.
+     */
+    amount: number;
+    /**
+     * The same, also while it is free, under the same caps (CAP-12).
+     */
+    wouldBe: number;
+    isFree: boolean;
+    /**
+     * In hundredths of a percent: 10% is 1000.
+     */
+    rate: number;
+    /**
+     * The cap that made it less than the rate says, if one did.
+     */
+    limit: 'ride' | 'day' | 'month' | null;
+    /**
+     * That cap.
+     */
+    cap: number | null;
+    /**
+     * What was left until the cap of the day or the month before this ride.
+     */
+    left: number | null;
+    /**
+     * The Syrian day of the offer, to which the ride belongs everywhere.
+     */
+    day: string;
 };
 
 export type CurrentRide = {
@@ -2618,7 +2654,7 @@ export type BalanceLine = {
      */
     shop: string | null;
     /**
-     * What a commission comes from, so that it can be worked out by hand (CAP-14).
+     * What a commission comes from.
      */
     ride?: LineRide | null;
 };
@@ -2778,6 +2814,10 @@ export type EarningsPart = {
     commission: number;
     isFree: boolean;
     rides: number;
+    /**
+     * Of a day. Null for a ride from before the commission.
+     */
+    ride?: LineRide | null;
 };
 
 export type Shops = {

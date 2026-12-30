@@ -4,7 +4,7 @@ import { type Kysely, sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 import type { DB } from '../database/schema.generated.ts';
 import { postCommission, toAmount } from '../ledger/ledger.ts';
-import { Moment, Money } from './shapes.ts';
+import { LineRide, Moment, Money } from './shapes.ts';
 
 /**
  * The entry of a ride that has just been completed, in the same transaction. The ride is the key, so the ledger itself
@@ -73,6 +73,7 @@ export const Earnings = z
             commission: Money,
             isFree: z.boolean(),
             rides: z.int(),
+            ride: LineRide.nullish().describe('Of a day. Null for a ride from before the commission.'),
           })
           .meta({ id: 'EarningsPart' }),
       )
@@ -139,7 +140,10 @@ export async function earningsOf(
           'from', p.begins, 'to', case when ${part} = 'week' then least(p.whole + 6, s.until) else p.begins end,
           'rideId', p.ride, 'destination', case when p.ride is not null then p.destination end,
           'at', case when p.ride is not null then p.at end, 'received', p.received, 'commission', p.commission,
-          'isFree', p.is_free, 'rides', p.rides
+          'isFree', p.is_free, 'rides', p.rides, 'ride', (
+            select commission_shown(c.price, c.terms_id, c.room_day, c.room_month)
+              || jsonb_build_object('id', p.ride, 'to', p.destination, 'price', c.price)
+            from ride_commissions c where c.ride_id = p.ride)
         ) order by p.begins desc, p.at desc) from parts p), '[]') as parts
     from span s`.execute(db);
   const [row] = rows;

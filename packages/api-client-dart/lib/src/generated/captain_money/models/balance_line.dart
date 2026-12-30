@@ -18,7 +18,7 @@ class BalanceLine {
     /// Who took the cash of a top-up.
     required this.shop,
 
-    /// What a commission comes from, so that it can be worked out by hand (CAP-14).
+    /// What a commission comes from.
     this.ride,
     this.additionalProperties = const {},
   });
@@ -61,7 +61,7 @@ class BalanceLine {
   /// Who took the cash of a top-up.
   final String? shop;
 
-  /// What a commission comes from, so that it can be worked out by hand (CAP-14).
+  /// What a commission comes from.
   final BalanceLineRide? ride;
 
   static const _knownKeys = <String>{

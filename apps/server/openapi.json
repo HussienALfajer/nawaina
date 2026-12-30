@@ -10751,6 +10751,16 @@
             "description": "The first name, for the captain alone.",
             "nullable": true,
             "type": "string"
+          },
+          "commission": {
+            "type": "object",
+            "description": "For the captain alone, when the ride was completed.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SummaryCommission"
+              }
+            ]
           }
         },
         "required": [
@@ -10763,6 +10773,73 @@
           "price",
           "received",
           "createdAt"
+        ]
+      },
+      "SummaryCommission": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is taken. Nothing while it is free."
+          },
+          "wouldBe": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same, also while it is free, under the same caps (CAP-12)."
+          },
+          "isFree": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In hundredths of a percent: 10% is 1000."
+          },
+          "limit": {
+            "nullable": true,
+            "description": "The cap that made it less than the rate says, if one did.",
+            "type": "string",
+            "enum": [
+              "ride",
+              "day",
+              "month",
+              null
+            ]
+          },
+          "cap": {
+            "nullable": true,
+            "description": "That cap.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "left": {
+            "nullable": true,
+            "description": "What was left until the cap of the day or the month before this ride.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "day": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "The Syrian day of the offer, to which the ride belongs everywhere."
+          }
+        },
+        "required": [
+          "amount",
+          "wouldBe",
+          "isFree",
+          "rate",
+          "limit",
+          "cap",
+          "left",
+          "day"
         ]
       },
       "CurrentRide": {
@@ -15382,7 +15459,7 @@
           },
           "ride": {
             "type": "object",
-            "description": "What a commission comes from, so that it can be worked out by hand (CAP-14).",
+            "description": "What a commission comes from.",
             "nullable": true,
             "allOf": [
               {
@@ -15747,6 +15824,16 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "ride": {
+            "type": "object",
+            "description": "Of a day. Null for a ride from before the commission.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineRide"
+              }
+            ]
           }
         },
         "required": [

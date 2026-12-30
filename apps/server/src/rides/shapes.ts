@@ -239,6 +239,12 @@ export const RideSummary = z
     stopReason: z.enum(['customer_wants_out', 'car_broken']).nullish(),
     captain: z.string().nullish().describe('The first name.'),
     customer: z.string().nullish().describe('The first name, for the captain alone.'),
+    commission: RideCommission.extend({
+      day: z.iso.date().describe('The Syrian day of the offer, to which the ride belongs everywhere.'),
+    })
+      .meta({ id: 'SummaryCommission' })
+      .nullish()
+      .describe('For the captain alone, when the ride was completed.'),
   })
   .meta({ id: 'RideSummary' });
 export const RideList = z.object({ rides: z.array(RideSummary) }).meta({ id: 'RideList' });
@@ -497,6 +503,9 @@ export async function listRides(
       'c.first_name as customer_name',
       sql<Date | null>`(select max(happened_at) from ride_events
         where ride_id = r.id and to_state = 'in_progress')`.as('started_at'),
+      sql<(RideCommission & { day: string }) | null>`(
+        select commission_shown(m.price, m.terms_id, m.room_day, m.room_month) || jsonb_build_object('day', m.day)
+        from ride_commissions m where m.ride_id = r.id and m.price is not null)`.as('commission'),
     ])
     .where(whose, '=', id)
     // The number rises like the time. A ride of somebody else, or none, has nothing before it.
@@ -529,6 +538,7 @@ export async function listRides(
       stopReason: row.stop_reason as z.infer<typeof Stop>['reason'] | null,
       captain: row.first_name,
       customer: whose === 'r.captain_id' ? row.customer_name : null,
+      commission: whose === 'r.captain_id' ? row.commission : null,
     })),
   };
 }

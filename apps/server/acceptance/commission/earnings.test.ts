@@ -138,6 +138,23 @@ test('AC-10 without a day it is the present one, and it leads back to the first 
   }
 });
 
+test('AC-10 every ride can be worked out again, in «دخلي» and in «رحلاتي», and no customer reads it', async () => {
+  type Shown = Commission & { id: string; price: number; day: string };
+  const today = (await read('day')).parts as unknown as { commission: number; ride: Shown }[];
+  for (const { commission, ride } of today) {
+    expect(ride.amount).toBe(commission);
+    expect(commission).toBe(Math.min(Math.floor(ride.price / 10), ride.left ?? ride.cap ?? Infinity));
+  }
+  const { rides } = good(await ask(world.nawaina, 'GET', 'captain/rides', { token: both.captain.token }));
+  const listed = rides as unknown as { id: string; commission: Shown }[];
+  for (const ride of driven) {
+    const found = listed.find(({ id }) => id === ride.id);
+    expect(found?.commission).toMatchObject({ amount: ride.commission, day: written(dayOf(ride)) });
+  }
+  const theirs = good(await ask(world.nawaina, 'GET', 'rides', { token: both.customer.token }));
+  expect(JSON.stringify(theirs)).not.toMatch(/"commission":\{/);
+});
+
 test('AC-10 each captain reads their own, and nobody reads it without a session', async () => {
   const stranger = await world.both();
   expect(await read('month', undefined, stranger.captain)).toMatchObject({

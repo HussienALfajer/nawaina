@@ -2,7 +2,7 @@
 
 import 'balance_line_ride_limit.dart';
 
-/// What a commission comes from, so that it can be worked out by hand (CAP-14).
+/// What a commission comes from.
 class BalanceLineRide {
   const BalanceLineRide({
     /// What is taken. Nothing while it is free.

@@ -32,6 +32,13 @@ export const RideCommission = z
   })
   .meta({ id: 'RideCommission' });
 export type RideCommission = z.infer<typeof RideCommission>;
+/** With what a person needs to work it out again by hand (CAP-14). */
+export const LineRide = RideCommission.extend({
+  id: z.uuid(),
+  to: z.string().nullable(),
+  price: Money,
+}).meta({ id: 'LineRide' });
+export type LineRide = z.infer<typeof LineRide>;
 export const StandingState = z.enum(['free', 'enough', 'low', 'belowZero', 'paused']);
 export const Standing = z
   .object({
@@ -93,14 +100,7 @@ export const BalanceLine = z
   .object({
     ...line,
     shop: z.string().nullable().describe('Who took the cash of a top-up.'),
-    ride: RideCommission.extend({
-      id: z.uuid(),
-      to: z.string().nullable(),
-      price: Money,
-    })
-      .meta({ id: 'LineRide' })
-      .nullish()
-      .describe('What a commission comes from, so that it can be worked out by hand (CAP-14).'),
+    ride: LineRide.nullish().describe('What a commission comes from.'),
   })
   .meta({ id: 'BalanceLine' });
 export type BalanceLine = z.infer<typeof BalanceLine>;

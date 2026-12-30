@@ -17,8 +17,8 @@ Customer and captain talk without seeing a number, also on a weak network. When 
 - [ ] AC-1: **First, before the rest is built:** a call between two real phones over mobile internet in Syria, heard by two people, with the delay and the sound that was filled in measured. If it cannot be understood, the slice stops there and the owner decides; «اتصل» then leads to the team.
 - [ ] AC-2: Given two phones, they talk through our relay alone; no message to either phone holds the number or internet address of the other.
 - [ ] AC-3: Given the weak network of the trial (300 ms, 8% lost, 64 kbit/s), less than 15% of the sound is filled in over a minute.
-- [ ] AC-4: Given a network that is gone for 8 seconds, the call goes on by itself; given 25 seconds, it has ended on both phones and shows «اتصل بنا وننقل كلامك».
-- [ ] AC-5: Given the other phone without an open app, the caller reads it within 3 seconds. Given a refused call, the caller reads «لم يرد». Given no answer, the ringing ends after 45 seconds and the other one reads who called.
+- [ ] AC-4: Given a network that is gone for 8 seconds, the call goes on by itself; given 25 seconds, it has ended on both phones and offers «اتصل بفريق نوينا».
+- [ ] AC-5: Given the other phone without an open app, the caller reads it within 3 seconds. Given a refused call, the caller reads «لا يوجد رد». Given no answer, the ringing ends after 45 seconds and the other one reads who called.
 - [ ] AC-6: Given both who call at the same moment, there is one call. Given a third person or a ride that is over, a call is refused.
 - [ ] AC-7: Given the end of a call, what is kept is who, when, how long and how it ended, and the messages of its set-up are gone. No file and no table holds sound.
 - [ ] AC-8: Given a muted voice, the other side hears nothing and the call goes on. The captain's call starts on the loudspeaker, the customer's at the ear, and a headset wins over both.

@@ -392,7 +392,7 @@ function Settle({ agent: { id, owes }, again, onSent, onEnded }: SettleProps) {
         </Notice>
       ) : (
         <p className="quiet centred">
-          {context}{' '}
+          {context}
           {owes % NOTE > 0 && received === owes - (owes % NOTE) && (
             <Text id="restStays" values={{ amount: amount(owes % NOTE) }} />
           )}

@@ -10,7 +10,7 @@ export const root = resolve(import.meta.dirname, '../../..');
 export const readShared = (name: string) =>
   JSON.parse(readFileSync(resolve(root, `packages/mobile/acceptance/${name}`), 'utf8'));
 
-export type Application = 'admin' | 'office' | 'customer-web';
+export type Application = 'admin' | 'agent' | 'office' | 'customer-web';
 
 /** The development version of an application, which is what `pnpm start` runs. */
 export async function serve(application: Application): Promise<{ url: string; stop: () => void }> {

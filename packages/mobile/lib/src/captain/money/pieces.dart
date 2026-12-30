@@ -237,7 +237,7 @@ List<Widget> handoverSheet(
       key: ValueKey((one.id, state)),
       child: Semantics(
         liveRegion: true,
-        // The button comes with the words: the finger that said «نعم» is still there.
+        // The button comes with the words: the finger that said yes is still there.
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: LookSpace.close,

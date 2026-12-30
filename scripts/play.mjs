@@ -1,7 +1,8 @@
 // pnpm play [--only captains|customers] [--speed 4]
 // Invented customers order and invented captains drive, beside a running `pnpm start`, until Ctrl+C. They
-// send the same requests as the two apps. Now and then a captain brings cash to an invented shop. With `--only captains` a person orders in the customer app and an
-// invented captain comes; with `--only customers` a person drives.
+// send the same requests as the two apps. Now and then a captain brings cash to an invented shop. With
+// `--only captains` a person orders in the customer app and an invented captain comes; with
+// `--only customers` a person drives.
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';

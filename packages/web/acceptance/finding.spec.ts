@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { type Application, rgb, root, SPEC, STATES, serve, state, test } from './environment.ts';
 
-const APPLICATIONS: Application[] = ['admin', 'office', 'customer-web'];
+const APPLICATIONS: Application[] = ['admin', 'agent', 'office', 'customer-web'];
 
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`on a device set to ${scheme}`, () => {

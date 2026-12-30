@@ -1115,7 +1115,7 @@
   "part_share": "الحصة",
   "part_office": "من يستلم المال",
   "ownerChanges": "الرقم والحصة ومن يستلم المال يغيّرها المالك وحده.",
-  "restStays": "أصغر ورقة 10، فيبقى {amount} للمرة القادمة.",
+  "restStays": "، وأصغر ورقة 10، فيبقى {amount} للمرة القادمة.",
   "agent_stopped": "أوقف وكيلًا: {name}",
   "agent_returned": "أعاد وكيلًا إلى العمل: {name}",
   "settlement_written": "سجّل تسليمًا من {name}: {amount}",

@@ -401,7 +401,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     _moneyWasClosed = false;
     unawaited(HapticFeedback.heavyImpact());
     final texts = Texts.of(context);
-    // A finger may already be on its way to «نعم», so another amount never takes the place of this one.
+    // A finger may already be on its way to the yes, so another amount never takes the place of this one.
     CaptainMoneyHandover now() => shown = purse.followed(shown);
     await showSheet<void>(
       context,

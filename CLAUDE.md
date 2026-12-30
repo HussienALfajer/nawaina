@@ -2,7 +2,7 @@
 
 A Syrian platform for taxis, coach seats, tours and Umrah trips, starting in Azaz and Aleppo. The owner directs the work through Claude Code and does not read code, so explanations and evidence have to stand on their own.
 
-The skeleton (M0.2 in the roadmap) exists: a server, three web applications and two mobile apps that share one small request. The stack is decided in ADR-0001 (D-008).
+The skeleton (M0.2 in the roadmap) exists: a server, web applications and two mobile apps that share one small request. The stack is decided in ADR-0001 (D-008).
 
 ## Where the truth is
 

@@ -1,5 +1,6 @@
 // `pnpm pictures` draws what the tests of the mobile apps see. If the tool drew nothing or missed a flash, every
-// slice after it would look at pictures that say nothing.
+// slice after it would look at pictures that say nothing. It once drew each page where the test had scrolled it to, and so
+// hid a button that lay under the keyboard.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,4 +36,19 @@ test('a state and a movement are drawn, and a movement with a flash is named', a
   const flashes = readFileSync(join(folder, 'flashes.txt'), 'utf8').trim().split('\n');
   assert.equal(flashes.length, 1, flashes.join('\n'));
   assert.match(flashes[0], /it flashes/);
+
+  const drawn = (name) => {
+    const file = files.find((one) => new RegExp(`^day-\\d+-${name}\\.png$`).test(one));
+    assert.ok(file, `${name} is not among ${files.join(', ')}`);
+    return readFileSync(join(folder, file));
+  };
+  assert.ok(drawn('found').equals(drawn('scrolled')), 'a page is drawn where the test had scrolled it to');
+  assert.ok(
+    drawn('typing').equals(drawn('typing-scrolled')),
+    'a field is drawn where the test had scrolled it to',
+  );
+  assert.ok(!drawn('found').equals(drawn('typing')), 'the keyboard is not drawn');
+
+  const numbers = readFileSync(join(folder, 'numbers.txt'), 'utf8').trim().split('\n');
+  assert.deepEqual(numbers, ['«it falls»: تنتظره منذ 74 ثانية → تنتظره منذ 0 ثانية']);
 });

@@ -2,9 +2,9 @@
 // packages/mobile/acceptance walk through the pages, and `picture` and `film` there leave them as files.
 //
 //   pnpm pictures                              the groups there are
-//   pnpm pictures captain money                every state of these, by day and by night, with the text once and twice
-//                                              as large
-//   pnpm pictures captain --look day           one look of day, night, day-large and night-large: while building
+//   pnpm pictures captain money                every state of these, by day and by night, also with the text twice as
+//                                              large by day and 1.3 times by night
+//   pnpm pictures captain --look day           one look of day, night, day-large and night-130: while building
 //   pnpm pictures films                        every movement, frame beside frame
 //   pnpm pictures films --only "the ride"      the movements (or tests) with these words in their name
 //   pnpm pictures films --buttons              on a phone with Android's three buttons, whose bar is twice as high
@@ -28,7 +28,7 @@ const LOOKS = {
   day: 'light, text . 1',
   night: 'dark, text . 1',
   'day-large': 'light, text . 2',
-  'night-large': 'dark, text . 2',
+  'night-130': 'dark, text . 2',
 };
 
 const stop = (problem) => {
@@ -37,7 +37,9 @@ const stop = (problem) => {
 };
 
 const groups = globSync('acceptance/*_test.dart', { cwd: mobile })
-  .filter((file) => /await (picture|_?complete|film)\(/.test(readFileSync(join(mobile, file), 'utf8')))
+  .filter((file) =>
+    /(await (picture|_?complete|film)|^ +meets)\(/m.test(readFileSync(join(mobile, file), 'utf8')),
+  )
   .map((file) => basename(file, '_test.dart'))
   .sort();
 
@@ -125,6 +127,10 @@ async function draw(group, slot, begun) {
   for (const file of [...sheets, ...films]) console.log(`    ${here(file)}`);
   const flashes = join(folder, 'flashes.txt');
   if (existsSync(flashes)) console.log(`  LOOK AT\n${readFileSync(flashes, 'utf8').trimEnd()}`);
+  const numbers = join(folder, 'numbers.txt');
+  if (existsSync(numbers)) {
+    console.log(`  Numbers that changed in a movement\n${readFileSync(numbers, 'utf8').trimEnd()}`);
+  }
   if (problem) failed.push(`${group}: ${problem.trim()}`);
 }
 

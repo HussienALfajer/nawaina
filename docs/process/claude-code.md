@@ -92,6 +92,24 @@ A change to the server or to the logic of a mobile app that changes no screen st
 - The guards, rules, skills and agents of this repository load. The owner's personal instructions and Claude's memory do not, so what a task needs from them goes into its first message.
 - Push early: a machine that stands idle can be taken away.
 
+### What the pictures and films find
+
+Tried on 2026-12-31 with nine faults that a person had found on a phone or an emulator between S-013 and S-020. Three are still in the app; the others were put back in a copy.
+
+| Fault | First time | Now |
+| --- | --- | --- |
+| A page is built anew after it has come (S-013) | named by the films | named by the films |
+| The strip «بلا إنترنت» hides the phone's clock | in one picture | in the pictures of every page it lies on |
+| The name touches the number at the largest text | in the pictures | in the pictures |
+| The keyboard covers «أرسل الرمز» | no: the page was drawn where the test had scrolled it to | in the pictures |
+| Words break at a text of 130% (S-013) | no: only 100% and 200% were drawn | in the pictures by night |
+| An order behind the end of the ride before it (S-014) | no: each page was drawn alone | a test fails (`captain_meets_test.dart`) |
+| Waiting time and distance jump (S-014) | no: nobody waits in the invented Nawaina | named by the films (`films_late_test.dart`) |
+| The map stays black (S-013) | only a phone shows it | only a phone shows it |
+| Android's own message lies over an order (S-014) | only a phone shows it | only a phone shows it |
+
+So a clean set of pictures says nothing about the map, the system's own windows, sound, place, speed and the time a phone needs.
+
 ### The environment
 
 The owner creates it once, at [claude.ai/code](https://claude.ai/code) in the menu under the message box, because Claude cannot press anything there.

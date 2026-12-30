@@ -46,9 +46,17 @@ void showPhone() {
   TestWidgetsFlutterBinding.ensureInitialized().addPersistentFrameCallback(_moveKeyboard);
 }
 
+/// The largest text that many phones offer. A page that has a form of its own for larger ones can break its words here,
+/// so by night the large text is this one.
+const _larger = 1.3;
+
 void _moveKeyboard(Duration now) {
   final past = now - _before;
   _before = now;
+  final phone = TestWidgetsFlutterBinding.instance.platformDispatcher;
+  if (phone.textScaleFactor > _larger && phone.platformBrightness == Brightness.dark) {
+    scheduleMicrotask(() => phone.textScaleFactorTestValue = _larger);
+  }
   final keys = TestWidgetsFlutterBinding.instance.testTextInput;
   final goal = keys.isRegistered && keys.isVisible ? _keyboard : 0.0;
   // In 250 ms, as on a phone. A new test begins with a new clock.
@@ -75,11 +83,15 @@ void _bars() {
 
 // --- a picture
 
-/// How the phone is set: `day`, `night`, `day-large` or `night-large`.
+/// How the phone is set: `day`, `night`, `day-large` or `night-130`.
 String _look(WidgetTester tester) {
   final phone = tester.platformDispatcher;
   final light = phone.platformBrightness == Brightness.dark ? 'night' : 'day';
-  return phone.textScaleFactor > 1.5 ? '$light-large' : light;
+  return switch (phone.textScaleFactor) {
+    > 1.5 => '$light-large',
+    > 1.1 => '$light-130',
+    _ => light,
+  };
 }
 
 String? _test;
@@ -103,8 +115,11 @@ Future<void> picture(WidgetTester tester, String name) async {
   _bars();
   await _read(tester);
   final file = '$look-$number-$name';
+  final part = _longest(tester);
+  final left = part?.pixels;
+  if (part != null) await _asFound(tester, part);
   _states.add((name: name, image: await _save(tester, file)));
-  if (_longest(tester) case final part?) {
+  if (part != null) {
     final (before, height) = (part.pixels, part.viewportDimension);
     var below = 0;
     // A page of more than five screens is seen in its first five.
@@ -120,13 +135,27 @@ Future<void> picture(WidgetTester tester, String name) async {
       below += 1;
       _states.add((name: '$name ↓$below', image: await _save(tester, '$file-below-$below')));
     }
-    part.jumpTo(before);
+    part.jumpTo(left!);
   }
   tester.view
     ..devicePixelRatio = ratio
     ..physicalSize = size;
   _bars();
   await tester.pump();
+}
+
+/// A test brings what it presses or reads into sight, and leaves the page there. A person finds it at its top, and with
+/// the keyboard open where the app moves it, so that the field is seen.
+Future<void> _asFound(WidgetTester tester, ScrollPosition part) async {
+  part.jumpTo(part.minScrollExtent);
+  await tester.pump();
+  if (_up == 0) return;
+  for (final field in tester.stateList<EditableTextState>(find.byType(EditableText)).toList()) {
+    if (!field.widget.focusNode.hasFocus) continue;
+    final place = field.renderEditable.getLocalRectForCaret(field.textEditingValue.selection.extent);
+    field.renderEditable.showOnScreen(rect: field.widget.scrollPadding.inflateRect(place));
+    await tester.pump();
+  }
 }
 
 /// What a finger would move: the largest part that scrolls up and down.
@@ -291,7 +320,9 @@ var _sheets = 0;
 /// All states of one test, in their order.
 Future<void> _sheet(WidgetTester tester, String look) async {
   _sheets += 1;
-  final title = tester.testDescription;
+  final title = look.endsWith('-130')
+      ? tester.testDescription.replaceFirst(RegExp(r'× 2(\.0)?'), '× $_larger')
+      : tester.testDescription;
   await tester.runAsync(
     () => _pages(
       'sheet-$look-$_sheets',
@@ -325,10 +356,12 @@ Future<void> film(
   bool Function()? begins,
 }) async {
   final frames = <_Frame>[];
+  final numbers = <String, List<String>>{};
   var count = 0;
   Future<void> frame() async {
     await tester.pump(const Duration(milliseconds: 16));
     expect(tester.takeException(), isNull, reason: '«$name», frame $count');
+    if (drawing) _readNumbers(tester, numbers);
     if (++count % every == 0 && drawing) frames.add(await _Frame.of(tester));
   }
 
@@ -363,12 +396,37 @@ Future<void> film(
   if (!drawing) return run();
   await _read(tester);
   await _shaded(tester, () async {
+    _readNumbers(tester, numbers);
     frames.add(await _Frame.of(tester));
     await run();
   });
+  final changed = numbers.values.where((each) => each.length > 1).map((each) => each.join(' → '));
+  if (changed.isNotEmpty) {
+    File('$_folder/numbers.txt').writeAsStringSync('«$name»: ${changed.join('; ')}\n', mode: FileMode.append);
+  }
   await tester.runAsync(() => _strip(name, frames, every * 16));
   for (final each in frames) {
     each.image.dispose();
+  }
+}
+
+final _digits = RegExp('[\\d.,:]*\\d');
+
+/// The numbers on the screen by the words around them, each with what it was before. A number that falls and comes back
+/// is hard to see among small frames.
+void _readNumbers(WidgetTester tester, Map<String, List<String>> before) {
+  final now = <String, Set<String>>{};
+  for (final each in tester.widgetList<RichText>(find.byType(RichText))) {
+    final text = each.text.toPlainText().replaceAll(RegExp('[\u2066-\u2069\u200e\u200f\ufffc]'), '').trim();
+    final words = text.replaceAll(_digits, '#');
+    if (!words.contains('#') || !RegExp('[\u0621-\u064a]').hasMatch(words)) continue;
+    (now[words] ??= {}).add(text);
+  }
+  for (final MapEntry(key: words, value: texts) in now.entries) {
+    // Several at once are a list, or the old and the new one passing each other.
+    if (texts.length > 1) continue;
+    final all = before[words] ??= [];
+    if (all.lastOrNull != texts.single) all.add(texts.single);
   }
 }
 

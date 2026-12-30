@@ -19,6 +19,8 @@
   "clear": "امسح",
   "close": "أغلق",
   "loading": "جارٍ التحميل…",
+  "today": "اليوم",
+  "yesterday": "أمس",
   "seat": "المقعد {number}، {look}",
   "seatFree": "فارغ",
   "seatChosen": "اخترته",

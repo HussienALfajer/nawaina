@@ -89,11 +89,11 @@ for (const scheme of ['light', 'dark'] as const) {
     const agent = await atShop({ shop: 'مكتبة الأمل الكبيرة للقرطاسية والهدايا' });
     await larger();
     await reaches(page, 'اشحن لكابتن');
-    const captain = await newCaptain(nawaina, { name: 'عبد الرحمن الحلبي' });
+    const captain = await newCaptain(nawaina, { name: 'عبدالرحمن الحلبي' });
     await lookUp(page, captain.number);
-    await expect(words(page, 'عبد الرحمن الحلبي')).toBeVisible();
+    await expect(words(page, 'عبدالرحمن الحلبي')).toBeVisible();
     await reaches(page, 'اكتب المبلغ أولًا');
-    await send(page, 5000, 'عبد الرحمن');
+    await send(page, 5000, 'عبدالرحمن');
     await expect(words(page, 'ننتظر أن يؤكد على هاتفه')).toBeVisible();
     await reaches(page, 'ألغِ الطلب');
     await button(page, 'ألغِ الطلب').click();
@@ -102,7 +102,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await button(page, 'أعدت له المال').click();
     await topUp(nawaina, agent, captain, 4_990_00);
     await expect(words(page, /أخذت 4,990، حصتك/)).toBeVisible();
-    await reaches(page, /عبد الرحمن الحلبي/);
+    await reaches(page, /عبدالرحمن الحلبي/);
     await offerSettlement(nawaina, owner, agent, 4_000_00);
     await reaches(page, 'لا، ليس هذا المبلغ');
     expect((await homeOf(nawaina, agent)).settlement?.state).toBe('waiting');

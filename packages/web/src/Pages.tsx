@@ -66,7 +66,7 @@ export class Pages extends Component<Props> {
 
   override componentDidUpdate(before: Props, _: unknown, copy: HTMLElement | null) {
     const page = this.#page.current;
-    if (before.name !== this.props.name) page?.scrollTo?.({ top: 0 });
+    if (before.name !== this.props.name) scrollTo({ top: 0 });
     if (!copy || !page) return;
     // Of fast presses only the last page leaves.
     this.#copy?.remove();

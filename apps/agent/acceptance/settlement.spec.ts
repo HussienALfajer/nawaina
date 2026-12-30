@@ -70,7 +70,7 @@ test('AC-4 a refusal, a request that the office took back and 15 minutes each sa
 }) => {
   const agent = await atShop();
   await topUp(nawaina, agent, await newCaptain(nawaina), 500_00);
-  await offerSettlement(nawaina, owner, agent, 200_00);
+  const first = await offerSettlement(nawaina, owner, agent, 200_00);
   await button(page, 'لا، ليس هذا المبلغ').click();
   await expect(sheet(page, 'لم يتغير حسابك')).toContainText('اطلب من الموظف كتابة المبلغ الصحيح.');
   await button(page, 'تمام').click();
@@ -78,12 +78,13 @@ test('AC-4 a refusal, a request that the office took back and 15 minutes each sa
   const second = await offerSettlement(nawaina, owner, agent, 200_00);
   await expect(sheet(page, 'هل سلّمت المبلغ؟')).toBeVisible();
   good(await office(nawaina, owner, 'POST', `settlements/${second.id}/cancel`, {}));
-  await expect(sheet(page, 'ألغى الموظف الطلب')).toContainText(/إن سلّمت 200 ل\.س، فلا تغادر/);
+  await expect(sheet(page, 'ألغى الموظف الطلب')).toContainText(/إن سلّمت 200\sل\.س، فلا تغادر/);
   await button(page, 'تمام').click();
 
   const third = await offerSettlement(nawaina, owner, agent, 200_00);
   await expect(sheet(page, 'هل سلّمت المبلغ؟')).toBeVisible();
-  await letHandoverAge(nawaina, third.id, 16 * 60);
+  // All three, so that the last one stays the last one.
+  for (const { id } of [first, second, third]) await letHandoverAge(nawaina, id, 16 * 60);
   await button(page, 'نعم، سلّمت 200').click();
   await expect(sheet(page, 'لم يتغير حسابك')).toContainText('مرّت 15 دقيقة بلا جواب');
   expect((await homeOf(nawaina, agent)).owes).toBe(490_00);
@@ -127,7 +128,7 @@ test('AC-11 cash older than 7 days is said, and the statement shows every line w
   await button(page, /أحمد الحلبي/).click();
   const line = page.getByRole('dialog');
   await expect(line).toContainText('980');
-  await expect(line).toContainText(captain.plate);
+  await expect(line).toContainText('1,000');
   await line.getByRole('button', { name: 'أغلق' }).click();
 
   await button(page, 'حسابي').click();

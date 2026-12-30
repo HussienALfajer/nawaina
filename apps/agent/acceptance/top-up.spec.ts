@@ -134,7 +134,7 @@ test('AC-4 a refusal, a cancellation and 15 minutes each say what to do with the
   await send(page, 300, 'أحمد');
   await button(page, 'ألغِ الطلب').click();
   await expect(page.getByRole('heading', { name: 'ألغيت الطلب' })).toBeVisible();
-  await expect(words(page, /إن أخذت منه 300 ل\.س، فأعدها إليه/)).toBeVisible();
+  await expect(words(page, /إن أخذت منه 300\sل\.س، فأعدها إليه/)).toBeVisible();
   await button(page, 'اكتب المبلغ من جديد').click();
 
   await send(page, 300, 'أحمد');
@@ -194,12 +194,13 @@ test('AC-6 when the answer is lost, sending again shows the same top-up and writ
   atShop,
   nawaina,
 }) => {
+  // Only what is sent here brings an answer.
+  await page.route('**/v1/agent/live', (route) => route.abort());
   await atShop();
   const captain = await newCaptain(nawaina, { name: 'أحمد الحلبي' });
   await lookUp(page, captain.number);
   let sent = 0;
   await page.route('**/v1/agent/home', (route) => route.abort());
-  await page.route('**/v1/agent/live', (route) => route.abort());
   await page.route('**/v1/agent/top-ups', async (route) => {
     sent += 1;
     if (sent > 1) return route.continue();
@@ -213,6 +214,22 @@ test('AC-6 when the answer is lost, sending again shows the same top-up and writ
   expect(sent).toBe(2);
   const rows = await nawaina.query('select id from cash_handovers where captain_id = $1', [captain.id]);
   expect(rows).toHaveLength(1);
+});
+
+test('AC-6 when only the answer is lost, the live line shows the top-up that was written', async ({
+  page,
+  atShop,
+  nawaina,
+}) => {
+  await atShop();
+  const captain = await newCaptain(nawaina, { name: 'أحمد الحلبي' });
+  await lookUp(page, captain.number);
+  await page.route('**/v1/agent/top-ups', async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await send(page, 300, 'أحمد');
+  await expect(words(page, 'ننتظر أن يؤكد على هاتفه')).toBeVisible();
 });
 
 test('AC-6 while an answer takes 5 seconds the amount is sent once', async ({ page, atShop, nawaina }) => {

@@ -1,0 +1,821 @@
+/* The page of the shops: one phone wide, also on a computer. The pieces are in @nawaina/web. */
+
+#root {
+  max-inline-size: 480px;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  /* A page that comes from the side is wider than the phone for a moment. */
+  overflow-x: clip;
+}
+
+#root,
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.page {
+  background: var(--ground);
+}
+
+/* One element after the other, on every page that comes */
+.contents > *,
+.sign-in .paper > * {
+  animation: comes-up var(--motion-contents) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+:is(.contents, .sign-in .paper) > :nth-child(2) {
+  animation-delay: var(--motion-contents-apart);
+}
+
+:is(.contents, .sign-in .paper) > :nth-child(3) {
+  animation-delay: calc(2 * var(--motion-contents-apart));
+}
+
+:is(.contents, .sign-in .paper) > :nth-child(4) {
+  animation-delay: calc(3 * var(--motion-contents-apart));
+}
+
+:is(.contents, .sign-in .paper) > :nth-child(n + 5) {
+  animation-delay: calc(4 * var(--motion-contents-apart));
+}
+
+.page-leaves :is(.contents, .paper) > * {
+  /* It stands still while its page leaves. */
+  animation: none;
+}
+
+@keyframes comes-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+.contents {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-near);
+  padding: var(--space-tight) var(--space-near) calc(var(--space-near) + env(safe-area-inset-bottom));
+}
+
+.fill {
+  flex: 1;
+  margin-block-start: calc(-1 * var(--space-near));
+}
+
+.quiet:not(.button) {
+  color: var(--soft);
+}
+
+.quiet b {
+  color: var(--ink);
+}
+
+.centred {
+  text-align: center;
+}
+
+p.centred,
+.asked small,
+.words small,
+.home-head small {
+  font: var(--type-small);
+}
+
+.no-line {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-tight) var(--space-near);
+  color: var(--on-offline);
+  background: var(--offline);
+  font: var(--type-small);
+}
+
+/* The top of a page */
+
+.head {
+  display: grid;
+  grid-template-columns: var(--size-touch) 1fr var(--size-touch);
+  align-items: center;
+  padding: var(--space-tight) var(--space-close);
+  text-align: center;
+}
+
+.head h1 {
+  font: var(--type-strong);
+}
+
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--ink);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.head .back .icon {
+  /* Back lies on the right. */
+  transform: scaleX(-1);
+}
+
+.home-head {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  padding: var(--space-near) var(--space-near) var(--space-tight);
+}
+
+.home-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-tile);
+  block-size: var(--size-tile);
+  border-radius: var(--corner-tile);
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.home-mark .symbol {
+  inline-size: 60%;
+}
+
+.home-head h1 {
+  font: var(--type-strong);
+}
+
+.words {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.words small {
+  color: var(--soft);
+}
+
+/* Cards */
+
+.card {
+  display: grid;
+  gap: var(--space-tight);
+  margin: 0;
+  padding: var(--space-near);
+  border-radius: var(--corner-card);
+  background: var(--card);
+}
+
+.price {
+  font: var(--type-price);
+}
+
+.price small {
+  font: var(--type-strong);
+}
+
+.owes {
+  gap: var(--space-hair);
+}
+
+.rule {
+  block-size: 1px;
+  margin-block: var(--space-tight);
+  background: var(--line);
+}
+
+.due {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-near);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pair dt {
+  color: var(--soft);
+}
+
+.pair dd {
+  font-weight: 700;
+}
+
+.pair .large {
+  font: var(--type-card-title);
+}
+
+.captain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-close);
+  align-items: center;
+}
+
+.captain img {
+  flex: none;
+  block-size: auto;
+}
+
+.captain .words {
+  flex-basis: 8em;
+}
+
+.captain .name {
+  font: var(--type-strong);
+}
+
+.end {
+  flex: none;
+  font: var(--type-strong);
+}
+
+.sheet .card {
+  background: var(--ground);
+}
+
+/* What waits for somebody */
+
+.asked {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--size-row);
+  padding: var(--space-close) var(--space-near);
+  border: 0;
+  border-radius: var(--corner-card);
+  color: var(--on-brand);
+  background: var(--brand-pale);
+  font: var(--type-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.asked small {
+  color: inherit;
+}
+
+.asked-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-circle);
+  block-size: var(--size-circle);
+  border-radius: var(--corner-full);
+  color: var(--brand);
+  background: var(--on-brand);
+}
+
+.chevron {
+  display: grid;
+  flex: none;
+}
+
+/* The account, day by day */
+
+.days {
+  display: grid;
+  gap: var(--space-near);
+}
+
+.days section > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-close);
+  justify-content: space-between;
+  padding-block-end: var(--space-tight);
+  font: var(--type-label);
+}
+
+.days section > h2 span + span {
+  color: var(--soft);
+}
+
+.lines {
+  gap: 0;
+  padding-block: 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-hair) var(--space-close);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--size-row);
+  padding: var(--space-close) 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: var(--type-text);
+  text-align: start;
+}
+
+button.line {
+  cursor: pointer;
+}
+
+.line + .line {
+  border-block-start: 1px solid var(--line);
+}
+
+.line .words {
+  flex-basis: 6em;
+}
+
+.line .chevron {
+  color: var(--soft);
+}
+
+.line .end[data-less="false"] {
+  color: var(--ink);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-tight);
+  margin: 0;
+  padding-inline-start: 1.4em;
+}
+
+.steps li::marker {
+  font-weight: 700;
+}
+
+/* While it is on the way */
+
+.bones {
+  display: grid;
+  gap: var(--space-near);
+}
+
+#root > .bones {
+  padding: var(--space-near);
+}
+
+.bones p {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.bones .words {
+  gap: var(--space-tight);
+}
+
+.bones .bone {
+  inline-size: 60%;
+  background: linear-gradient(100deg, var(--bone) 40%, var(--line) 50%, var(--bone) 60%) 0 0 / 300% 100%;
+  animation: light-passes var(--motion-loading-light) linear infinite;
+}
+
+.bones .short {
+  inline-size: 40%;
+}
+
+.bones .end {
+  inline-size: 3em;
+}
+
+.bones .large {
+  inline-size: 100%;
+  block-size: 190px;
+  border-radius: var(--corner-card);
+}
+
+@keyframes light-passes {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+.failed {
+  padding-block-start: var(--space-far);
+}
+
+/* The sign-in */
+
+.sign-in {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  background: var(--brand);
+}
+
+.city {
+  position: relative;
+  flex: none;
+  block-size: clamp(112px, 26dvh, 210px);
+  overflow: hidden;
+}
+
+.city-name {
+  position: absolute;
+  inset-block-start: var(--space-near);
+  inset-inline-end: var(--space-near);
+  z-index: 1;
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+}
+
+.city-name svg {
+  block-size: 48px;
+  fill: currentcolor;
+}
+
+.city-name b {
+  padding: var(--space-hair) var(--space-close);
+  border-radius: var(--corner-full);
+  color: var(--brand);
+  background: var(--on-brand);
+  font: var(--type-label);
+}
+
+.sun {
+  position: absolute;
+  inset-block-start: 22px;
+  inset-inline-start: 34px;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--corner-full);
+  background: var(--sheet);
+}
+
+.city > svg {
+  position: absolute;
+  inset-block-end: 30px;
+  left: 0;
+  inline-size: 1600px;
+  block-size: 100px;
+  animation: city-passes var(--motion-city-far) linear infinite;
+}
+
+.city .far {
+  fill: var(--city-far);
+}
+
+.city .near {
+  fill: var(--city-near);
+  animation-duration: var(--motion-city-near);
+}
+
+@keyframes city-passes {
+  from {
+    transform: translateX(-800px);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+.city-road {
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 30px;
+  background: var(--on-brand);
+  overflow: hidden;
+}
+
+.city-road i {
+  position: absolute;
+  inset: 13px auto auto 0;
+  inline-size: calc(100% + 40px);
+  block-size: 4px;
+  background: repeating-linear-gradient(90deg, var(--brand) 0 22px, transparent 0 40px);
+  animation: city-road var(--motion-city-road) linear infinite;
+}
+
+@keyframes city-road {
+  from {
+    transform: translateX(-40px);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+.city-passenger {
+  position: absolute;
+  inset-block-end: 30px;
+  inset-inline-start: 26%;
+  color: var(--on-brand);
+}
+
+.city-passenger .symbol {
+  display: block;
+  inline-size: 64px;
+}
+
+.paper {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-near);
+  padding: var(--space-edge) var(--space-near) calc(var(--space-near) + env(safe-area-inset-bottom));
+  border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
+  background: var(--ground);
+}
+
+.paper h1 {
+  font: var(--type-page-title);
+}
+
+/* Numbers with our own keys. The field lies over what shows its content. */
+
+.boxes,
+.number-box,
+.cash {
+  position: relative;
+}
+
+:is(.boxes, .number-box, .cash) input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  opacity: 0;
+  cursor: default;
+}
+
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-tight);
+}
+
+.boxes span {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--size-button);
+  border-radius: var(--corner-digit);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-card-title);
+  transition:
+    background var(--motion-right-fill),
+    color var(--motion-right-fill);
+}
+
+.boxes:focus-within span[data-next="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+
+.boxes[data-wrong="true"] span {
+  box-shadow: inset 0 0 0 2.5px var(--bad);
+}
+
+.boxes b {
+  animation: digit-comes var(--motion-digit-comes) cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+@keyframes digit-comes {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.7);
+  }
+}
+
+/* Only after the server has said that it is right. */
+.boxes[data-right="true"] span {
+  color: var(--card);
+  background: var(--good);
+  box-shadow: none;
+}
+
+.boxes span:nth-of-type(2) {
+  transition-delay: var(--motion-right-apart);
+}
+
+.boxes span:nth-of-type(3) {
+  transition-delay: calc(2 * var(--motion-right-apart));
+}
+
+.boxes span:nth-of-type(4) {
+  transition-delay: calc(3 * var(--motion-right-apart));
+}
+
+.boxes span:nth-of-type(5) {
+  transition-delay: calc(4 * var(--motion-right-apart));
+}
+
+.boxes span:nth-of-type(6) {
+  transition-delay: calc(5 * var(--motion-right-apart));
+}
+
+.number-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-close);
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--size-field);
+  padding: var(--space-tight) var(--space-near);
+  border-radius: var(--corner-field);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-card-title);
+  letter-spacing: 0.06em;
+}
+
+.number-box:focus-within {
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+}
+
+.number-box[data-wrong="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--bad);
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-hair);
+}
+
+.keys button {
+  display: grid;
+  place-items: center;
+  min-block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-tile);
+  color: var(--ink);
+  background: none;
+  font: var(--type-card-title);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.keys button:active {
+  background: var(--bone);
+}
+
+/* How much */
+
+.how-much {
+  gap: var(--space-tight);
+}
+
+.how-much .captain {
+  padding-block: var(--space-tight);
+}
+
+.cash {
+  text-align: center;
+}
+
+.cash b {
+  display: inline-block;
+  font: var(--type-price);
+  animation: digit-comes var(--motion-digit-comes) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cash small {
+  font: var(--type-strong);
+}
+
+.cash[data-empty="true"] b {
+  color: var(--soft);
+}
+
+.cash:focus-within b {
+  text-decoration: underline 2.5px var(--edge);
+  text-underline-offset: 8px;
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.2em, 1fr));
+  gap: var(--space-tight);
+}
+
+.quick button {
+  min-block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-label);
+  cursor: pointer;
+}
+
+.quick [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--ink);
+  font-weight: 700;
+}
+
+.hint {
+  min-block-size: 1.5rem;
+}
+
+/* Waiting, and how it ended */
+
+.wait > * {
+  animation-name: rises;
+  animation-duration: var(--motion-page-rises);
+}
+
+@keyframes rises {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+.wait .loading {
+  padding-block: var(--space-tight);
+}
+
+.centre {
+  display: grid;
+  gap: var(--space-hair);
+  justify-items: center;
+  text-align: center;
+}
+
+.centre h2 {
+  margin-block-start: var(--space-tight);
+  font: var(--type-page-title);
+}
+
+.seal {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-noon-waiting);
+  block-size: var(--size-noon-waiting);
+  border-radius: var(--corner-full);
+  background: var(--bone);
+  animation: digit-comes var(--motion-pops) cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.seal .icon {
+  inline-size: var(--size-icon-of-nothing);
+  block-size: var(--size-icon-of-nothing);
+}
+
+.seal.good {
+  color: var(--card);
+  background: var(--good);
+}
+
+.paid {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-near);
+  border-radius: var(--corner-card);
+  background: var(--ground);
+  text-align: center;
+}
+
+.balance {
+  display: grid;
+  gap: var(--space-hair);
+  justify-items: center;
+  padding: var(--space-near);
+  border-radius: var(--corner-card);
+  color: var(--on-dark);
+  background: var(--on-brand);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.contents, .sign-in .paper) > *,
+  :is(.boxes, .cash) b,
+  .seal,
+  .city > svg,
+  .city-road i,
+  .bones .bone {
+    animation: none;
+  }
+
+  .boxes span {
+    transition: none;
+  }
+}

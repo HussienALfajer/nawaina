@@ -149,7 +149,7 @@ class _Trouble extends StatelessWidget {
   }
 }
 
-/// «كم دفع الزبون؟» It stays open until we have it, so that nothing that was typed is lost.
+/// How much the customer paid. It stays open until we have it, so that nothing that was typed is lost.
 Future<void> showPaidLess(
   BuildContext context,
   CaptainSession session, {

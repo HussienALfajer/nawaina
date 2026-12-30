@@ -55,6 +55,10 @@ const STATUS: Record<RefusalCode, number> = {
   own_request: 403,
   correction_closed: 409,
   report_too_late: 409,
+  share_over: 404,
+  alarm_closed: 409,
+  already_followed: 409,
+  duty_taken: 409,
 };
 
 /**
@@ -89,6 +93,9 @@ export function asProblem(error: unknown): unknown {
   }
   if (error.constraint === 'agents_number_key') {
     return new ProblemError(409, 'number_taken', 'Another agent has this number');
+  }
+  if (error.constraint === 'duty_hours_once') {
+    return new ProblemError(409, 'duty_taken', 'This person is on duty at that time already');
   }
   // 22 is a value that does not fit its type, 23 a constraint.
   if (/^2[23]/.test(error.code ?? '')) {

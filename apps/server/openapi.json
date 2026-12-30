@@ -2948,6 +2948,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Withdrawal"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Everything this app shows",
@@ -3574,6 +3584,1115 @@
         "summary": "",
         "tags": [
           "RideAdmin"
+        ]
+      }
+    },
+    "/v1/rides/{id}/share": {
+      "post": {
+        "description": "The same address until somebody stops it.",
+        "operationId": "shareRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the family opens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedLink"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Sharing"
+        ]
+      }
+    },
+    "/v1/rides/{id}/share/stop": {
+      "post": {
+        "operationId": "stopSharingRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The address opens nothing any more"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Sharing"
+        ]
+      }
+    },
+    "/v1/shared-rides/{token}": {
+      "get": {
+        "description": "Without a sign-in. Ask every 5 seconds.",
+        "operationId": "getSharedRide",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "has",
+            "required": false,
+            "in": "query",
+            "description": "The `wayId` that the page has drawn.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the family sees now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedRide"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Over, or it never existed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Sharing"
+        ]
+      }
+    },
+    "/v1/alarms": {
+      "post": {
+        "description": "Also for somebody who is suspended. A second press during an open alarm answers with that one. Send it again with the same key until there is an answer.",
+        "operationId": "pressAlarm",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAlarm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneAlarm"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneAlarm"
+        ]
+      }
+    },
+    "/v1/alarms/current": {
+      "get": {
+        "operationId": "getCurrentAlarm",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The alarm of this phone, or none",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentAlarm"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneAlarm"
+        ]
+      }
+    },
+    "/v1/alarms/{id}/places": {
+      "post": {
+        "description": "Every 5 seconds until the alarm is closed. The answer says who follows, so nothing else is asked.",
+        "operationId": "sendAlarmPlace",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlarmPlace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneAlarm"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneAlarm"
+        ]
+      }
+    },
+    "/v1/alarms/{id}/fine": {
+      "post": {
+        "description": "«أنا بخير». The team closes the alarm, not the phone.",
+        "operationId": "sayFine",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "As it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneAlarm"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneAlarm"
+        ]
+      }
+    },
+    "/v1/admin/duty": {
+      "get": {
+        "operationId": "readDuty",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The whole week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DutyWeek"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Duty"
+        ]
+      },
+      "post": {
+        "operationId": "addShift",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShift"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The whole week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DutyWeek"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Duty"
+        ]
+      }
+    },
+    "/v1/admin/duty/{id}": {
+      "post": {
+        "operationId": "changeShift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShift"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The whole week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DutyWeek"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Duty"
+        ]
+      }
+    },
+    "/v1/admin/duty/{id}/remove": {
+      "post": {
+        "operationId": "removeShift",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The whole week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DutyWeek"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Duty"
+        ]
+      }
+    },
+    "/v1/admin/presence": {
+      "post": {
+        "description": "Every 5 seconds from every open page.",
+        "operationId": "showPresence",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Presence"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What rings here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmNews"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/presence/leave": {
+      "post": {
+        "description": "The page is about to close.",
+        "operationId": "leavePanel",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeavingPanel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It counts as closed at once"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/alarms/news": {
+      "get": {
+        "description": "What `GET /v1/admin/alarms/live` sends, for a page that cannot hold a connection.",
+        "operationId": "readAlarmNews",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What rings here",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmNews"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/alarms": {
+      "get": {
+        "operationId": "readAlarms",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page «الطوارئ»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Alarms"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/alarms/test": {
+      "post": {
+        "description": "«جرّب الجرس»: at whoever is on duty, and nobody else.",
+        "operationId": "tryBell",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "It rings, or nobody hears it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriedBell"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/alarms/{id}": {
+      "get": {
+        "operationId": "readAlarm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Everything about one alarm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/alarms/{id}/follow": {
+      "post": {
+        "description": "«أنا أتابعها». It stops ringing at all the others.",
+        "operationId": "followAlarm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "You follow it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/alarms/{id}/close": {
+      "post": {
+        "description": "Only whoever follows it, and never without a word.",
+        "operationId": "closeAlarm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosingAlarm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Closed for good",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/alarms/{id}/numbers": {
+      "post": {
+        "description": "Writes a line in the log.",
+        "operationId": "showAlarmNumber",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskedAlarmNumber"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The whole number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmNumber"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
+        ]
+      }
+    },
+    "/v1/admin/live": {
+      "get": {
+        "operationId": "readLiveMap",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page «الآن»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveMap"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AlarmPanel"
         ]
       }
     },
@@ -8834,7 +9953,8 @@
                 "changePlaces",
                 "readMoney",
                 "changeMoney",
-                "correctBalances"
+                "correctBalances",
+                "followAlarms"
               ]
             },
             "description": "The panel hides what is not in here. The server refuses it."
@@ -9053,7 +10173,7 @@
                   "type": "string"
                 },
                 "whose": {
-                  "description": "With number_shown: customer or captain.",
+                  "description": "With number_shown and alarm_number_shown: customer or captain.",
                   "type": "string"
                 },
                 "amount": {
@@ -9332,7 +10452,8 @@
               "changePlaces",
               "readMoney",
               "changeMoney",
-              "correctBalances"
+              "correctBalances",
+              "followAlarms"
             ]
           },
           "isOn": {
@@ -9361,6 +10482,11 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "supportPhone": {
+            "nullable": true,
+            "type": "string"
+          },
+          "policePhone": {
+            "description": "What the emergency button calls. Without it there is no button.",
             "nullable": true,
             "type": "string"
           },
@@ -10477,6 +11603,10 @@
             "nullable": true,
             "type": "string"
           },
+          "policePhone": {
+            "nullable": true,
+            "type": "string"
+          },
           "announcement": {
             "nullable": true,
             "type": "object",
@@ -10516,6 +11646,7 @@
         "required": [
           "numbers",
           "supportPhone",
+          "policePhone",
           "announcement",
           "ordersPaused"
         ]
@@ -10600,6 +11731,12 @@
           },
           "supportPhone": {
             "nullable": true,
+            "type": "string",
+            "maxLength": 40
+          },
+          "policePhone": {
+            "nullable": true,
+            "description": "Without it nobody sees the emergency button",
             "type": "string",
             "maxLength": 40
           },
@@ -11116,6 +12253,11 @@
               "in_his_car",
               null
             ]
+          },
+          "shareUrl": {
+            "description": "Where the family follows, while the ride is on and shared.",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -12640,6 +13782,22 @@
           "amount"
         ]
       },
+      "Withdrawal": {
+        "description": "Older apps send none.",
+        "type": "object",
+        "properties": {
+          "reason": {
+            "description": "For the team. It counts nowhere.",
+            "type": "string",
+            "enum": [
+              "unsafe_area",
+              "car_broken",
+              "road_closed",
+              "emergency"
+            ]
+          }
+        }
+      },
       "FromHere": {
         "type": "object",
         "properties": {
@@ -13542,6 +14700,1516 @@
         },
         "required": [
           "number"
+        ]
+      },
+      "SharedLink": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "SharedRide": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "coming",
+              "at_pickup",
+              "riding",
+              "searching",
+              "arrived",
+              "broke",
+              "cancelled"
+            ],
+            "description": "`broke` ended on the way, `cancelled` before the customer was in the car."
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "man",
+              "woman"
+            ],
+            "description": "For the words of the page."
+          },
+          "captain": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SharedCaptain"
+              }
+            ]
+          },
+          "from": {
+            "type": "object",
+            "nullable": true,
+            "description": "While the ride is on.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RidePlace"
+              }
+            ]
+          },
+          "to": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RidePlace"
+              }
+            ]
+          },
+          "toName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "linkEndsAt": {
+            "nullable": true,
+            "description": "From then on the link opens nothing.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "now",
+          "state",
+          "firstName",
+          "gender",
+          "captain",
+          "from",
+          "to",
+          "toName",
+          "endedAt",
+          "linkEndsAt"
+        ],
+        "description": "Never a number, a start code, a price or a family name."
+      },
+      "SharedCaptain": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "position": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "positionAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "minutes": {
+            "nullable": true,
+            "description": "Until the pickup point, and then until the destination.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "wayId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "line": {
+            "nullable": true,
+            "description": "Null when the page has the way with this `wayId` already.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
+          }
+        },
+        "required": [
+          "firstName",
+          "vehicleType",
+          "model",
+          "colour",
+          "plate",
+          "position",
+          "positionAt",
+          "minutes",
+          "wayId",
+          "line"
+        ]
+      },
+      "NewAlarm": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnyPlace"
+              }
+            ]
+          },
+          "accuracy": {
+            "nullable": true,
+            "description": "In metres.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "noPlace": {
+            "nullable": true,
+            "description": "Why there is no place.",
+            "type": "string",
+            "enum": [
+              "refused",
+              "unknown",
+              null
+            ]
+          },
+          "rideId": {
+            "nullable": true,
+            "description": "On which ride. The server looks for it itself when it is left out.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "plate": {
+            "description": "Of the car at the press. The ride may have another one when the alarm arrives late.",
+            "nullable": true,
+            "type": "string",
+            "maxLength": 40
+          },
+          "takenAt": {
+            "description": "When the phone was there. Left out: at the press.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the phone sends this, by its own clock, which may be wrong."
+          }
+        },
+        "required": [
+          "place",
+          "accuracy",
+          "noPlace",
+          "rideId",
+          "pressedAt",
+          "sentAt"
+        ]
+      },
+      "AnyPlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude"
+        ]
+      },
+      "PhoneAlarm": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ringing",
+              "followed",
+              "closed"
+            ]
+          },
+          "isAtEverybody": {
+            "type": "boolean",
+            "description": "It rings at the whole team."
+          },
+          "follower": {
+            "nullable": true,
+            "description": "The first name of whoever follows.",
+            "type": "string"
+          },
+          "lostFollower": {
+            "nullable": true,
+            "description": "Whose panel is gone, until somebody else follows.",
+            "type": "string"
+          },
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "fineAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "hasPlace": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "rideId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id",
+          "now",
+          "state",
+          "isAtEverybody",
+          "follower",
+          "lostFollower",
+          "pressedAt",
+          "fineAt",
+          "hasPlace",
+          "closedAt",
+          "rideId"
+        ]
+      },
+      "CurrentAlarm": {
+        "type": "object",
+        "properties": {
+          "alarm": {
+            "type": "object",
+            "nullable": true,
+            "description": "The open one, or one closed in the last ten minutes.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneAlarm"
+              }
+            ]
+          }
+        },
+        "required": [
+          "alarm"
+        ]
+      },
+      "AlarmPlace": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnyPlace"
+              }
+            ]
+          },
+          "accuracy": {
+            "nullable": true,
+            "description": "In metres.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "noPlace": {
+            "nullable": true,
+            "description": "Why there is no place.",
+            "type": "string",
+            "enum": [
+              "refused",
+              "unknown",
+              null
+            ]
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the phone sends this, by its own clock, which may be wrong."
+          }
+        },
+        "required": [
+          "place",
+          "accuracy",
+          "noPlace",
+          "takenAt",
+          "sentAt"
+        ]
+      },
+      "DutyWeek": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "object",
+            "properties": {
+              "weekday": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "hour": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "weekday",
+              "hour"
+            ],
+            "description": "In Syria."
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyShift"
+            }
+          },
+          "emptyHours": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Hours of the week without anybody who counts."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DutyPerson"
+            },
+            "description": "Who may be on duty."
+          }
+        },
+        "required": [
+          "now",
+          "shifts",
+          "emptyHours",
+          "people"
+        ]
+      },
+      "DutyShift": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "staffId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 is Sunday. The day on which it begins."
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "Not later than `from`: the next morning. 24 is midnight."
+          },
+          "name": {
+            "type": "string"
+          },
+          "counts": {
+            "type": "boolean",
+            "description": "False for somebody who may not follow alarms any more."
+          }
+        },
+        "required": [
+          "id",
+          "staffId",
+          "weekday",
+          "from",
+          "to",
+          "name",
+          "counts"
+        ]
+      },
+      "DutyPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "support",
+              "phoneAgent",
+              "captainReviewer",
+              "accountant"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ]
+      },
+      "NewShift": {
+        "type": "object",
+        "properties": {
+          "staffId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "weekday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6,
+            "description": "0 is Sunday. The day on which it begins."
+          },
+          "from": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "to": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24,
+            "description": "Not later than `from`: the next morning. 24 is midnight."
+          }
+        },
+        "required": [
+          "staffId",
+          "weekday",
+          "from",
+          "to"
+        ]
+      },
+      "Presence": {
+        "type": "object",
+        "properties": {
+          "panelId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Made by the page when it opens."
+          },
+          "hasSound": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "panelId",
+          "hasSound"
+        ]
+      },
+      "AlarmNews": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "alarms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenAlarm"
+            },
+            "description": "The oldest first."
+          },
+          "bellAt": {
+            "nullable": true,
+            "description": "«جرّب الجرس»: ring once for each new time.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "now",
+          "alarms",
+          "bellAt"
+        ]
+      },
+      "OpenAlarm": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ],
+            "description": "Who pressed."
+          },
+          "name": {
+            "type": "string",
+            "description": "The first name of whoever pressed."
+          },
+          "gender": {
+            "nullable": true,
+            "description": "Of a customer. We do not know it of a captain.",
+            "type": "string",
+            "enum": [
+              "man",
+              "woman",
+              null
+            ]
+          },
+          "ride": {
+            "nullable": true,
+            "description": "N-1048, or null outside a ride.",
+            "type": "string"
+          },
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ringing",
+              "followed"
+            ]
+          },
+          "rings": {
+            "type": "boolean",
+            "description": "Here and now, for whoever asks."
+          },
+          "follower": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmFollower"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "side",
+          "name",
+          "gender",
+          "ride",
+          "pressedAt",
+          "receivedAt",
+          "state",
+          "rings",
+          "follower"
+        ]
+      },
+      "AlarmFollower": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "isMe"
+        ]
+      },
+      "LeavingPanel": {
+        "type": "object",
+        "properties": {
+          "panelId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "panelId"
+        ]
+      },
+      "Alarms": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "policePhone": {
+            "nullable": true,
+            "description": "Without it nobody sees the button.",
+            "type": "string"
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenAlarm"
+            }
+          },
+          "onDuty": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OnDuty"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClosedAlarm"
+            }
+          }
+        },
+        "required": [
+          "now",
+          "policePhone",
+          "open",
+          "onDuty",
+          "recent"
+        ]
+      },
+      "OnDuty": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isMe": {
+            "type": "boolean"
+          },
+          "panel": {
+            "type": "string",
+            "enum": [
+              "open",
+              "silent",
+              "closed"
+            ]
+          },
+          "until": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The hour in Syria at which the duty ends, 24 for midnight."
+          },
+          "hoursLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "168 for somebody who is never off duty."
+          }
+        },
+        "required": [
+          "name",
+          "isMe",
+          "panel",
+          "until",
+          "hoursLeft"
+        ]
+      },
+      "ClosedAlarm": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "ride": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "answeredSeconds": {
+            "nullable": true,
+            "description": "From when it reached us until somebody followed.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "pressedAt",
+          "side",
+          "name",
+          "ride",
+          "reason",
+          "answeredSeconds"
+        ]
+      },
+      "TriedBell": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "At whom it rings."
+          }
+        },
+        "required": [
+          "names"
+        ]
+      },
+      "AlarmPage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ringing",
+              "followed",
+              "closed"
+            ]
+          },
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "everybodyWhy": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "nobody_on_duty",
+              "no_answer",
+              "follower_gone",
+              null
+            ]
+          },
+          "follower": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmFollower"
+              }
+            ]
+          },
+          "lostFollower": {
+            "nullable": true,
+            "type": "string"
+          },
+          "fineAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmSpot"
+              }
+            ]
+          },
+          "noPlace": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "refused",
+              "unknown",
+              null
+            ]
+          },
+          "ride": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmRide"
+              }
+            ]
+          },
+          "car": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmCar"
+              }
+            ]
+          },
+          "customer": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmPerson"
+              }
+            ]
+          },
+          "captain": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmPerson"
+              }
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "isOnDuty": {
+                  "type": "boolean"
+                },
+                "panel": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "silent",
+                    "closed"
+                  ]
+                },
+                "isMe": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "isOnDuty",
+                "panel",
+                "isMe"
+              ]
+            },
+            "description": "Everybody who may follow, as they are now."
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "policePhone": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "now",
+          "side",
+          "state",
+          "pressedAt",
+          "receivedAt",
+          "everybodyWhy",
+          "follower",
+          "lostFollower",
+          "fineAt",
+          "place",
+          "noPlace",
+          "ride",
+          "car",
+          "customer",
+          "captain",
+          "people",
+          "reason",
+          "closedAt",
+          "policePhone"
+        ]
+      },
+      "AlarmSpot": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "object",
+            "properties": {
+              "longitude": {
+                "type": "number"
+              },
+              "latitude": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "longitude",
+              "latitude"
+            ]
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "accuracy": {
+            "nullable": true,
+            "type": "number"
+          },
+          "near": {
+            "nullable": true,
+            "description": "The nearest known place, within 500 metres.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "takenAt",
+          "accuracy",
+          "near"
+        ]
+      },
+      "AlarmRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "state",
+          "from",
+          "to"
+        ]
+      },
+      "AlarmCar": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "place": {
+            "type": "object",
+            "nullable": true,
+            "description": "While the captain of this alarm drives the ride.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmSpot"
+              }
+            ]
+          }
+        },
+        "required": [
+          "vehicleType",
+          "model",
+          "colour",
+          "plate",
+          "place"
+        ]
+      },
+      "AlarmPerson": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "gender": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "man",
+              "woman",
+              null
+            ]
+          },
+          "hiddenNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "gender",
+          "hiddenNumber"
+        ]
+      },
+      "ClosingAlarm": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "AskedAlarmNumber": {
+        "type": "object",
+        "properties": {
+          "whose": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "toCall": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "whose"
+        ]
+      },
+      "AlarmNumber": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number"
+        ]
+      },
+      "LiveMap": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "rides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveRide"
+            }
+          },
+          "captains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveCaptain"
+            },
+            "description": "At work and without a ride. Nobody who is off work."
+          },
+          "alarms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveAlarm"
+            },
+            "description": "Empty for whoever may not follow alarms."
+          }
+        },
+        "required": [
+          "now",
+          "rides",
+          "captains",
+          "alarms"
+        ]
+      },
+      "LiveRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "customer": {
+            "type": "string"
+          },
+          "captain": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "car": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "place": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "longitude": {
+                "type": "number"
+              },
+              "latitude": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "longitude",
+              "latitude"
+            ]
+          },
+          "placeAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "state",
+          "customer",
+          "captain",
+          "plate",
+          "car",
+          "colour",
+          "from",
+          "to",
+          "place",
+          "placeAt"
+        ]
+      },
+      "LiveCaptain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          },
+          "car": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "place": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "longitude": {
+                "type": "number"
+              },
+              "latitude": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "longitude",
+              "latitude"
+            ]
+          },
+          "placeAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "plate",
+          "car",
+          "colour",
+          "place",
+          "placeAt"
+        ]
+      },
+      "LiveAlarm": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ],
+            "description": "Who pressed."
+          },
+          "name": {
+            "type": "string",
+            "description": "The first name of whoever pressed."
+          },
+          "gender": {
+            "nullable": true,
+            "description": "Of a customer. We do not know it of a captain.",
+            "type": "string",
+            "enum": [
+              "man",
+              "woman",
+              null
+            ]
+          },
+          "ride": {
+            "nullable": true,
+            "description": "N-1048, or null outside a ride.",
+            "type": "string"
+          },
+          "pressedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ringing",
+              "followed"
+            ]
+          },
+          "rings": {
+            "type": "boolean",
+            "description": "Here and now, for whoever asks."
+          },
+          "follower": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlarmFollower"
+              }
+            ]
+          },
+          "place": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "longitude": {
+                "type": "number"
+              },
+              "latitude": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "longitude",
+              "latitude"
+            ]
+          },
+          "placeAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "side",
+          "name",
+          "gender",
+          "ride",
+          "pressedAt",
+          "receivedAt",
+          "state",
+          "rings",
+          "follower",
+          "place",
+          "placeAt"
         ]
       },
       "ApplicationList": {

@@ -1,5 +1,5 @@
-import { chosenLook } from '@nawaina/web';
 import { useSyncExternalStore } from 'react';
+import { chosenLook } from '../look-choice.ts';
 
 const device = matchMedia('(prefers-color-scheme: dark)');
 

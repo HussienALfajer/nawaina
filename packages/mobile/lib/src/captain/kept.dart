@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../customer/map_scene.dart';
 import '../personal_shelf.dart';
+import '../safety/kept_alarm.dart';
 import 'joining/kept_joining.dart';
 import 'money/kept_money.dart';
 import 'way_voice.dart' show VoiceChoice;
@@ -22,6 +23,8 @@ class KeptCaptain implements Kept {
 
   final SharedPreferences? _open;
   final _shelf = PersonalShelf();
+
+  late final alarm = KeptAlarm(_shelf);
 
   /// Of somebody who is no captain yet: their application, and the pictures that have not arrived.
   late final joining = KeptJoining(_shelf);
@@ -141,6 +144,7 @@ class KeptCaptain implements Kept {
     read(KeptJoining.name, mine[KeptJoining.name], kept.joining.read);
     read(KeptWorking.name, mine[KeptWorking.name], kept.working.read);
     read(KeptMoney.name, mine[KeptMoney.name], kept.money.read);
+    read(KeptAlarm.name, mine[KeptAlarm.name], kept.alarm.read);
     read(_about, mine[_about], (json) => kept.about = AboutCaptain.fromJson(json as Map<String, dynamic>));
     read(_account, mine[_account], (json) => kept.account = Account(json as Map<String, dynamic>));
     read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));

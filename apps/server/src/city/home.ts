@@ -13,6 +13,10 @@ const Home = z
   .object({
     now: Moment,
     supportPhone: z.string().nullable(),
+    policePhone: z
+      .string()
+      .nullish()
+      .describe('What the emergency button calls. Without it there is no button.'),
     office: z
       .object({ address: z.string(), hours: z.string().nullable() })
       .optional()
@@ -51,6 +55,7 @@ export class HomeController {
     const db = this.#database;
     const [
       supportPhone,
+      policePhone,
       address,
       hours,
       announcement,
@@ -62,6 +67,7 @@ export class HomeController {
       border,
     ] = await Promise.all([
       settingAt(db, 'supportPhone'),
+      settingAt(db, 'policePhone'),
       settingAt(db, 'officeAddress'),
       settingAt(db, 'officeHours'),
       settingAt(db, 'announcement'),
@@ -73,7 +79,7 @@ export class HomeController {
       nextDearerBorder(db),
     ]);
     return {
-      ...{ now: now.toISOString(), supportPhone, ordersPaused, resendOrderMinutes },
+      ...{ now: now.toISOString(), supportPhone, policePhone, ordersPaused, resendOrderMinutes },
       ...{ captainsPerRound, serviceArea: area },
       ...(address ? { office: { address, hours } } : {}),
       announcement: announcement && new Date(announcement.until) > now ? announcement : null,

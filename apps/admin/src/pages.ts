@@ -2,12 +2,15 @@ import type { StaffPerson } from '@nawaina/api-client';
 import type { IconName } from '@nawaina/web';
 import type { ComponentType } from 'react';
 import { AgentPage } from './AgentPage.tsx';
+import { AlarmPage } from './AlarmPage.tsx';
+import { AlarmsPage } from './AlarmsPage.tsx';
 import { ApplicationPage } from './ApplicationPage.tsx';
 import { BordersPage } from './BordersPage.tsx';
 import { CaptainPage } from './CaptainPage.tsx';
 import { CaptainsPage } from './CaptainsPage.tsx';
 import { LogPage } from './LogPage.tsx';
 import { MoneyPage } from './MoneyPage.tsx';
+import { NowPage } from './NowPage.tsx';
 import { PlacesPage } from './PlacesPage.tsx';
 import { PricesPage } from './PricesPage.tsx';
 import { RidePage } from './RidePage.tsx';
@@ -49,6 +52,12 @@ export type Page = {
 
 /** In the order of the menu of the drawing. Each slice adds its own. */
 const PAGES: Page[] = [
+  {
+    ...{ path: '/alarms', name: 'alarmsPage', icon: 'emergency', permission: 'followAlarms' },
+    Content: AlarmsPage,
+    Ones: [{ name: 'alarmsPage', Content: AlarmPage }],
+  },
+  { path: '/now', name: 'nowPage', icon: 'whole-way', permission: 'readRides', Content: NowPage },
   {
     ...{ path: '/rides', name: 'ridesPage', icon: 'rides', permission: 'readRides', Content: RidesPage },
     Ones: [{ name: 'ridePage', Content: RidePage }],

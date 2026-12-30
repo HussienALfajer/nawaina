@@ -9,6 +9,9 @@ class CitySettingsChange {
     this.numbers,
     this.supportPhone,
 
+    /// Without it nobody sees the emergency button
+    this.policePhone,
+
     /// Until the next midnight in Syria
     this.announcement,
     this.ordersPaused,
@@ -24,6 +27,9 @@ class CitySettingsChange {
             : null,
         supportPhone: json.containsKey("supportPhone")
             ? json["supportPhone"] as String?
+            : null,
+        policePhone: json.containsKey("policePhone")
+            ? json["policePhone"] as String?
             : null,
         announcement: json.containsKey("announcement")
             ? json["announcement"] as String?
@@ -45,6 +51,9 @@ class CitySettingsChange {
 
   final String? supportPhone;
 
+  /// Without it nobody sees the emergency button
+  final String? policePhone;
+
   /// Until the next midnight in Syria
   final String? announcement;
 
@@ -53,6 +62,7 @@ class CitySettingsChange {
   static const _knownKeys = <String>{
     "numbers",
     "supportPhone",
+    "policePhone",
     "announcement",
     "ordersPaused",
   };
@@ -64,6 +74,7 @@ class CitySettingsChange {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     if (this.numbers != null) "numbers": this.numbers?.toJson(),
     if (this.supportPhone != null) "supportPhone": this.supportPhone,
+    if (this.policePhone != null) "policePhone": this.policePhone,
     if (this.announcement != null) "announcement": this.announcement,
     if (this.ordersPaused != null) "ordersPaused": this.ordersPaused?.toJson(),
   };

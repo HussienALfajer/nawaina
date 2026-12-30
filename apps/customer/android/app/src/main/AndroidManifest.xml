@@ -2,9 +2,13 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Flutter's template gives it to development builds only. -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Where the captain meets the customer. Asked for while the app is open, and never behind it. -->
+    <!-- Where the captain meets the customer. Asked for while the app is open. Behind it the phone says its place only
+         as long as a call for help is open (S-023), and shows that all the time. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- The apps share their packages, and only the captain photographs papers inside the app. The photo of the account
          comes from the camera app of the phone, which needs nothing of this. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
@@ -46,6 +50,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <service
+            android:name=".HelpService"
+            android:exported="false"
+            android:foregroundServiceType="location"
+            android:stopWithTask="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

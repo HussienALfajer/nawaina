@@ -127,6 +127,12 @@ class PlaceList {
     return nearest == null || best > _near ? null : (place: nearest, isThere: best <= _at);
   }
 
+  /// The nearest one within so many metres, for somebody who has to say where they are.
+  Landmark? nearest(Spot spot, {required double within}) {
+    final first = find('', from: spot).firstOrNull;
+    return first == null || metresBetween(spot, Place.landmark(first).spot) > within ? null : first;
+  }
+
   /// The names around a point, for a map.
   List<NamedSpot> namesNear(Spot spot) => [
     for (final place in find('', from: spot).take(16))

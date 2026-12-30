@@ -10,14 +10,15 @@ import {
   Sheet,
   textOf as sharedTextOf,
 } from '@nawaina/web';
+import { useDark } from '@nawaina/web/map';
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { goTo, useAddress } from './address.ts';
+import { AlarmBars, AlarmsProvider, useOpenAlarms } from './alarms.tsx';
 import { countOf, DecisionsProvider, useAskedDecisions } from './decisions.ts';
 import { type Page, pagesOf } from './pages.ts';
-import { Avatar, OfflineBar } from './parts.tsx';
+import { Avatar, OfflineBar, useToast } from './parts.tsx';
 import { Text, textOf } from './texts.ts';
-import { useDark } from './use-dark.ts';
 
 /** As many as the bar of a phone has room for, beside «المزيد». */
 const IN_BAR = 3;
@@ -38,8 +39,11 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const pages = pagesOf(person);
   const decisions = useAskedDecisions(person, onEnded);
   const waiting = countOf(decisions);
+  const alarms = useOpenAlarms(person, onEnded);
+  const { say, toast } = useToast();
   const page =
     pages.find(({ path, Ones }) => path === pathname || (Ones && pathname.startsWith(`${path}/`))) ??
+    pages.find(({ path }) => path === '/rides') ??
     pages[0];
   /** Which of its things, from the address. `/rides/` names none. */
   const below = page && pathname.startsWith(`${page.path}/`) ? pathname.slice(page.path.length + 1) : '';
@@ -70,7 +74,10 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
 
   const open = ({ path }: Page) => {
     setMenuOpen(false);
-    if (path !== pathname) goTo(path);
+    // One alarm is opened at once. Of several one is chosen above the page.
+    const [only, ...others] = alarms.open;
+    const to = path === '/alarms' && only && others.length === 0 ? `${path}/${only.id}` : path;
+    if (to !== pathname) goTo(to);
   };
   // The page that is open always has a place in the bar, also when it is far down in the menu.
   const inBar =
@@ -86,6 +93,9 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
       <span>
         <Text id={one.name} />
       </span>
+      {one.path === '/alarms' && alarms.open.length > 0 && (
+        <b className="count waiting alarm">{alarms.open.length}</b>
+      )}
       {one.path === '/money' && waiting > 0 && <b className="count waiting">{waiting}</b>}
     </button>
   );
@@ -107,87 +117,91 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   );
 
   return (
-    <div className="frame">
-      <aside className="rail">
-        <div className="rail-brand">
-          <PassengerMark />
-          <b>
-            {sharedTextOf('brand')} <small>{sharedTextOf('admin')}</small>
-          </b>
-        </div>
-        <nav aria-label={textOf('pages')}>{pages.map(buttonOf)}</nav>
-        {leave}
-      </aside>
-      <div className="frame-main">
-        <header>
-          {One && page && (
+    <AlarmsProvider value={alarms}>
+      <div className="frame">
+        <aside className="rail">
+          <div className="rail-brand">
+            <PassengerMark />
+            <b>
+              {sharedTextOf('brand')} <small>{sharedTextOf('admin')}</small>
+            </b>
+          </div>
+          <nav aria-label={textOf('pages')}>{pages.map(buttonOf)}</nav>
+          {leave}
+        </aside>
+        <div className="frame-main">
+          <AlarmBars alarms={alarms} shown={One && page?.path === '/alarms' ? id : undefined} say={say} />
+          <header>
+            {One && page && (
+              <button
+                type="button"
+                className="back"
+                aria-label={textOf('back')}
+                onClick={() => goTo(left.current || page.path)}
+              >
+                <Icon name="forward" />
+              </button>
+            )}
+            <h1 ref={title} key={place} tabIndex={-1}>
+              {One && named?.place === place ? (
+                named?.title
+              ) : page ? (
+                <Text id={One?.name ?? page.name} />
+              ) : (
+                sharedTextOf('admin')
+              )}
+            </h1>
+            <DayAndNight />
+            {who}
+          </header>
+          <main key={place}>
+            {problem && <Notice kind="error">{problem}</Notice>}
+            {One && page ? (
+              <DecisionsProvider value={decisions}>
+                <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
+              </DecisionsProvider>
+            ) : page ? (
+              <DecisionsProvider value={decisions}>
+                <page.Content onEnded={onEnded} person={person} />
+              </DecisionsProvider>
+            ) : (
+              <>
+                <OfflineBar />
+                <div className="card">
+                  <Nothing
+                    picture={<Icon name="time" />}
+                    title={<Text id="noPage" />}
+                    text={<Text id="noPageWhat" />}
+                  />
+                </div>
+              </>
+            )}
+          </main>
+          <nav className="phone-bar" aria-label={textOf('pages')}>
+            {inBar.map(buttonOf)}
             <button
               type="button"
-              className="back"
-              aria-label={textOf('back')}
-              onClick={() => goTo(left.current || page.path)}
+              aria-haspopup="dialog"
+              aria-expanded={isMenuOpen}
+              onClick={() => setMenuOpen(true)}
             >
-              <Icon name="forward" />
+              <Icon name="more" />
+              <span>
+                <Text id="more" />
+              </span>
             </button>
-          )}
-          <h1 ref={title} key={place} tabIndex={-1}>
-            {One && named?.place === place ? (
-              named?.title
-            ) : page ? (
-              <Text id={One?.name ?? page.name} />
-            ) : (
-              sharedTextOf('admin')
-            )}
-          </h1>
-          <DayAndNight />
-          {who}
-        </header>
-        <main key={place}>
-          {problem && <Notice kind="error">{problem}</Notice>}
-          {One && page ? (
-            <DecisionsProvider value={decisions}>
-              <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
-            </DecisionsProvider>
-          ) : page ? (
-            <DecisionsProvider value={decisions}>
-              <page.Content onEnded={onEnded} person={person} />
-            </DecisionsProvider>
-          ) : (
-            <>
-              <OfflineBar />
-              <div className="card">
-                <Nothing
-                  picture={<Icon name="time" />}
-                  title={<Text id="noPage" />}
-                  text={<Text id="noPageWhat" />}
-                />
-              </div>
-            </>
-          )}
-        </main>
-        <nav className="phone-bar" aria-label={textOf('pages')}>
-          {inBar.map(buttonOf)}
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={isMenuOpen}
-            onClick={() => setMenuOpen(true)}
-          >
-            <Icon name="more" />
-            <span>
-              <Text id="more" />
-            </span>
-          </button>
-        </nav>
-      </div>
-      <Sheet isOpen={isMenuOpen} title={<Text id="allPages" />} onClose={() => setMenuOpen(false)}>
-        {who}
-        <div className="all-pages">
-          {pages.map(buttonOf)}
-          {leave}
+          </nav>
         </div>
-      </Sheet>
-    </div>
+        <Sheet isOpen={isMenuOpen} title={<Text id="allPages" />} onClose={() => setMenuOpen(false)}>
+          {who}
+          <div className="all-pages">
+            {pages.map(buttonOf)}
+            {leave}
+          </div>
+        </Sheet>
+        {toast}
+      </div>
+    </AlarmsProvider>
   );
 }
 

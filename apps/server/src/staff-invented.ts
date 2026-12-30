@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { sql } from 'kysely';
 import { inDevelopment, requiredSetting } from './environment.ts';
+import { changeSetting, settingAt } from './settings/settings.ts';
 import { codeAt, stepOf } from './staff/changing-code.ts';
 import { Mistake, run } from './staff/command.ts';
 import { hashPassword } from './staff/password.ts';
@@ -35,6 +36,14 @@ await run(async ({ database, secrets }) => {
       .set({ password_hash: passwordHash, totp_secret: secrets.encrypt(SECRET, person.id) })
       .where('id', '=', person.id)
       .execute();
+    // The button of emergencies shows itself only with a number (AC-12 of S-023). This one reaches nobody.
+    if ((await settingAt(db, 'policePhone')) === null)
+      await changeSetting(db, {
+        name: 'policePhone',
+        value: '+963000000112',
+        madeBy: person.id,
+        reason: 'مثال',
+      });
     return Number(person.totp_last_step);
   });
   // A code works once. The server takes the next one half a minute early, and none before that.

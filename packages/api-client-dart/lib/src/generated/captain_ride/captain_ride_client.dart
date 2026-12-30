@@ -19,6 +19,7 @@ import 'models/paid_less.dart' as models show PaidLess;
 import 'models/set_work.dart' as models show SetWork;
 import 'models/start_step.dart' as models show StartStep;
 import 'models/stop_step.dart' as models show StopStep;
+import 'models/withdrawal.dart' as models show Withdrawal;
 import 'models/work.dart' as models show Work;
 
 export 'captain_ride_client_results.dart';
@@ -518,6 +519,7 @@ class CaptainRideClient {
 
     /// Made once per intention of the user and reused for every retry of it
     required String idempotencyKey,
+    required models.Withdrawal body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -531,11 +533,13 @@ class CaptainRideClient {
       _url,
       abortTrigger: abortTrigger,
     );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
     request.headers.addAll(
       <String, Object?>{
         ...?options?.headers,
         'Accept': "application/json",
         "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
       }.map((key, value) => MapEntry(key, value.toString())),
     );
     if (options?.followRedirects case final value?)

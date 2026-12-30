@@ -174,7 +174,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms'>;
 };
 
 export type StaffLink = {
@@ -275,7 +275,7 @@ export type LogPage = {
          */
         ride?: string;
         /**
-         * With number_shown: customer or captain.
+         * With number_shown and alarm_number_shown: customer or captain.
          */
         whose?: string;
         /**
@@ -365,7 +365,7 @@ export type PermissionTable = {
 
 export type PermissionSwitch = {
     role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
-    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances';
+    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms';
     isOn: boolean;
     /**
      * Send back the one that you saw.
@@ -376,6 +376,10 @@ export type PermissionSwitch = {
 export type Home = {
     now: string;
     supportPhone: string | null;
+    /**
+     * What the emergency button calls. Without it there is no button.
+     */
+    policePhone?: string | null;
     /**
      * Where somebody helps whoever wants to become a captain. Absent before the team has written it.
      */
@@ -734,6 +738,7 @@ export type CitySettings = {
         messagesPerNumberPerDay: SettingValue;
     };
     supportPhone: string | null;
+    policePhone: string | null;
     announcement: {
         text: string;
         until: string;
@@ -765,6 +770,10 @@ export type CitySettingsChange = {
         messagesPerNumberPerDay?: number;
     };
     supportPhone?: string | null;
+    /**
+     * Without it nobody sees the emergency button
+     */
+    policePhone?: string | null;
     /**
      * Until the next midnight in Syria
      */
@@ -933,6 +942,10 @@ export type Ride = {
      * What the customer is asked, also when the ride has ended before the answer.
      */
     question: 'in_his_car' | null;
+    /**
+     * Where the family follows, while the ride is on and shared.
+     */
+    shareUrl?: string | null;
 };
 
 export type RideStep = {
@@ -1487,6 +1500,16 @@ export type PaidLess = {
     amount: number;
 };
 
+/**
+ * Older apps send none.
+ */
+export type Withdrawal = {
+    /**
+     * For the team. It counts nowhere.
+     */
+    reason?: 'unsafe_area' | 'car_broken' | 'road_closed' | 'emergency';
+};
+
 export type FromHere = {
     /**
      * The ride that is on. A late question about another one gets no way.
@@ -1826,6 +1849,456 @@ export type WhoseNumber = {
 
 export type ShownNumber = {
     number: string;
+};
+
+export type SharedLink = {
+    url: string;
+};
+
+/**
+ * Never a number, a start code, a price or a family name.
+ */
+export type SharedRide = {
+    now: string;
+    /**
+     * `broke` ended on the way, `cancelled` before the customer was in the car.
+     */
+    state: 'coming' | 'at_pickup' | 'riding' | 'searching' | 'arrived' | 'broke' | 'cancelled';
+    firstName: string;
+    /**
+     * For the words of the page.
+     */
+    gender: 'man' | 'woman';
+    captain: SharedCaptain | null;
+    /**
+     * While the ride is on.
+     */
+    from: RidePlace | null;
+    to: RidePlace | null;
+    toName: string | null;
+    endedAt: string | null;
+    /**
+     * From then on the link opens nothing.
+     */
+    linkEndsAt: string | null;
+};
+
+export type SharedCaptain = {
+    firstName: string;
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
+    position: CityPlace | null;
+    positionAt: string | null;
+    /**
+     * Until the pickup point, and then until the destination.
+     */
+    minutes: number | null;
+    wayId: string | null;
+    /**
+     * Null when the page has the way with this `wayId` already.
+     */
+    line: Array<CityPlace> | null;
+};
+
+export type NewAlarm = {
+    place: AnyPlace | null;
+    /**
+     * In metres.
+     */
+    accuracy: number | null;
+    /**
+     * Why there is no place.
+     */
+    noPlace: 'refused' | 'unknown' | null;
+    /**
+     * On which ride. The server looks for it itself when it is left out.
+     */
+    rideId: string | null;
+    /**
+     * Of the car at the press. The ride may have another one when the alarm arrives late.
+     */
+    plate?: string | null;
+    /**
+     * When the phone was there. Left out: at the press.
+     */
+    takenAt?: string | null;
+    pressedAt: string;
+    /**
+     * When the phone sends this, by its own clock, which may be wrong.
+     */
+    sentAt: string;
+};
+
+export type AnyPlace = {
+    longitude: number;
+    latitude: number;
+};
+
+export type PhoneAlarm = {
+    id: string;
+    now: string;
+    state: 'ringing' | 'followed' | 'closed';
+    /**
+     * It rings at the whole team.
+     */
+    isAtEverybody: boolean;
+    /**
+     * The first name of whoever follows.
+     */
+    follower: string | null;
+    /**
+     * Whose panel is gone, until somebody else follows.
+     */
+    lostFollower: string | null;
+    pressedAt: string;
+    fineAt: string | null;
+    hasPlace: boolean;
+    closedAt: string | null;
+    rideId: string | null;
+};
+
+export type CurrentAlarm = {
+    /**
+     * The open one, or one closed in the last ten minutes.
+     */
+    alarm: PhoneAlarm | null;
+};
+
+export type AlarmPlace = {
+    place: AnyPlace | null;
+    /**
+     * In metres.
+     */
+    accuracy: number | null;
+    /**
+     * Why there is no place.
+     */
+    noPlace: 'refused' | 'unknown' | null;
+    takenAt: string;
+    /**
+     * When the phone sends this, by its own clock, which may be wrong.
+     */
+    sentAt: string;
+};
+
+export type DutyWeek = {
+    /**
+     * In Syria.
+     */
+    now: {
+        weekday: number;
+        hour: number;
+    };
+    shifts: Array<DutyShift>;
+    /**
+     * Hours of the week without anybody who counts.
+     */
+    emptyHours: number;
+    /**
+     * Who may be on duty.
+     */
+    people: Array<DutyPerson>;
+};
+
+export type DutyShift = {
+    id: string;
+    staffId: string;
+    /**
+     * 0 is Sunday. The day on which it begins.
+     */
+    weekday: number;
+    from: number;
+    /**
+     * Not later than `from`: the next morning. 24 is midnight.
+     */
+    to: number;
+    name: string;
+    /**
+     * False for somebody who may not follow alarms any more.
+     */
+    counts: boolean;
+};
+
+export type DutyPerson = {
+    id: string;
+    name: string;
+    role: 'owner' | 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
+};
+
+export type NewShift = {
+    staffId: string;
+    /**
+     * 0 is Sunday. The day on which it begins.
+     */
+    weekday: number;
+    from: number;
+    /**
+     * Not later than `from`: the next morning. 24 is midnight.
+     */
+    to: number;
+};
+
+export type Presence = {
+    /**
+     * Made by the page when it opens.
+     */
+    panelId: string;
+    hasSound: boolean;
+};
+
+export type AlarmNews = {
+    now: string;
+    /**
+     * The oldest first.
+     */
+    alarms: Array<OpenAlarm>;
+    /**
+     * «جرّب الجرس»: ring once for each new time.
+     */
+    bellAt: string | null;
+};
+
+export type OpenAlarm = {
+    id: string;
+    /**
+     * Who pressed.
+     */
+    side: 'customer' | 'captain';
+    /**
+     * The first name of whoever pressed.
+     */
+    name: string;
+    /**
+     * Of a customer. We do not know it of a captain.
+     */
+    gender: 'man' | 'woman' | null;
+    /**
+     * N-1048, or null outside a ride.
+     */
+    ride: string | null;
+    pressedAt: string;
+    receivedAt: string;
+    state: 'ringing' | 'followed';
+    /**
+     * Here and now, for whoever asks.
+     */
+    rings: boolean;
+    follower: AlarmFollower | null;
+};
+
+export type AlarmFollower = {
+    name: string;
+    isMe: boolean;
+};
+
+export type LeavingPanel = {
+    panelId: string;
+};
+
+export type Alarms = {
+    now: string;
+    /**
+     * Without it nobody sees the button.
+     */
+    policePhone: string | null;
+    open: Array<OpenAlarm>;
+    onDuty: Array<OnDuty>;
+    recent: Array<ClosedAlarm>;
+};
+
+export type OnDuty = {
+    name: string;
+    isMe: boolean;
+    panel: 'open' | 'silent' | 'closed';
+    /**
+     * The hour in Syria at which the duty ends, 24 for midnight.
+     */
+    until: number;
+    /**
+     * 168 for somebody who is never off duty.
+     */
+    hoursLeft: number;
+};
+
+export type ClosedAlarm = {
+    id: string;
+    pressedAt: string;
+    side: 'customer' | 'captain';
+    name: string;
+    ride: string | null;
+    reason: string;
+    /**
+     * From when it reached us until somebody followed.
+     */
+    answeredSeconds: number | null;
+};
+
+export type TriedBell = {
+    /**
+     * At whom it rings.
+     */
+    names: Array<string>;
+};
+
+export type AlarmPage = {
+    id: string;
+    now: string;
+    side: 'customer' | 'captain';
+    state: 'ringing' | 'followed' | 'closed';
+    pressedAt: string;
+    receivedAt: string;
+    everybodyWhy: 'nobody_on_duty' | 'no_answer' | 'follower_gone' | null;
+    follower: AlarmFollower | null;
+    lostFollower: string | null;
+    fineAt: string | null;
+    place: AlarmSpot | null;
+    noPlace: 'refused' | 'unknown' | null;
+    ride: AlarmRide | null;
+    car: AlarmCar | null;
+    customer: AlarmPerson | null;
+    captain: AlarmPerson | null;
+    /**
+     * Everybody who may follow, as they are now.
+     */
+    people: Array<{
+        name: string;
+        isOnDuty: boolean;
+        panel: 'open' | 'silent' | 'closed';
+        isMe: boolean;
+    }>;
+    reason: string | null;
+    closedAt: string | null;
+    policePhone: string | null;
+};
+
+export type AlarmSpot = {
+    at: {
+        longitude: number;
+        latitude: number;
+    };
+    takenAt: string;
+    accuracy: number | null;
+    /**
+     * The nearest known place, within 500 metres.
+     */
+    near: string | null;
+};
+
+export type AlarmRide = {
+    id: string;
+    number: string;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    from: RidePlace;
+    to: RidePlace;
+};
+
+export type AlarmCar = {
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
+    /**
+     * While the captain of this alarm drives the ride.
+     */
+    place: AlarmSpot | null;
+};
+
+export type AlarmPerson = {
+    name: string;
+    gender: 'man' | 'woman' | null;
+    hiddenNumber: string;
+};
+
+export type ClosingAlarm = {
+    reason: string;
+};
+
+export type AskedAlarmNumber = {
+    whose: 'customer' | 'captain';
+    toCall?: boolean;
+};
+
+export type AlarmNumber = {
+    number: string;
+};
+
+export type LiveMap = {
+    now: string;
+    rides: Array<LiveRide>;
+    /**
+     * At work and without a ride. Nobody who is off work.
+     */
+    captains: Array<LiveCaptain>;
+    /**
+     * Empty for whoever may not follow alarms.
+     */
+    alarms: Array<LiveAlarm>;
+};
+
+export type LiveRide = {
+    id: string;
+    number: string;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    customer: string;
+    captain: string;
+    plate: string;
+    car: string;
+    colour: string;
+    from: RidePlace;
+    to: RidePlace;
+    place: {
+        longitude: number;
+        latitude: number;
+    } | null;
+    placeAt: string | null;
+};
+
+export type LiveCaptain = {
+    id: string;
+    name: string;
+    plate: string;
+    car: string;
+    colour: string;
+    place: {
+        longitude: number;
+        latitude: number;
+    } | null;
+    placeAt: string | null;
+};
+
+export type LiveAlarm = {
+    id: string;
+    /**
+     * Who pressed.
+     */
+    side: 'customer' | 'captain';
+    /**
+     * The first name of whoever pressed.
+     */
+    name: string;
+    /**
+     * Of a customer. We do not know it of a captain.
+     */
+    gender: 'man' | 'woman' | null;
+    /**
+     * N-1048, or null outside a ride.
+     */
+    ride: string | null;
+    pressedAt: string;
+    receivedAt: string;
+    state: 'ringing' | 'followed';
+    /**
+     * Here and now, for whoever asks.
+     */
+    rings: boolean;
+    follower: AlarmFollower | null;
+    place: {
+        longitude: number;
+        latitude: number;
+    } | null;
+    placeAt: string | null;
 };
 
 export type ApplicationList = {
@@ -5424,7 +5897,7 @@ export type GetCaptainRideResponses = {
 export type GetCaptainRideResponse = GetCaptainRideResponses[keyof GetCaptainRideResponses];
 
 export type WithdrawFromRideData = {
-    body?: never;
+    body: Withdrawal;
     headers: {
         /**
          * Made once per intention of the user and reused for every retry of it
@@ -5752,6 +6225,667 @@ export type ShowNumberResponses = {
 };
 
 export type ShowNumberResponse = ShowNumberResponses[keyof ShowNumberResponses];
+
+export type ShareRideData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/share';
+};
+
+export type ShareRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShareRideError = ShareRideErrors[keyof ShareRideErrors];
+
+export type ShareRideResponses = {
+    /**
+     * What the family opens
+     */
+    200: SharedLink;
+};
+
+export type ShareRideResponse = ShareRideResponses[keyof ShareRideResponses];
+
+export type StopSharingRideData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/share/stop';
+};
+
+export type StopSharingRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type StopSharingRideError = StopSharingRideErrors[keyof StopSharingRideErrors];
+
+export type StopSharingRideResponses = {
+    /**
+     * The address opens nothing any more
+     */
+    204: void;
+};
+
+export type StopSharingRideResponse = StopSharingRideResponses[keyof StopSharingRideResponses];
+
+export type GetSharedRideData = {
+    body?: never;
+    path: {
+        token: string;
+    };
+    query?: {
+        /**
+         * The `wayId` that the page has drawn.
+         */
+        has?: string;
+    };
+    url: '/v1/shared-rides/{token}';
+};
+
+export type GetSharedRideErrors = {
+    /**
+     * Over, or it never existed
+     */
+    default: Problem;
+};
+
+export type GetSharedRideError = GetSharedRideErrors[keyof GetSharedRideErrors];
+
+export type GetSharedRideResponses = {
+    /**
+     * What the family sees now
+     */
+    200: SharedRide;
+};
+
+export type GetSharedRideResponse = GetSharedRideResponses[keyof GetSharedRideResponses];
+
+export type PressAlarmData = {
+    body: NewAlarm;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/alarms';
+};
+
+export type PressAlarmErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type PressAlarmError = PressAlarmErrors[keyof PressAlarmErrors];
+
+export type PressAlarmResponses = {
+    /**
+     * As it is now
+     */
+    201: PhoneAlarm;
+};
+
+export type PressAlarmResponse = PressAlarmResponses[keyof PressAlarmResponses];
+
+export type GetCurrentAlarmData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/alarms/current';
+};
+
+export type GetCurrentAlarmErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetCurrentAlarmError = GetCurrentAlarmErrors[keyof GetCurrentAlarmErrors];
+
+export type GetCurrentAlarmResponses = {
+    /**
+     * The alarm of this phone, or none
+     */
+    200: CurrentAlarm;
+};
+
+export type GetCurrentAlarmResponse = GetCurrentAlarmResponses[keyof GetCurrentAlarmResponses];
+
+export type SendAlarmPlaceData = {
+    body: AlarmPlace;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/alarms/{id}/places';
+};
+
+export type SendAlarmPlaceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendAlarmPlaceError = SendAlarmPlaceErrors[keyof SendAlarmPlaceErrors];
+
+export type SendAlarmPlaceResponses = {
+    /**
+     * As it is now
+     */
+    200: PhoneAlarm;
+};
+
+export type SendAlarmPlaceResponse = SendAlarmPlaceResponses[keyof SendAlarmPlaceResponses];
+
+export type SayFineData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/alarms/{id}/fine';
+};
+
+export type SayFineErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SayFineError = SayFineErrors[keyof SayFineErrors];
+
+export type SayFineResponses = {
+    /**
+     * As it is now
+     */
+    200: PhoneAlarm;
+};
+
+export type SayFineResponse = SayFineResponses[keyof SayFineResponses];
+
+export type ReadDutyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/duty';
+};
+
+export type ReadDutyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadDutyError = ReadDutyErrors[keyof ReadDutyErrors];
+
+export type ReadDutyResponses = {
+    /**
+     * The whole week
+     */
+    200: DutyWeek;
+};
+
+export type ReadDutyResponse = ReadDutyResponses[keyof ReadDutyResponses];
+
+export type AddShiftData = {
+    body: NewShift;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/duty';
+};
+
+export type AddShiftErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AddShiftError = AddShiftErrors[keyof AddShiftErrors];
+
+export type AddShiftResponses = {
+    /**
+     * The whole week
+     */
+    200: DutyWeek;
+};
+
+export type AddShiftResponse = AddShiftResponses[keyof AddShiftResponses];
+
+export type ChangeShiftData = {
+    body: NewShift;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/duty/{id}';
+};
+
+export type ChangeShiftErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeShiftError = ChangeShiftErrors[keyof ChangeShiftErrors];
+
+export type ChangeShiftResponses = {
+    /**
+     * The whole week
+     */
+    200: DutyWeek;
+};
+
+export type ChangeShiftResponse = ChangeShiftResponses[keyof ChangeShiftResponses];
+
+export type RemoveShiftData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/duty/{id}/remove';
+};
+
+export type RemoveShiftErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RemoveShiftError = RemoveShiftErrors[keyof RemoveShiftErrors];
+
+export type RemoveShiftResponses = {
+    /**
+     * The whole week
+     */
+    200: DutyWeek;
+};
+
+export type RemoveShiftResponse = RemoveShiftResponses[keyof RemoveShiftResponses];
+
+export type ShowPresenceData = {
+    body: Presence;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/presence';
+};
+
+export type ShowPresenceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowPresenceError = ShowPresenceErrors[keyof ShowPresenceErrors];
+
+export type ShowPresenceResponses = {
+    /**
+     * What rings here
+     */
+    200: AlarmNews;
+};
+
+export type ShowPresenceResponse = ShowPresenceResponses[keyof ShowPresenceResponses];
+
+export type LeavePanelData = {
+    body: LeavingPanel;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/presence/leave';
+};
+
+export type LeavePanelErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type LeavePanelError = LeavePanelErrors[keyof LeavePanelErrors];
+
+export type LeavePanelResponses = {
+    /**
+     * It counts as closed at once
+     */
+    204: void;
+};
+
+export type LeavePanelResponse = LeavePanelResponses[keyof LeavePanelResponses];
+
+export type ReadAlarmNewsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/alarms/news';
+};
+
+export type ReadAlarmNewsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAlarmNewsError = ReadAlarmNewsErrors[keyof ReadAlarmNewsErrors];
+
+export type ReadAlarmNewsResponses = {
+    /**
+     * What rings here
+     */
+    200: AlarmNews;
+};
+
+export type ReadAlarmNewsResponse = ReadAlarmNewsResponses[keyof ReadAlarmNewsResponses];
+
+export type ReadAlarmsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/alarms';
+};
+
+export type ReadAlarmsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAlarmsError = ReadAlarmsErrors[keyof ReadAlarmsErrors];
+
+export type ReadAlarmsResponses = {
+    /**
+     * The page «الطوارئ»
+     */
+    200: Alarms;
+};
+
+export type ReadAlarmsResponse = ReadAlarmsResponses[keyof ReadAlarmsResponses];
+
+export type TryBellData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/alarms/test';
+};
+
+export type TryBellErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type TryBellError = TryBellErrors[keyof TryBellErrors];
+
+export type TryBellResponses = {
+    /**
+     * It rings, or nobody hears it
+     */
+    200: TriedBell;
+};
+
+export type TryBellResponse = TryBellResponses[keyof TryBellResponses];
+
+export type ReadAlarmData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/alarms/{id}';
+};
+
+export type ReadAlarmErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAlarmError = ReadAlarmErrors[keyof ReadAlarmErrors];
+
+export type ReadAlarmResponses = {
+    /**
+     * Everything about one alarm
+     */
+    200: AlarmPage;
+};
+
+export type ReadAlarmResponse = ReadAlarmResponses[keyof ReadAlarmResponses];
+
+export type FollowAlarmData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/alarms/{id}/follow';
+};
+
+export type FollowAlarmErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type FollowAlarmError = FollowAlarmErrors[keyof FollowAlarmErrors];
+
+export type FollowAlarmResponses = {
+    /**
+     * You follow it
+     */
+    200: AlarmPage;
+};
+
+export type FollowAlarmResponse = FollowAlarmResponses[keyof FollowAlarmResponses];
+
+export type CloseAlarmData = {
+    body: ClosingAlarm;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/alarms/{id}/close';
+};
+
+export type CloseAlarmErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CloseAlarmError = CloseAlarmErrors[keyof CloseAlarmErrors];
+
+export type CloseAlarmResponses = {
+    /**
+     * Closed for good
+     */
+    200: AlarmPage;
+};
+
+export type CloseAlarmResponse = CloseAlarmResponses[keyof CloseAlarmResponses];
+
+export type ShowAlarmNumberData = {
+    body: AskedAlarmNumber;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/alarms/{id}/numbers';
+};
+
+export type ShowAlarmNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowAlarmNumberError = ShowAlarmNumberErrors[keyof ShowAlarmNumberErrors];
+
+export type ShowAlarmNumberResponses = {
+    /**
+     * The whole number
+     */
+    200: AlarmNumber;
+};
+
+export type ShowAlarmNumberResponse = ShowAlarmNumberResponses[keyof ShowAlarmNumberResponses];
+
+export type ReadLiveMapData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/live';
+};
+
+export type ReadLiveMapErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadLiveMapError = ReadLiveMapErrors[keyof ReadLiveMapErrors];
+
+export type ReadLiveMapResponses = {
+    /**
+     * The page «الآن»
+     */
+    200: LiveMap;
+};
+
+export type ReadLiveMapResponse = ReadLiveMapResponses[keyof ReadLiveMapResponses];
 
 export type ReadApplicationsData = {
     body?: never;

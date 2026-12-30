@@ -14,6 +14,7 @@ import { LedgerModule } from './ledger/daily-check.ts';
 import { MoneyModule } from './money/money.module.ts';
 import { PhoneModule } from './phone/sign-in.ts';
 import { RidesModule } from './rides/rides.module.ts';
+import { SafetyModule } from './safety/safety.module.ts';
 import { SettingsModule } from './settings/settings.module.ts';
 import { StaffModule } from './staff/staff.ts';
 
@@ -27,6 +28,7 @@ import { StaffModule } from './staff/staff.ts';
     CityModule,
     SettingsModule,
     RidesModule,
+    SafetyModule,
     CaptainsModule,
     MoneyModule,
   ],

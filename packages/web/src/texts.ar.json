@@ -40,5 +40,19 @@
   "passenger": "الراكب",
   "seatOfTicket": "المقعد",
   "cancelled": "ملغاة",
-  "notPaid": "حجز غير مدفوع"
+  "notPaid": "حجز غير مدفوع",
+  "mapCredit": "© OpenStreetMap",
+  "map": "خريطة أعزاز",
+  "mapMoves": "شوارع أعزاز. حرّكها بالأسهم.",
+  "mapWheel": "اضغط Ctrl وأدر العجلة لتقرّب الخريطة.",
+  "mapFingers": "حرّك الخريطة بإصبعين.",
+  "mapMissing": "لم تظهر الخريطة.",
+  "mapMissingWhat": "تحقق من الإنترنت ثم أعد المحاولة. باقي الصفحة يعمل بلا خريطة.",
+  "zoomIn": "قرّب الخريطة",
+  "zoomOut": "بعّد الخريطة",
+  "mistakeHere": "هنا الخطأ",
+  "corner": "النقطة {number} من {count}. حرّكها بالأسهم.",
+  "carHere": "السيارة هنا",
+  "carWasHere": "آخر مكان عرفناه للسيارة",
+  "sharedRide": "رحلة على نوينا"
 }

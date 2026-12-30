@@ -83,7 +83,11 @@ export function SettingsPage({ onEnded }: PageProps) {
   );
 }
 
-type Typed = Partial<Record<NumberName | 'supportPhone', string>>;
+/** The two numbers that phones call. */
+const PHONES = ['supportPhone', 'policePhone'] as const;
+type PhoneName = (typeof PHONES)[number];
+const isPhoneName = (name: string): name is PhoneName => PHONES.some((one) => one === name);
+type Typed = Partial<Record<NumberName | PhoneName, string>>;
 
 function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
   const [settings, setSettings] = useState(first);
@@ -94,24 +98,24 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
   const online = useOnline();
   const page = useRef<HTMLDivElement>(null);
 
-  const savedOf = (name: NumberName | 'supportPhone') =>
-    name === 'supportPhone' ? (settings.supportPhone ?? '') : shownAs(name, settings.numbers[name].value);
-  const shown = (name: NumberName | 'supportPhone') => typed[name] ?? savedOf(name);
-  const changed = [...NAMES, 'supportPhone' as const].filter((name) => shown(name) !== savedOf(name));
+  const savedOf = (name: NumberName | PhoneName) =>
+    isPhoneName(name) ? (settings[name] ?? '') : shownAs(name, settings.numbers[name].value);
+  const shown = (name: NumberName | PhoneName) => typed[name] ?? savedOf(name);
+  const changed = [...NAMES, ...PHONES].filter((name) => shown(name) !== savedOf(name));
   const isNumberWrong = (name: NumberName) => {
     const { least, most } = settings.numbers[name];
     const value = countOf(name, shown(name));
     return value === undefined || value < least || value > most;
   };
-  const phone = shown('supportPhone').replace(/[\s().-]/g, '');
-  const isPhoneWrong = phone !== '' && !/^\+?\d{3,15}$/.test(phone);
-  const type = (name: NumberName | 'supportPhone', value: string) => {
+  const phoneOf = (name: PhoneName) => shown(name).replace(/[\s().-]/g, '');
+  const isPhoneWrong = (name: PhoneName) => phoneOf(name) !== '' && !/^\+?\d{3,15}$/.test(phoneOf(name));
+  const type = (name: NumberName | PhoneName, value: string) => {
     setTyped({ ...typed, [name]: value });
     forgetFailure();
   };
 
   const save = async () => {
-    if (NAMES.some(isNumberWrong) || isPhoneWrong) {
+    if (NAMES.some(isNumberWrong) || PHONES.some(isPhoneWrong)) {
       const wrong = page.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
       wrong?.focus();
       shake(wrong?.closest('.number-line'));
@@ -119,12 +123,14 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
     }
     const numbers = Object.fromEntries(
       changed
-        .filter((name) => name !== 'supportPhone')
+        .filter((name) => !isPhoneName(name))
         .map((name) => [name, countOf(name, shown(name)) as number]),
     );
     const body: CitySettingsChange = {
       ...(Object.keys(numbers).length > 0 && { numbers }),
-      ...(changed.includes('supportPhone') && { supportPhone: phone || null }),
+      ...Object.fromEntries(
+        PHONES.filter((name) => changed.includes(name)).map((name) => [name, phoneOf(name) || null]),
+      ),
     };
     const saved = await send(body, (options) => changeCitySettings({ body, ...options }));
     if (!saved) return;
@@ -173,7 +179,15 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
             below={<Text id="supportPhoneWhat" />}
             value={shown('supportPhone')}
             onChange={(value) => type('supportPhone', latin(value))}
-            wrong={isPhoneWrong && <Text id="phoneWrong" />}
+            wrong={isPhoneWrong('supportPhone') && <Text id="phoneWrong" />}
+            isPhone
+          />
+          <SettingLine
+            label="policePhone"
+            below={<Text id="policePhoneWhat" />}
+            value={shown('policePhone')}
+            onChange={(value) => type('policePhone', latin(value))}
+            wrong={isPhoneWrong('policePhone') && <Text id="phoneWrong" />}
             isPhone
           />
         </Section>

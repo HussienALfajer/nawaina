@@ -85,10 +85,20 @@ export type Numbers = {
   balanceWarningRides: number;
   /** So long after the end of a ride its captain may say that the customer paid less (F012). */
   nonPaymentHours: number;
+  /** So long an alarm rings at the people on duty alone (D-076). */
+  alarmEscalateSeconds: number;
+  /** So long after its end a shared ride can still be opened (D-078). */
+  shareAfterArrivalMinutes: number;
+  /** How long closed alarms are kept. **P** until L-09, like the next one. */
+  alarmDays: number;
+  /** How long the driven route of a ride is kept. */
+  trackDays: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
   supportPhone: string | null;
+  /** What the emergency button calls. Without it nobody sees the button (D-052). */
+  policePhone: string | null;
   /** One sentence for everybody who opens the app, until this moment. */
   announcement: { text: string; until: string } | null;
   /** Why no new order is taken at the moment. */
@@ -153,6 +163,10 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   unconfirmedTopUpsPerHour: [3, 100],
   balanceWarningRides: [1, 20],
   nonPaymentHours: [1, 168],
+  alarmEscalateSeconds: [15, 300],
+  shareAfterArrivalMinutes: [0, 1_440],
+  alarmDays: [30, 1_095],
+  trackDays: [30, 1_095],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */

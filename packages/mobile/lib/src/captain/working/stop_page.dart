@@ -13,6 +13,7 @@ import '../../generated/look.dart';
 import '../../l10n/texts.dart';
 import '../../look_icon.dart';
 import '../../notice.dart';
+import '../../safety/help.dart';
 import '../../syrian_time.dart';
 import '../../theme.dart';
 import '../joining/paper_now.dart';
@@ -29,12 +30,14 @@ class StopPage extends StatelessWidget {
     required this.suspension,
     required this.onPhotograph,
     required this.onAppeal,
+    required this.onHelp,
     super.key,
   });
   final CaptainSession session;
   final WorkSuspension suspension;
   final ValueChanged<PaperKind> onPhotograph;
   final VoidCallback onAppeal;
+  final VoidCallback onHelp;
 
   @override
   Widget build(BuildContext context) {
@@ -63,9 +66,18 @@ class StopPage extends StatelessWidget {
           one(
             Semantics(
               liveRegion: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [PageTitle(texts.suspended), Say(texts.suspendedWhat)],
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: LookSpace.tight,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [PageTitle(texts.suspended), Say(texts.suspendedWhat)],
+                    ),
+                  ),
+                  HelpButton(session, onPress: onHelp),
+                ],
               ),
             ),
           ),

@@ -11,6 +11,10 @@ class Whereabouts: NSObject, CLLocationManagerDelegate {
   private var best: CLLocation?
   private var end: DispatchWorkItem?
 
+  /// Hears every place as long as a call for help is open.
+  var channel: FlutterMethodChannel?
+  private var isFollowing = false
+
   /// Close enough for a captain to find somebody.
   private static let goodMetres = 40.0
   private static let longestSeconds = 8.0
@@ -25,6 +29,23 @@ class Whereabouts: NSObject, CLLocationManagerDelegate {
     waiting.append(result)
     if waiting.count > 1 { return }
     look()
+  }
+
+  /// Also behind the dialler, until `unfollow` (S-023). Without the permission nothing begins, and it is called again
+  /// once the person has given it.
+  func follow() {
+    isFollowing = true
+    guard [.authorizedAlways, .authorizedWhenInUse].contains(manager.authorizationStatus) else { return }
+    manager.allowsBackgroundLocationUpdates = true
+    manager.showsBackgroundLocationIndicator = true
+    manager.pausesLocationUpdatesAutomatically = false
+    manager.startUpdatingLocation()
+  }
+
+  func unfollow() {
+    isFollowing = false
+    manager.stopUpdatingLocation()
+    manager.allowsBackgroundLocationUpdates = false
   }
 
   func openSettings() {
@@ -55,6 +76,16 @@ class Whereabouts: NSObject, CLLocationManagerDelegate {
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
     guard let found = locations.last, found.horizontalAccuracy >= 0 else { return }
+    if isFollowing {
+      channel?.invokeMethod(
+        "position",
+        arguments: [
+          "longitude": found.coordinate.longitude, "latitude": found.coordinate.latitude,
+          "accuracy": found.horizontalAccuracy,
+          "age": Int(max(0, -found.timestamp.timeIntervalSinceNow) * 1000),
+        ])
+    }
+    guard !waiting.isEmpty else { return }
     if best == nil || found.horizontalAccuracy <= best!.horizontalAccuracy { best = found }
     if found.horizontalAccuracy <= Self.goodMetres { answer() }
   }
@@ -67,7 +98,7 @@ class Whereabouts: NSObject, CLLocationManagerDelegate {
   private func answer() {
     end?.cancel()
     end = nil
-    manager.stopUpdatingLocation()
+    if !isFollowing { manager.stopUpdatingLocation() }
     if let found = best {
       say([
         "state": "on", "longitude": found.coordinate.longitude, "latitude": found.coordinate.latitude,

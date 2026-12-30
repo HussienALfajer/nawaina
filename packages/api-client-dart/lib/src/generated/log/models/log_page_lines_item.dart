@@ -51,7 +51,7 @@ class LogPageLinesItem {
     /// With number_shown, and a commission given back: N-1041.
     this.ride,
 
-    /// With number_shown: customer or captain.
+    /// With number_shown and alarm_number_shown: customer or captain.
     this.whose,
 
     /// With a settlement, a payout or a correction: in minor units.
@@ -195,7 +195,7 @@ class LogPageLinesItem {
   /// With number_shown, and a commission given back: N-1041.
   final String? ride;
 
-  /// With number_shown: customer or captain.
+  /// With number_shown and alarm_number_shown: customer or captain.
   final String? whose;
 
   /// With a settlement, a payout or a correction: in minor units.

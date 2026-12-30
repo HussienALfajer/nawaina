@@ -19,7 +19,11 @@ import { agentHomeOf } from '../money/agent-home.ts';
 import type { AgentHome } from '../money/shapes.ts';
 import { notACaptain, PhoneSessions } from '../phone/sessions.ts';
 import { bearerOf } from '../phone/sign-in.ts';
+import { type AlarmNews, alarmNewsFor } from '../safety/news.ts';
+import { tokenIn } from '../staff/gate.ts';
+import { may } from '../staff/roles.ts';
 import { Secrets } from '../staff/secrets.ts';
+import { Sessions } from '../staff/sessions.ts';
 import { type CurrentRide, currentRide, type Ride, type Work, workOf } from './shapes.ts';
 
 /** Looks again even when nobody said that something changed, and shows the network that somebody is there. */
@@ -29,9 +33,12 @@ const CONNECT_AGAIN_MS = 1_000;
 /** Much of a message was in the one before it, so a window of 16 KB makes it small (AC-11 of S-013). */
 const SMALL = { flush: constants.Z_SYNC_FLUSH, windowBits: 14, memLevel: 7 };
 
+/** What the database says when an alarm has changed (0017). */
+const ALARMS = 'alarms';
+
 type Phone = {
-  /** Whose page or app it is: the page of an agent has its secret in a cookie. */
-  door: 'app' | 'shop';
+  /** Whose page or app it is: the page of an agent and the panel have their secret in a cookie. */
+  door: 'app' | 'shop' | 'panel';
   token: string;
   response: Response;
   out: Response | Gzip;
@@ -43,7 +50,7 @@ type Phone = {
 };
 
 /** The way that both follow, and for a captain its turns and prices, apart from the rest of the state. */
-type State = CurrentRide | Work | AgentHome;
+type State = CurrentRide | Work | AgentHome | AlarmNews;
 function apart(state: State): { way: string; rest: State } {
   if (!('ride' in state)) return { way: '', rest: state };
   const { ride } = state;
@@ -68,6 +75,7 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
   readonly #database: Database;
   readonly #sessions: PhoneSessions;
   readonly #secrets: Secrets;
+  readonly #staff: Sessions;
   readonly #logger = new Logger('Live');
   readonly #phones = new Map<string, Set<Phone>>();
   #listener: pg.Client | undefined;
@@ -78,10 +86,12 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
     @Inject(Database) database: Database,
     @Inject(PhoneSessions) sessions: PhoneSessions,
     @Inject(Secrets) secrets: Secrets,
+    @Inject(Sessions) staff: Sessions,
   ) {
     this.#database = database;
     this.#sessions = sessions;
     this.#secrets = secrets;
+    this.#staff = staff;
   }
 
   onApplicationBootstrap(): void {
@@ -107,6 +117,11 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
   async openForAgent(request: Request, response: Response): Promise<void> {
     const token = agentTokenIn(request);
     this.#hold({ id: await this.#sessions.useAgent(token), token, door: 'shop' }, request, response);
+  }
+
+  /** What a page of the panel hears of alarms, all of them under one name. */
+  openForPanel(request: Request, response: Response): void {
+    this.#hold({ id: ALARMS, token: tokenIn(request), door: 'panel' }, request, response);
   }
 
   #hold(
@@ -179,6 +194,14 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
     if (door === 'shop') {
       const id = await this.#sessions.useAgent(token);
       return { state: await agentHomeOf(this.#database, id), isCaptain: false };
+    }
+    if (door === 'panel') {
+      const person = await this.#staff.use(token, { isByItself: true });
+      // The owner may have switched it off since the page was opened.
+      if (!(await may(this.#database, person.role, 'followAlarms'))) {
+        throw new ProblemError(403, 'not_allowed', 'This role may no longer follow alarms');
+      }
+      return { state: await alarmNewsFor(this.#database, person.id), isCaptain: false };
     }
     const { id, app } = await this.#sessions.use(token);
     return app === 'customer'

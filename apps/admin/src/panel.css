@@ -1128,166 +1128,6 @@ h1[tabindex="-1"]:focus {
   font: var(--type-small);
 }
 
-/* The map */
-
-.city-map {
-  position: relative;
-  block-size: min(56dvh, 520px);
-  min-block-size: 320px;
-  border-radius: var(--corner-card);
-  overflow: hidden;
-  background: var(--map-ground);
-  /* The corners keep what moves inside them. */
-  isolation: isolate;
-}
-
-/* Stronger than the style of the map library, which is loaded later and would take its height away. */
-.city-map > .city-map-picture {
-  position: absolute;
-  inset: 0;
-}
-
-.city-map-overlay {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.at-point {
-  position: absolute;
-  inset: 0 auto auto 0;
-  inline-size: 0;
-  block-size: 0;
-}
-
-.at-point > * {
-  position: absolute;
-  translate: -50% -50%;
-}
-
-.map-corner {
-  display: grid;
-  place-items: center;
-  inline-size: var(--size-touch);
-  block-size: var(--size-touch);
-  padding: 0;
-  border: 0;
-  border-radius: var(--corner-full);
-  background: none;
-  cursor: grab;
-  pointer-events: auto;
-  touch-action: none;
-}
-
-.map-corner:active {
-  cursor: grabbing;
-}
-
-.map-corner::before {
-  inline-size: 22px;
-  block-size: 22px;
-  border: 3px solid var(--on-brand);
-  border-radius: var(--corner-full);
-  background: var(--brand);
-  content: "";
-  transition: scale var(--motion-press);
-}
-
-/* The one that «احذف نقطة» takes away. */
-.map-corner[data-pressed="true"]::before {
-  border-color: var(--brand);
-  background: var(--on-brand);
-}
-
-.map-corner:active::before {
-  scale: 1.35;
-}
-
-/* Stands above its point, so that it does not cover the name below it. */
-.at-point > .map-pin {
-  translate: -50% calc(-100% - var(--space-close));
-}
-
-.map-pin::after {
-  position: absolute;
-  inset-block-start: calc(100% + 7px);
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: var(--corner-full);
-  background: var(--on-brand);
-  box-shadow: 0 0 0 2px var(--brand);
-  content: "";
-}
-
-.map-pin {
-  display: grid;
-  place-items: center;
-  inline-size: var(--size-circle);
-  block-size: var(--size-circle);
-  border-radius: var(--corner-full);
-  color: var(--on-brand);
-  background: var(--brand);
-  box-shadow: 0 0 0 3px var(--on-brand);
-}
-
-.map-mistake {
-  display: grid;
-  z-index: 1;
-  place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  border-radius: var(--corner-full);
-  color: var(--on-dark);
-  background: var(--danger);
-  box-shadow: 0 0 0 3px var(--on-dark);
-}
-
-.map-buttons {
-  position: absolute;
-  inset: var(--space-close) auto auto var(--space-close);
-  display: grid;
-  gap: var(--space-tight);
-}
-
-.map-buttons button {
-  display: grid;
-  place-items: center;
-  inline-size: var(--size-touch);
-  block-size: var(--size-touch);
-  padding: 0;
-  border: 0;
-  border-radius: var(--corner-full);
-  color: var(--ink);
-  background: var(--card);
-  box-shadow: inset 0 0 0 1.5px var(--edge);
-  cursor: pointer;
-}
-
-.map-credit {
-  position: absolute;
-  inset: auto auto 0 0;
-  padding: var(--space-hair) var(--space-close);
-  border-start-end-radius: var(--corner-tile);
-  color: var(--ink);
-  background: var(--card);
-  font: var(--type-office);
-  text-decoration: none;
-}
-
-.city-map-missing {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-content: safe center;
-  overflow-y: auto;
-  background: var(--card);
-}
-
-.city-map .maplibregl-cooperative-gesture-screen {
-  font: var(--type-strong);
-}
-
 /* Places */
 
 .reviewed {
@@ -1699,26 +1539,6 @@ h1[tabindex="-1"]:focus {
 
 .happened small {
   color: var(--soft);
-}
-
-.map-start {
-  inline-size: 16px;
-  block-size: 16px;
-  border: 3px solid var(--on-brand);
-  border-radius: var(--corner-full);
-  background: var(--brand);
-}
-
-.map-car {
-  display: grid;
-  z-index: 1;
-  place-items: center;
-  inline-size: 38px;
-  block-size: 38px;
-  border-radius: var(--corner-full);
-  color: var(--on-brand);
-  background: var(--brand);
-  box-shadow: 0 0 0 3px var(--on-brand);
 }
 
 @media (width <= 1080px) {
@@ -3026,7 +2846,7 @@ button.row-link {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .ride-person > :is(.hidden-number, .shown-number) {
+  .ride-person > :is(.hidden-number, .shown-number, .alarm-number) {
     grid-column: 2;
     justify-self: start;
   }
@@ -3126,5 +2946,481 @@ button.row-link {
   .frame * {
     animation: none;
     transition: none;
+  }
+}
+
+/* Alarms (S-023) */
+
+.alarm-bars {
+  display: grid;
+  flex: none;
+}
+
+.alarm-bar {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: var(--space-tight) var(--space-edge);
+  border: 0;
+  color: var(--ink);
+  background: var(--warn-ground);
+  font: var(--type-label);
+  text-align: start;
+}
+
+button.alarm-bar {
+  cursor: pointer;
+}
+
+.alarm-bar:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus));
+}
+
+.alarm-bar .icon {
+  flex: none;
+}
+
+.alarm-bar b {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.alarm-bar small {
+  display: block;
+  font: var(--type-office);
+}
+
+.alarm-bar[data-kind="offline"] {
+  color: var(--on-offline);
+  background: var(--offline);
+}
+
+.alarm-bar[data-kind="alarm"] {
+  color: var(--on-dark);
+  background: var(--danger);
+  outline-color: var(--on-dark);
+}
+
+.alarm-bar[data-kind="alarm"] + .alarm-bar[data-kind="alarm"] {
+  border-block-start: 1px solid var(--on-dark);
+}
+
+.alarm-bar-go {
+  flex: none;
+  padding: var(--space-hair) var(--space-near);
+  border-radius: var(--corner-full);
+  color: var(--card);
+  background: var(--ink);
+  white-space: nowrap;
+}
+
+.alarm-bar[data-kind="alarm"] .alarm-bar-go {
+  color: var(--danger);
+  background: var(--on-dark);
+}
+
+:is(.rail, .phone-bar, .all-pages) button .waiting.alarm {
+  color: var(--on-dark);
+  background: var(--danger);
+}
+
+.alarm-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-close) var(--space-near);
+  align-items: center;
+  padding: var(--space-near) 20px;
+  border-radius: var(--corner-card);
+  color: var(--on-dark);
+  background: var(--danger);
+}
+
+.alarm-head[data-state="closed"] {
+  color: var(--ink);
+  background: var(--card);
+}
+
+.alarm-head > div {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+}
+
+.alarm-head h2 {
+  font: var(--type-card-title);
+}
+
+.alarm-head a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+
+.alarm-head > .button {
+  flex: none;
+  inline-size: auto;
+}
+
+.alarm-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.alarm-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-circle);
+  block-size: var(--size-circle);
+  border-radius: var(--corner-full);
+  color: var(--danger);
+  background: var(--on-dark);
+}
+
+.alarm-everybody {
+  display: grid;
+  gap: var(--space-close);
+  padding: var(--space-near) 20px;
+  border-radius: var(--corner-card);
+  background: var(--warn-ground);
+}
+
+.alarm-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.alarm-people > span {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: var(--space-tight) var(--space-close);
+  border-radius: var(--corner-choice);
+  background: var(--card);
+}
+
+.alarm-people :is(b, small) {
+  display: block;
+  font: var(--type-office);
+}
+
+.alarm-people b {
+  font-weight: 700;
+}
+
+.alarm-people small {
+  color: var(--soft);
+}
+
+.alarm-where {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+  font: var(--type-label);
+}
+
+.alarm-where[data-stale="true"] {
+  color: var(--soft);
+}
+
+.alarm-number {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+}
+
+.round-call {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--on-dark);
+  background: var(--call);
+  cursor: pointer;
+}
+
+.round-call:disabled {
+  color: var(--soft);
+  background: var(--bone);
+  cursor: default;
+}
+
+.alarms-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.alarms-quiet > div {
+  display: grid;
+  flex: 1 1 220px;
+  gap: var(--space-hair);
+}
+
+.alarms-quiet p {
+  color: var(--soft);
+  font: var(--type-office);
+}
+
+.alarms-quiet-sign {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-circle);
+  block-size: var(--size-circle);
+  border-radius: var(--corner-full);
+  background: var(--warn-ground);
+}
+
+.alarms-quiet-sign[data-hears="true"] {
+  background: var(--good-ground);
+}
+
+.week {
+  gap: var(--space-tight);
+}
+
+.week-hours,
+.week-day {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--space-close);
+  align-items: center;
+}
+
+.week-hours > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.week-day > b {
+  font: var(--type-office);
+}
+
+.week-day[data-now="true"] {
+  padding-block-start: 18px;
+}
+
+.week-day[data-now="true"] > b {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--brand);
+  text-underline-offset: 6px;
+}
+
+.week-day > div {
+  position: relative;
+  block-size: calc(var(--lanes) * var(--size-touch));
+}
+
+.week-gap,
+.week-shift {
+  position: absolute;
+  inset-block: 1px;
+  inset-inline-start: calc(var(--from) / 24 * 100%);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  inline-size: calc(var(--hours) / 24 * 100%);
+  padding: 0;
+  border: 2px solid var(--card);
+  border-radius: var(--corner-tile);
+  color: var(--ink);
+  background: repeating-linear-gradient(-45deg, var(--warn-ground) 0 9px, var(--card) 9px 18px);
+  font: var(--type-office);
+  line-height: 1.2;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.week-shift {
+  inset-block: calc(var(--lane) * var(--size-touch) + 1px) auto;
+  block-size: calc(var(--size-touch) - 2px);
+  background: var(--info-ground);
+}
+
+.week-shift[data-counts="false"] {
+  color: var(--soft);
+  background: var(--bone);
+}
+
+.week-shift :is(b, small) {
+  max-inline-size: 100%;
+  font: var(--type-office);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-shift b {
+  font-weight: 700;
+}
+
+.week-shift {
+  container-type: inline-size;
+}
+
+.week-shift .week-short,
+.week-words {
+  display: none;
+}
+
+@container (width < 136px) {
+  .week-shift small {
+    display: none;
+  }
+
+  .week-shift .week-short {
+    display: block;
+  }
+}
+
+:is(.week-gap, .week-shift):disabled {
+  cursor: default;
+}
+
+:is(.week-gap, .week-shift):focus-visible {
+  z-index: 1;
+  outline-offset: -2px;
+}
+
+.week-now {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: calc((var(--from) + 0.5) / 24 * 100%);
+  translate: 50% 0;
+  font: var(--type-small);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.shift-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-close);
+}
+
+.shift-fields > div {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-hair);
+}
+
+.now-list {
+  max-block-size: 470px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.now-list li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.now-list button {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 62px;
+  padding: var(--space-tight) 14px;
+  border: 0;
+  color: var(--ink);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.now-list button > span:nth-child(2) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.now-list :is(b, small) {
+  display: block;
+  font: var(--type-office);
+}
+
+.now-list b {
+  font-weight: 700;
+}
+
+.now-list small {
+  color: var(--soft);
+}
+
+.now-list button:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus));
+}
+
+.now-one-head {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+}
+
+.now-one .pair b {
+  white-space: normal;
+}
+
+.now-one a.small-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+@media (width <= 1080px) {
+  .alarm-bar {
+    padding-inline: var(--space-near);
+  }
+
+  .week-hours,
+  .week-day {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .week-shift :is(small, .week-short) {
+    display: none;
+  }
+
+  .week-words {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    gap: 0 var(--space-near);
+    color: var(--soft);
+    font: var(--type-small);
+  }
+
+  .week-words b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* Who needs help and how to call them stand before the map. */
+  .alarm-parts > .ride-side {
+    order: -1;
+  }
+
+  .shift-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shift-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .alarm-head > .button {
+    inline-size: 100%;
   }
 }

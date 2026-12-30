@@ -115,6 +115,9 @@ class CustomerRide {
   };
   String? get endedBy => json['endedBy'] as String?;
   String? get code => json['code'] as String?;
+
+  /// Whoever has it follows the ride. Null: nobody does.
+  String? get shareUrl => json['shareUrl'] as String?;
   bool get asksWhetherInHisCar => json['question'] == 'in_his_car';
 
   /// Why it ended before the destination, and whether the customer said that this is wrong.

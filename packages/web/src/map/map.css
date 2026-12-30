@@ -1,0 +1,279 @@
+/* Our own map, for every web application that shows one. */
+
+.city-map {
+  position: relative;
+  block-size: min(56dvh, 520px);
+  min-block-size: 320px;
+  border-radius: var(--corner-card);
+  overflow: hidden;
+  background: var(--map-ground);
+  /* The corners keep what moves inside them. */
+  isolation: isolate;
+}
+
+/* Stronger than the style of the map library, which is loaded later and would take its height away. */
+.city-map > .city-map-picture {
+  position: absolute;
+  inset: 0;
+}
+
+.city-map-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.at-point {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 0;
+  block-size: 0;
+}
+
+.at-point > * {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+.map-corner {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.map-corner:active {
+  cursor: grabbing;
+}
+
+.map-corner::before {
+  inline-size: 22px;
+  block-size: 22px;
+  border: 3px solid var(--on-brand);
+  border-radius: var(--corner-full);
+  background: var(--brand);
+  content: "";
+  transition: scale var(--motion-press);
+}
+
+/* The one that «احذف نقطة» takes away. */
+.map-corner[data-pressed="true"]::before {
+  border-color: var(--brand);
+  background: var(--on-brand);
+}
+
+.map-corner:active::before {
+  scale: 1.35;
+}
+
+/* Stands above its point, so that it does not cover the name below it. */
+.at-point > .map-pin {
+  translate: -50% calc(-100% - var(--space-close));
+}
+
+.map-pin::after {
+  position: absolute;
+  inset-block-start: calc(100% + 7px);
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--corner-full);
+  background: var(--on-brand);
+  box-shadow: 0 0 0 2px var(--brand);
+  content: "";
+}
+
+.map-pin {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-circle);
+  block-size: var(--size-circle);
+  border-radius: var(--corner-full);
+  color: var(--on-brand);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--on-brand);
+}
+
+.map-mistake {
+  display: grid;
+  z-index: 1;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--corner-full);
+  color: var(--on-dark);
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--on-dark);
+}
+
+.map-buttons {
+  position: absolute;
+  inset: var(--space-close) auto auto var(--space-close);
+  display: grid;
+  gap: var(--space-tight);
+}
+
+.map-buttons button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  cursor: pointer;
+}
+
+.map-credit {
+  position: absolute;
+  inset: auto auto 0 0;
+  padding: var(--space-hair) var(--space-close);
+  border-start-end-radius: var(--corner-tile);
+  color: var(--ink);
+  background: var(--card);
+  font: var(--type-office);
+  text-decoration: none;
+}
+
+.city-map-missing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: safe center;
+  overflow-y: auto;
+  background: var(--card);
+}
+
+.city-map .maplibregl-cooperative-gesture-screen {
+  font: var(--type-strong);
+}
+
+.map-start {
+  inline-size: 16px;
+  block-size: 16px;
+  border: 3px solid var(--on-brand);
+  border-radius: var(--corner-full);
+  background: var(--brand);
+}
+
+.map-car {
+  display: grid;
+  z-index: 1;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: var(--corner-full);
+  color: var(--on-brand);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--on-brand);
+}
+
+/* Several cars on one map. One that was not heard of for a while is grey (AC-15 of S-023). */
+.map-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 38px;
+  block-size: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--on-brand);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px var(--on-brand);
+  pointer-events: auto;
+}
+
+button.map-mark {
+  cursor: pointer;
+}
+
+/* A finger needs more room than the picture has. */
+button.map-mark::before {
+  position: absolute;
+  inset: calc((38px - var(--size-touch)) / 2);
+  content: "";
+}
+
+.map-mark[data-stale="true"],
+.map-car[data-stale="true"] {
+  color: var(--card);
+  background: var(--soft);
+  box-shadow: 0 0 0 3px var(--card);
+}
+
+.map-mark[data-free="true"]:not([data-stale="true"]) {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.map-mark[data-chosen="true"] {
+  z-index: 1;
+  scale: 1.25;
+}
+
+.map-mark[data-kind="alarm"] {
+  z-index: 2;
+}
+
+.map-mark[data-kind="alarm"]:not([data-stale="true"]) {
+  color: var(--on-dark);
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--on-dark);
+}
+
+.map-mark[data-kind="alarm"]:not([data-stale="true"])::after {
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--danger);
+  border-radius: var(--corner-full);
+  animation: map-alarm var(--motion-pulse) ease-out infinite;
+  content: "";
+}
+
+.map-mark > .map-label {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-hair) + 3px);
+  inset-inline-start: 50%;
+  max-inline-size: 180px;
+  padding: var(--space-hair) var(--space-close);
+  border-radius: var(--corner-tile);
+  translate: -50% 0;
+  color: var(--ink);
+  background: var(--card);
+  font: var(--type-office);
+  white-space: nowrap;
+}
+
+@keyframes map-alarm {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-mark[data-kind="alarm"]:not([data-stale="true"])::after {
+    animation: none;
+  }
+}
+
+/* A car drives from place to place instead of jumping. While the map itself moves nothing is late. */
+.at-point[data-glides="true"] {
+  transition: transform var(--motion-car-drives) linear;
+}

@@ -1,4 +1,3 @@
-import { Button, Icon, Nothing, textOf as sharedTextOf } from '@nawaina/web';
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -8,11 +7,30 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Button } from '../Button.tsx';
+import { Icon, type IconName } from '../Icon.tsx';
+import { Nothing } from '../List.tsx';
+import { Text, textOf } from '../Text.tsx';
 import type { CityMapEngine, NamedPoint, Point } from './map-engine.ts';
-import { Text, textOf } from './texts.ts';
 import { useDark } from './use-dark.ts';
+import './map.css';
 
 export type { NamedPoint, Point };
+
+/** Something that is somewhere, of which there may be many. */
+export type Mark = {
+  id: string;
+  at: Point;
+  kind: 'car' | 'alarm';
+  icon: IconName;
+  /** What it is, for a screen reader, and what stands below it. */
+  name: string;
+  label?: ReactNode;
+  isStale?: boolean;
+  isFree?: boolean;
+  isChosen?: boolean;
+  onPress?: (() => void) | undefined;
+};
 
 type Props = {
   /** The view goes to all of these whenever they change, and begins there. */
@@ -35,6 +53,9 @@ type Props = {
   route?: Point[] | undefined;
   driven?: Point[] | undefined;
   car?: Point | undefined;
+  /** The car was not heard of for a while. */
+  isCarStale?: boolean | undefined;
+  marks?: Mark[] | undefined;
 };
 
 /** How far one press of an arrow key moves a corner, in pixels. With Shift it is a long step. */
@@ -61,6 +82,8 @@ export function CityMap({
   route,
   driven,
   car,
+  isCarStale,
+  marks,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -75,8 +98,15 @@ export function CityMap({
   place.current = () => {
     if (!map) return;
     for (const element of overlay.current?.querySelectorAll<HTMLElement>('[data-at]') ?? []) {
-      const [longitude = 0, latitude = 0] = (element.dataset.at ?? '').split(',').map(Number);
+      const at = element.dataset.at ?? '';
+      const [longitude = 0, latitude = 0] = at.split(',').map(Number);
       const { x, y } = map.placeOf({ longitude, latitude });
+      const { stoodAt } = element.dataset;
+      // Only a new place of the car is driven to. Below a map that moves everything keeps its place at once.
+      if (stoodAt !== at)
+        element.dataset.glides = String(element.dataset.drives === 'true' && Boolean(stoodAt));
+      else if (element.style.transform !== `translate(${x}px, ${y}px)`) element.dataset.glides = 'false';
+      element.dataset.stoodAt = at;
       element.style.transform = `translate(${x}px, ${y}px)`;
     }
   };
@@ -172,12 +202,22 @@ export function CityMap({
               </At>
             )}
             {car && (
-              <At point={car}>
-                <span className="map-car" role="img" aria-label={textOf('carHere')}>
+              <At point={car} glides>
+                <span
+                  className="map-car"
+                  data-stale={isCarStale === true}
+                  role="img"
+                  aria-label={textOf(isCarStale ? 'carWasHere' : 'carHere')}
+                >
                   <Icon name="taxi" />
                 </span>
               </At>
             )}
+            {marks?.map((mark) => (
+              <At key={mark.id} point={mark.at} glides>
+                <MarkHere {...mark} />
+              </At>
+            ))}
             {mistake && (
               <At point={mistake}>
                 <span className="map-mistake" role="img" aria-label={textOf('mistakeHere')}>
@@ -223,7 +263,7 @@ export function CityMap({
                 setAttempt(attempt + 1);
               }}
             >
-              {sharedTextOf('retry')}
+              {textOf('retry')}
             </Button>
           </Nothing>
         </div>
@@ -250,9 +290,42 @@ export function CityMap({
   );
 }
 
-/** Its middle is on the point. `place` above moves it, without React, while the map moves. */
-const At = ({ point: { longitude, latitude }, children }: { point: Point; children: ReactNode }) => (
-  <div className="at-point" data-at={`${longitude},${latitude}`}>
+function MarkHere({ kind, icon, name, label, isStale, isFree, isChosen, onPress }: Mark) {
+  const look = {
+    ...{ className: 'map-mark', 'aria-label': name, 'data-kind': kind },
+    ...{ 'data-stale': isStale === true, 'data-free': isFree === true, 'data-chosen': isChosen === true },
+  };
+  const inside = (
+    <>
+      <Icon name={icon} />
+      {label && <span className="map-label">{label}</span>}
+    </>
+  );
+  return onPress ? (
+    <button type="button" aria-pressed={isChosen === true} {...look} onClick={onPress}>
+      {inside}
+    </button>
+  ) : (
+    <span role="img" {...look}>
+      {inside}
+    </span>
+  );
+}
+
+/**
+ * Its middle is on the point. `place` above moves it, without React, while the map moves. What drives glides to its
+ * next place, but follows the map at once.
+ */
+const At = ({
+  point: { longitude, latitude },
+  glides = false,
+  children,
+}: {
+  point: Point;
+  glides?: boolean;
+  children: ReactNode;
+}) => (
+  <div className="at-point" data-at={`${longitude},${latitude}`} data-drives={glides}>
     {children}
   </div>
 );

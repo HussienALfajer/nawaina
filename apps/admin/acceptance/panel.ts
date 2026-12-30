@@ -45,6 +45,9 @@ export const PC = { width: 1366, height: 768 };
 export const PHONE = { width: 360, height: 640 };
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** The choice on a page. The menu has a page of the same name. */
+export const choiceNow = (page: Page) =>
+  page.getByRole('main').getByRole('button', { name: 'الآن', exact: true });
 export const email = (page: Page) => page.getByLabel('البريد', { exact: true });
 export const password = (page: Page) => page.getByLabel('كلمة السر', { exact: true });
 export const code = (page: Page) => page.getByLabel('الرمز من تطبيق هاتفك', { exact: true });

@@ -528,6 +528,7 @@ abstract final class LookMotion {
   static const pops = Duration(milliseconds: 500);
   static const readsLate = Duration(milliseconds: 5000);
   static const pulse = Duration(milliseconds: 2400);
+  static const alarmRings = Duration(milliseconds: 1800);
 }
 
 /// How the noon fills, in the units of its drawing.
@@ -2034,6 +2035,30 @@ abstract final class LookIcons {
     ..arcToPoint(const Offset(9, 14.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: false)
     ..arcToPoint(const Offset(9, 19.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: false)
     ..close());
+
+  static final share = LookShape(line: Path()
+    ..moveTo(19.5, 5.5)
+    ..cubicTo(19.5, 6.8807, 18.3807, 8, 17, 8)
+    ..cubicTo(15.6193, 8, 14.5, 6.8807, 14.5, 5.5)
+    ..cubicTo(14.5, 4.1193, 15.6193, 3, 17, 3)
+    ..cubicTo(18.3807, 3, 19.5, 4.1193, 19.5, 5.5)
+    ..close()
+    ..moveTo(14.5, 18.5)
+    ..cubicTo(14.5, 17.1193, 15.6193, 16, 17, 16)
+    ..cubicTo(18.3807, 16, 19.5, 17.1193, 19.5, 18.5)
+    ..cubicTo(19.5, 19.8807, 18.3807, 21, 17, 21)
+    ..cubicTo(15.6193, 21, 14.5, 19.8807, 14.5, 18.5)
+    ..close()
+    ..moveTo(4.5, 12)
+    ..cubicTo(4.5, 10.6193, 5.6193, 9.5, 7, 9.5)
+    ..cubicTo(8.3807, 9.5, 9.5, 10.6193, 9.5, 12)
+    ..cubicTo(9.5, 13.3807, 8.3807, 14.5, 7, 14.5)
+    ..cubicTo(5.6193, 14.5, 4.5, 13.3807, 4.5, 12)
+    ..close()
+    ..moveTo(9.0967, 13.3628)
+    ..lineTo(14.9038, 17.1374)
+    ..moveTo(9.0967, 10.6372)
+    ..lineTo(14.9039, 6.8626));
 
   static final show = LookShape(line: Path()
     ..moveTo(2.5, 12)

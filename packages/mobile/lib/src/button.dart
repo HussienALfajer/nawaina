@@ -21,6 +21,7 @@ class Button extends StatefulWidget {
     this.onMissing,
     this.offline = false,
     this.isCompact = false,
+    this.calls = false,
     super.key,
   });
 
@@ -39,6 +40,9 @@ class Button extends StatefulWidget {
 
   /// As wide as its words, for the middle of an empty place.
   final bool isCompact;
+
+  /// It opens a call, and shows that in place of the arrow.
+  final bool calls;
 
   /// The app is working on it: the noon fills in place of the arrow, and a press does nothing.
   final bool busy;
@@ -175,7 +179,10 @@ class _ButtonState extends State<Button> {
               height: LookSize.circle,
               alignment: Alignment.center,
               decoration: BoxDecoration(shape: BoxShape.circle, color: ground),
-              child: LookIcon(kind == ButtonKind.call ? LookIcons.call : LookIcons.forward, colour: arrow),
+              child: LookIcon(
+                kind == ButtonKind.call || widget.calls ? LookIcons.call : LookIcons.forward,
+                colour: arrow,
+              ),
             ),
     );
   }

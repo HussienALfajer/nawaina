@@ -12,6 +12,8 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
+import '../safety/help.dart';
+import '../safety/share.dart';
 import '../sheet.dart';
 import '../theme.dart';
 import '../ticket.dart';
@@ -212,6 +214,7 @@ class RidePage extends StatefulWidget {
     required this.onBack,
     required this.onCancel,
     required this.onDestination,
+    required this.onHelp,
     super.key,
   });
 
@@ -223,6 +226,7 @@ class RidePage extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onCancel;
   final VoidCallback onDestination;
+  final VoidCallback onHelp;
 
   @override
   State<RidePage> createState() => _RidePageState();
@@ -300,81 +304,103 @@ class _RidePageState extends State<RidePage> {
         : null;
     // The captain waits for the code. With large letters on a small phone nothing may cover it.
     final needsRoom = isHere && hasLargeText(context) && isLowScreen(context);
+    // Large letters push the map out of the page, and this button with it. So it stands still beside what scrolls.
+    final standsStill = hasLargeText(context) && !needsRoom;
     return YellowPage(
       child: Column(
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, space) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: space.maxHeight),
-                  child: IntrinsicHeight(
-                    child: Padding(
-                      padding:
-                          const EdgeInsets.all(14) + EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: LookSpace.close,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: LookSpace.tight,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                LayoutBuilder(
+                  builder: (context, space) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: space.maxHeight),
+                      child: IntrinsicHeight(
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.all(14) +
+                              EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: LookSpace.close,
                             children: [
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                                  child: LineComes(
-                                    key: ValueKey(ride.stage),
-                                    child: Semantics(
-                                      liveRegion: true,
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(title, style: LookType.pageTitle.copyWith(color: ink)),
-                                          Text(
-                                            text,
-                                            style: LookType.text.copyWith(color: LookColours.day.onBrandSoft),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                spacing: LookSpace.tight,
+                                children: [
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                                      child: LineComes(
+                                        key: ValueKey(ride.stage),
+                                        child: Semantics(
+                                          liveRegion: true,
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(title, style: LookType.pageTitle.copyWith(color: ink)),
+                                              Text(
+                                                text,
+                                                style: LookType.text.copyWith(
+                                                  color: LookColours.day.onBrandSoft,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ],
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                  // The map, which has this button otherwise, gave its room to the code.
+                                  if (needsRoom) HelpButton(session, onPress: widget.onHelp),
+                                  if (standsStill) const SizedBox.square(dimension: HelpButton.size),
+                                  BackPress(widget.onBack),
+                                ],
                               ),
-                              BackPress(widget.onBack),
+                              if (session.hadRideAlready)
+                                LineComes(
+                                  child: Notice(kind: NoticeKind.information, text: texts.rideAlready),
+                                ),
+                              if (widget.said case final said?)
+                                LineComes(
+                                  key: ValueKey(said),
+                                  child: Notice(kind: NoticeKind.information, text: said),
+                                ),
+                              if (session.isOffline)
+                                LineComes(
+                                  key: ValueKey('offline ${ride.stage}'),
+                                  child: Notice(
+                                    kind: NoticeKind.offline,
+                                    text: isHere ? texts.codeWorksOffline : where,
+                                  ),
+                                )
+                              else if (isOld)
+                                LineComes(
+                                  key: const ValueKey('old'),
+                                  child: Notice(
+                                    kind: NoticeKind.warning,
+                                    text: texts.positionLost(texts.minutes(age.inMinutes)),
+                                  ),
+                                ),
+                              if (ride.asksWhetherInHisCar) InHisCar(session),
+                              Expanded(child: _ticket(context, texts, captain, isOld: isOld)),
+                              if (needsRoom) ?button,
                             ],
                           ),
-                          if (session.hadRideAlready)
-                            LineComes(
-                              child: Notice(kind: NoticeKind.information, text: texts.rideAlready),
-                            ),
-                          if (widget.said case final said?)
-                            LineComes(
-                              key: ValueKey(said),
-                              child: Notice(kind: NoticeKind.information, text: said),
-                            ),
-                          if (session.isOffline)
-                            LineComes(
-                              key: ValueKey('offline ${ride.stage}'),
-                              child: Notice(
-                                kind: NoticeKind.offline,
-                                text: isHere ? texts.codeWorksOffline : where,
-                              ),
-                            )
-                          else if (isOld)
-                            LineComes(
-                              key: const ValueKey('old'),
-                              child: Notice(kind: NoticeKind.information, text: where),
-                            ),
-                          if (ride.asksWhetherInHisCar) InHisCar(session),
-                          Expanded(child: _ticket(context, texts, captain, isOld: isOld)),
-                          if (needsRoom) ?button,
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+                if (standsStill)
+                  PositionedDirectional(
+                    top: 14 + MediaQuery.paddingOf(context).top,
+                    end: 14 + LookSize.touch + LookSpace.tight,
+                    child: HelpButton(session, onPress: widget.onHelp),
+                  ),
+              ],
             ),
           ),
           // Below what scrolls, so that nobody has to look for it.
@@ -431,6 +457,29 @@ class _RidePageState extends State<RidePage> {
                                       isStale: isOld || session.isOffline,
                                       names: session.places.namesNear(goal),
                                     ),
+                                  ),
+                                ),
+                                PositionedDirectional(
+                                  top: 10,
+                                  start: 10,
+                                  end: 10,
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    spacing: LookSpace.tight,
+                                    children: [
+                                      Expanded(
+                                        child: Align(
+                                          alignment: AlignmentDirectional.centerStart,
+                                          child: captain == null
+                                              ? null
+                                              : SharePill(
+                                                  isShared: ride.shareUrl != null,
+                                                  onPress: () => unawaited(showShare(context, session)),
+                                                ),
+                                        ),
+                                      ),
+                                      if (!hasLargeText(context)) HelpButton(session, onPress: widget.onHelp),
+                                    ],
                                   ),
                                 ),
                               ],

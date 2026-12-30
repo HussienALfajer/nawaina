@@ -14,6 +14,17 @@ Future<void> dial(String number) async {
   }
 }
 
+/// Hands a message to the list of people and apps of the phone itself. The person chooses who gets it.
+Future<bool> shareText(String text) async {
+  try {
+    await _phone.invokeMethod<Object?>('share', text);
+    return true;
+  } on Object catch (error) {
+    debugPrint('Nothing could be shared: ${error.runtimeType}');
+    return false;
+  }
+}
+
 /// Which version of the app this is. Null where nobody can say it.
 Future<String?> appVersion() async {
   try {

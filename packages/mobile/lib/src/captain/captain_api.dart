@@ -240,10 +240,11 @@ class CaptainApi extends PersonApi {
     },
   );
 
-  Future<Answer<Map<String, dynamic>>> withdraw(String rideId, {required String key}) => ask(
+  Future<Answer<Map<String, dynamic>>> withdraw(String rideId, String reason, {required String key}) => ask(
     (givenUp) => api.server.captainRide.withdrawFromRide(
       id: rideId,
       idempotencyKey: key,
+      body: Withdrawal(reason: WithdrawalReason.fromJson(reason)),
       abortTrigger: givenUp,
       options: options,
     ),

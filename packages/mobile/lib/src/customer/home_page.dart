@@ -10,6 +10,7 @@ import '../look_icon.dart';
 import '../notice.dart';
 import '../pressable.dart';
 import '../rows.dart';
+import '../safety/help.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
 import 'city_map.dart';
@@ -77,6 +78,7 @@ class HomePage extends StatefulWidget {
     required this.onSaved,
     required this.onGo,
     required this.onAccount,
+    required this.onHelp,
     super.key,
   });
 
@@ -91,6 +93,7 @@ class HomePage extends StatefulWidget {
   final ValueChanged<String> onSaved;
   final ValueChanged<Place> onGo;
   final VoidCallback onAccount;
+  final VoidCallback onHelp;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -180,6 +183,11 @@ class _HomePageState extends State<HomePage> {
         hasBanner: widget.hasBanner,
         map: CityMap(MapScene(view: view, me: here, names: _names(session, here)), creditAbove: 29),
         onMap: [
+          PositionedDirectional(
+            top: 14 + MediaQuery.paddingOf(context).top,
+            end: 16,
+            child: HelpButton(session, onPress: widget.onHelp),
+          ),
           PositionedDirectional(
             top: 14 + MediaQuery.paddingOf(context).top,
             start: 16,

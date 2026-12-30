@@ -15,9 +15,11 @@ import '../customer/rolling.dart';
 import '../customer/turning.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
+import '../noon.dart';
 import '../notice.dart';
 import '../pressable.dart';
 import '../rows.dart';
+import '../safety/help.dart';
 import '../sheet.dart';
 import '../theme.dart';
 import 'money/stays.dart';
@@ -88,64 +90,78 @@ class _Link extends StatelessWidget {
 
 /// On the way to the customer.
 class GoPage extends StatelessWidget {
-  const GoPage({required this.session, required this.ride, super.key});
+  const GoPage({required this.session, required this.ride, required this.onHelp, super.key});
   final CaptainSession session;
   final CaptainRide ride;
+  final VoidCallback onHelp;
 
   Future<void> _withdraw(BuildContext context) async {
     final texts = Texts.of(context);
     final intention = Intention();
     Failed<Object?>? failure;
-    var isSending = false;
+    String? sending;
     await _ask<void>(
       context,
       session,
       title: texts.cannotReachQuestion,
       children: (context) => [
         StatefulBuilder(
-          builder: (context, change) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: LookSpace.close,
-            children: [
-              if (session.isOffline)
-                Notice(
-                  kind: NoticeKind.offline,
-                  text: session.kept.home?.supportPhone == null
-                      ? texts.withdrawOffline(ride.name)
-                      : texts.withdrawOfflineCall(ride.name),
-                )
-              else
-                Say(texts.cannotReachWhat(ride.name)),
-              if (failure case final failure? when !session.isOffline)
-                Notice(kind: NoticeKind.error, text: failureText(texts, failure)),
-              if (session.kept.home?.supportPhone case final phone? when session.isOffline)
-                Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
-              Button(
-                text: texts.withdraw,
-                kind: ButtonKind.danger,
-                busy: isSending,
-                offline: session.isOffline,
-                onPress: () async {
-                  change(() {
-                    isSending = true;
-                    failure = null;
-                  });
-                  final answer = await session.withdraw(intention.keyFor(ride.id));
-                  if (!context.mounted) return;
-                  // When it worked the ride is gone, and the page closes its sheets.
-                  change(() {
-                    isSending = false;
-                    failure = answer;
-                  });
-                },
-              ),
-              Button(
-                text: texts.goOnDriving,
-                kind: ButtonKind.quiet,
-                onPress: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
+          builder: (context, change) {
+            Future<void> leave(String reason) async {
+              if (sending != null) return;
+              change(() {
+                sending = reason;
+                failure = null;
+              });
+              final answer = await session.withdraw(reason, intention.keyFor('${ride.id} $reason'));
+              if (!context.mounted) return;
+              // When it worked the ride is gone, and the page closes its sheets.
+              change(() {
+                sending = null;
+                failure = answer;
+              });
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: LookSpace.tight,
+              children: [
+                // Nobody leaves without internet: the customer would wait for somebody who does not come.
+                if (session.isOffline) ...[
+                  Notice(
+                    kind: NoticeKind.offline,
+                    text: session.kept.home?.supportPhone == null
+                        ? texts.withdrawOffline(ride.name)
+                        : texts.withdrawOfflineCall(ride.name),
+                  ),
+                  if (session.kept.home?.supportPhone case final phone?)
+                    Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
+                ] else ...[
+                  if (failure case final failure?)
+                    Notice(kind: NoticeKind.error, text: failureText(texts, failure)),
+                  for (final (reason, icon, title, text) in [
+                    ('unsafe_area', LookIcons.emergency, texts.areaUnsafe, texts.neverCounts),
+                    ('car_broken', LookIcons.taxi, texts.carBrokeNow, null),
+                    ('road_closed', LookIcons.close, texts.roadClosed, null),
+                    ('emergency', LookIcons.attention, texts.sudden, null),
+                  ])
+                    LineRow(
+                      icon: icon,
+                      isAlone: true,
+                      title: title,
+                      text: text,
+                      end: sending == reason ? const NoonInCircle() : null,
+                      onPress: sending == null ? () => unawaited(leave(reason)) : null,
+                    ),
+                ],
+                Button(
+                  text: texts.goOnDriving,
+                  kind: ButtonKind.quiet,
+                  onPress: () => Navigator.of(context).pop(),
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
@@ -158,7 +174,7 @@ class GoPage extends StatelessWidget {
     return Driving(
       child: Builder(
         builder: (context) => MapPage(
-          map: DriveMap(session: session, ride: ride, line: ride.lineToPickup),
+          map: DriveMap(session: session, ride: ride, line: ride.lineToPickup, onHelp: onHelp),
           least: DriveMap.leastOf(context),
           foot: [
             if (hasLargeText(context) && session.hasNewDestination)
@@ -189,9 +205,10 @@ class GoPage extends StatelessWidget {
 
 /// At the door of the customer: the ride begins with the code that only the customer has.
 class ArrivedPage extends StatefulWidget {
-  const ArrivedPage({required this.session, required this.ride, super.key});
+  const ArrivedPage({required this.session, required this.ride, required this.onHelp, super.key});
   final CaptainSession session;
   final CaptainRide ride;
+  final VoidCallback onHelp;
 
   @override
   State<ArrivedPage> createState() => _ArrivedPageState();
@@ -253,9 +270,18 @@ class _ArrivedPageState extends State<ArrivedPage> {
     final isShut = isRight || session.acting != null || _code.length == _length;
     final since = ride.since(RideStage.arrived);
     final isLarge = hasLargeText(context);
-    final title = Column(
+    final title = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [PageTitle(texts.askForCode(ride.name)), Say(texts.notBeforeHeSits)],
+      spacing: LookSpace.tight,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [PageTitle(texts.askForCode(ride.name)), Say(texts.notBeforeHeSits)],
+          ),
+        ),
+        HelpButton(session, onPress: widget.onHelp),
+      ],
     );
     return Arriving(
       after: waitOf(context),
@@ -326,9 +352,10 @@ class _ArrivedPageState extends State<ArrivedPage> {
 
 /// With the customer, to the destination.
 class RidingPage extends StatelessWidget {
-  const RidingPage({required this.session, required this.ride, super.key});
+  const RidingPage({required this.session, required this.ride, required this.onHelp, super.key});
   final CaptainSession session;
   final CaptainRide ride;
+  final VoidCallback onHelp;
 
   Future<void> _stop(BuildContext context) async {
     final texts = Texts.of(context);
@@ -384,7 +411,7 @@ class RidingPage extends StatelessWidget {
     return Driving(
       child: Builder(
         builder: (context) => MapPage(
-          map: DriveMap(session: session, ride: ride, line: ride.line),
+          map: DriveMap(session: session, ride: ride, line: ride.line, onHelp: onHelp),
           least: DriveMap.leastOf(context),
           foot: [
             if (isLarge && session.hasNewDestination)
@@ -498,9 +525,10 @@ class _Yellow extends StatelessWidget {
 
 /// The captain takes the cash and says how much it was.
 class CashPage extends StatelessWidget {
-  const CashPage({required this.session, required this.ride, super.key});
+  const CashPage({required this.session, required this.ride, required this.onHelp, super.key});
   final CaptainSession session;
   final CaptainRide ride;
+  final VoidCallback onHelp;
 
   Future<void> _other(BuildContext context) async {
     final written = await showSheet<int>(
@@ -539,9 +567,21 @@ class CashPage extends StatelessWidget {
           ],
           children: [
             one(
-              Semantics(
-                header: true,
-                child: Text(texts.receiveFrom(ride.name), style: LookType.pageTitle.copyWith(color: ink)),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: LookSpace.tight,
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        texts.receiveFrom(ride.name),
+                        style: LookType.pageTitle.copyWith(color: ink),
+                      ),
+                    ),
+                  ),
+                  HelpButton(session, onPress: onHelp),
+                ],
               ),
             ),
             if (ride.wrongCode == 'asked')
@@ -615,6 +655,30 @@ class _OtherAmount extends StatelessWidget {
         textAlign: TextAlign.center,
         style: LookType.small.copyWith(color: soft),
       ),
+    );
+  }
+}
+
+/// The ride was left. What it means for the captain comes first, and then what happens to the customer.
+class LeftPage extends StatelessWidget {
+  const LeftPage({required this.session, super.key});
+  final CaptainSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final (:name, :isUnsafe) = session.left!;
+    final colours = coloursOf(context);
+    return PaperPage(
+      isMiddle: true,
+      foot: [Button(text: texts.fine, onPress: session.readLeft)],
+      children: [
+        InTheMiddle(
+          picture: RoundMark(LookIcons.success, ground: colours.goodGround, colour: colours.good),
+          title: texts.youLeft,
+          text: [if (isUnsafe) texts.safetyFirst, texts.anotherCarFor(name)].join(' '),
+        ),
+      ],
     );
   }
 }

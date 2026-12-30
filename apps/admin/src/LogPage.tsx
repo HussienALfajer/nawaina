@@ -168,6 +168,7 @@ const shownValue = (setting: string | undefined, value: number | undefined, text
 function sentenceOf({ action, reason, whose, isOn }: Line): string {
   if (action === 'setting_changed' && !reason) return 'setting_changed_here';
   if (action === 'number_shown' && whose === 'captain') return 'number_shown_captain';
+  if (action === 'alarm_number_shown' && whose === 'captain') return 'alarm_number_shown_captain';
   if (action === 'permission_changed') return isOn ? 'permission_on' : 'permission_off';
   if (action === 'face_matched' && isOn === false) return 'face_unmatched';
   if (action === 'car_checked' && isOn === false) return 'car_unchecked';

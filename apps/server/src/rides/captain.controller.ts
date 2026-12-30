@@ -7,7 +7,7 @@ import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { report } from '../money/corrections.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
 
-import { type Action, CaptainRides, type Sent } from './captain-rides.ts';
+import { type Action, CaptainRides, type Sent, WHY_LEFT } from './captain-rides.ts';
 import { idIn, OneRide } from './customer.controller.ts';
 import { onceForPhone } from './once.ts';
 import { Bearer, ForPhones, personAtRide, personIn } from './person.ts';
@@ -81,6 +81,12 @@ const Shown = (description = 'The ride as it is now. One that had ended meanwhil
   ApiResponse({ status: 200, description, standardSchema: CaptainRide });
 const ShownWork = () =>
   ApiResponse({ status: 200, description: 'Everything this app shows', standardSchema: Work });
+
+const Withdrawal = z
+  .object({ reason: z.enum(WHY_LEFT).optional().describe('For the team. It counts nowhere.') })
+  .optional()
+  .meta({ id: 'Withdrawal', description: 'Older apps send none.' });
+type Withdrawal = z.infer<typeof Withdrawal>;
 
 /** What the captain app asks (F038 to F040). No answer holds the start code or a phone number. */
 @Controller('v1/captain')
@@ -226,9 +232,10 @@ export class CaptainRideController {
     @IdempotencyKey() key: string,
     @Bearer() token: string | undefined,
     @Param('id') id: string,
+    @Body({ schema: Withdrawal }) why: Withdrawal,
   ): Promise<Work> {
     const captainId = await personAtRide(this.#sessions, token, 'captain');
-    await this.#rides.withdraw({ captainId, key }, idIn(id));
+    await this.#rides.withdraw({ captainId, key }, idIn(id), why?.reason);
     return workOf(this.#database, captainId);
   }
 

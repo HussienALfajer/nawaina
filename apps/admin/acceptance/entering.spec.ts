@@ -159,6 +159,8 @@ test('AC-4 12 hours without use: the next press shows the sign-in, and afterward
   await button(page, 'الدخول').click();
   await expect(button(page, 'الدخول')).toHaveAttribute('aria-pressed', 'true');
   const open = page.url();
+  // The open page says every few seconds that it is here and would find out first (S-023). Here the press does.
+  await page.route('**/v1/admin/{presence,alarms/live}*', (route) => route.abort());
   await nawaina.query(
     `update staff_sessions set last_used_at = now() - interval '12 hours 1 second' where staff_id = $1`,
     [owner.id],

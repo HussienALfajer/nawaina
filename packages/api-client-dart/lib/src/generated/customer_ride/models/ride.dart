@@ -54,6 +54,9 @@ class Ride {
 
     /// What the customer is asked, also when the ride has ended before the answer.
     required this.question,
+
+    /// Where the family follows, while the ride is on and shared.
+    this.shareUrl,
     this.additionalProperties = const {},
   });
 
@@ -119,6 +122,9 @@ class Ride {
       question: json["question"] == null
           ? null
           : RideQuestion.fromJson(json["question"]),
+      shareUrl: json.containsKey("shareUrl")
+          ? json["shareUrl"] as String?
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -180,6 +186,9 @@ class Ride {
   /// What the customer is asked, also when the ride has ended before the answer.
   final RideQuestion? question;
 
+  /// Where the family follows, while the ride is on and shared.
+  final String? shareUrl;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -203,6 +212,7 @@ class Ride {
     "captain",
     "code",
     "question",
+    "shareUrl",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -232,6 +242,7 @@ class Ride {
     "captain": this.captain?.toJson(),
     "code": this.code,
     "question": this.question?.toJson(),
+    if (this.shareUrl != null) "shareUrl": this.shareUrl,
   };
 }
 

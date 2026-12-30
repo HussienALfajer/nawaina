@@ -70,7 +70,11 @@ export type RefusalCode =
   | 'more_than_refundable'
   | 'own_request'
   | 'correction_closed'
-  | 'report_too_late';
+  | 'report_too_late'
+  | 'share_over'
+  | 'alarm_closed'
+  | 'already_followed'
+  | 'duty_taken';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

@@ -11,7 +11,7 @@ import {
 import { openAccount } from '@nawaina/test-environment/staff';
 import type { Page } from '@playwright/test';
 import { map, mapIsReady, test } from '../acceptance/city.ts';
-import { button, expect, PC, PHONE } from '../acceptance/panel.ts';
+import { button, choiceNow, expect, PC, PHONE } from '../acceptance/panel.ts';
 
 const REVIEW = 'راجع ثم اعتمد';
 const minute = (page: Page) => page.getByRole('textbox', { name: 'الدقيقة' });
@@ -104,7 +104,7 @@ test('INV-8 a border that waits is replaced by its correction, and the page says
     for (let step = 0; step < 8; step += 1) await page.keyboard.press('Shift+ArrowRight');
   }
   await button(page, REVIEW).click();
-  await expect(button(page, 'الآن')).toBeEnabled();
+  await expect(choiceNow(page)).toBeEnabled();
   await expect(page.getByText(/ينتظر موعده، وسيحل محلها في .+ 00:00/)).toBeVisible();
   await button(page, 'منتصف الليل').click();
   await expect(page.getByText('تحل محل ما كان ينتظر هذا الموعد.')).toBeVisible();

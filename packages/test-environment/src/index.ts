@@ -580,6 +580,7 @@ export async function startTestEnvironment({
     DATABASE_URL: database.serverUrl,
     SECRETS_KEY: randomBytes(32).toString('base64url'),
     ADMIN_URL: webUrl,
+    CUSTOMER_WEB_URL: webUrl,
     MAP_FOLDER: routing?.mapFolder ?? join(tmpdir(), 'nawaina-test-without-a-map'),
     // Port 9 answers nobody.
     ROUTING_URL: routing?.url ?? 'http://127.0.0.1:9',

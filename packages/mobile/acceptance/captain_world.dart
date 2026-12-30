@@ -18,6 +18,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'customer_world.dart' show Json, TestMap, hospital, id, landmark, market, quba, requestId, wait;
 
+import 'safety_world.dart';
+
 export 'customer_world.dart'
     show
         Json,
@@ -141,7 +143,7 @@ class CaptainPhone {
 }
 
 /// A Nawaina in this process, as a captain sees it.
-class CaptainWorld {
+class CaptainWorld with SafetyWorld {
   bool isCut = false;
   String? losesAnswerTo;
   final refusals = <String, (int, Json)>{};
@@ -161,7 +163,7 @@ class CaptainWorld {
   Json car = {'vehicleType': 'taxi', 'model': 'كيا ريو', 'colour': 'أصفر', 'plate': 'حلب 123456'};
   Json home = {
     ...{'supportPhone': null, 'announcement': null, 'ordersPaused': null, 'pricesRiseAt': null},
-    ...{'resendOrderMinutes': 2, 'captainsPerRound': 3, 'serviceArea': null},
+    ...{'resendOrderMinutes': 2, 'captainsPerRound': 3, 'serviceArea': null, 'policePhone': policePhone},
   };
   List<Json> landmarks = [
     landmark(hospital, 'hospital'),
@@ -317,6 +319,9 @@ class CaptainWorld {
 
   http.Response _of(String name, http.Request request) {
     if (refusals[name] case (final status, final more)?) return _problem(status, more);
+    if (ofSafety(name, request, now: now) case (final status, final shown)?) {
+      return shown == null ? http.Response('', status) : _json(status, shown);
+    }
     final body = request.body.isEmpty ? <String, dynamic>{} : bodyOf(request);
     // What was done without internet to a ride that had ended is only noted. The first of it has to be late.
     if (name.startsWith('POST captain/rides/ID/') && ride?['state'] == 'cancelled') {
@@ -671,7 +676,10 @@ class CaptainWorld {
 }
 
 class CaptainApp {
-  CaptainApp(this.tester, this.world, this.phone, this.map);
+  CaptainApp(this.tester, this.world, this.phone, this.map, this.hands);
+
+  /// The dialler and what else the phone opens.
+  final SafetyPhone hands;
   final WidgetTester tester;
   final CaptainWorld world;
   final CaptainPhone phone;
@@ -701,6 +709,7 @@ Future<CaptainApp> open(
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   final nawainaWorld = world ?? CaptainWorld();
   final his = (phone ?? CaptainPhone(tester))..listen();
+  final hands = SafetyPhone(tester)..listen();
   if (!again) {
     FlutterSecureStorage.setMockInitialValues({
       'nawaina-signed-in': jsonEncode({'token': 'a-token', ...nawainaWorld.me}),
@@ -712,7 +721,7 @@ Future<CaptainApp> open(
   await tester.pumpWidget(await nawaina(MobileApp.captain, nawainaWorld.client));
   await wait(tester, 1500);
   addTearDown(() => tester.pumpWidget(const SizedBox()));
-  final app = CaptainApp(tester, nawainaWorld, his, map);
+  final app = CaptainApp(tester, nawainaWorld, his, map, hands);
   if (isPrepared && !again) {
     // Everything is allowed already, so it only takes one press.
     final ready = find.byWidgetPredicate(

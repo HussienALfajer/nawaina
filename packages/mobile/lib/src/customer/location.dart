@@ -51,6 +51,41 @@ abstract final class PhoneLocation {
     }
   }
 
+  /// Says from now on where the phone is, also behind another app. The words stand on the phone meanwhile. Called
+  /// before the other app opens, because from behind it nobody may begin (Android).
+  static Future<void> follow(
+    String title,
+    String text, {
+    required void Function(Spot spot, double accuracy, Duration age) onFound,
+  }) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'position') return;
+      final found = call.arguments as Map<Object?, Object?>;
+      onFound(
+        (
+          longitude: (found['longitude']! as num).toDouble(),
+          latitude: (found['latitude']! as num).toDouble(),
+        ),
+        (found['accuracy']! as num).toDouble(),
+        Duration(milliseconds: (found['age'] as num?)?.toInt() ?? 0),
+      );
+    });
+    return _do('follow', {'title': title, 'text': text});
+  }
+
+  static Future<void> unfollow() {
+    _channel.setMethodCallHandler(null);
+    return _do('unfollow');
+  }
+
+  static Future<void> _do(String method, [Object? what]) async {
+    try {
+      await _channel.invokeMethod<Object?>(method, what);
+    } on Object catch (error) {
+      debugPrint('The phone did not do «$method»: ${error.runtimeType}');
+    }
+  }
+
   /// The page of the phone where it can be switched on or allowed.
   static Future<void> openSettings() async {
     try {

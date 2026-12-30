@@ -3,7 +3,7 @@ import { approveTariff, nextInSyria, type Period, periods, RATES } from '@nawain
 import { openAccount } from '@nawaina/test-environment/staff';
 import type { Page } from '@playwright/test';
 import { fits, test } from './city.ts';
-import { button, expect, PC, PHONE } from './panel.ts';
+import { button, choiceNow, expect, PC, PHONE } from './panel.ts';
 
 const FIELDS = {
   opening: 'الفتح',
@@ -86,7 +86,7 @@ test('AC-14 AC-15 old and new price, both warnings, «تراجع» changes nothi
 
   await field(page, 'kmInside').fill('31');
   await button(page, REVIEW).click();
-  await expect(button(page, 'الآن')).toBeDisabled();
+  await expect(choiceNow(page)).toBeDisabled();
   await expect(page.getByText('السعر الذي يرتفع لا يبدأ الآن. نعلنه للزبائن قبل موعده.')).toBeVisible();
   await button(page, 'منتصف الليل').click();
   await button(page, 'اعتمدها لموعدها').click();
@@ -102,8 +102,8 @@ test('AC-14 a price that only falls may start now', async ({ page, nawaina, insi
   await inside('owner', '/tariff');
   await field(page, 'minute').fill('2');
   await button(page, REVIEW).click();
-  await expect(button(page, 'الآن')).toBeEnabled();
-  await button(page, 'الآن').click();
+  await expect(choiceNow(page)).toBeEnabled();
+  await choiceNow(page).click();
   await button(page, 'اعتمدها الآن').click();
   await expect(button(page, 'لم يتغيّر شيء')).toBeVisible();
   await expect(field(page, 'minute')).toHaveValue('2');
@@ -203,7 +203,7 @@ test('AC-19 what was typed stays when saving fails, and is sent once', async ({ 
   await inside('owner', '/tariff');
   await field(page, 'minute').fill('2');
   await button(page, REVIEW).click();
-  await button(page, 'الآن').click();
+  await choiceNow(page).click();
   let lose = true;
   const keys: (string | undefined)[] = [];
   await page.route('**/v1/admin/tariffs', async (route) => {

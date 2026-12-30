@@ -1,6 +1,5 @@
 // The map library and our own map (ADR-0004). Loaded only when a page shows a map, because it is as
 // large as the rest of the panel.
-import { placeColour, timeOf } from '@nawaina/web';
 import {
   addProtocol,
   type ExpressionSpecification,
@@ -13,7 +12,9 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
-import { textOf } from './texts.ts';
+import { placeColour } from '../List.tsx';
+import { timeOf } from '../motion.ts';
+import { textOf } from '../Text.tsx';
 
 setWorkerUrl(workerUrl);
 
@@ -28,8 +29,14 @@ const AROUND = 56;
 const BESIDE_BUTTONS = 80;
 /** The pin stands above its point. */
 const ABOVE_PIN = 72;
-const roomFor = (points: Point[]) =>
-  points.length > 1 ? { top: ABOVE_PIN, right: AROUND, bottom: AROUND, left: BESIDE_BUTTONS } : AROUND;
+const roomFor = (points: Point[], { clientHeight }: HTMLElement) => {
+  // On a phone that lies on its side the map is low. What leaves no room for the points shows none of them.
+  const share = Math.min(1, (clientHeight * 0.6) / (ABOVE_PIN + AROUND));
+  const [top, bottom] = [ABOVE_PIN * share, AROUND * share];
+  return points.length > 1
+    ? { top, right: AROUND, bottom, left: BESIDE_BUTTONS }
+    : { top: bottom, right: AROUND, bottom, left: AROUND };
+};
 
 /** What a colour of the look is at this moment, by day or by night, in a form that WebGL reads. */
 function reader() {
@@ -201,7 +208,7 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
       layers: layers(look.colour),
     },
     bounds: boundsOf(view),
-    fitBoundsOptions: { padding: roomFor(view), maxZoom: 15.5 },
+    fitBoundsOptions: { padding: roomFor(view, container), maxZoom: 15.5 },
     maxBounds: ALL,
     maxZoom: 18.5,
     // The credit stands on the map as our own text.
@@ -228,7 +235,18 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
   map.once('load', () => {
     isLoaded = true;
   });
-  map.on('movestart', () => on.onBusy(true));
+  // What the view is on stays in it when the map becomes larger or smaller, until somebody moves it by hand.
+  let kept: { points: Point[]; maxZoom: number } | undefined = { points: view, maxZoom: 15.5 };
+  const fit = (duration: number) => {
+    if (!kept) return;
+    const { points, maxZoom } = kept;
+    map.fitBounds(boundsOf(points), { padding: roomFor(points, container), maxZoom, duration });
+  };
+  map.on('resize', () => fit(0));
+  map.on('movestart', ({ originalEvent }) => {
+    if (originalEvent instanceof Event) kept = undefined;
+    on.onBusy(true);
+  });
   map.on('dataloading', () => on.onBusy(true));
   map.on('move', on.onMove);
   map.on('idle', () => {
@@ -284,11 +302,17 @@ export function openMap(container: HTMLElement, view: Point[], on: Listener) {
     /** Brings a point into the view, when it is outside. */
     show({ longitude, latitude }: Point) {
       if (map.getBounds().contains([longitude, latitude])) return;
+      kept = undefined;
       map.panTo([longitude, latitude], { duration: timeOf('glide') });
     },
-    zoom: (by: 1 | -1) => map.zoomTo(map.getZoom() + by, { duration: timeOf('glide') / 2 }),
-    goTo: (points: Point[]) =>
-      map.fitBounds(boundsOf(points), { padding: roomFor(points), maxZoom: 16.5, duration: timeOf('glide') }),
+    zoom(by: 1 | -1) {
+      kept = undefined;
+      map.zoomTo(map.getZoom() + by, { duration: timeOf('glide') / 2 });
+    },
+    goTo(points: Point[]) {
+      kept = { points, maxZoom: 16.5 };
+      fit(timeOf('glide'));
+    },
     setNames(places: NamedPoint[]) {
       named = places;
       drawNames();

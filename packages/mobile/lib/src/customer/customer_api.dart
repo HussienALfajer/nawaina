@@ -198,6 +198,30 @@ class CustomerApi extends PersonApi {
     },
   );
 
+  /// The link of this ride for the family. Asked for again it is the same one.
+  Future<Answer<String>> share(String id, {Duration within = giveUpAfter}) => ask(
+    (givenUp) =>
+        api.server.sharing.shareRide(id: id, idempotencyKey: _key(), abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      ShareRide200(:final value) => Got(value.url),
+      ShareRideDefault(:final value) => Refused(value),
+    },
+    within: within,
+  );
+
+  Future<Answer<void>> stopSharing(String id) => ask(
+    (givenUp) => api.server.sharing.stopSharingRide(
+      id: id,
+      idempotencyKey: _key(),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      StopSharingRide204() => const Got(null),
+      StopSharingRideDefault(:final value) => Refused(value),
+    },
+  );
+
   Future<Answer<HeldPrice>> proposeDestination(String id, Place to) => ask(
     (givenUp) => api.server.customerRide.proposeDestination(
       id: id,

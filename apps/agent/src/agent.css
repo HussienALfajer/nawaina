@@ -796,8 +796,8 @@ button.line {
   justify-items: center;
   padding: var(--space-near);
   border-radius: var(--corner-card);
-  color: var(--on-dark);
-  background: var(--on-brand);
+  color: var(--on-brand);
+  background: var(--brand);
   text-align: center;
 }
 

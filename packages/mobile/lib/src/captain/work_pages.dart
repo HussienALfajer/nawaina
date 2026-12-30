@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -111,7 +112,7 @@ class _OffPageState extends State<OffPage> {
               key: ValueKey(text),
               child: Notice(kind: kind, text: text),
             ),
-          if (session.purse.waiting != null) WaitingLine(session),
+          if (session.purse.aside != null) WaitingLine(session),
           if (session.office.papers.any((one) => one.isSaid))
             PaperNotices(office: session.office, onPhotograph: widget.onPhotograph),
           if (notice case (final text, final action, final press)?)
@@ -189,6 +190,16 @@ class _OffPageState extends State<OffPage> {
   }
 }
 
+/// How much of the map its two pills need, with the edge of the paper that lies over it.
+double _pillsEnd(BuildContext context) {
+  final line = MediaQuery.textScalerOf(context).scale(LookType.strong.fontSize!) * LookType.strong.height!;
+  return MediaQuery.paddingOf(context).top +
+      14 +
+      2 * max(LookSize.touch, line + 8) +
+      3 * LookSpace.tight +
+      26;
+}
+
 /// At work, until the next order comes.
 class IdlePage extends StatelessWidget {
   const IdlePage({
@@ -213,7 +224,7 @@ class IdlePage extends StatelessWidget {
     final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
     final hasPaper = session.office.papers.any((one) => one.isSaid);
-    final asks = session.purse.waiting != null;
+    final asks = session.purse.aside != null;
     final hasNotice = said != null || !works || hasPaper || asks;
     return Arriving(
       after: waitOf(context),
@@ -223,6 +234,8 @@ class IdlePage extends StatelessWidget {
             : hasNotice
             ? .37
             : .46,
+        // The two pills stay free of the paper.
+        least: session.purse.money == null ? 120 : _pillsEnd(context),
         isTab: true,
         map: CityMap(
           MapScene(

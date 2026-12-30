@@ -85,6 +85,12 @@ class Purse {
     _ => null,
   };
 
+  /// The question that is a yellow line now.
+  CaptainMoneyHandover? get aside => switch (waiting) {
+    final one? when one.id == kept.aside => one,
+    _ => null,
+  };
+
   /// What has to be asked or told now.
   CaptainMoneyHandover? get asked => switch (money?.handover) {
     final one? when one.id != (stateOf(one) == HandoverState.waiting ? kept.aside : kept.closed) => one,
@@ -113,7 +119,7 @@ class Purse {
 
   // --- the answer
 
-  /// True for «نعم», false for «لا», null while nobody waits.
+  /// True for yes, false for no, null while nobody waits.
   bool? answering;
 
   /// Why the answer did not arrive.

@@ -136,7 +136,7 @@ await run(async ({ database, secrets }) => {
       .select('id')
       .where('number', '=', number)
       .executeTakeFirstOrThrow();
-    captains.push({ name, token: await enter(id, 'captain') });
+    captains.push({ name, number, token: await enter(id, 'captain') });
   }
   const customers = [];
   for (const { number, name, gender } of CUSTOMERS) {

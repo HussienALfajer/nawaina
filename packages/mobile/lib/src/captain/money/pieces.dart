@@ -27,8 +27,11 @@ String timeLeft(Texts texts, Duration left) {
 
 /// The balance, large on yellow.
 class BalanceHead extends StatelessWidget {
-  const BalanceHead(this.balance, {this.text, this.button, super.key});
+  const BalanceHead(this.balance, {this.from, this.text, this.button, super.key});
   final int balance;
+
+  /// What it was a moment ago. Its digits turn from there.
+  final int? from;
   final String? text;
   final Widget? button;
 
@@ -47,7 +50,9 @@ class BalanceHead extends StatelessWidget {
         spacing: LookSpace.hair,
         children: [
           Text(Texts.of(context).balanceNow, textAlign: TextAlign.center, style: words),
-          Center(child: _Large(balance, colour: ink)),
+          Center(
+            child: _Large(balance, from: from, colour: ink),
+          ),
           if (text case final text?) Text(text, textAlign: TextAlign.center, style: words),
           if (button case final button?)
             Padding(
@@ -61,8 +66,11 @@ class BalanceHead extends StatelessWidget {
 }
 
 class _Large extends StatelessWidget {
-  const _Large(this.minor, {required this.colour});
+  const _Large(this.minor, {required this.colour, this.from});
   final int minor;
+
+  /// Nobody may read another amount than this one, not even for a moment.
+  final int? from;
   final Color colour;
 
   @override
@@ -70,8 +78,10 @@ class _Large extends StatelessWidget {
     fit: BoxFit.scaleDown,
     child: Rolling(
       minor,
+      from: from ?? minor,
       style: (isLowScreen(context) ? LookType.orderPriceLow : LookType.price).copyWith(color: colour),
       end: currency,
+      apart: LookSpace.close,
       endStyle: LookType.cardTitle.copyWith(color: colour),
     ),
   );
@@ -120,6 +130,28 @@ class BalancePill extends StatelessWidget {
   }
 }
 
+/// Two things beside each other, and with large letters below each other.
+class BesideOrBelow extends StatelessWidget {
+  const BesideOrBelow({required this.first, required this.second, super.key});
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) => hasLargeText(context)
+      ? Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: LookSpace.tight,
+          children: [first, second],
+        )
+      : Row(
+          spacing: LookSpace.close,
+          children: [
+            Expanded(child: first),
+            second,
+          ],
+        );
+}
+
 /// A question that the captain put aside. It goes away with its time.
 class WaitingLine extends StatelessWidget {
   const WaitingLine(this.session, {super.key});
@@ -132,7 +164,7 @@ class WaitingLine extends StatelessWidget {
     return LineComes(
       child: EverySecond(
         builder: (context) {
-          final one = session.purse.waiting;
+          final one = session.purse.aside;
           if (one == null) return const SizedBox.shrink();
           final title = texts.didYouPayAmount(amount(one.amount));
           final text = texts.waitsForYou(timeLeft(texts, one.endsAt.difference(session.now)));
@@ -149,16 +181,18 @@ class WaitingLine extends StatelessWidget {
               child: Row(
                 spacing: LookSpace.close,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: ink,
-                      borderRadius: const BorderRadius.all(LookCorner.tile),
+                  // Large letters need its room.
+                  if (!hasLargeText(context))
+                    Container(
+                      width: 42,
+                      height: 42,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ink,
+                        borderRadius: const BorderRadius.all(LookCorner.tile),
+                      ),
+                      child: LookIcon(LookIcons.wallet, colour: LookColours.day.brand),
                     ),
-                    child: LookIcon(LookIcons.wallet, colour: LookColours.day.brand),
-                  ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -206,6 +240,7 @@ List<Widget> handoverSheet(
         child: switch (state) {
           HandoverState.confirmed => BalanceHead(
             session.purse.money!.balance,
+            from: session.purse.money!.balance - one.amount,
             text: texts.grewBy(digits(one.amount), one.shop),
           ),
           HandoverState.cancelled => Say(texts.tookItBackWhat(sum)),

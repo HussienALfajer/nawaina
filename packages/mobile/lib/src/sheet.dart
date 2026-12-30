@@ -60,11 +60,22 @@ Future<T?> showSheet<T>(
                 )
               : ListenableBuilder(
                   listenable: follows.by,
-                  builder: (context, _) => SheetPaper(
-                    title: follows.title(),
-                    onClose: () => Navigator.of(context).pop(),
-                    children: children(context),
-                  ),
+                  builder: (context, _) {
+                    final paper = SheetPaper(
+                      title: follows.title(),
+                      onClose: () => Navigator.of(context).pop(),
+                      children: children(context),
+                    );
+                    // Its edge goes along with what is said.
+                    return isStill
+                        ? paper
+                        : AnimatedSize(
+                            duration: LookMotion.lineComes,
+                            curve: comes,
+                            alignment: Alignment.topCenter,
+                            child: paper,
+                          );
+                  },
                 ),
         ),
       ),

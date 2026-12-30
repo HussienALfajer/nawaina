@@ -60,7 +60,7 @@ class _BalancePageState extends State<BalancePage> {
       builder: (context, one) => PaperPage(
         top: PageTop(title: texts.myBalance, onBack: widget.onBack),
         children: [
-          if (_purse.waiting != null) WaitingLine(widget.session),
+          if (_purse.aside != null) WaitingLine(widget.session),
           one(
             BalanceHead(
               _purse.money!.balance,
@@ -210,23 +210,18 @@ class _Line extends StatelessWidget {
           spacing: LookSpace.close,
           children: [
             Expanded(
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: LookSpace.close,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: LookType.strong.copyWith(color: colours.ink)),
-                      Text(time, style: LookType.small.copyWith(color: colours.soft)),
-                    ],
-                  ),
-                  Text(
-                    sum,
-                    style: LookType.strong.copyWith(color: line.amount > 0 ? colours.good : colours.ink),
-                  ),
-                ],
+              child: BesideOrBelow(
+                first: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: LookType.strong.copyWith(color: colours.ink)),
+                    Text(time, style: LookType.small.copyWith(color: colours.soft)),
+                  ],
+                ),
+                second: Text(
+                  sum,
+                  style: LookType.strong.copyWith(color: line.amount > 0 ? colours.good : colours.ink),
+                ),
               ),
             ),
             const Onward(),
@@ -347,60 +342,54 @@ class _Shop extends StatelessWidget {
       decoration: BoxDecoration(
         border: isFirst ? null : Border(top: BorderSide(color: colours.line)),
       ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: LookSpace.close,
-        runSpacing: LookSpace.tight,
-        children: [
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(shop.shop, style: LookType.strong.copyWith(color: colours.ink)),
-                Text(shop.address, style: LookType.small.copyWith(color: colours.soft)),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: LookSpace.tight,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isOpen ? colours.good : colours.edge,
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(words, style: LookType.label.copyWith(color: colours.ink)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Pressable(
-            label: texts.callShop(shop.shop),
-            onPress: () => unawaited(dial(shop.phone)),
-            corners: corners,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: LookSize.touch),
-              padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.hair),
-              decoration: BoxDecoration(
-                borderRadius: corners,
-                border: Border.all(color: colours.edge, width: 1.5),
-              ),
-              child: Row(
+      child: BesideOrBelow(
+        first: MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(shop.shop, style: LookType.strong.copyWith(color: colours.ink)),
+              Text(shop.address, style: LookType.small.copyWith(color: colours.soft)),
+              Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: LookSpace.tight,
                 children: [
-                  LookIcon(LookIcons.call, colour: colours.ink, size: 21),
-                  Text(texts.callIt, style: LookType.label.copyWith(color: colours.ink)),
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isOpen ? colours.good : colours.edge,
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(words, style: LookType.label.copyWith(color: colours.ink)),
+                  ),
                 ],
               ),
+            ],
+          ),
+        ),
+        second: Pressable(
+          label: texts.callShop(shop.shop),
+          onPress: () => unawaited(dial(shop.phone)),
+          corners: corners,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: LookSize.touch),
+            padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.hair),
+            decoration: BoxDecoration(
+              borderRadius: corners,
+              border: Border.all(color: colours.edge, width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: LookSpace.tight,
+              children: [
+                LookIcon(LookIcons.call, colour: colours.ink, size: 21),
+                Text(texts.callIt, style: LookType.label.copyWith(color: colours.ink)),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

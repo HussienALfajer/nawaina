@@ -12,14 +12,19 @@ class Rolling extends StatefulWidget {
   const Rolling(
     this.minor, {
     required this.style,
+    this.from,
     this.end,
     this.endStyle,
     this.isEndBelow = false,
+    this.apart = LookSpace.hair,
     super.key,
   });
 
   /// An amount in minor units.
   final int minor;
+
+  /// What it shows first. Without it the digits begin at zero.
+  final int? from;
   final TextStyle style;
 
   /// What stands after it, such as the currency.
@@ -28,6 +33,9 @@ class Rolling extends StatefulWidget {
 
   /// Where the width is needed for something else.
   final bool isEndBelow;
+
+  /// Between the number and what stands after it.
+  final double apart;
 
   @override
   State<Rolling> createState() => _RollingState();
@@ -56,19 +64,19 @@ class _RollingState extends State<Rolling> {
 
   @override
   Widget build(BuildContext context) {
-    final text = digits(widget.minor);
+    final text = digits(_isThere ? widget.minor : widget.from ?? widget.minor);
     final isStill = MediaQuery.disableAnimationsOf(context);
     final height = MediaQuery.textScalerOf(context).scale(widget.style.fontSize!) * widget.style.height!;
     return Semantics(
       container: true,
-      label: [text, ?widget.end].join('\u00a0'),
+      label: [digits(widget.minor), ?widget.end].join('\u00a0'),
       excludeSemantics: true,
       child: Flex(
         direction: widget.isEndBelow ? Axis.vertical : Axis.horizontal,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: widget.isEndBelow ? CrossAxisAlignment.center : CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
-        spacing: widget.isEndBelow ? 0 : LookSpace.hair,
+        spacing: widget.isEndBelow ? 0 : widget.apart,
         children: [
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -92,7 +100,7 @@ class _RollingState extends State<Rolling> {
     if (value == null) return Text(letter, key: ValueKey((place, letter)), style: widget.style);
     return _Digit(
       key: ValueKey(place),
-      value: _isThere ? value : 0,
+      value: _isThere || widget.from != null ? value : 0,
       style: widget.style,
       height: height,
       duration: isStill ? Duration.zero : LookMotion.digits + LookMotion.digitsApart * (place - 1),

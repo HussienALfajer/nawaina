@@ -285,7 +285,9 @@ function Settling({ file, readAt, mayChange, again, onEnded }: SettlingProps) {
       <div className="card roomy settling" key={id + state} role="status">
         <Pill kind={state === 'confirmed' ? 'good' : 'warn'}>
           {state === 'confirmed' ? (
-            <Text id="settlementConfirmed" values={{ shop, amount: amount(settlement.amount) }} />
+            <span>
+              <Text id="settlementConfirmed" values={{ shop, amount: amount(settlement.amount) }} />
+            </span>
           ) : (
             <Text id={state === 'declined' ? 'settlementDeclined' : 'settlementExpired'} />
           )}

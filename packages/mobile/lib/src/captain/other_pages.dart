@@ -316,7 +316,7 @@ class CaptainAccountPage extends StatelessWidget {
         isTab: true,
         children: [
           one(PageTitle(texts.myAccount)),
-          if (session.purse.waiting != null) WaitingLine(session),
+          if (session.purse.aside != null) WaitingLine(session),
           one(
             Pressable(
               label: [person.name, ltr(shownNumber(person.number))].join(texts.comma),

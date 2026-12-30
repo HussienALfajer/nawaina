@@ -14,6 +14,9 @@
 //   pnpm try phone --device … dump, tap <text>, has <text>, digits <n>, type <latin>, key <name>, shot <name>,
 //                                              at <longitude,latitude>, cut, back, sleep <seconds>: any number of them
 //   pnpm try customer order [<from> <to>] | get | cancel | ask <METHOD> <path> [<json>]
+//   pnpm try shop top-up <pounds> | cancel   an invented shop takes cash of the captain of --captain, or takes it back
+//   pnpm try money --device emulator-5580      the captain app at work: the question of a shop put aside, answered and taken
+//                                              back, the balance and where to pay, with a picture of every state
 //   pnpm try sheet <name> <picture> ...        pictures side by side
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -29,7 +32,7 @@ import { adb } from './mobile.mjs';
 import { buildServer, node, output, root, serverBuild } from './run.mjs';
 
 const HELP =
-  'Say what: `pnpm try borrow|return|enter|ride|lead|phone|customer|sheet`. The head of scripts/try.mjs explains each.';
+  'Say what: `pnpm try borrow|return|enter|ride|lead|money|phone|customer|shop|sheet`. The head of scripts/try.mjs explains each.';
 const folder = resolve(root, 'build/try');
 const picture = (name) => join(folder, `${name}.png`);
 mkdirSync(folder, { recursive: true });
@@ -256,13 +259,13 @@ async function people() {
 }
 let world = existsSync(kept) ? JSON.parse(readFileSync(kept, 'utf8')) : undefined;
 
-async function ask(method, path, body) {
+async function ask(method, path, body, of = () => ({ Authorization: `Bearer ${world.customers[0].token}` })) {
   world ??= await people();
   const send = () =>
     fetch(`http://127.0.0.1:${port}/v1/${path}`, {
       method,
       headers: {
-        Authorization: `Bearer ${world.customers[0].token}`,
+        ...of(),
         ...(method !== 'GET' && { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() }),
       },
       ...(method !== 'GET' && { body: JSON.stringify(body ?? {}) }),
@@ -307,6 +310,67 @@ async function customer([first, ...more]) {
   else if (first === 'ask' && more.length >= 2)
     console.log(JSON.stringify(await ask(more[0], more[1], more[2] && JSON.parse(more[2]))));
   else stop('`pnpm try customer` takes order, get, cancel or ask.');
+}
+
+// ---- A shop that takes cash
+
+const asShop = (method, path, body) =>
+  ask(method, `agent/${path}`, body, () => ({ Cookie: `__Host-nawaina-agent=${world.agents[0].token}` }));
+async function topUp(pounds) {
+  const { captain } = await asShop('POST', 'captains', { number: `+963${values.captain.slice(1)}` });
+  if (!captain) stop(`Nobody has the number ${values.captain}. \`pnpm captain:add\` adds this captain.`);
+  return asShop('POST', 'top-ups', { captainId: captain.id, amount: Number(pounds) * 100 });
+}
+async function takeBack() {
+  const { topUps } = await asShop('GET', 'home');
+  const one =
+    topUps.find(({ state }) => state === 'waiting') ?? stop('Nothing waits for an answer at this shop.');
+  await asShop('POST', `top-ups/${one.id}/cancel`);
+}
+async function shop([first, pounds]) {
+  if (first === 'top-up' && Number(pounds) > 0) console.log(JSON.stringify(await topUp(pounds)));
+  else if (first === 'cancel') await takeBack();
+  else stop('`pnpm try shop` takes top-up with an amount, or cancel.');
+}
+
+/** The captain is at work (`pnpm try enter`) and nobody orders meanwhile. */
+async function money() {
+  const { phone, has, tap, connect } = await openPhone();
+  const taken = [];
+  const shot = async (name) => {
+    await sleep(1_200);
+    const file = `money-${String(taken.length + 1).padStart(2, '0')}-${name}`;
+    await phone.screenshot(file);
+    taken.push(picture(file));
+  };
+  await connect();
+  await has(texts.waitForNext, 40);
+  await topUp(300);
+  await has(texts.didYouPay);
+  await shot('question');
+  await tap(texts.close);
+  await has('300');
+  await shot('put-aside');
+  await tap(texts.didYouPayAmount.split('{')[0].trim());
+  await has(texts.didYouPay);
+  await tap(texts.yesPaid.split('{')[0].trim());
+  await has(texts.topUpArrived);
+  await shot('arrived');
+  await tap(texts.done);
+  await topUp(200);
+  await has(texts.didYouPay);
+  await takeBack();
+  await has(texts.shopTookItBack);
+  await shot('taken-back');
+  await tap(texts.done);
+  await tap(texts.myBalance);
+  await has(texts.howToTopUp);
+  await shot('balance');
+  await tap(texts.howToTopUp);
+  await has(texts.payStep1);
+  await shot('where-to-pay');
+  await tap(texts.close);
+  await sheet('money', taken);
 }
 
 // ---- One whole ride
@@ -631,8 +695,10 @@ try {
   else if (what === 'enter') await enter();
   else if (what === 'ride') await ride();
   else if (what === 'lead') await lead();
+  else if (what === 'money') await money();
   else if (what === 'phone' && rest.length > 0) await phoneSteps(rest);
   else if (what === 'customer') await customer(rest);
+  else if (what === 'shop') await shop(rest);
   else if (what === 'sheet' && rest.length > 1) await sheet(rest[0], rest.slice(1));
   else stop(HELP);
 } catch (error) {

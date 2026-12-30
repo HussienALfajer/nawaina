@@ -3816,7 +3816,7 @@ class TextsAr extends Texts {
   String get lessThanPrice => 'اكتب أقل من السعر';
 
   @override
-  String get reportTooLate => 'مرّت 48 ساعة على هذه الرحلة، فلم نعد نستطيع أن نسأل الزبون عنها.';
+  String get reportTooLate => 'مرّ وقت طويل على هذه الرحلة، فلم نعد نستطيع أن نسأل الزبون عنها.';
 
   @override
   String get reportSent => 'وصلنا بلاغك';
@@ -3835,6 +3835,11 @@ class TextsAr extends Texts {
   @override
   String reportYesWhat(String amount) {
     return 'تأكدنا أن الزبون لم يدفع كاملًا. أعدنا $amount إلى رصيدك.';
+  }
+
+  @override
+  String commissionBackAfterAll(String amount) {
+    return 'أعدنا $amount إلى رصيدك. تجد السبب في «رصيدي».';
   }
 
   @override
@@ -3940,7 +3945,7 @@ class TextsAr extends Texts {
 
   @override
   String topUpTakenBack(String shop) {
-    return 'ألغينا شحن من $shop';
+    return 'ألغينا شحنًا من $shop';
   }
 
   @override

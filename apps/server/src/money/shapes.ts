@@ -153,7 +153,7 @@ export const Balance = z
       .object({ most: Money.describe('In whole notes of 10 SYP.') })
       .meta({ id: 'Refund' })
       .optional()
-      .describe('What was paid in and not used, and so may be given back in cash (MON-19).'),
+      .describe('What was paid in and not used, and so may be given back in cash (CAP-25).'),
   })
   .meta({ id: 'Balance' });
 export type Balance = z.infer<typeof Balance>;

@@ -307,6 +307,7 @@ function Commission({ ride, commission, mayCorrect, again, onEnded, onDone }: Co
             rideId={ride.id}
             to={placeName(ride.to)}
             commission={of}
+            needsSecond={commission.needsSecond}
             {...{ again, onEnded }}
             onDone={(words) => {
               setOpen(false);

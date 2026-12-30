@@ -61,6 +61,14 @@ test('AC-8 support does not learn from the list what is settled with an agent', 
   expect(asked.state).toBe('waiting');
   expect((await decisionsOf(nawaina, owner)).corrections.map((one) => one.id)).toContain(asked.id);
   expect((await decisionsOf(nawaina, support)).corrections.map((one) => one.id)).not.toContain(asked.id);
+  // A top-up concerns the captain too, so it stands there, without the shop.
+  const paid = await topUp(nawaina, agent, captain, 500_00);
+  const wrong = await corrected(nawaina, accountant, { handoverId: paid.id });
+  const seen = async (person: typeof support) =>
+    (await decisionsOf(nawaina, person)).corrections.find((one) => one.id === wrong.id);
+  expect(await seen(support)).toMatchObject({ agent: null, captain: { id: captain.id } });
+  expect(await seen(owner)).toMatchObject({ agent: { id: agent.id } });
+  expect((await accountOf(nawaina, support, captain)).waiting).toMatchObject([{ agent: null }]);
 });
 
 test('AC-8 no other role, no phone and nobody without a session has a way in', async () => {

@@ -14,6 +14,7 @@ import { numberOf } from '../rides/shapes.ts';
 import { settingAt } from '../settings/settings.ts';
 import { writeLog } from '../staff/audit-log.ts';
 import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
+import { may } from '../staff/roles.ts';
 import type { Person } from '../staff/sessions.ts';
 import { Cash, Page } from './agent.controller.ts';
 import { lastPayout, payoutIn } from './agent-home.ts';
@@ -32,7 +33,7 @@ import {
   withdraw,
 } from './corrections.ts';
 import { cancel, writePayout } from './handovers.ts';
-import { Balance, Money, Payout } from './shapes.ts';
+import { Balance, BalanceLine, Money, Payout } from './shapes.ts';
 import { balanceStatement } from './statement.ts';
 
 export const Alone = {
@@ -44,7 +45,7 @@ export const Alone = {
 export async function aloneOn(
   db: Kysely<DB>,
   person: Person,
-  account: { captainId: string } | { agentId: string },
+  account: { captainId: string; withoutAgents?: boolean } | { agentId: string },
 ): Promise<{ alone: number; limit: number; waiting: Correction[] }> {
   const [kind, owner] =
     'captainId' in account ? ['captain_balance', account.captainId] : ['top_up_agent', account.agentId];
@@ -56,11 +57,21 @@ export async function aloneOn(
   return { alone: toAmount(rows[0]?.alone ?? '0'), limit, waiting };
 }
 
+const AccountLine = BalanceLine.extend({
+  isMarked: z.boolean().describe('Its ride carries a mark, so the commission can be given back from there.'),
+  needsSecond: z
+    .enum(['limit', 'captain', 'agent', 'share'])
+    .nullable()
+    .describe(
+      'Why this person cannot take this hand-over back alone: it is above the limit, they have moved too much today for this captain or this agent, or the share of the agent brings it above the limit.',
+    ),
+}).meta({ id: 'AccountLine' });
+type AccountLine = z.infer<typeof AccountLine>;
 const CaptainAccount = z
   .object({
     ...Balance.shape,
     payout: Payout.nullable().describe('The last one, as long as it waits and for an hour after its end.'),
-    marked: z.array(z.uuid()).describe('The rides of these lines that carry a mark, by their ID.'),
+    lines: z.array(AccountLine).describe('The newest first.'),
     ...Alone,
   })
   .meta({ id: 'CaptainAccount' });
@@ -112,15 +123,13 @@ export class CorrectionsController {
       .where('k.id', '=', idIn(id))
       .executeTakeFirst();
     if (!captain) throw new ProblemError(404, 'not_found', 'No captain has this ID');
+    const seesAgents = await may(this.#database, person.role, 'readMoney');
     const [statement, alone] = await Promise.all([
       balanceStatement(this.#database, id, before),
-      aloneOn(this.#database, person, { captainId: id }),
+      aloneOn(this.#database, person, { captainId: id, withoutAgents: !seesAgents }),
     ]);
-    const marked = await markedOf(
-      this.#database,
-      statement.lines.flatMap(({ ride }) => ride?.id ?? []),
-    );
-    return { ...statement, payout: payoutIn(captain.payout), marked, ...alone };
+    const lines = await linesFor(this.#database, person, statement.lines, alone);
+    return { ...statement, lines, payout: payoutIn(captain.payout), ...alone };
   }
 
   @Get('decisions')
@@ -293,15 +302,54 @@ export class CorrectionsController {
   }
 }
 
-async function markedOf(db: Kysely<DB>, rides: string[]): Promise<string[]> {
-  if (rides.length === 0) return [];
-  const rows = await db
-    .selectFrom('rides')
-    .select('id')
-    .where('id', 'in', rides)
-    .where(sql<boolean>`cardinality(marks) > 0`)
-    .execute();
-  return rows.map(({ id }) => id);
+/** The lines, with what whoever stands in the office has to know about each. */
+async function linesFor(
+  db: Kysely<DB>,
+  person: Person,
+  lines: BalanceLine[],
+  { alone, limit }: { alone: number; limit: number },
+): Promise<AccountLine[]> {
+  const rides = lines.flatMap(({ ride }) => ride?.id ?? []);
+  const handed = lines.flatMap(({ handoverId, takesBack }) => (takesBack ? [] : (handoverId ?? [])));
+  const marked = rides.length
+    ? await db
+        .selectFrom('rides')
+        .select('id')
+        .where('id', 'in', rides)
+        .where(sql<boolean>`cardinality(marks) > 0`)
+        .execute()
+    : [];
+  // Taking a top-up back moves the amount on both accounts, and the share on the one of the agent besides.
+  const moved = handed.length
+    ? await db
+        .selectFrom('cash_handovers')
+        .select(['id', 'amount'])
+        .select([
+          sql<string>`amount + coalesce(amount * share_rate / 1000, 0)`.as('with_share'),
+          sql<
+            string | null
+          >`case when kind = 'top_up' then left_alone('top_up_agent', agent_id, ${person.id}) end`.as(
+            'alone_on_agent',
+          ),
+        ])
+        .where('id', 'in', handed)
+        .execute()
+    : [];
+  const secondFor = (row: (typeof moved)[number]): AccountLine['needsSecond'] => {
+    const of = toAmount(row.amount);
+    if (of > limit) return 'limit';
+    if (of > alone) return 'captain';
+    if (row.alone_on_agent === null || toAmount(row.with_share) <= toAmount(row.alone_on_agent)) return null;
+    return toAmount(row.with_share) > limit ? 'share' : 'agent';
+  };
+  return lines.map((line) => {
+    const row = line.takesBack ? undefined : moved.find(({ id }) => id === line.handoverId);
+    return {
+      ...line,
+      isMarked: marked.some(({ id }) => id === line.ride?.id),
+      needsSecond: row ? secondFor(row) : null,
+    };
+  });
 }
 
 async function payoutOf(db: Kysely<DB>, captainId: string): Promise<OnePayout> {

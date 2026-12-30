@@ -1,4 +1,5 @@
 import {
+  type AccountLine,
   type BalanceLine,
   type CaptainAccount,
   type CaptainFile,
@@ -351,6 +352,12 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
   const most = data.refund?.most ?? 0;
   const close = () => setOpen(undefined);
   const { alone, limit } = data;
+  /** Somebody has asked to take this line back, and nobody has said yes. */
+  const waitsForYes = ({ handoverId, ride, takesBack }: BalanceLine) =>
+    !takesBack &&
+    data.waiting.some((one) =>
+      handoverId ? one.handoverId === handoverId : ride && one.ride?.id === ride.id,
+    );
   const done = (words: React.ReactNode) => {
     close();
     say(words);
@@ -434,32 +441,37 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
             </div>
           )}
         </div>
-        <StatementOf<BalanceLine>
+        <StatementOf<AccountLine>
           first={data}
           readOlder={(before, signal) => readCaptainAccount({ path: { id }, query: { before }, signal })}
           onEnded={onEnded}
           titleOf={(line) => <LineTitle line={line} />}
-          below={({ ride, takesBack }) =>
-            ride &&
-            (takesBack ? (
-              ride.to && <>، {ride.to}</>
-            ) : (
-              <Text
-                id="commissionFrom"
-                values={{ rate: <Percent of={ride.rate} />, price: digits(ride.price) }}
-              />
-            ))
-          }
+          below={(line) => (
+            <>
+              {line.ride &&
+                (line.takesBack ? (
+                  line.ride.to && <>، {line.ride.to}</>
+                ) : (
+                  <Text
+                    id="commissionFrom"
+                    values={{ rate: <Percent of={line.ride.rate} />, price: digits(line.ride.price) }}
+                  />
+                ))}
+              {waitsForYes(line) && (
+                <>
+                  ، <Text id="takingBackWaitsShort" />
+                </>
+              )}
+            </>
+          )}
           movedBy={({ amount: of }) => of}
           details={(line) => <LineDetails line={line} />}
           actions={(line, closeLine) => {
             const { kind, ride, handoverId, isTakenBack } = line;
-            const waits = data.waiting.some((one) =>
-              handoverId ? one.handoverId === handoverId : ride && one.ride?.id === ride.id,
-            );
+            const waits = waitsForYes(line);
             return (
               <>
-                {ride && !line.takesBack && data.marked.includes(ride.id) && (
+                {ride && !line.takesBack && line.isMarked && (
                   <Notice
                     kind="warning"
                     {...(person.permissions.includes('readRides') && {
@@ -473,7 +485,7 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
                   <Notice kind="information">
                     <Text id={ride ? 'commissionGone' : 'lineGone'} />
                   </Notice>
-                ) : waits && !line.takesBack ? (
+                ) : waits ? (
                   <Notice kind="information">
                     <Text id="takingBackWaits" />
                   </Notice>
@@ -483,8 +495,8 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
                   mayPay &&
                   mayCorrect && (
                     <TakeBack
-                      {...{ kind, handoverId, alone, limit, onEnded, again }}
-                      amount={Math.abs(line.amount)}
+                      {...{ kind, handoverId, limit, onEnded, again }}
+                      second={line.needsSecond}
                       onDone={(words) => {
                         closeLine();
                         done(words);

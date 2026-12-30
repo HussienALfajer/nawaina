@@ -90,7 +90,8 @@ class _FinishedPageState extends State<FinishedPage> {
     final report = session.reports.of(ride.json);
     final canReport = session.kept.steps.isEmpty && session.reports.canReport(ride.json);
     // What we can do about it comes before the next ride.
-    final asksFirst = canReport && received < ride.price;
+    final isLess = received < ride.price;
+    final asksFirst = canReport && isLess;
     final waits = session.waitsForCommissionOf(ride) && session.purse.standing != null;
     return YellowPage(
       child: Theme(
@@ -113,7 +114,7 @@ class _FinishedPageState extends State<FinishedPage> {
               spacing: LookSpace.tight,
               children: [
                 // Nothing is ticked off when a part of the price is missing, and what can be done about it is seen sooner.
-                if (received >= ride.price)
+                if (!isLess)
                   ExcludeSemantics(
                     child: RoundMark(
                       LookIcons.check,
@@ -149,6 +150,18 @@ class _FinishedPageState extends State<FinishedPage> {
               ),
             if (session.isOffline || session.kept.steps.isNotEmpty)
               Notice(kind: NoticeKind.offline, text: texts.keptOnPhone),
+            // Before the ticket too, and it stays there with its answer.
+            if (isLess)
+              if (report != null)
+                ReportCard(session: session, report: report, its: its)
+              else if (canReport)
+                PaidLessCard(
+                  session: session,
+                  rideId: ride.id,
+                  price: ride.price,
+                  received: received,
+                  its: its,
+                ),
             Printed(
               after: const Duration(milliseconds: 250),
               child: BlankTicket(
@@ -186,11 +199,9 @@ class _FinishedPageState extends State<FinishedPage> {
                     ),
                   ),
                 ),
-            if (report != null)
+            if (report != null && !isLess)
               ReportCard(session: session, report: report, its: its)
-            else if (asksFirst)
-              PaidLessCard(session: session, rideId: ride.id, price: ride.price, received: received, its: its)
-            else if (canReport)
+            else if (canReport && !isLess)
               Center(
                 child: UnderlinedAction(
                   texts.iReceivedOther,

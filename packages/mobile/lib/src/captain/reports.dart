@@ -14,6 +14,9 @@ class Report {
   bool get isAccepted => json['state'] == 'accepted';
   bool get isRefused => json['state'] == 'refused';
 
+  /// What the customer paid, as the captain says.
+  int get amount => json['amount'] as int;
+
   /// The commission that came back with it.
   int get returned => json['returned'] as int;
 
@@ -27,6 +30,13 @@ int givenBack(Commission? its, Report? report) =>
 
 /// What is left of the commission.
 int cutOf(Commission its, Report? report) => givenBack(its, report) > 0 ? 0 : its.amount;
+
+/// How a report stands for whoever reads it. When the commission came back all the same, a no is history.
+bool hasStayed(Commission? its, Report report) => report.isRefused && givenBack(its, report) == 0;
+
+/// What a ride brought in the sums: what was reported counts until somebody refuses it.
+int receivedOf(int? entered, Report? report) =>
+    report == null || report.isRefused ? entered ?? 0 : report.amount;
 
 class Reports {
   Reports(this._session);

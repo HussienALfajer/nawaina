@@ -19,13 +19,13 @@ import 'reports.dart';
 import 'session.dart';
 import 'written_amount.dart';
 
-String titleOfReport(Texts texts, Report report, Commission? its) => report.isRefused
-    ? texts.reportNo
-    : !report.isAccepted
-    ? texts.reportSent
-    : givenBack(its, report) > 0
+String titleOfReport(Texts texts, Report report, Commission? its) => givenBack(its, report) > 0
     ? texts.reportYes
-    : texts.reportTrue;
+    : report.isRefused
+    ? texts.reportNo
+    : report.isAccepted
+    ? texts.reportTrue
+    : texts.reportSent;
 
 /// Beside our commission, once it came back.
 String commissionAfter(Texts texts, Commission its, Report? report) =>
@@ -58,7 +58,10 @@ class ReportCard extends StatelessWidget {
             ),
             Say(
               report.isRefused
-                  ? report.words ?? ''
+                  // Given back later for another reason, which stands with the line of the balance.
+                  ? back > 0
+                        ? texts.commissionBackAfterAll(amount(back))
+                        : report.words ?? ''
                   : report.isAccepted
                   ? back > 0
                         ? texts.reportYesWhat(amount(back))
@@ -67,7 +70,7 @@ class ReportCard extends StatelessWidget {
                   ? texts.reportSentWhat(amount(cut))
                   : texts.reportSentFree,
             ),
-            if (report.isRefused && phone != null)
+            if (hasStayed(its, report) && phone != null)
               Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
           ],
         ),

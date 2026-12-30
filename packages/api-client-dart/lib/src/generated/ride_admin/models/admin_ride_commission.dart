@@ -9,6 +9,9 @@ class AdminRideCommission {
 
     /// `waiting`: somebody asked to give it back, and a second person has to say yes.
     required this.state,
+
+    /// Whether this person cannot give it back alone.
+    required this.needsSecond,
     this.additionalProperties = const {},
   });
 
@@ -16,6 +19,7 @@ class AdminRideCommission {
       AdminRideCommission(
         amount: _readJsonInteger(json["amount"]),
         state: AdminRideCommission2State.fromJson(json["state"]),
+        needsSecond: json["needsSecond"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -28,7 +32,10 @@ class AdminRideCommission {
   /// `waiting`: somebody asked to give it back, and a second person has to say yes.
   final AdminRideCommission2State state;
 
-  static const _knownKeys = <String>{"amount", "state"};
+  /// Whether this person cannot give it back alone.
+  final bool needsSecond;
+
+  static const _knownKeys = <String>{"amount", "state", "needsSecond"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -37,6 +44,7 @@ class AdminRideCommission {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "amount": this.amount,
     "state": this.state.toJson(),
+    "needsSecond": this.needsSecond,
   };
 }
 

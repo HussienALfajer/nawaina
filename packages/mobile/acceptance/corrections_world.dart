@@ -78,6 +78,21 @@ class CorrectionsWorld extends CommissionWorld {
     tell();
   }
 
+  /// The team gave the commission of this ride back from its page.
+  void giveCommissionBack(String rideId) {
+    super.rides = [
+      for (final one in super.rides)
+        one['id'] == rideId
+            ? {
+                ...one,
+                'commission': {...one['commission'] as Json, 'isReturned': true},
+              }
+            : one,
+    ];
+    balance += 16_00;
+    tell();
+  }
+
   int _made = 960;
 
   /// The office has written what it gives back, and the captain is asked.

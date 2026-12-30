@@ -34,7 +34,7 @@ class Balance {
     /// This month, while it is free: the rides, and what they would have cost.
     this.free,
 
-    /// What was paid in and not used, and so may be given back in cash (MON-19).
+    /// What was paid in and not used, and so may be given back in cash (CAP-25).
     this.refund,
     this.additionalProperties = const {},
   });
@@ -107,7 +107,7 @@ class Balance {
   /// This month, while it is free: the rides, and what they would have cost.
   final BalanceFree? free;
 
-  /// What was paid in and not used, and so may be given back in cash (MON-19).
+  /// What was paid in and not used, and so may be given back in cash (CAP-25).
   final Refund? refund;
 
   static const _knownKeys = <String>{

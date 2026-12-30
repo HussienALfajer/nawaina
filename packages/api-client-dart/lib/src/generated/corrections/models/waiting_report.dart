@@ -15,6 +15,9 @@ class WaitingReport {
 
     /// What comes back with a yes.
     required this.commission,
+
+    /// Whether a yes of this person waits for somebody else.
+    required this.needsSecond,
     required this.captain,
     required this.customer,
     this.additionalProperties = const {},
@@ -26,6 +29,7 @@ class WaitingReport {
     ride: ReportedRide.fromJson(json["ride"] as Map<String, Object?>),
     amount: _readJsonInteger(json["amount"]),
     commission: _readJsonInteger(json["commission"]),
+    needsSecond: json["needsSecond"] as bool,
     captain: ReportingCaptain.fromJson(json["captain"] as Map<String, Object?>),
     customer: ReportedCustomer.fromJson(
       json["customer"] as Map<String, Object?>,
@@ -48,6 +52,9 @@ class WaitingReport {
   /// What comes back with a yes.
   final int commission;
 
+  /// Whether a yes of this person waits for somebody else.
+  final bool needsSecond;
+
   final ReportingCaptain captain;
 
   final ReportedCustomer customer;
@@ -58,6 +65,7 @@ class WaitingReport {
     "ride",
     "amount",
     "commission",
+    "needsSecond",
     "captain",
     "customer",
   };
@@ -72,6 +80,7 @@ class WaitingReport {
     "ride": this.ride.toJson(),
     "amount": this.amount,
     "commission": this.commission,
+    "needsSecond": this.needsSecond,
     "captain": this.captain.toJson(),
     "customer": this.customer.toJson(),
   };

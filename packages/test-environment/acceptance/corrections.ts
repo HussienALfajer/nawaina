@@ -25,6 +25,7 @@ export type ListedRide = {
   id: string;
   received: number | null;
   report: RideReport | null;
+  commission?: { isReturned?: boolean } | null;
   /** Until when it can still be reported. Null when it cannot any more. */
   reportUntil: string | null;
 };
@@ -64,6 +65,8 @@ export type Line = {
   isTakenBack?: boolean;
   shop?: string | null;
   handoverId?: string | null;
+  /** In the panel: why this person cannot take it back alone. */
+  needsSecond?: 'limit' | 'captain' | 'agent' | 'share' | null;
 };
 export type Statement = { balance: number; lines: Line[]; refund?: { most: number } | null };
 export const statementOf = async (nawaina: TestEnvironment, { token }: Pick<Captain, 'token'>) =>
@@ -108,6 +111,8 @@ export type WaitingReport = {
   /** What the captain says the customer paid. */
   amount: number;
   commission: number;
+  /** Whether a yes of this person waits for somebody else. */
+  needsSecond: boolean;
   captain: { id: string; name: string };
   customer: { firstName: string };
 };

@@ -11,7 +11,7 @@ import {
 } from '@nawaina/api-client';
 import { amount, Button, Icon, Nothing, Notice, Sheet, signed, useOnline } from '@nawaina/web';
 import { type ReactNode, useState } from 'react';
-import { LONGEST, whyNot } from './correcting.tsx';
+import { LONGEST, NeedsSecond, whyNot } from './correcting.tsx';
 import { useDecisions } from './decisions.ts';
 import { Amount, CURRENCY_OF_SYRIA, Pair, when } from './money.tsx';
 import type { PersonalPageProps } from './pages.ts';
@@ -62,7 +62,7 @@ function Lists({ data, ...shared }: Shared & { data: Decided }) {
     <div className="decisions">
       <section className="ride-section">
         <h2>
-          <Text id="correctionsAbove" values={{ limit: amount(limit) }} />
+          <Text id="correctionsAbove" />
         </h2>
         {corrections.map((correction) => (
           <OneCorrection
@@ -90,6 +90,7 @@ function Lists({ data, ...shared }: Shared & { data: Decided }) {
           <OneReport
             key={report.id}
             report={report}
+            person={shared.person}
             onEnded={shared.onEnded}
             onAnswer={(at) => setOpen({ at, report })}
           />
@@ -180,7 +181,9 @@ function OneCorrection({ correction, person, again, onEnded, say, onApprove }: O
           <p className="quiet">
             <Text id="youAskedForIt" />
           </p>
-          <div className="actions">{press('withdrawIt', () => end('withdraw'), 'plain')}</div>
+          {person.permissions.includes('correctBalances') && (
+            <div className="actions">{press('withdrawIt', () => end('withdraw'), 'plain')}</div>
+          )}
         </>
       ) : person.permissions.includes('changeMoney') ? (
         <div className="actions">
@@ -196,12 +199,17 @@ function OneCorrection({ correction, person, again, onEnded, say, onApprove }: O
   );
 }
 
-type OneReportProps = { report: WaitingReport; onEnded: () => void; onAnswer: (at: 'yes' | 'no') => void };
-function OneReport({ report, onEnded, onAnswer }: OneReportProps) {
+type OneReportProps = Pick<Shared, 'person' | 'onEnded'> & {
+  report: WaitingReport;
+  onAnswer: (at: 'yes' | 'no') => void;
+};
+function OneReport({ report, person, onEnded, onAnswer }: OneReportProps) {
   const { id, ride, amount: paid, commission, captain, customer } = report;
   const [number, setNumber] = useState<string>();
   const { send, isBusy, failure } = useSend(onEnded);
   const online = useOnline();
+  // Whoever only changes money sees that it waits, and nothing that would be refused.
+  const mayDecide = person.permissions.includes('correctBalances');
   const show = async () => {
     const answer = await send(['number', id], (options) => showReportedNumber({ path: { id }, ...options }));
     if (answer) setNumber(answer.number);
@@ -220,40 +228,59 @@ function OneReport({ report, onEnded, onAnswer }: OneReportProps) {
       <Pair name={<Text id="lockedPrice" />}>{amount(ride.price)}</Pair>
       <Pair name={<Text id="hePaid" />}>{amount(paid)}</Pair>
       <Pair name={<Text id="itsCommission" />}>{amount(commission)}</Pair>
-      <div className="ask-first">
-        <span className="two-lines">
-          <b>
-            <Text id="askFirst" values={{ name: customer.firstName }} />
-          </b>
-          <PhoneNumber
-            hiddenNumber={customer.hiddenNumber}
-            number={number}
-            label="showCustomerNumber"
-            isBusy={isBusy}
-            onShow={show}
-          />
-        </span>
-        {number && (
-          <a className="small-button plain with-icon" href={`tel:${number}`}>
-            <Icon name="call" />
-            <Text id="callCustomer" />
-          </a>
-        )}
-      </div>
-      {failure && <Notice kind="error">{whyNot(failure)}</Notice>}
-      <div className="actions">
-        <button type="button" className="small-button" disabled={!online} onClick={() => onAnswer('yes')}>
-          <Text id="heDidNotPayAll" />
-        </button>
-        <button
-          type="button"
-          className="small-button plain"
-          disabled={!online}
-          onClick={() => onAnswer('no')}
-        >
-          <Text id="heSaysHePaid" />
-        </button>
-      </div>
+      {mayDecide ? (
+        <>
+          <div className="ask-first">
+            <span className="two-lines">
+              <b>
+                <Text id="askFirst" values={{ name: customer.firstName }} />
+              </b>
+              <PhoneNumber
+                hiddenNumber={customer.hiddenNumber}
+                number={number}
+                label="showCustomerNumber"
+                isBusy={isBusy}
+                onShow={show}
+              />
+            </span>
+            {number ? (
+              <a className="small-button plain with-icon" href={`tel:${number}`}>
+                <Icon name="call" />
+                <Text id="callCustomer" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="small-button plain with-icon"
+                disabled={!online || isBusy}
+                aria-busy={isBusy}
+                onClick={show}
+              >
+                <Icon name="call" />
+                <Text id="showToCall" />
+              </button>
+            )}
+          </div>
+          {failure && <Notice kind="error">{whyNot(failure)}</Notice>}
+          <div className="actions">
+            <button type="button" className="small-button" disabled={!online} onClick={() => onAnswer('yes')}>
+              <Text id="heDidNotPayAll" />
+            </button>
+            <button
+              type="button"
+              className="small-button plain"
+              disabled={!online}
+              onClick={() => onAnswer('no')}
+            >
+              <Text id="heSaysHePaid" />
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="quiet">
+          <Text id="othersDecideIt" />
+        </p>
+      )}
     </article>
   );
 }
@@ -348,9 +375,10 @@ function Answer(props: SheetProps & { report: WaitingReport; said: 'yes' | 'no' 
     return (
       <Question
         text={<Text id={commission > 0 ? 'giveBackWhat' : 'acceptReportWhat'} />}
-        go={commission > 0 ? 'giveCommissionBack' : 'acceptReport'}
+        go={report.needsSecond ? 'askToGiveBack' : commission > 0 ? 'giveCommissionBack' : 'acceptReport'}
         {...sending}
       >
+        {report.needsSecond && <NeedsSecond />}
         {faster}
       </Question>
     );

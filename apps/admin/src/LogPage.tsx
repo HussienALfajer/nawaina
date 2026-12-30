@@ -1,8 +1,18 @@
 import { type LogPage as Lines, readLog } from '@nawaina/api-client';
-import { amount, Button, dayAndMonth, Notice, syrianDay, syrianTime, useBusy, useOnline } from '@nawaina/web';
+import {
+  amount,
+  Button,
+  dayAndMonth,
+  Notice,
+  signed,
+  syrianDay,
+  syrianTime,
+  useBusy,
+  useOnline,
+} from '@nawaina/web';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
-import { lastFreeDay, Rate, startOf, TermValue } from './money.tsx';
+import { CURRENCY_OF_SYRIA, lastFreeDay, Rate, startOf, TermValue } from './money.tsx';
 import type { PageProps } from './pages.ts';
 import { Avatar, LoadingTable, NotOpened, OfflineBar, TableOf } from './parts.tsx';
 import { ask, hasFailed } from './request.tsx';
@@ -164,10 +174,16 @@ function sentenceOf({ action, reason, whose, isOn }: Line): string {
   return action;
 }
 
+/** What was put right: an amount by hand, or what was taken back. */
+function Corrected({ kind, of, ride }: { kind: string; of: number; ride: string | undefined }) {
+  const id = kind === 'amount' ? (of > 0 ? 'corrected_added' : 'corrected_taken') : `takesBack_${kind}`;
+  return isText(id) ? <Text id={id} values={{ ride }} /> : kind;
+}
+
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
   const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
-  const { changed, share, terms } = line;
+  const { changed, share, terms, corrected } = line;
   const shareWas = (value: number | null) =>
     value === null ? <Text id="sameForAll" /> : <Rate of={value} />;
   const sentence = sentenceOf(line);
@@ -186,7 +202,16 @@ function What({ line }: { line: Line }) {
             old: shownValue(setting, old, oldText),
             new: shownValue(setting, now, newText),
             reason,
-            amount: of !== undefined && amount(of),
+            amount:
+              of !== undefined &&
+              (corrected ? (
+                <span className="one-line">
+                  <bdi dir="ltr">{signed(of)}</bdi> {CURRENCY_OF_SYRIA}
+                </span>
+              ) : (
+                amount(of)
+              )),
+            corrected: corrected && <Corrected kind={corrected} of={of ?? 0} ride={ride} />,
             area: named(area),
             ride,
             startsAt: startsAt && momentOf(startsAt),

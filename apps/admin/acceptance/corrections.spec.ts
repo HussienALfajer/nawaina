@@ -9,6 +9,7 @@ import {
   decide,
   decisionsOf,
   listedRide,
+  offerPayout,
   report,
   statementOf,
 } from '@nawaina/test-environment/corrections';
@@ -104,7 +105,7 @@ test('AC-3 support adds 150, then asks for 320 more, and the owner approves it f
   await sheet.getByLabel('المبلغ بالليرة').fill('320');
   await expect(sheet).toContainText(TOO_MUCH);
   await sheet.getByLabel(/أو اكتب السبب/).fill('خُصمت رحلتان مرتين');
-  await press(page, 'تعديل رصيد سامر النجار', 'سجّله');
+  await press(page, 'تعديل رصيد سامر النجار', 'اطلب الموافقة');
   await expect(page.getByText('فوق 200 ل.س. ينتظر موافقة شخص ثانٍ.')).toBeVisible();
   expect(await inLedger(nawaina, 'captain_balance', captain.id)).toBe(150_00);
 
@@ -113,7 +114,7 @@ test('AC-3 support adds 150, then asks for 320 more, and the owner approves it f
   await expect(page.getByRole('button', { name: /المال.*1/ }).first()).toBeVisible();
   await chip(page, /تنتظر قرارك/).check();
   const waiting = card(page, 'سامر النجار');
-  await expect(waiting).toContainText('طلبته ريم الأحمد');
+  await expect(waiting).toContainText('بطلب من ريم الأحمد');
   await expect(waiting).toContainText('يُضاف إلى رصيده');
   await expect(waiting).toContainText('خُصمت رحلتان مرتين');
   await waiting.getByRole('button', { name: 'اعتمده', exact: true }).click();
@@ -175,7 +176,7 @@ test('AC-1 support asks the customer, gives the commission back, and answers ano
   await expect(waiting).toContainText('اسأل خالد أولًا: كم دفع؟');
   // Only its end, until somebody asks for it, which the log keeps.
   await expect(waiting).not.toContainText(/\+963 \d/);
-  await waiting.getByRole('button', { name: /رقم/ }).click();
+  await waiting.getByRole('button', { name: 'أظهر الرقم لتتصل', exact: true }).click();
   await expect(waiting).toContainText(/\+963 \d/);
   await waiting.getByRole('button', { name: 'الزبون لم يدفع كاملًا' }).click();
   await press(page, /نعيد 15\sل\.س إلى أحمد الحلبي؟/, 'أعد العمولة');
@@ -220,7 +221,7 @@ test('AC-5 the accountant takes a wrong top-up back from the line, and the line 
   await sheet.getByText('كتب الوكيل مبلغًا أكبر', { exact: true }).click();
   await sheet.getByRole('button', { name: 'ألغِ هذا الشحن', exact: true }).click();
   await expect(page.getByText('أُلغي الشحن، ويراه الكابتن والوكيل.')).toBeVisible();
-  await expect(main(page)).toContainText(`ألغينا شحن من ${agent.shop}`);
+  await expect(main(page)).toContainText(`ألغينا شحنًا من ${agent.shop}`);
   expect(await inLedger(nawaina, 'captain_balance', captain.id)).toBe(0);
   expect(await homeOf(nawaina, agent)).toMatchObject({ owes: 0 });
   await line.click();
@@ -242,6 +243,31 @@ test('AC-5 the accountant takes a wrong top-up back from the line, and the line 
   await expect(sheet.getByRole('button', { name: 'اطلب الإلغاء' })).toHaveCount(0);
 });
 
+test('AC-5 a top-up of 200 waits because of the share, and the panel says so before the button', async ({
+  page,
+  nawaina,
+  inside,
+  shop,
+}) => {
+  const agent = await shop();
+  const captain = await newCaptain(nawaina, { name: 'باسل درويش' });
+  await topUp(nawaina, agent, captain, 200_00);
+  await inside('accountant', balanceOf(captain.id), 'دعاء الشامي');
+  await main(page)
+    .getByRole('button', { name: new RegExp(`^شحن من ${agent.shop}`) })
+    .click();
+  const sheet = dialog(page, `شحن من ${agent.shop}`);
+  // The captain's account alone would not show it.
+  await expect(sheet).toContainText('مع حصة الوكيل يصير فوق 200 ل.س، فيحتاج إلى موافقة شخص ثانٍ.');
+  await expect(sheet.getByRole('button', { name: 'ألغِ هذا الشحن', exact: true })).toHaveCount(0);
+  await sheet.getByText('كتب الوكيل مبلغًا أكبر', { exact: true }).click();
+  await sheet.getByRole('button', { name: 'اطلب الإلغاء', exact: true }).click();
+  await expect(page.getByText('مع حصة الوكيل صار فوق 200 ل.س. ينتظر موافقة شخص ثانٍ.')).toBeVisible();
+  expect(await inLedger(nawaina, 'captain_balance', captain.id)).toBe(200_00);
+  // The line says it too, so that no colleague asks again.
+  await expect(main(page).getByRole('button', { name: /^شحن من .*ينتظر موافقة على إلغائه/ })).toBeVisible();
+});
+
 test('AC-5 a wrong settlement goes back to the agent, and the cash of today follows', async ({
   page,
   nawaina,
@@ -258,7 +284,7 @@ test('AC-5 a wrong settlement goes back to the agent, and the cash of today foll
   const box = async () =>
     plain(
       await main(page)
-        .getByText(/يجب أن يكون في الصندوق/)
+        .getByText(/يجب أن يكون في الصندوق|خرج من الصندوق اليوم/)
         .innerText(),
     );
   const before = await box();
@@ -273,6 +299,8 @@ test('AC-5 a wrong settlement goes back to the agent, and the cash of today foll
   await expect(page.getByText('أُلغي التسليم، ويراه الوكيل.')).toBeVisible();
   await expect(main(page).getByText(/^196/)).toBeVisible();
   await expect(main(page)).toContainText('أُلغي تسليم');
+  // «وصل تأكيده» would now say the opposite.
+  await expect(main(page)).not.toContainText('وصل تأكيد');
   await go(page, '/money?show=agents');
   await expect(cash).toContainText('أُلغي');
   expect(await box()).not.toBe(before);
@@ -320,6 +348,25 @@ test('AC-7 cash is given back: too much is said at once, and the balance falls w
   // It left the box.
   await go(page, '/money?show=agents');
   await expect(row(page, 'أحمد الحلبي').last()).toContainText('−80');
+});
+
+test('AC-7 the balance fell while the captain counted: the panel says what to do with the cash', async ({
+  page,
+  nawaina,
+  inside,
+  boss,
+  shop,
+}) => {
+  const captain = await newCaptain(nawaina, { name: 'سامر النجار' });
+  await topUp(nawaina, await shop(), captain, 100_00);
+  const staff = await inside('accountant', balanceOf(captain.id), 'دعاء الشامي');
+  const { id } = await offerPayout(nawaina, staff, captain, 80_00);
+  await expect(main(page)).toContainText(/ننتظر تأكيد سامر: 80/, { timeout: 10_000 });
+  good(await correct(nawaina, boss, { captainId: captain.id, amount: -50_00 }));
+  expect((await say(nawaina, captain, id, 'confirm')).status).toBe(409);
+  await expect(main(page)).toContainText('تغيّر الحساب أثناء الانتظار', { timeout: 10_000 });
+  await expect(main(page)).toContainText('استرد المال، ثم اكتب المبلغ من جديد.');
+  expect(await inLedger(nawaina, 'captain_balance', captain.id)).toBe(50_00);
 });
 
 test('AC-6 the commission of a marked ride goes back from its page, and the line of the balance leads there', async ({
@@ -379,14 +426,37 @@ test('AC-8 support reads the balance and corrects it, returns no cash and takes 
   await expect(main(page)).not.toContainText(agent.shop);
 });
 
+test('AC-8 whoever may only change money sees that a report waits, and no button that is refused', async ({
+  page,
+  nawaina,
+  inside,
+  rides,
+}) => {
+  const { captain, rideId } = await rides(150_00, 100_00);
+  good(await report(nawaina, captain, rideId, 100_00));
+  const turn = (isOn: boolean) =>
+    nawaina.query(
+      `update role_permissions set is_on = ${isOn} where role = 'accountant' and permission = 'correctBalances'`,
+    );
+  await turn(false);
+  try {
+    await inside('accountant', DECISIONS, 'دعاء الشامي');
+    const waiting = card(page, 'أحمد الحلبي');
+    await expect(waiting).toContainText('يسأل الزبون ويقرر من يصحّح الأرصدة.');
+    await expect(waiting.getByRole('button')).toHaveCount(0);
+  } finally {
+    await turn(true);
+  }
+});
+
 test('AC-9 the log says who, whom and why', async ({ page, nawaina, inside, boss }) => {
   const captain = await newCaptain(nawaina, { name: 'زياد الخطيب' });
   const asker = await openAccount(nawaina, 'support', 'ريم الأحمد');
   const { id } = await corrected(nawaina, asker, { captainId: captain.id, amount: 300_00 }, 'تعويض عن رحلة');
   good(await close(nawaina, boss, id, 'approve'));
   await inside('owner', '/log?kind=money');
-  await expect(main(page)).toContainText(/اعتمد تصحيحًا: زياد الخطيب/);
-  await expect(main(page)).toContainText(/طلب تصحيحًا: زياد الخطيب/);
+  await expect(main(page)).toContainText(/اعتمد تصحيحًا، إضافة إلى رصيد: زياد الخطيب/);
+  await expect(main(page)).toContainText(/طلب تصحيحًا، إضافة إلى رصيد: زياد الخطيب/);
   await expect(main(page)).toContainText('تعويض عن رحلة');
 });
 
@@ -421,32 +491,48 @@ test('AC-10 on a small phone nothing is cut off, by day and night, and without i
   inside,
   rides,
   boss,
+  shop,
 }) => {
   const { captain, rideId } = await rides(150_00, 100_00);
   good(await report(nawaina, captain, rideId, 100_00));
   await corrected(nawaina, boss, { captainId: captain.id, amount: 300_00 }, 'خُصمت رحلات 26 و27 مرتين');
+  const agent = await shop();
+  await topUp(nawaina, agent, captain, 200_00);
+  const marked = await rides(150_00);
+  await nawaina.query(`begin; set local session_replication_role = replica;
+    update rides set marks = array['reason_disputed'] where id = '${marked.rideId}'; commit;`);
   await page.setViewportSize(PHONE);
   await inside('accountant', DECISIONS, 'دعاء الشامي');
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await go(page, DECISIONS);
-    await expect(card(page, /طلبته/)).toBeVisible();
+    await expect(card(page, /بطلب من/)).toBeVisible();
     await fits(page);
     await go(page, balanceOf(captain.id));
     await expect(button(page, 'أضف أو اخصم')).toBeVisible();
     await fits(page);
-    await button(page, 'أضف أو اخصم').click();
     const wide = () =>
       page.evaluate(() => {
         const open = document.querySelector('dialog[open]');
         return open ? open.scrollWidth - open.clientWidth : undefined;
       });
+    for (const name of ['أضف أو اخصم', 'أعد له مالًا', `شحن من ${agent.shop}`]) {
+      await main(page)
+        .getByRole('button', { name: new RegExp(`^${name}`) })
+        .click();
+      await expect.poll(wide, name).toBe(0);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('dialog[open]')).toHaveCount(0);
+    }
+    await go(page, `/rides/${marked.rideId}`);
+    await button(page, 'أعد العمولة').click();
     await expect.poll(wide).toBe(0);
+    await fits(page);
   }
   await go(page, DECISIONS);
-  await expect(card(page, /طلبته/)).toBeVisible();
+  await expect(card(page, /بطلب من/)).toBeVisible();
   await page.context().setOffline(true);
   await expect(page.getByText(/بلا إنترنت/).first()).toBeVisible();
-  await expect(card(page, /طلبته/).getByRole('button', { name: 'اعتمده' })).toBeDisabled();
+  await expect(card(page, /بطلب من/).getByRole('button', { name: 'اعتمده' })).toBeDisabled();
   await page.context().setOffline(false);
 });

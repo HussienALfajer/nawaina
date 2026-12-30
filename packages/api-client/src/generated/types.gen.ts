@@ -271,7 +271,7 @@ export type LogPage = {
         startsAt?: string;
         reason?: string;
         /**
-         * With number_shown: N-1041.
+         * With number_shown, and a commission given back: N-1041.
          */
         ride?: string;
         /**
@@ -282,6 +282,10 @@ export type LogPage = {
          * With a settlement, a payout or a correction: in minor units.
          */
         amount?: number;
+        /**
+         * With a correction: amount, topUp, settlement, payout or commission, as in Correction.
+         */
+        corrected?: string;
         /**
          * With agent_changed: phone, shop, address, hours, share, office. More are added later.
          */
@@ -1694,6 +1698,10 @@ export type AdminRideCommission = {
      * `waiting`: somebody asked to give it back, and a second person has to say yes.
      */
     state: 'taken' | 'waiting' | 'returned';
+    /**
+     * Whether this person cannot give it back alone.
+     */
+    needsSecond: boolean;
 };
 
 export type AdminRideReport = {
@@ -2756,7 +2764,7 @@ export type Balance = {
      */
     free?: FreeMonth | null;
     /**
-     * What was paid in and not used, and so may be given back in cash (MON-19).
+     * What was paid in and not used, and so may be given back in cash (CAP-25).
      */
     refund?: Refund;
 };
@@ -3415,7 +3423,7 @@ export type CaptainAccount = {
     /**
      * The newest first.
      */
-    lines: Array<BalanceLine>;
+    lines: Array<AccountLine>;
     /**
      * For `before`, to read on. Null at the end.
      */
@@ -3438,17 +3446,13 @@ export type CaptainAccount = {
      */
     free?: FreeMonth | null;
     /**
-     * What was paid in and not used, and so may be given back in cash (MON-19).
+     * What was paid in and not used, and so may be given back in cash (CAP-25).
      */
     refund?: Refund;
     /**
      * The last one, as long as it waits and for an hour after its end.
      */
     payout: CaptainPayout | null;
-    /**
-     * The rides of these lines that carry a mark, by their ID.
-     */
-    marked: Array<string>;
     /**
      * What this person may still move on this account today without somebody else.
      */
@@ -3461,6 +3465,60 @@ export type CaptainAccount = {
      * What waits for the second person.
      */
     waiting: Array<Correction>;
+};
+
+export type AccountLine = {
+    id: string;
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    /**
+     * In minor units.
+     */
+    balanceAfter: number;
+    at: string;
+    /**
+     * With a correction: what it takes back whole. Null when somebody wrote an amount.
+     */
+    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | null;
+    /**
+     * A newer line took it back.
+     */
+    isTakenBack?: boolean;
+    /**
+     * With a correction, as somebody of the team wrote it.
+     */
+    reason?: string | null;
+    /**
+     * Of a top-up, a settlement or a payout.
+     */
+    handoverId?: string | null;
+    /**
+     * Who took the cash of a top-up.
+     */
+    shop: string | null;
+    /**
+     * What a commission comes from.
+     */
+    ride?: LineRide | null;
+    /**
+     * The first name of whoever corrected it or gave the cash back.
+     */
+    by?: string | null;
+    /**
+     * The first name of the second person, where one was needed.
+     */
+    approvedBy?: string | null;
+    /**
+     * Its ride carries a mark, so the commission can be given back from there.
+     */
+    isMarked: boolean;
+    /**
+     * Why this person cannot take this hand-over back alone: it is above the limit, they have moved too much today for this captain or this agent, or the share of the agent brings it above the limit.
+     */
+    needsSecond: 'limit' | 'captain' | 'agent' | 'share' | null;
 };
 
 export type CaptainPayout = {
@@ -3520,6 +3578,10 @@ export type WaitingReport = {
      * What comes back with a yes.
      */
     commission: number;
+    /**
+     * Whether a yes of this person waits for somebody else.
+     */
+    needsSecond: boolean;
     captain: ReportingCaptain;
     customer: ReportedCustomer;
 };

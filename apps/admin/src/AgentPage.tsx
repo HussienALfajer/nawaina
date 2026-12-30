@@ -14,7 +14,7 @@ import { amount, Button, Icon, Nothing, Notice, openingHours, Sheet, useOnline }
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { AgentForm } from './AgentForm.tsx';
 import { goTo } from './address.ts';
-import { TakeBack } from './correcting.tsx';
+import { secondFor, TakeBack } from './correcting.tsx';
 import { CountedCash, HandOver } from './hand-over.tsx';
 import { Amount, Big, NOTE, Pair, Rate, ShopState, StatementOf, whichDay } from './money.tsx';
 import type { OnePageProps } from './pages.ts';
@@ -307,7 +307,18 @@ const Lines = ({ file, onEnded, again, onDone, mayTakeBack }: LinesProps) => (
         <Text id={kind === 'settlement' ? 'broughtUs' : kind === 'commission' ? 'hisShare' : 'correction'} />
       )
     }
-    below={({ kind, by }) => kind === 'settlement' && by && <Text id="takenBy" values={{ name: by }} />}
+    below={({ kind, by, handoverId }) =>
+      kind === 'settlement' && (
+        <>
+          {by && <Text id="takenBy" values={{ name: by }} />}
+          {file.waiting.some((one) => one.handoverId === handoverId) && (
+            <>
+              ، <Text id="takingBackWaitsShort" />
+            </>
+          )}
+        </>
+      )
+    }
     movedBy={({ kind, amount: of }) => (kind === 'settlement' ? -of : of)}
     details={({ kind, amount: of, share, shareRate, by, takesBack, reason }) =>
       kind === 'topUp' ? (
@@ -361,7 +372,7 @@ const Lines = ({ file, onEnded, again, onDone, mayTakeBack }: LinesProps) => (
       return (
         <TakeBack
           kind="settlement"
-          {...{ handoverId, amount: of, alone: file.alone, limit: file.limit, onEnded, again }}
+          {...{ handoverId, limit: file.limit, second: secondFor(of, file, 'agent'), onEnded, again }}
           onDone={(words) => {
             close();
             onDone(words);

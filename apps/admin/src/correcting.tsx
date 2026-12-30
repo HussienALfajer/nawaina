@@ -1,5 +1,5 @@
 // How the team puts a mistake right on the page of a captain, an agent or a ride (F045, MON-12, MON-15).
-import { correct, type NewCorrection } from '@nawaina/api-client';
+import { type AccountLine, correct, type NewCorrection } from '@nawaina/api-client';
 import { amount, Button, digits, Notice, useOnline } from '@nawaina/web';
 import { type ReactNode, useState } from 'react';
 import { useDecisions } from './decisions.ts';
@@ -25,18 +25,15 @@ export const whyNot = (failure: Failure): ReactNode => {
 
 /** What this person may still move here today without somebody else. */
 export type Alone = { alone: number; limit: number };
-type Whose = 'captain' | 'agent';
-const isAbove = (of: number, { alone, limit }: Alone) => of > alone || of > limit;
+/** Why somebody else has to say yes. The server knows it where two accounts move. */
+type Second = AccountLine['needsSecond'];
+export const secondFor = (of: number, { alone, limit }: Alone, whose: 'captain' | 'agent'): Second =>
+  of > limit ? 'limit' : of > alone ? whose : null;
 /** Said before the button is pressed. The database decides at the moment it is posted. */
-const SecondPerson = ({ of, whose, ...money }: Alone & { of: number; whose: Whose }) =>
-  isAbove(of, money) && (
+const SecondPerson = ({ second, limit }: { second: Second; limit: number }) =>
+  second && (
     <Notice kind="warning">
-      <Text
-        id={
-          of > money.limit ? 'needsSecond' : whose === 'captain' ? 'needsSecondToday' : 'needsSecondOfAgent'
-        }
-        values={{ limit: amount(money.limit) }}
-      />
+      <Text id={`needsSecond_${second}`} values={{ limit: amount(limit) }} />
     </Notice>
   );
 
@@ -67,12 +64,18 @@ export function useCorrecting({ onEnded, again, onDone }: Sending) {
     },
   };
 }
-const waitsNow = (of: number, { limit }: Alone) =>
-  of > limit ? (
-    <Text id="waitsForSecond" values={{ limit: amount(limit) }} />
-  ) : (
-    <Text id="waitsForSecondToday" values={{ limit: amount(limit) }} />
-  );
+const waitsNow = (second: Second, limit: number) => (
+  <Text
+    id={
+      second === 'limit'
+        ? 'waitsForSecond'
+        : second === 'share'
+          ? 'waitsForSecondShare'
+          : 'waitsForSecondToday'
+    }
+    values={{ limit: amount(limit) }}
+  />
+);
 
 type AdjustProps = Sending & Alone & { captainId: string };
 /** An amount on the balance of a captain, up or down, with the reason that they read. */
@@ -83,11 +86,12 @@ export function Adjust({ captainId, alone, limit, ...sending }: AdjustProps) {
   const { ask, isBusy, failure, forgetFailure } = useCorrecting(sending);
   const online = useOnline();
   const of = Number(typed.replace(/,/g, '')) * 100;
+  const second = secondFor(of, { alone, limit }, 'captain');
   const save = () =>
     ask(
       { captainId, amount: way === 'add' ? of : -of, reason: reason.trim() },
       'correctionPosted',
-      waitsNow(of, { alone, limit }),
+      waitsNow(second, limit),
     );
   return (
     <>
@@ -120,7 +124,7 @@ export function Adjust({ captainId, alone, limit, ...sending }: AdjustProps) {
         reason={reason}
         onChange={setReason}
       />
-      <SecondPerson of={of} whose="captain" {...{ alone, limit }} />
+      <SecondPerson {...{ second, limit }} />
       {failure && <Notice kind="error">{whyNot(failure)}</Notice>}
       <Button
         busy={isBusy}
@@ -128,32 +132,37 @@ export function Adjust({ captainId, alone, limit, ...sending }: AdjustProps) {
         missing={(!of || !isReason(reason)) && <Text id="fillAbove" />}
         onPress={save}
       >
-        <Text id="writeIt" />
+        <Text id={second ? 'askForYes' : 'writeIt'} />
       </Button>
     </>
   );
 }
 
-type Words = Record<'what' | 'go' | 'done' | 'own', TextId> & { whose: Whose; reasons: readonly TextId[] };
+type Words = Record<'what' | 'go' | 'done' | 'own', TextId> & { reasons: readonly TextId[] };
 const TAKEN_BACK = {
   topUp: {
-    ...{ whose: 'captain', what: 'takeTopUpBackWhat', go: 'takeTopUpBack', done: 'topUpTakenBack' },
+    ...{ what: 'takeTopUpBackWhat', go: 'takeTopUpBack', done: 'topUpTakenBack' },
     ...{ reasons: ['why_shopWroteMore', 'why_anotherCaptain'], own: 'ownWords' },
   },
   payout: {
-    ...{ whose: 'captain', what: 'takePayoutBackWhat', go: 'takePayoutBack', done: 'payoutTakenBack' },
+    ...{ what: 'takePayoutBackWhat', go: 'takePayoutBack', done: 'payoutTakenBack' },
     ...{ reasons: ['why_wroteMore', 'why_notReceived'], own: 'reasonForCaptain' },
   },
   settlement: {
-    ...{ whose: 'agent', what: 'takeSettlementBackWhat', go: 'takeSettlementBack' },
+    ...{ what: 'takeSettlementBackWhat', go: 'takeSettlementBack' },
     ...{ done: 'settlementTakenBack', reasons: ['why_wroteMore', 'why_anotherAgent'], own: 'reasonForAgent' },
   },
 } as const satisfies Record<string, Words>;
 
-type TakeBackProps = Sending & Alone & { kind: keyof typeof TAKEN_BACK; handoverId: string; amount: number };
+type TakeBackProps = Sending & {
+  kind: keyof typeof TAKEN_BACK;
+  handoverId: string;
+  second: Second;
+  limit: number;
+};
 /** A hand-over that both confirmed by mistake: whole, and once. */
-export function TakeBack({ kind, handoverId, amount: of, alone, limit, ...sending }: TakeBackProps) {
-  const { whose, what, go, done, reasons, own } = TAKEN_BACK[kind];
+export function TakeBack({ kind, handoverId, second, limit, ...sending }: TakeBackProps) {
+  const { what, go, done, reasons, own } = TAKEN_BACK[kind];
   const [reason, setReason] = useState('');
   const { ask, isBusy, failure } = useCorrecting(sending);
   const online = useOnline();
@@ -172,24 +181,31 @@ export function TakeBack({ kind, handoverId, amount: of, alone, limit, ...sendin
       <p>
         <Text id={what} />
       </p>
-      <SecondPerson of={of} whose={whose} {...{ alone, limit }} />
+      <SecondPerson {...{ second, limit }} />
       {failure && <Notice kind="error">{whyNot(failure)}</Notice>}
       <Button
         kind="danger"
         busy={isBusy}
         offline={!online}
         missing={!isReason(reason) && <Text id="needsReasonOrWords" />}
-        onPress={() => ask({ handoverId, reason: reason.trim() }, done, waitsNow(of, { alone, limit }))}
+        onPress={() => ask({ handoverId, reason: reason.trim() }, done, waitsNow(second, limit))}
       >
-        <Text id={isAbove(of, { alone, limit }) ? 'askToTakeBack' : go} />
+        <Text id={second ? 'askToTakeBack' : go} />
       </Button>
     </>
   );
 }
 
-type GiveBackProps = Sending & { rideId: string; to: string; commission: number };
+/** Before a yes that gives a commission back, on the page of the ride and at a report. */
+export const NeedsSecond = () => (
+  <Notice kind="warning">
+    <Text id="needsSecondHere" />
+  </Notice>
+);
+
+type GiveBackProps = Sending & { rideId: string; to: string; commission: number; needsSecond: boolean };
 /** The commission of a ride that carries a mark (D-057). */
-export function GiveCommissionBack({ rideId, to, commission, ...sending }: GiveBackProps) {
+export function GiveCommissionBack({ rideId, to, commission, needsSecond, ...sending }: GiveBackProps) {
   const [reason, setReason] = useState('');
   const { ask, isBusy, failure } = useCorrecting(sending);
   const online = useOnline();
@@ -218,6 +234,7 @@ export function GiveCommissionBack({ rideId, to, commission, ...sending }: GiveB
         reason={reason}
         onChange={setReason}
       />
+      {needsSecond && <NeedsSecond />}
       {failure && <Notice kind="error">{whyNot(failure)}</Notice>}
       <Button
         busy={isBusy}
@@ -227,7 +244,7 @@ export function GiveCommissionBack({ rideId, to, commission, ...sending }: GiveB
           ask({ rideId, reason: reason.trim() }, 'commissionGivenBack', <Text id="waitsForSecondPerson" />)
         }
       >
-        <Text id="giveCommissionBack" />
+        <Text id={needsSecond ? 'askToGiveBack' : 'giveCommissionBack'} />
       </Button>
     </>
   );

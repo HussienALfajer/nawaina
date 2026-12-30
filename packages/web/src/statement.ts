@@ -1,5 +1,8 @@
+import { syrianDate } from './syrian-time.ts';
+
 type Line = {
   id: string;
+  at: string;
   isTakenBack?: boolean;
   /** What is taken back by this line. */
   takesBack?: string | null;
@@ -22,10 +25,16 @@ function markTakenBack<Of extends Line>(lines: Of[]): Of[] {
       : { ...line, isTakenBack: true },
   );
 }
+/** A day that the newer page reaches and does not name has nothing left: everything in it was taken back. */
+const stillThere = (newer: Statement, older: Statement) => {
+  const last = newer.lines.at(-1);
+  const from = last && syrianDate(new Date(last.at));
+  return older.days?.filter(({ day }) => !from || day < from);
+};
 const together = <Of extends Statement>(newer: Of, older: Of): Of => ({
   ...newer,
   lines: markTakenBack(added(newer.lines, older.lines, ({ id }) => id)),
-  ...(newer.days && { days: added(newer.days, older.days, ({ day }) => day) }),
+  ...(newer.days && { days: added(newer.days, stillThere(newer, older), ({ day }) => day) }),
   next: older.next,
 });
 

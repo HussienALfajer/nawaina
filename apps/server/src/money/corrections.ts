@@ -92,6 +92,13 @@ async function wanted(trx: Trx, asked: NewCorrection, person: Person): Promise<A
   if (asked.rideId) {
     // The ride first, like everybody (ride.ts). So its report and its correction are decided one after the other.
     await lockRide(trx, asked.rideId);
+    const { isMarked } = await trx
+      .selectFrom('rides')
+      .select(sql<boolean>`cardinality(marks) > 0`.as('isMarked'))
+      .where('id', '=', asked.rideId)
+      .executeTakeFirstOrThrow();
+    // What a captain reported is decided as a report, with a yes or with words.
+    if (!isMarked) throw new ProblemError(409, 'transition_refused', 'This ride carries no mark');
     return { kind: 'commission', ride_id: asked.rideId };
   }
   if (asked.handoverId) {
@@ -314,6 +321,10 @@ export async function decideReport(
   // The report is accepted with it, by a trigger.
   if ((await postOrWait(trx, mine.id, person)) === 'posted') {
     await log('report_accepted');
+    if (other) {
+      const closed = { action: 'correction_withdrawn', subject: found.captain_id } as const;
+      await writeLog(trx, { ...closed, new: { correction: other.id }, ...by(person) });
+    }
     return { state: 'accepted' };
   }
   // It waits for the second person, or together with the one that waits already.
@@ -342,6 +353,7 @@ const WaitingReport = z
       .meta({ id: 'ReportedRide' }),
     amount: Money.describe('What the customer paid, as the captain says now.'),
     commission: Money.describe('What comes back with a yes.'),
+    needsSecond: z.boolean().describe('Whether a yes of this person waits for somebody else.'),
     captain: One.meta({ id: 'ReportingCaptain' }),
     customer: z.object({ firstName: z.string(), hiddenNumber: z.string() }).meta({ id: 'ReportedCustomer' }),
   })
@@ -359,7 +371,7 @@ export type Decisions = z.infer<typeof Decisions>;
 /** Those that wait: all of them, or of one account. Or what somebody asked for in vain since yesterday. */
 export async function waitingCorrections(
   db: Kysely<DB>,
-  about: { captainId?: string; agentId?: string; withoutSettlements?: boolean; refusedTo?: string } = {},
+  about: { captainId?: string; agentId?: string; withoutAgents?: boolean; refusedTo?: string } = {},
 ): Promise<Correction[]> {
   const rows = await db
     .selectFrom('corrections as c')
@@ -381,7 +393,8 @@ export async function waitingCorrections(
       query.where('c.captain_id', '=', about.captainId as string),
     )
     .$if(about.agentId !== undefined, (query) => query.where('c.agent_id', '=', about.agentId as string))
-    .$if(about.withoutSettlements === true, (query) => query.where('c.captain_id', 'is not', null))
+    // Without settlements, and without the shop of a top-up.
+    .$if(about.withoutAgents === true, (query) => query.where('c.captain_id', 'is not', null))
     .orderBy('c.asked_at')
     .execute();
   return rows.map((row) => ({
@@ -391,7 +404,7 @@ export async function waitingCorrections(
     captain: row.captain_id
       ? { id: row.captain_id, name: `${row.first_name ?? ''} ${row.last_name ?? ''}` }
       : null,
-    agent: row.agent_id ? { id: row.agent_id, name: row.shop ?? '' } : null,
+    agent: row.agent_id && !about.withoutAgents ? { id: row.agent_id, name: row.shop ?? '' } : null,
     ride: row.ride_id ? { id: row.ride_id, number: numberOf(row.number ?? '') } : null,
     handoverId: row.handover_id,
   }));
@@ -401,8 +414,8 @@ const KIND = { top_up: 'topUp', settlement: 'settlement', payout: 'payout' } as 
 export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisions> {
   const seesAgents = await may(db, person.role, 'readMoney');
   const [corrections, refused, reports, limit] = await Promise.all([
-    waitingCorrections(db, { withoutSettlements: !seesAgents }),
-    waitingCorrections(db, { withoutSettlements: !seesAgents, refusedTo: person.id }),
+    waitingCorrections(db, { withoutAgents: !seesAgents }),
+    waitingCorrections(db, { withoutAgents: !seesAgents, refusedTo: person.id }),
     db
       .selectFrom('non_payment_reports as n')
       .innerJoin('rides as r', 'r.id', 'n.ride_id')
@@ -417,6 +430,7 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
         ),
         sql<string>`coalesce((select m.amount from ride_commissions m
           where m.ride_id = r.id and commission_entry_of(r.id) is not null), 0)`.as('commission'),
+        sql<string>`left_alone('captain_balance', k.id, ${person.id})`.as('alone'),
       ])
       .where('n.state', '=', 'sent')
       .orderBy('n.reported_at')
@@ -432,6 +446,7 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
         received: toAmount(row.received ?? '0'),
       },
       commission: toAmount(row.commission),
+      needsSecond: toAmount(row.commission) > toAmount(row.alone),
       captain: { id: row.captain_id, name: `${row.first_name} ${row.last_name}` },
       customer: { firstName: row.customer, hiddenNumber: hidden(row.ends) },
     })),

@@ -6355,7 +6355,7 @@ abstract class Texts {
   /// No description provided for @reportTooLate.
   ///
   /// In ar, this message translates to:
-  /// **'مرّت 48 ساعة على هذه الرحلة، فلم نعد نستطيع أن نسأل الزبون عنها.'**
+  /// **'مرّ وقت طويل على هذه الرحلة، فلم نعد نستطيع أن نسأل الزبون عنها.'**
   String get reportTooLate;
 
   /// No description provided for @reportSent.
@@ -6387,6 +6387,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'تأكدنا أن الزبون لم يدفع كاملًا. أعدنا {amount} إلى رصيدك.'**
   String reportYesWhat(String amount);
+
+  /// No description provided for @commissionBackAfterAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدنا {amount} إلى رصيدك. تجد السبب في «رصيدي».'**
+  String commissionBackAfterAll(String amount);
 
   /// No description provided for @reportTrue.
   ///
@@ -6553,7 +6559,7 @@ abstract class Texts {
   /// No description provided for @topUpTakenBack.
   ///
   /// In ar, this message translates to:
-  /// **'ألغينا شحن من {shop}'**
+  /// **'ألغينا شحنًا من {shop}'**
   String topUpTakenBack(String shop);
 
   /// No description provided for @payoutTakenBack.

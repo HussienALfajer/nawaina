@@ -169,7 +169,7 @@ export async function writeSettlement(
   return id;
 }
 
-/** Somebody of the team counted this much into the hand of a captain, who confirms it (MON-19). */
+/** Somebody of the team counted this much into the hand of a captain, who confirms it (CAP-25). */
 export async function writePayout(
   trx: Kysely<DB>,
   { captainId, amount, staffId }: { captainId: string; amount: number; staffId: string },

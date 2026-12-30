@@ -86,7 +86,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
       <span>
         <Text id={one.name} />
       </span>
-      {one.path === '/money' && waiting > 0 && <b className="count">{waiting}</b>}
+      {one.path === '/money' && waiting > 0 && <b className="count waiting">{waiting}</b>}
     </button>
   );
   const who = (

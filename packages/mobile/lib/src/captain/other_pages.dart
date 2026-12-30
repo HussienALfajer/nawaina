@@ -105,7 +105,7 @@ class CaptainRidesPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: LookSpace.tight,
                 children: [
-                  if (day == texts.today) SmallTitle(day) else _Day(day, its),
+                  if (day == texts.today) SmallTitle(day) else _Day(day, its, session),
                   RowList(
                     children: [
                       for (final ride in its)
@@ -133,16 +133,16 @@ class CaptainRidesPage extends StatelessWidget {
     if (report == null) return null;
     final texts = Texts.of(context);
     final colours = coloursOf(context);
+    final its = Commission.of(ride.commission?.toJson());
+    final isStayed = hasStayed(its, report);
     return (
-      words: report.isRefused
-          ? texts.reportNoShort
-          : titleOfReport(texts, report, Commission.of(ride.commission?.toJson())),
-      colour: report.isRefused
+      words: isStayed ? texts.reportNoShort : titleOfReport(texts, report, its),
+      colour: isStayed
           ? colours.warn
-          : report.isAccepted
+          : report.isAccepted || report.isRefused
           ? colours.good
           : colours.link,
-      isSquare: report.isRefused,
+      isSquare: isStayed,
     );
   }
 
@@ -157,15 +157,19 @@ class CaptainRidesPage extends StatelessWidget {
 
 /// A day that is over, with what it brought.
 class _Day extends StatelessWidget {
-  const _Day(this.name, this.rides);
+  const _Day(this.name, this.rides, this.session);
   final String name;
   final List<RideSummary> rides;
+  final CaptainSession session;
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final paid = rides.where(_isPaid);
-    final sum = paid.fold(0, (sum, ride) => sum + (ride.received ?? 0));
+    final sum = paid.fold(
+      0,
+      (sum, ride) => sum + receivedOf(ride.received, session.reports.of(ride.toJson())),
+    );
     final style = LookType.small.copyWith(color: coloursOf(context).soft);
     return MergeSemantics(
       child: Wrap(

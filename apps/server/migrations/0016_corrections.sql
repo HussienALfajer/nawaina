@@ -122,7 +122,7 @@ alter table ledger_entries drop constraint ledger_entries_who_makes_what,
     end
   );
 
--- MON-19: what a captain paid in and did not use, in whole notes of 10 SYP. Worked out from the lines, one after the
+-- CAP-25: what a captain paid in and did not use, in whole notes of 10 SYP. Worked out from the lines, one after the
 -- other. What comes in fills a debt first. What we take uses up gifts before cash, so that the cash lasts longest, and
 -- a payout takes the cash. An entry that was taken back counts as if it had never been, like its reversal.
 create function refundable(captain uuid) returns bigint
@@ -586,7 +586,7 @@ begin
       if not found then
         raise exception 'transition_refused' using errcode = 'NW001', detail = 'There is no commission to give back';
       elsif not exists (select from public.rides where id = new.ride_id and cardinality(marks) > 0)
-        and not exists (select from public.non_payment_reports where ride_id = new.ride_id) then
+        and not exists (select from public.non_payment_reports where ride_id = new.ride_id and state = 'sent') then
         raise exception 'transition_refused' using errcode = 'NW001', detail = 'Nothing is wrong with this ride';
       end if;
     end if;

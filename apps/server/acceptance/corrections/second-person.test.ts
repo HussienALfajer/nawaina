@@ -1,5 +1,6 @@
 // S-022, AC-3, AC-4 and AC-6: corrections by hand, the second person, and the commission of a marked ride. Sentence 19 of
 // what the owner approved.
+import { good, linesOf } from '@nawaina/test-environment/captains';
 import { takenFor } from '@nawaina/test-environment/commission';
 import {
   accountOf,
@@ -14,7 +15,6 @@ import {
   statementOf,
 } from '@nawaina/test-environment/corrections';
 import { inLedger, newAgent, topUp } from '@nawaina/test-environment/money';
-import { good } from '@nawaina/test-environment/rides';
 import { openAccount } from '@nawaina/test-environment/staff';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type Corrections, countedOf, startCorrections } from './world.ts';
@@ -132,6 +132,44 @@ test('AC-3 a correction needs a reason, an amount and one thing that it is about
   expect(await balanceOf(captain)).toBe(40_00);
 });
 
+test('AC-3 whoever stands before a line or a report reads first whether it will wait', async () => {
+  const { nawaina, support, accountant, owner } = world;
+  // Of nobody else, so that only what is moved here counts.
+  const agent = await newAgent(nawaina, owner, { shop: 'مكتبة الياسمين' });
+  const { captain, customer } = await world.both();
+  const second = async (handoverId: string) =>
+    (await accountOf(nawaina, accountant, captain)).lines.find((one) => one.handoverId === handoverId)
+      ?.needsSecond;
+  const { shareRate } = await topUp(nawaina, agent, captain, 200_00);
+  expect(shareRate).toBeGreaterThan(0);
+  const [whole, small, large] = [
+    (await topUp(nawaina, agent, captain, 200_00)).id,
+    (await topUp(nawaina, agent, captain, 100_00)).id,
+    (await topUp(nawaina, agent, captain, 500_00)).id,
+  ];
+  // 200 and the share of the shop are more than 200 on the account of the shop.
+  expect(await second(whole)).toBe('share');
+  expect(await second(small)).toBeNull();
+  expect(await second(large)).toBe('limit');
+  expect((await corrected(nawaina, accountant, { handoverId: whole })).state).toBe('waiting');
+  // What was moved for another captain counts for the shop.
+  const { captain: another } = await world.both();
+  const theirs = await topUp(nawaina, agent, another, 150_00);
+  expect((await corrected(nawaina, accountant, { handoverId: theirs.id })).state).toBe('posted');
+  expect(await second(small)).toBe('agent');
+  good(await correct(nawaina, accountant, { captainId: captain.id, amount: 150_00 }));
+  expect(await second(small)).toBe('captain');
+  expect((await corrected(nawaina, accountant, { handoverId: small })).state).toBe('waiting');
+
+  const { rideId } = await world.ride(150_00, 100_00, { captain, customer });
+  good(await report(nawaina, captain, rideId, 100_00));
+  const its = async (person: typeof support) => (await reportOf(nawaina, person, rideId)).needsSecond;
+  expect(await its(support)).toBe(false);
+  good(await correct(nawaina, support, { captainId: captain.id, amount: 190_00 }));
+  expect(await its(support)).toBe(true);
+  expect(await its(accountant)).toBe(false);
+});
+
 test('AC-4 of many approvals, refusals and a withdrawal at one moment one counts', async () => {
   const { nawaina, accountant, support, owner, balanceOf, expectSound } = world;
   const third = await openAccount(nawaina, 'accountant', 'هدى');
@@ -188,6 +226,28 @@ async function correctAgainIsRefused(rideId: string) {
   return { status: 200, body: await takenFor(world.nawaina, rideId) };
 }
 
+test('AC-6 without a mark the report decides: before the answer, and after a no', async () => {
+  const { nawaina, support, balanceOf } = world;
+  const { captain, rideId } = await world.ride(150_00, 100_00);
+  good(await report(nawaina, captain, rideId, 100_00));
+  const around = { status: 409, body: { code: 'transition_refused' } };
+  expect(await correct(nawaina, support, { rideId })).toMatchObject(around);
+  good(await decide(nawaina, support, (await reportOf(nawaina, support, rideId)).id, 'دفع كاملًا.'));
+  expect(await correct(nawaina, support, { rideId })).toMatchObject(around);
+  expect(await balanceOf(captain)).toBe(-15_00);
+  // The database says the same to whoever gets past the server.
+  await expect(
+    nawaina.query(`insert into corrections (kind, ride_id, amount, reason, asked_by)
+      values ('commission', '${rideId}', 1, 'اختبار', '${support.id}')`),
+  ).rejects.toThrow();
+  // With a mark it can still come back, and the captain sees that it did.
+  await mark(rideId);
+  good(await correct(nawaina, support, { rideId }, 'خطأ في الحساب'));
+  expect(await listedRide(nawaina, captain, rideId)).toMatchObject({
+    ...{ report: { state: 'refused' }, commission: { isReturned: true } },
+  });
+});
+
 test('AC-6 with a report on a marked ride too, whichever is posted first closes the other', async () => {
   const { nawaina, support, accountant, terms, balanceOf, expectSound } = world;
   // The ride first: the report is answered with a yes.
@@ -225,6 +285,11 @@ test('AC-6 with a report on a marked ride too, whichever is posted first closes 
     expect(await balanceOf(three.captain)).toBe(100_00);
     const [row] = await nawaina.query('select state from corrections where id = $1', [waiting.id]);
     expect(row).toEqual({ state: 'withdrawn' });
+    // Whoever closed it stands in the log.
+    const written = (await linesOf(nawaina, 'money')).filter(({ subject }) => subject === three.captain.id);
+    expect(written.find(({ action }) => action === 'correction_withdrawn')).toMatchObject({
+      staff_id: accountant.id,
+    });
     expect(await close(nawaina, accountant, waiting.id, 'approve')).toMatchObject({
       ...{ status: 409, body: { code: 'correction_closed' } },
     });

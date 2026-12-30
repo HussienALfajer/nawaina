@@ -534,7 +534,7 @@ class _Line extends StatelessWidget {
   }
 }
 
-// --- home with what is left (MON-19)
+// --- home with what is left (CAP-25)
 
 Future<void> _showTakeHome(BuildContext context, CaptainSession session) async {
   final texts = Texts.of(context);

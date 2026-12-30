@@ -20,11 +20,13 @@ const parts = sql`'id', h.id, 'state', handover_state(h.state, h.ends_at), 'amou
   'createdAt', h.created_at, 'endsAt', h.ends_at, 'endedAt',
   case when h.answered_at is null and h.ends_at <= clock_timestamp() then h.ends_at else h.answered_at end,
   'isOutdated', was_outdated(h)`;
+/** Nothing any more once somebody has taken the last one back: «وصل تأكيده» would then be wrong. */
+const told = sql`case when not is_taken_back(h.id) then json_build_object(${parts}, 'by', s.name) end`;
 const isTold = sql`coalesce(h.answered_at, h.ends_at) > clock_timestamp() - ${TOLD_FOR}`;
 
 /** The last settlement of the agent in this row, for the page of the agent and for the panel. */
 export const lastSettlement = (agentId: string) => sql<InJson | null>`(
-  select json_build_object(${parts}, 'by', s.name)
+  select ${told}
   from cash_handovers h join staff s on s.id = h.written_by
   where h.agent_id = ${sql.ref(agentId)} and h.kind = 'settlement' and ${isTold}
   order by h.created_at desc limit 1)`;
@@ -32,7 +34,7 @@ export const settlementIn = (value: unknown): Settlement | null =>
   value ? times(value as Settlement & InJson) : null;
 /** The same of the captain in this row, for the panel. */
 export const lastPayout = (captainId: string) => sql<InJson | null>`(
-  select json_build_object(${parts}, 'by', s.name)
+  select ${told}
   from cash_handovers h join staff s on s.id = h.written_by
   where h.captain_id = ${sql.ref(captainId)} and h.kind = 'payout' and ${isTold}
   order by h.created_at desc limit 1)`;

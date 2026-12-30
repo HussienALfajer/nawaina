@@ -215,6 +215,40 @@ void main() {
       expect(valueOf(tester, 'عمولتنا'), '-16 ل.س');
     });
 
+    testWidgets('AC-6 the commission came back after a no: nothing says that it stayed', (tester) async {
+      final world = CorrectionsWorld();
+      final ride = world.drove(1040, const Duration(hours: 26));
+      world.reports[ride] = {'amount': 100_00};
+      world.answer(ride, isYes: false);
+      world.giveCommissionBack(ride);
+      await openOffice(tester, world: world);
+      await press(tester, 'رحلاتي');
+      await seen(tester, _came);
+      expect(screen(tester), isNot(contains('بقيت العمولة')));
+      await press(tester, 'مستشفى الحكمة التخصصي');
+      await settle(tester, 600);
+      expect(valueOf(tester, 'عمولتنا'), '0، أعدناها لك');
+      expect(screen(tester), contains('أعدنا 16 ل.س إلى رصيدك. تجد السبب في «رصيدي».'));
+      expect(screen(tester), isNot(contains('بقيت العمولة')));
+      expect(screen(tester), isNot(contains('لم يدفع كاملًا. أعدنا')));
+    });
+
+    testWidgets('AC-1 the sums of a day count what was reported, until a no', (tester) async {
+      final world = CorrectionsWorld();
+      final ride = world.drove(1040, const Duration(hours: 26));
+      await openOffice(tester, world: world);
+      await press(tester, 'رحلاتي');
+      await seen(tester, 'رحلة واحدة، 160 ل.س');
+      world.reports[ride] = {'state': 'sent', 'amount': 100_00, 'returned': 0, 'words': null};
+      await press(tester, 'العمل');
+      await press(tester, 'رحلاتي');
+      await seen(tester, 'رحلة واحدة، 100 ل.س');
+      world.answer(ride, isYes: false);
+      await press(tester, 'العمل');
+      await press(tester, 'رحلاتي');
+      await seen(tester, 'رحلة واحدة، 160 ل.س');
+    });
+
     testWidgets('AC-2 after 48 hours nobody can, and one that became too late meanwhile says so', (
       tester,
     ) async {
@@ -226,7 +260,7 @@ void main() {
       await press(tester, _notPaidBefore);
       await typeAmount(tester, '100');
       await press(tester, _tell);
-      await seen(tester, 'مرّت 48 ساعة على هذه الرحلة');
+      await seen(tester, 'مرّ وقت طويل على هذه الرحلة');
       expect(world.reported, isEmpty);
       await pressNamed(tester, 'أغلق');
       await app.back();
@@ -402,7 +436,7 @@ void main() {
       ]) {
         expect(shows(name), findsOneWidget, reason: name);
       }
-      await press(tester, 'ألغينا شحن من $shop');
+      await press(tester, 'ألغينا شحنًا من $shop');
       await settle(tester, 600);
       expect(valueOf(tester, 'السبب'), 'كتب الوكيل مبلغًا أكبر');
       expect(valueOf(tester, 'سجّلها'), 'ريم');
@@ -473,7 +507,7 @@ void main() {
       await app.back();
       await toBalance(tester);
       await look('my balance');
-      await press(tester, 'ألغينا شحن من $shop');
+      await press(tester, 'ألغينا شحنًا من $shop');
       await settle(tester, 600);
       await look('a correction');
       await pressNamed(tester, 'أغلق');

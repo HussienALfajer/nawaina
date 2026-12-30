@@ -184,7 +184,10 @@ export async function readLog(
         ]),
       ),
     )
+    .leftJoin('cash_handovers as h', 'h.id', 'c.handover_id')
+    .leftJoin('rides as r', 'r.id', 'c.ride_id')
     .select(['c.reason as corrected_why', 'c.amount as corrected', 'n.words'])
+    .select(['c.kind as corrected_kind', 'h.kind as handed', 'r.number as corrected_ride'])
     .select(['a.short_number as application', 'k.short_number as captain'])
     .select(['g.short_number as agent', 'g.shop'])
     .select(

@@ -456,11 +456,11 @@ const InOffice = ({ cash: { total, settlements } }: { cash: OfficeCash }) => (
       </h2>
       <p className="quiet">
         <Text
-          id="mustBeInBox"
+          id={total < 0 ? 'moreWentOut' : 'mustBeInBox'}
           values={{
             amount: (
               <b>
-                <Amount of={total} />
+                <Amount of={Math.abs(total)} />
               </b>
             ),
           }}

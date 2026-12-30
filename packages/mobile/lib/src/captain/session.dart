@@ -1058,7 +1058,7 @@ class CaptainSession extends ChangeNotifier {
       for (final ride in kept.rides)
         if (ride.id != without && ride.state.toJson() == 'completed' && isToday(ride)) ride,
     ];
-    final received = done.fold(0, (sum, one) => sum + (one.received ?? 0));
+    final received = done.fold(0, (sum, one) => sum + receivedOf(one.received, reports.of(one.toJson())));
     final taken = done.fold(
       0,
       (sum, one) =>

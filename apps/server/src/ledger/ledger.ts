@@ -55,7 +55,7 @@ export type Settlement = {
   onlyWhatIsOwed?: boolean;
   occurredAt?: Date;
 };
-/** The cash that a captain takes home (MON-19). */
+/** The cash that a captain takes home (CAP-25). */
 export type Payout = {
   payoutId: string;
   captainId: string;

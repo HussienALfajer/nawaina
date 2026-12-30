@@ -1,6 +1,7 @@
 // S-020: «المال» in the panel: who tops up for captains, what they owe, and what arrives in the office.
 import { randomUUID } from 'node:crypto';
 import { good, office } from '@nawaina/test-environment/captains';
+import { setTerms } from '@nawaina/test-environment/commission';
 import {
   type Agent,
   addAgent,
@@ -545,6 +546,8 @@ test('AC-11 captains are found by name or plate, and each line of a balance is o
   shop,
 }) => {
   const agent = await shop({ shop: 'مكتبة الشهباء' });
+  // What a balance is enough for is said only while something is taken from it.
+  await setTerms(nawaina);
   const captain = await newCaptain(nawaina, { name: 'مروان شعبان' });
   await topUp(nawaina, agent, captain, 640_00);
   await inside('accountant', '/money');

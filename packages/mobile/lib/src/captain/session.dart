@@ -19,6 +19,7 @@ import '../syrian_time.dart';
 import 'captain_api.dart';
 import 'kept.dart';
 import 'leading.dart';
+import 'money/income.dart';
 import 'money/purse.dart';
 import 'way_voice.dart';
 import 'work.dart';
@@ -39,6 +40,7 @@ class CaptainSession extends ChangeNotifier {
 
   /// The balance and whoever tops it up.
   late final purse = Purse(this);
+  late final income = Income(this);
 
   final CaptainApi api;
   final KeptCaptain kept;
@@ -113,6 +115,7 @@ class CaptainSession extends ChangeNotifier {
     }
     office.end();
     purse.end();
+    income.end();
     leading.end();
     phone.hangUp();
     _line.hangUp();
@@ -125,6 +128,7 @@ class CaptainSession extends ChangeNotifier {
     _timer?.cancel();
     office.end();
     purse.end();
+    income.end();
     _line.hangUp();
     unawaited(phone.quiet());
     unawaited(phone.stop());
@@ -219,6 +223,7 @@ class CaptainSession extends ChangeNotifier {
       await _onBeat();
       office.sendAgain();
       purse.askAnew();
+      income.askAnew();
       if (_isOver || kept.steps.isNotEmpty) return;
       await [_askHome(), _askAbout(), askRides()].wait;
       if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
@@ -1019,18 +1024,36 @@ class CaptainSession extends ChangeNotifier {
     'stopReason': ride.stopReason,
     'captain': null,
     'customer': ride.name,
+    // Until the server lists it: the order came a moment before the acceptance.
+    'commission': switch ((ride.commission, ride.since(RideStage.accepted))) {
+      (final its?, final since?) when !waitsForCommissionOf(ride) => {
+        ...its.json,
+        'day': nameOfSyrianDay(since),
+      },
+      _ => null,
+    },
   });
 
-  /// What was taken today and with how many rides, by the clock of Syria. [without] a ride: as it was before it.
-  ({int received, int count}) today({String? without}) {
+  /// What was received today, what of it stays, and with how many rides, by the clock of Syria. [without] a ride: as
+  /// it was before it. What stays is not known until the server has said the commission of each.
+  ({int received, int? stays, int count}) today({String? without}) {
     final done = [
       for (final ride in kept.rides)
-        if (ride.id != without && ride.state.toJson() == 'completed' && isToday(ride)) ride.received ?? 0,
+        if (ride.id != without && ride.state.toJson() == 'completed' && isToday(ride)) ride,
     ];
-    return (received: done.fold(0, (sum, one) => sum + one), count: done.length);
+    final received = done.fold(0, (sum, one) => sum + (one.received ?? 0));
+    final taken = done.fold(0, (sum, one) => sum + (one.commission?.amount ?? 0));
+    final waits = done.any((one) => one.commission == null);
+    return (received: received, stays: waits ? null : received - taken, count: done.length);
   }
 
-  bool isToday(RideSummary ride) => syrianDay(_texts, ride.endedAt ?? ride.createdAt, now) == _texts.today;
+  bool isToday(RideSummary ride) => syrianDay(_texts, dayOf(ride), now) == _texts.today;
+
+  /// The day to which a ride belongs everywhere: the one of its offer, also when it ended after midnight.
+  static DateTime dayOf(RideSummary ride) => switch (ride.commission?.day) {
+    final day? => noonOf(day),
+    _ => ride.endedAt ?? ride.createdAt,
+  };
 
   /// How far it still is and how long it takes, worked out here between two answers and without internet.
   ({double metres, int? minutes}) wayTo(CaptainRide ride) {
@@ -1065,6 +1088,15 @@ class CaptainSession extends ChangeNotifier {
 
   DateTime? _toldAt;
 
+  /// The completed ride whose commission is in the balance that the server told last.
+  String? _paidFor;
+  bool knowsBalanceAfter(CaptainRide ride) => kept.steps.isEmpty && _paidFor == ride.id;
+
+  /// The end, or a stop before it, waits on this phone, and only the server says what it cost.
+  bool waitsForCommissionOf(CaptainRide ride) =>
+      kept.steps.any((step) => step.rideId == ride.id) &&
+      (isOffline || kept.steps.length > 1 || kept.steps.single.what != 'finish');
+
   Future<void> askWork() => _askWork();
   void takeWork(Map<String, dynamic> work) => _take(work);
 
@@ -1083,6 +1115,12 @@ class CaptainSession extends ChangeNotifier {
 
     _takeAccount(Account.ofWork(work));
     if (work['money'] case final Map<String, dynamic> money) purse.take(CaptainMoney.fromJson(money), at);
+    // Balance and ride come in one message, so this balance is the one after the ride.
+    if (work['ride'] case {'id': final String id, 'state': 'completed'}) {
+      _paidFor = id;
+    } else if (work['ride'] == null && kept.steps.isEmpty && kept.ride?.stage == RideStage.completed) {
+      _paidFor = kept.ride!.id;
+    }
     if (kept.workKey == null) kept.atWork = work['atWork'] as bool;
     // It began, also when the answer to the press was lost. The next start is another one.
     if (kept.atWork) _startIntention.end();
@@ -1212,7 +1250,8 @@ class CaptainSession extends ChangeNotifier {
   }
 
   static String _worth(CaptainRide ride) => [
-    for (final part in const ['state', 'price', 'to', 'stop', 'wrongCode', 'noShowAt']) ride.json[part],
+    for (final part in const ['state', 'price', 'commission', 'to', 'stop', 'wrongCode', 'noShowAt'])
+      ride.json[part],
     ride.lineToPickup.length,
   ].join('|');
 }

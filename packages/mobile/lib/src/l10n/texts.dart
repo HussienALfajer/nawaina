@@ -5518,6 +5518,552 @@ abstract class Texts {
   /// **'رصيدك بعدها'**
   String get balanceAfterIt;
 
+  /// No description provided for @staysYours.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبقى لك {amount}'**
+  String staysYours(String amount);
+
+  /// No description provided for @afterCommission.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد عمولتنا {amount}'**
+  String afterCommission(String amount);
+
+  /// No description provided for @allYours.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلها لك.'**
+  String get allYours;
+
+  /// No description provided for @freeUntil.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجاني حتى {date}'**
+  String freeUntil(String date);
+
+  /// No description provided for @freeNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'مجاني الآن'**
+  String get freeNow;
+
+  /// No description provided for @dayIsFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتملت عمولة اليوم'**
+  String get dayIsFull;
+
+  /// No description provided for @monthIsFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتملت عمولة الشهر'**
+  String get monthIsFull;
+
+  /// No description provided for @ourCommission.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولتنا'**
+  String get ourCommission;
+
+  /// No description provided for @ourCommissionOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولتنا {rate}'**
+  String ourCommissionOf(String rate);
+
+  /// No description provided for @nothingBecauseFree.
+  ///
+  /// In ar, this message translates to:
+  /// **'0، لأنها مجانية'**
+  String get nothingBecauseFree;
+
+  /// No description provided for @nothingBecauseFull.
+  ///
+  /// In ar, this message translates to:
+  /// **'0، اكتمل الحد'**
+  String get nothingBecauseFull;
+
+  /// No description provided for @stayedYours.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي لك'**
+  String get stayedYours;
+
+  /// No description provided for @wouldHaveBeen.
+  ///
+  /// In ar, this message translates to:
+  /// **'كانت العمولة ستكون'**
+  String get wouldHaveBeen;
+
+  /// No description provided for @commissionComesLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولتنا ورصيدك يظهران حين يعود الإنترنت.'**
+  String get commissionComesLater;
+
+  /// No description provided for @noCommissionHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا عمولة على هذه الرحلة'**
+  String get noCommissionHere;
+
+  /// No description provided for @noMoreToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخذنا منك {amount} اليوم، ولا نأخذ أكثر حتى الغد.'**
+  String noMoreToday(String amount);
+
+  /// No description provided for @noMoreThisMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخذنا منك {amount} هذا الشهر، ولا نأخذ أكثر حتى الشهر القادم.'**
+  String noMoreThisMonth(String amount);
+
+  /// No description provided for @lastOfDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي {amount} حتى الحد، فأخذناها فقط. رحلاتك حتى الغد كلها لك.'**
+  String lastOfDay(String amount);
+
+  /// No description provided for @lastOfMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي {amount} حتى الحد، فأخذناها فقط. رحلاتك حتى الشهر القادم كلها لك.'**
+  String lastOfMonth(String amount);
+
+  /// No description provided for @afterRides.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{رحلة واحدة} =2{رحلتين} few{{count} رحلات} many{{count} رحلة} other{{count} رحلة}}'**
+  String afterRides(int count);
+
+  /// No description provided for @lastsFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'يكفي نحو {rides}'**
+  String lastsFor(String rides);
+
+  /// No description provided for @lastsForNone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يكفي رحلة كاملة'**
+  String get lastsForNone;
+
+  /// No description provided for @lastsTopUpSoon.
+  ///
+  /// In ar, this message translates to:
+  /// **'{lasts}. اشحن قريبًا.'**
+  String lastsTopUpSoon(String lasts);
+
+  /// No description provided for @yourBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدك {lasts}.'**
+  String yourBalance(String lasts);
+
+  /// No description provided for @ordersUntil.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصلك الطلبات حتى {amount}'**
+  String ordersUntil(String amount);
+
+  /// No description provided for @belowZeroWarning.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدك تحت الصفر. تصلك الطلبات حتى {amount}.'**
+  String belowZeroWarning(String amount);
+
+  /// No description provided for @belowZero.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحت الصفر'**
+  String get belowZero;
+
+  /// No description provided for @ordersStopped.
+  ///
+  /// In ar, this message translates to:
+  /// **'توقفت الطلبات'**
+  String get ordersStopped;
+
+  /// No description provided for @ordersStoppedTopUp.
+  ///
+  /// In ar, this message translates to:
+  /// **'توقفت الطلبات. اشحن لتعود.'**
+  String get ordersStoppedTopUp;
+
+  /// No description provided for @topUpToReturn.
+  ///
+  /// In ar, this message translates to:
+  /// **'اشحن لتعود الطلبات'**
+  String get topUpToReturn;
+
+  /// No description provided for @stoppedAtWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل رصيدك إلى {amount}. اشحن أي مبلغ وتعود فورًا.'**
+  String stoppedAtWork(String amount);
+
+  /// No description provided for @stoppedOffWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل رصيدك إلى {amount}. اشحن أي مبلغ لتبدأ العمل.'**
+  String stoppedOffWork(String amount);
+
+  /// No description provided for @weTakeNothing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نأخذ منك أي عمولة'**
+  String get weTakeNothing;
+
+  /// No description provided for @weTakeNothingFromYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نأخذ منك شيئًا'**
+  String get weTakeNothingFromYou;
+
+  /// No description provided for @untilDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'حتى {date}'**
+  String untilDate(String date);
+
+  /// No description provided for @allPaidIsYours.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل ما يدفعه الزبون لك.'**
+  String get allPaidIsYours;
+
+  /// No description provided for @thenWeTake.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعدها نأخذ {rate} من كل رحلة، ونخبرك بالموعد هنا.'**
+  String thenWeTake(String rate);
+
+  /// No description provided for @ifItCost.
+  ///
+  /// In ar, this message translates to:
+  /// **'لو كانت العمولة تعمل'**
+  String get ifItCost;
+
+  /// No description provided for @ridesThisMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلاتك هذا الشهر'**
+  String get ridesThisMonth;
+
+  /// No description provided for @weWouldHaveTaken.
+  ///
+  /// In ar, this message translates to:
+  /// **'كنا أخذنا منك'**
+  String get weWouldHaveTaken;
+
+  /// No description provided for @ifItCostWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نكتبها لك من الآن حتى تعرف ما ينتظرك.'**
+  String get ifItCostWhat;
+
+  /// No description provided for @whatChangesOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا يتغير في {date}؟'**
+  String whatChangesOn(String date);
+
+  /// No description provided for @whatChangesThen.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا يتغير بعدها؟'**
+  String get whatChangesThen;
+
+  /// No description provided for @commissionOfEach.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولتنا من كل رحلة'**
+  String get commissionOfEach;
+
+  /// No description provided for @rideFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة بـ {amount}'**
+  String rideFor(String amount);
+
+  /// No description provided for @weTake.
+  ///
+  /// In ar, this message translates to:
+  /// **'نأخذ {amount}'**
+  String weTake(String amount);
+
+  /// No description provided for @mostOfDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعلى ما نأخذه في اليوم'**
+  String get mostOfDay;
+
+  /// No description provided for @noTopUpNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تحتاج إلى الشحن الآن. وبعدها تعمل كالعادة حتى ينزل رصيدك إلى {amount}، ثم تشحن.'**
+  String noTopUpNow(String amount);
+
+  /// No description provided for @balanceIsSafe.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدك محفوظ'**
+  String get balanceIsSafe;
+
+  /// No description provided for @commissionToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولة اليوم'**
+  String get commissionToday;
+
+  /// No description provided for @commissionThisMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولة هذا الشهر'**
+  String get commissionThisMonth;
+
+  /// No description provided for @takenOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'{taken} من {cap}'**
+  String takenOf(String taken, String cap);
+
+  /// No description provided for @capsWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'حين تصل إلى الحد لا نأخذ منك أكثر.'**
+  String get capsWhat;
+
+  /// No description provided for @dayIsFullWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتملت عمولة اليوم. رحلاتك حتى الغد كلها لك.'**
+  String get dayIsFullWhat;
+
+  /// No description provided for @monthIsFullWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتملت عمولة هذا الشهر. رحلاتك حتى الشهر القادم كلها لك.'**
+  String get monthIsFullWhat;
+
+  /// No description provided for @announcedFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {date}: {changes}. رحلاتك قبل ذلك تبقى على القديم.'**
+  String announcedFrom(String date, String changes);
+
+  /// No description provided for @announcedChange.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} {now} بدل {before}'**
+  String announcedChange(String name, String now, String before);
+
+  /// No description provided for @termRate.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولة الرحلة'**
+  String get termRate;
+
+  /// No description provided for @termCapRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعلى خصم للرحلة'**
+  String get termCapRide;
+
+  /// No description provided for @termCapDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعلى خصم لليوم'**
+  String get termCapDay;
+
+  /// No description provided for @termCapMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعلى خصم للشهر'**
+  String get termCapMonth;
+
+  /// No description provided for @termMargin.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما ينزل إليه الرصيد تحت الصفر'**
+  String get termMargin;
+
+  /// No description provided for @dayAndMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'{day} {month}'**
+  String dayAndMonth(String day, String month);
+
+  /// No description provided for @commissionFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولة {rate} من {price}'**
+  String commissionFrom(String rate, String price);
+
+  /// No description provided for @priceOfRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر الرحلة'**
+  String get priceOfRide;
+
+  /// No description provided for @leftOfDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي حتى حد اليوم'**
+  String get leftOfDay;
+
+  /// No description provided for @leftOfMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي حتى حد الشهر'**
+  String get leftOfMonth;
+
+  /// No description provided for @takenFromBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'خُصم من رصيدك'**
+  String get takenFromBalance;
+
+  /// No description provided for @askAboutThis.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا أفهم هذا الخصم، أسألكم'**
+  String get askAboutThis;
+
+  /// No description provided for @myEarnings.
+  ///
+  /// In ar, this message translates to:
+  /// **'دخلي'**
+  String get myEarnings;
+
+  /// No description provided for @myEarningsWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما استلمته وما بقي لك'**
+  String get myEarningsWhat;
+
+  /// No description provided for @aDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوم'**
+  String get aDay;
+
+  /// No description provided for @aWeek.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسبوع'**
+  String get aWeek;
+
+  /// No description provided for @aMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'شهر'**
+  String get aMonth;
+
+  /// No description provided for @earlier.
+  ///
+  /// In ar, this message translates to:
+  /// **'السابق'**
+  String get earlier;
+
+  /// No description provided for @fromRides.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {rides}'**
+  String fromRides(String rides);
+
+  /// No description provided for @receivedOfCustomers.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت من الزبائن'**
+  String get receivedOfCustomers;
+
+  /// No description provided for @rideByRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة برحلة'**
+  String get rideByRide;
+
+  /// No description provided for @dayByDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'يومًا بيوم'**
+  String get dayByDay;
+
+  /// No description provided for @weekByWeek.
+  ///
+  /// In ar, this message translates to:
+  /// **'أسبوعًا بأسبوع'**
+  String get weekByWeek;
+
+  /// No description provided for @noCommission.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا عمولة'**
+  String get noCommission;
+
+  /// No description provided for @noRidesThatDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا رحلات في هذا اليوم.'**
+  String get noRidesThatDay;
+
+  /// No description provided for @noRidesThatWeek.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا رحلات في هذا الأسبوع.'**
+  String get noRidesThatWeek;
+
+  /// No description provided for @noRidesThatMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا رحلات في هذا الشهر.'**
+  String get noRidesThatMonth;
+
+  /// No description provided for @firstRideOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'أول رحلة لك مع نوينا كانت في {date}.'**
+  String firstRideOn(String date);
+
+  /// No description provided for @withoutPetrol.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نحسب هنا البنزين ومصاريف السيارة.'**
+  String get withoutPetrol;
+
+  /// No description provided for @earningsFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نستطع فتح دخلك. كل رحلاتك محفوظة.'**
+  String get earningsFailed;
+
+  /// No description provided for @earningsNotRenewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نستطع تحديث دخلك.'**
+  String get earningsNotRenewed;
+
+  /// No description provided for @notHereYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصل هذا إلى هاتفك بعد. يظهر حين يعود الإنترنت.'**
+  String get notHereYet;
+
+  /// No description provided for @stayedToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي لك اليوم'**
+  String get stayedToday;
+
+  /// No description provided for @ridesOfToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلات اليوم'**
+  String get ridesOfToday;
+
   /// No description provided for @balanceFailed.
   ///
   /// In ar, this message translates to:

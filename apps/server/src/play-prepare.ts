@@ -1,6 +1,8 @@
 // `node dist/play-prepare.js`, for `pnpm play`: invented customers and captains who are signed in already,
 // and prices and borders where there are none. The last line is JSON. With `code <ride>` it says the
-// start code of a ride, which an invented captain would hear from the customer.
+// start code of a ride, which an invented captain would hear from the customer. With `terms free` nothing is taken, and
+// with `terms <margin>` the commission counts from this moment: both skip the seven days that captains are promised, so
+// they need the owner of the database.
 import { randomUUID } from 'node:crypto';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { type DocumentKind, JOINING_CONSENT, picturesOf } from './captains/papers.ts';
@@ -78,14 +80,18 @@ const RATES: Rates = {
 
 await run(async ({ database, secrets }) => {
   if (!inDevelopment()) throw new Mistake('Only a server in development has invented people who order.');
-  const [what, rideId] = process.argv.slice(2);
+  const [what, value] = process.argv.slice(2);
   if (what === 'code') {
     const ride = await database
       .selectFrom('rides')
       .select(['id', 'start_code'])
-      .where('id', '=', rideId ?? '')
+      .where('id', '=', value ?? '')
       .executeTakeFirstOrThrow();
     console.log(JSON.stringify({ code: startCodeOf(secrets, ride) }));
+    return;
+  }
+  if (what === 'terms') {
+    await termsCountNow(database, value === 'free' ? 'free' : Number(value));
     return;
   }
 
@@ -182,6 +188,22 @@ await run(async ({ database, secrets }) => {
     }),
   );
 });
+
+/** The values of D-067 with another margin, as if they had been announced long ago. */
+async function termsCountNow(database: Kysely<DB>, margin: number | 'free'): Promise<void> {
+  if (margin !== 'free' && !(Number.isSafeInteger(margin) && margin >= 0))
+    throw new Mistake('Say `terms free`, or `terms` and how far below zero a balance goes, in minor units.');
+  await database.transaction().execute(async (trx) => {
+    await sql`alter table commission_terms disable trigger user`.execute(trx);
+    // What was announced would begin later and undo this. No ride can have been promised it yet.
+    await sql`delete from commission_terms where starts_at > clock_timestamp()`.execute(trx);
+    await sql`insert into commission_terms
+        (rate, cap_ride, cap_day, cap_month, margin, is_waived, starts_at, made_at, reason)
+      values (1000, 10000, 20000, 375000, ${margin === 'free' ? 20_000 : margin}, ${margin === 'free'},
+        clock_timestamp(), clock_timestamp() - interval '8 days', 'مثال')`.execute(trx);
+    await sql`alter table commission_terms enable trigger user`.execute(trx);
+  });
+}
 
 /** So that a new number can be tried. What somebody has set by hand stays. */
 async function openTheDoor(database: Kysely<DB>, madeBy: string): Promise<void> {

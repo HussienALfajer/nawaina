@@ -266,7 +266,7 @@ export type LogPage = {
          */
         area?: string;
         /**
-         * From when the new prices or borders count.
+         * From when the new prices, borders or terms count.
          */
         startsAt?: string;
         reason?: string;
@@ -293,6 +293,14 @@ export type LogPage = {
             old: number | null;
             new: number | null;
         };
+        /**
+         * With terms_announced and terms_taken_back: rate in hundredths of a percent, capRide, capDay, capMonth and margin in minor units.
+         */
+        terms?: Array<{
+            part: string;
+            old: number;
+            new: number;
+        }>;
     }>;
     /**
      * For `before`, to read on. Null at the end.
@@ -1003,6 +1011,42 @@ export type RideSummary = {
      * The first name, for the captain alone.
      */
     customer?: string | null;
+    /**
+     * For the captain alone, when the ride was completed.
+     */
+    commission?: SummaryCommission | null;
+};
+
+export type SummaryCommission = {
+    /**
+     * What is taken. Nothing while it is free.
+     */
+    amount: number;
+    /**
+     * The same, also while it is free, under the same caps (CAP-12).
+     */
+    wouldBe: number;
+    isFree: boolean;
+    /**
+     * In hundredths of a percent: 10% is 1000.
+     */
+    rate: number;
+    /**
+     * The cap that made it less than the rate says, if one did.
+     */
+    limit: 'ride' | 'day' | 'month' | null;
+    /**
+     * That cap.
+     */
+    cap: number | null;
+    /**
+     * What was left until the cap of the day or the month before this ride.
+     */
+    left: number | null;
+    /**
+     * The Syrian day of the offer, to which the ride belongs everywhere.
+     */
+    day: string;
 };
 
 export type CurrentRide = {
@@ -1113,6 +1157,10 @@ export type Offer = {
      */
     line: Array<CityPlace>;
     customer: RideCustomer;
+    /**
+     * What is taken when the price stays. It is a promise.
+     */
+    commission?: RideCommission | null;
 };
 
 export type RideCustomer = {
@@ -1121,6 +1169,34 @@ export type RideCustomer = {
      * How many rides they completed.
      */
     rides: number;
+};
+
+export type RideCommission = {
+    /**
+     * What is taken. Nothing while it is free.
+     */
+    amount: number;
+    /**
+     * The same, also while it is free, under the same caps (CAP-12).
+     */
+    wouldBe: number;
+    isFree: boolean;
+    /**
+     * In hundredths of a percent: 10% is 1000.
+     */
+    rate: number;
+    /**
+     * The cap that made it less than the rate says, if one did.
+     */
+    limit: 'ride' | 'day' | 'month' | null;
+    /**
+     * That cap.
+     */
+    cap: number | null;
+    /**
+     * What was left until the cap of the day or the month before this ride.
+     */
+    left: number | null;
 };
 
 export type LastOffer = {
@@ -1186,6 +1262,10 @@ export type CaptainRide = {
      * From when «لم يأتِ» is possible, after the arrival.
      */
     noShowAt: string | null;
+    /**
+     * At the present price. Null when the ride ended in another way than completed.
+     */
+    commission?: RideCommission | null;
 };
 
 /**
@@ -1274,6 +1354,10 @@ export type CaptainMoney = {
      * The last one, as long as it waits and for an hour after its end.
      */
     handover: CaptainHandover | null;
+    /**
+     * Older servers send none.
+     */
+    standing?: BalanceStanding;
 };
 
 export type CaptainHandover = {
@@ -1293,6 +1377,25 @@ export type CaptainHandover = {
     endsAt: string;
     endedAt: string | null;
     shop: string;
+};
+
+export type BalanceStanding = {
+    /**
+     * `free`: nothing is taken at the moment. `paused`: no requests until something is paid in (CAP-17).
+     */
+    state: 'free' | 'enough' | 'low' | 'belowZero' | 'paused';
+    /**
+     * How many rides like the last ones it still pays. Null when a ride costs nothing.
+     */
+    covers: number | null;
+    /**
+     * How far below zero requests still come.
+     */
+    margin: number;
+    /**
+     * The first moment at which something is taken again, if it is set.
+     */
+    freeUntil: string | null;
 };
 
 export type SetWork = {
@@ -2523,6 +2626,23 @@ export type Balance = {
      * For `before`, to read on. Null at the end.
      */
     next: string | null;
+    standing?: BalanceStanding;
+    /**
+     * What counts now.
+     */
+    terms?: CommissionTerms;
+    /**
+     * What comes, the soonest first.
+     */
+    announced?: Array<AnnouncedTerms>;
+    /**
+     * Of the present Syrian day and month, under the terms of now.
+     */
+    caps?: CapsSoFar;
+    /**
+     * This month, while it is free: the rides, and what they would have cost.
+     */
+    free?: FreeMonth | null;
 };
 
 export type BalanceLine = {
@@ -2541,6 +2661,171 @@ export type BalanceLine = {
      * Who took the cash of a top-up.
      */
     shop: string | null;
+    /**
+     * What a commission comes from.
+     */
+    ride?: LineRide | null;
+};
+
+export type LineRide = {
+    /**
+     * What is taken. Nothing while it is free.
+     */
+    amount: number;
+    /**
+     * The same, also while it is free, under the same caps (CAP-12).
+     */
+    wouldBe: number;
+    isFree: boolean;
+    /**
+     * In hundredths of a percent: 10% is 1000.
+     */
+    rate: number;
+    /**
+     * The cap that made it less than the rate says, if one did.
+     */
+    limit: 'ride' | 'day' | 'month' | null;
+    /**
+     * That cap.
+     */
+    cap: number | null;
+    /**
+     * What was left until the cap of the day or the month before this ride.
+     */
+    left: number | null;
+    id: string;
+    to: string | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+};
+
+export type CommissionTerms = {
+    /**
+     * In hundredths of a percent: 10% is 1000.
+     */
+    rate: number;
+    /**
+     * In minor units.
+     */
+    capRide: number;
+    /**
+     * In minor units.
+     */
+    capDay: number;
+    /**
+     * In minor units.
+     */
+    capMonth: number;
+    /**
+     * In minor units.
+     */
+    margin: number;
+};
+
+export type AnnouncedTerms = {
+    from: string;
+    isFree: boolean;
+    terms: CommissionTerms;
+};
+
+export type CapsSoFar = {
+    day: CapSoFar;
+    month: CapSoFar;
+};
+
+export type CapSoFar = {
+    /**
+     * In minor units.
+     */
+    taken: number;
+    /**
+     * In minor units.
+     */
+    cap: number;
+};
+
+export type FreeMonth = {
+    rides: number;
+    /**
+     * In minor units.
+     */
+    wouldBe: number;
+};
+
+export type Earnings = {
+    now: string;
+    period: 'day' | 'week' | 'month';
+    /**
+     * A Syrian day, like all of them here. A week begins on Saturday.
+     */
+    from: string;
+    /**
+     * The last day of it.
+     */
+    to: string;
+    /**
+     * For `at`: a day of the period before, down to the first ride.
+     */
+    earlier: string | null;
+    /**
+     * For `at`: a day of the period after, up to the present one.
+     */
+    later: string | null;
+    /**
+     * The day of the first ride of all.
+     */
+    first: string | null;
+    /**
+     * What the captain entered. Petrol is not counted.
+     */
+    received: number;
+    /**
+     * What the ledger took, less what was given back.
+     */
+    commission: number;
+    /**
+     * In minor units.
+     */
+    kept: number;
+    rides: number;
+    /**
+     * Every ride of it was free.
+     */
+    isFree: boolean;
+    /**
+     * Ride by ride, day by day or week by week, the newest first. Nothing without a ride.
+     */
+    parts: Array<EarningsPart>;
+};
+
+export type EarningsPart = {
+    from: string;
+    to: string;
+    /**
+     * Of a day: one ride each. Otherwise null.
+     */
+    rideId: string | null;
+    destination: string | null;
+    /**
+     * When the ride ended.
+     */
+    at: string | null;
+    /**
+     * In minor units.
+     */
+    received: number;
+    /**
+     * In minor units.
+     */
+    commission: number;
+    isFree: boolean;
+    rides: number;
+    /**
+     * Of a day. Null for a ride from before the commission.
+     */
+    ride?: LineRide | null;
 };
 
 export type Shops = {
@@ -2577,10 +2862,14 @@ export type MoneyPage = {
      */
     check: BooksCheck | null;
     /**
-     * Whoever owes most stands first.
+     * Whoever is paused stands first, then below zero, then low. Among them whoever owes most.
      */
     captains: Array<CaptainBalance>;
     counts: BalanceCounts;
+    /**
+     * Whether anything is taken now, and from when on if not.
+     */
+    terms: MoneyTerms;
     /**
      * For `before`, to read on. Null at the end.
      */
@@ -2605,6 +2894,10 @@ export type MoneySums = {
      * In minor units.
      */
     commissionYesterday: number;
+    /**
+     * Of the rides of today that were free, what they would have cost.
+     */
+    wouldBeToday: number;
 };
 
 export type BooksCheck = {
@@ -2623,11 +2916,26 @@ export type CaptainBalance = {
      */
     balance: number;
     lastTopUpAt: string | null;
+    state: 'free' | 'enough' | 'low' | 'belowZero' | 'paused';
+    /**
+     * In minor units.
+     */
+    commissionToday: number;
 };
 
 export type BalanceCounts = {
     all: number;
+    paused: number;
+    /**
+     * And not paused.
+     */
     belowZero: number;
+    low: number;
+};
+
+export type MoneyTerms = {
+    isFree: boolean;
+    freeUntil: string | null;
 };
 
 export type Agents = {
@@ -2813,6 +3121,68 @@ export type AgentSettingsChange = {
     share?: number;
     topUpMax?: number;
     topUpsOpen?: boolean;
+};
+
+export type TermsPage = {
+    now: string;
+    terms: CommissionTerms;
+    isFree: boolean;
+    /**
+     * The first moment after the free period, if it is set.
+     */
+    freeUntil: string | null;
+    /**
+     * The first day that may be chosen as the last free one.
+     */
+    earliestLastDay: string;
+    /**
+     * When terms that cost more would start, if they were announced now.
+     */
+    nextStart: string;
+    /**
+     * The soonest first.
+     */
+    announced: Array<AnnouncedTerms>;
+    /**
+     * As it was on the page. Refused when somebody changed something since.
+     */
+    seen: number;
+    limits: TermsLimits;
+};
+
+export type TermsLimits = {
+    rate: number;
+    amount: number;
+};
+
+export type NewCommissionTerms = {
+    rate: number;
+    capRide: number;
+    capDay: number;
+    capMonth: number;
+    margin: number;
+    /**
+     * As it was on the page. Refused when somebody changed something since.
+     */
+    seen: number;
+};
+
+export type FreeUntil = {
+    /**
+     * The last free day, in Syria.
+     */
+    day: string;
+    /**
+     * As it was on the page. Refused when somebody changed something since.
+     */
+    seen: number;
+};
+
+export type SeenTerms = {
+    /**
+     * As it was on the page. Refused when somebody changed something since.
+     */
+    seen: number;
 };
 
 export type CreateSignInCodeData = {
@@ -6653,6 +7023,37 @@ export type ReadBalanceResponses = {
 
 export type ReadBalanceResponse = ReadBalanceResponses[keyof ReadBalanceResponses];
 
+export type ReadEarningsData = {
+    body?: never;
+    path?: never;
+    query: {
+        period: 'day' | 'week' | 'month';
+        /**
+         * Any day of the period. Left out, it is the present one.
+         */
+        at?: string;
+    };
+    url: '/v1/captain/earnings';
+};
+
+export type ReadEarningsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadEarningsError = ReadEarningsErrors[keyof ReadEarningsErrors];
+
+export type ReadEarningsResponses = {
+    /**
+     * What rides brought, and what of it stayed
+     */
+    200: Earnings;
+};
+
+export type ReadEarningsResponse = ReadEarningsResponses[keyof ReadEarningsResponses];
+
 export type ReadShopsData = {
     body?: never;
     path?: never;
@@ -6749,7 +7150,7 @@ export type ReadMoneyData = {
     path?: never;
     query?: {
         find?: string;
-        show?: 'belowZero';
+        show?: 'paused' | 'belowZero' | 'low';
         /**
          * `next` of the page before
          */
@@ -7145,3 +7546,121 @@ export type ChangeAgentSettingsResponses = {
 };
 
 export type ChangeAgentSettingsResponse = ChangeAgentSettingsResponses[keyof ChangeAgentSettingsResponses];
+
+export type ReadCommissionTermsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/commission-terms';
+};
+
+export type ReadCommissionTermsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCommissionTermsError = ReadCommissionTermsErrors[keyof ReadCommissionTermsErrors];
+
+export type ReadCommissionTermsResponses = {
+    /**
+     * What we take, now and next
+     */
+    200: TermsPage;
+};
+
+export type ReadCommissionTermsResponse = ReadCommissionTermsResponses[keyof ReadCommissionTermsResponses];
+
+export type ChangeCommissionTermsData = {
+    body: NewCommissionTerms;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/commission-terms';
+};
+
+export type ChangeCommissionTermsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeCommissionTermsError = ChangeCommissionTermsErrors[keyof ChangeCommissionTermsErrors];
+
+export type ChangeCommissionTermsResponses = {
+    /**
+     * At once, or after seven days
+     */
+    200: TermsPage;
+};
+
+export type ChangeCommissionTermsResponse = ChangeCommissionTermsResponses[keyof ChangeCommissionTermsResponses];
+
+export type EndFreePeriodData = {
+    body: FreeUntil;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/commission-terms/free-until';
+};
+
+export type EndFreePeriodErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndFreePeriodError = EndFreePeriodErrors[keyof EndFreePeriodErrors];
+
+export type EndFreePeriodResponses = {
+    /**
+     * Every captain reads it
+     */
+    200: TermsPage;
+};
+
+export type EndFreePeriodResponse = EndFreePeriodResponses[keyof EndFreePeriodResponses];
+
+export type TakeTermsBackData = {
+    body: SeenTerms;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/commission-terms/take-back';
+};
+
+export type TakeTermsBackErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type TakeTermsBackError = TakeTermsBackErrors[keyof TakeTermsBackErrors];
+
+export type TakeTermsBackResponses = {
+    /**
+     * Everything stays as it is
+     */
+    200: TermsPage;
+};
+
+export type TakeTermsBackResponse = TakeTermsBackResponses[keyof TakeTermsBackResponses];

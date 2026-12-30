@@ -189,6 +189,23 @@ export interface CityAreas {
   starts_at: Generated<Timestamp>;
 }
 
+export interface CommissionTerms {
+  cap_day: Int8;
+  cap_month: Int8;
+  cap_ride: Int8;
+  id: Generated<Int8>;
+  is_waived: boolean;
+  made_at: Generated<Timestamp>;
+  made_by: string | null;
+  margin: Int8;
+  rate: number;
+  reason: string;
+  starts_at: Generated<Timestamp>;
+  taken_back_at: Timestamp | null;
+  taken_back_by: string | null;
+  was_an_end: Generated<boolean>;
+}
+
 export interface Consents {
   application_id: string | null;
   customer_id: string | null;
@@ -340,6 +357,17 @@ export interface Photos {
   picture: Buffer;
 }
 
+export interface RideCommissions {
+  amount: Int8 | null;
+  captain_id: string;
+  day: Timestamp;
+  price: Int8 | null;
+  ride_id: string;
+  room_day: Int8;
+  room_month: Int8;
+  terms_id: Int8;
+}
+
 export interface RideEvents {
   accuracy: number | null;
   captain_id: string | null;
@@ -359,10 +387,13 @@ export interface RideOffers {
   answer: string | null;
   answered_at: Timestamp | null;
   captain_id: string;
+  day: Timestamp | null;
   ends_at: Timestamp;
   id: Generated<string>;
   metres: number;
   ride_id: string;
+  room_day: Int8 | null;
+  room_month: Int8 | null;
   round: number;
   search: number;
   seconds: number;
@@ -408,6 +439,7 @@ export interface RideQuotes {
   seconds: number;
   service_area_id: string;
   tariff_id: string;
+  terms_id: Int8 | null;
   to_name: string | null;
   to_place: string;
   turns: Json;
@@ -652,6 +684,7 @@ export interface DB {
   car_changes: CarChanges;
   cash_handovers: CashHandovers;
   city_areas: CityAreas;
+  commission_terms: CommissionTerms;
   consents: Consents;
   customer_photos: CustomerPhotos;
   customers: Customers;
@@ -669,6 +702,7 @@ export interface DB {
   phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;
   photos: Photos;
+  ride_commissions: RideCommissions;
   ride_events: RideEvents;
   ride_offers: RideOffers;
   ride_prices: RidePrices;

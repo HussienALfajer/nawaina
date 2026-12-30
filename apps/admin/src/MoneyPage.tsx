@@ -21,9 +21,10 @@ import {
 } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { AgentForm } from './AgentForm.tsx';
-import { AgentSettingsTab } from './AgentSettingsTab.tsx';
 import { goTo, useAddress } from './address.ts';
-import { Amount, Big, Rate, ShopState, when, whichDay } from './money.tsx';
+import { CommissionTab } from './CommissionTab.tsx';
+import { FreePeriodSheet } from './FreePeriodSheet.tsx';
+import { Amount, BalanceState, Big, Rate, ShopState, when, whichDay } from './money.tsx';
 import type { PageProps, PersonalPageProps } from './pages.ts';
 import {
   Avatar,
@@ -45,7 +46,7 @@ import { useLastAnswer } from './use-last-answer.ts';
 const TYPING = 300;
 const TABS = ['balances', 'agents', 'settings'] as const;
 type Tab = (typeof TABS)[number];
-type Show = 'all' | 'belowZero';
+type Show = 'all' | 'paused' | 'belowZero' | 'low';
 const showIt = (tab: Tab) => goTo(tab === 'balances' ? '/money' : `/money?show=${tab}`, { instead: true });
 
 /** Whose money is where: what captains have with us, and what agents still bring (F045). */
@@ -56,6 +57,8 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
   const [typed, setTyped] = useState('');
   const [find, setFind] = useState('');
   const [show, setShow] = useState<Show>('all');
+  const [isEnding, setEnding] = useState(false);
+  const { say, toast } = useToast();
   const online = useOnline();
   useEffect(() => {
     const timer = setTimeout(() => setFind(typed.trim()), TYPING);
@@ -63,7 +66,7 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
   }, [typed]);
   const send = useCallback(
     (signal: AbortSignal) =>
-      readMoney({ query: { ...(find && { find }), ...(show === 'belowZero' && { show }) }, signal }),
+      readMoney({ query: { ...(find && { find }), ...(show !== 'all' && { show }) }, signal }),
     [find, show],
   );
   const { data, at, failure, again, isLoading, isOfAnother } = useLastAnswer<Money>(send, onEnded);
@@ -73,6 +76,11 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
       {data ? (
         <>
           <NotRefreshed failure={isOfAnother ? undefined : failure} onRetry={again} />
+          {data.terms.isFree && !data.terms.freeUntil && tabs.includes('settings') && tab !== 'settings' && (
+            <Notice kind="warning" action={{ text: <Text id="setTheEnd" />, onPress: () => setEnding(true) }}>
+              <Text id="freeUntilNotSet" />
+            </Notice>
+          )}
           <Sums money={data} />
           <Chips
             label={textOf('money')}
@@ -83,7 +91,7 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
           {tab === 'agents' ? (
             <Shops person={person} onEnded={onEnded} />
           ) : tab === 'settings' ? (
-            <AgentSettingsTab onEnded={onEnded} onChanged={again} />
+            <CommissionTab onEnded={onEnded} onChanged={again} />
           ) : (
             <>
               <div className="filters">
@@ -99,10 +107,27 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
                   label={textOf('state')}
                   choices={[
                     { value: 'all', words: <Text id="allBalances" values={{ count: data.counts.all }} /> },
+                    // Nobody is paused or runs low as long as nothing is taken.
+                    ...(data.terms.isFree
+                      ? []
+                      : [
+                          {
+                            value: 'paused' as const,
+                            words: <Text id="pausedCount" values={{ count: data.counts.paused }} />,
+                          },
+                        ]),
                     {
                       value: 'belowZero',
                       words: <Text id="belowZeroCount" values={{ count: data.counts.belowZero }} />,
                     },
+                    ...(data.terms.isFree
+                      ? []
+                      : [
+                          {
+                            value: 'low' as const,
+                            words: <Text id="lowCount" values={{ count: data.counts.low }} />,
+                          },
+                        ]),
                   ]}
                   chosen={show}
                   onChoose={setShow}
@@ -115,7 +140,7 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
                   // Begins anew with every answer, and with it the older ones.
                   key={at?.getTime()}
                   first={data}
-                  query={{ ...(find && { find }), ...(show === 'belowZero' && { show }) }}
+                  query={{ ...(find && { find }), ...(show !== 'all' && { show }) }}
                   isLoading={isLoading || isOfAnother}
                   mayOpen={person.permissions.includes('readCaptains')}
                   onEnded={onEnded}
@@ -129,6 +154,17 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
       ) : (
         online && <LoadingTable />
       )}
+      <FreePeriodSheet
+        isOpen={isEnding}
+        onClose={() => setEnding(false)}
+        onEnded={onEnded}
+        onSaved={async (words) => {
+          setEnding(false);
+          say(words);
+          await again();
+        }}
+      />
+      {toast}
     </>
   );
 }
@@ -150,7 +186,7 @@ const Stat = ({
   </div>
 );
 
-function Sums({ money: { sums, check } }: { money: Money }) {
+function Sums({ money: { sums, check, terms } }: { money: Money }) {
   const isLate = sums.lateAgents > 0;
   return (
     <>
@@ -184,7 +220,13 @@ function Sums({ money: { sums, check } }: { money: Money }) {
         </Stat>
         <Stat
           name="commissionToday"
-          below={<Text id="yesterdayWhole" values={{ amount: digits(sums.commissionYesterday) }} />}
+          below={
+            terms.isFree ? (
+              <Text id="wouldHaveBeen" values={{ amount: digits(sums.wouldBeToday) }} />
+            ) : (
+              <Text id="yesterdayWhole" values={{ amount: digits(sums.commissionYesterday) }} />
+            )
+          }
         >
           <Big of={sums.commissionToday} />
         </Stat>
@@ -204,7 +246,7 @@ function Sums({ money: { sums, check } }: { money: Money }) {
 
 type BalancesProps = PageProps & {
   first: Money;
-  query: { find?: string; show?: 'belowZero' };
+  query: { find?: string; show?: Exclude<Show, 'all'> };
   isLoading: boolean;
   mayOpen: boolean;
 };
@@ -229,7 +271,13 @@ function Balances({ first, query, isLoading, mayOpen, onEnded }: BalancesProps) 
       <TableOf
         look="people-table money-table"
         label={textOf('money_balances')}
-        columns={[textOf('captain'), textOf('hisBalance'), textOf('lastTopUp'), textOf('itsState')]}
+        columns={[
+          textOf('captain'),
+          textOf('hisBalance'),
+          textOf('commissionToday'),
+          textOf('lastTopUp'),
+          textOf('itsState'),
+        ]}
         rows={[...first.captains, ...(older?.captains ?? [])].map((captain) => {
           const who = (
             <span className="person">
@@ -255,10 +303,9 @@ function Balances({ first, query, isLoading, mayOpen, onEnded }: BalancesProps) 
               <b key="balance">
                 <Amount of={captain.balance} />
               </b>,
+              <Amount key="today" of={captain.commissionToday} />,
               captain.lastTopUpAt ? when(captain.lastTopUpAt) : <Text key="last" id="notToppedUp" />,
-              <Pill key="state" kind={captain.balance < 0 ? 'warn' : 'good'}>
-                <Text id={captain.balance < 0 ? 'belowZero' : 'enough'} />
-              </Pill>,
+              <BalanceState key="state" {...captain} />,
             ],
           };
         })}

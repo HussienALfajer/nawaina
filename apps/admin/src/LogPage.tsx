@@ -1,8 +1,8 @@
 import { type LogPage as Lines, readLog } from '@nawaina/api-client';
-import { amount, Button, Notice, syrianDay, syrianTime, useBusy, useOnline } from '@nawaina/web';
+import { amount, Button, dayAndMonth, Notice, syrianDay, syrianTime, useBusy, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
-import { Rate } from './money.tsx';
+import { lastFreeDay, Rate, startOf, TermValue } from './money.tsx';
 import type { PageProps } from './pages.ts';
 import { Avatar, LoadingTable, NotOpened, OfflineBar, TableOf } from './parts.tsx';
 import { ask, hasFailed } from './request.tsx';
@@ -103,6 +103,7 @@ function LogLines({ first, query, isLoading, onEnded }: LogLines) {
     <>
       <TableOf
         label={textOf('log')}
+        look="log-table"
         columns={['when', 'who', 'what'].map((id) => textOf(id as 'when' | 'who' | 'what'))}
         rows={lines.map((line) => ({
           id: line.id,
@@ -166,7 +167,7 @@ function sentenceOf({ action, reason, whose, isOn }: Line): string {
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
   const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
-  const { changed, share } = line;
+  const { changed, share, terms } = line;
   const shareWas = (value: number | null) =>
     value === null ? <Text id="sameForAll" /> : <Rate of={value} />;
   const sentence = sentenceOf(line);
@@ -202,6 +203,35 @@ function What({ line }: { line: Line }) {
         <>
           {' '}
           <Text id="agentShareChanged" values={{ old: shareWas(share.old), new: shareWas(share.new) }} />
+        </>
+      )}
+      {terms && terms.length > 0 && (
+        <>
+          {' '}
+          {terms.map(({ part, old: was, new: is }, at) => (
+            <span key={part}>
+              {at > 0 && '، '}
+              {named(`term_${part}`)}{' '}
+              <Text
+                id="insteadOf"
+                values={{ new: <TermValue part={part} of={is} />, old: <TermValue part={part} of={was} /> }}
+              />
+            </span>
+          ))}
+          .
+        </>
+      )}
+      {action.startsWith('terms_') && startsAt && (
+        <>
+          {' '}
+          {action === 'terms_free_until' ? (
+            <Text
+              id="logLastFreeDay"
+              values={{ date: dayAndMonth(lastFreeDay(startsAt), { withYear: true }) }}
+            />
+          ) : (
+            <Text id="logTermsFrom" values={{ date: startOf(startsAt) }} />
+          )}
         </>
       )}
       {who && channel === 'command' && (

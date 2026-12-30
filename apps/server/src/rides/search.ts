@@ -180,12 +180,13 @@ export class Search implements OnApplicationBootstrap, OnModuleDestroy {
   }
 }
 
-/** At work, heard a moment ago, without a ride and without another offer. Of the alias `w`. */
+/** At work, heard a moment ago, without a ride, without another offer and not paused (CAP-17). Of the alias `w`. */
 const isFree = (freshSeconds: number) => sql<boolean>`(
   w.at_work_since is not null
   and w.place_at > clock_timestamp() - make_interval(secs => ${freshSeconds})
   and not exists (select from rides a where a.captain_id = w.captain_id and a.state in (${sql.join([...DRIVEN])}))
   and not exists (select from ride_offers b where b.captain_id = w.captain_id and b.answer is null)
+  and not is_paused(w.captain_id)
 )`;
 
 /** What this ride needs now, looked at again under its lock. */

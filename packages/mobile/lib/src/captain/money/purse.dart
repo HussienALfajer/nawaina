@@ -16,6 +16,7 @@ class Purse {
   final CaptainSession _session;
   KeptMoney get kept => _session.kept.money;
   CaptainMoney? get money => kept.money;
+  BalanceStanding? get standing => money?.standing;
   DateTime get now => _session.now;
   bool get isOffline => _session.isOffline;
 
@@ -59,7 +60,11 @@ class Purse {
       unawaited(kept.keep());
     }
     _follow();
-    if (isNews && before?.balance != news.balance && _isReading) unawaited(askBalance());
+    // A commission that is free now, or an end of that, changes the whole page.
+    final isOther =
+        before?.balance != news.balance ||
+        jsonEncode(before?.standing?.toJson()) != jsonEncode(news.standing?.toJson());
+    if (isNews && isOther && _isReading) unawaited(askBalance());
   }
 
   /// The phone sees by itself when the time is over, also without internet.
@@ -282,6 +287,11 @@ class Purse {
                 balance: value.balance,
                 lines: [...value.lines, ...read!.lines.skip(overlap + 1)],
                 next: read.next,
+                standing: value.standing,
+                terms: value.terms,
+                announced: value.announced,
+                caps: value.caps,
+                free: value.free,
               );
         kept.statement = value;
         unawaited(kept.keep());
@@ -309,6 +319,11 @@ class Purse {
           balance: now.balance,
           lines: [...now.lines, ...value.lines],
           next: value.next,
+          standing: now.standing,
+          terms: now.terms,
+          announced: now.announced,
+          caps: now.caps,
+          free: now.free,
         );
       case final Failed<Balance> failed:
         balanceTrouble = failed;

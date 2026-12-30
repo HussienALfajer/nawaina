@@ -5,6 +5,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show PaperWarning, W
 import '../customer/map_scene.dart';
 import '../customer/places.dart';
 import '../customer/ride.dart';
+import 'money/words.dart';
 
 List<Spot> spotsIn(Object? points) => [
   for (final point in (points as List?) ?? const [])
@@ -63,6 +64,7 @@ class Offer {
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
+  Commission? get commission => Commission.of(json['commission']);
   int get metres => json['metres'] as int;
   int get minutes => json['minutes'] as int;
   int get metresToPickup => json['metresToPickup'] as int;
@@ -87,6 +89,9 @@ class CaptainRide {
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
+
+  /// Null when nothing is taken because it did not end well, and from a server of before the commission.
+  Commission? get commission => Commission.of(json['commission']);
   int get minutes => json['minutes'] as int;
   String get name => (json['customer'] as Map)['firstName'] as String;
   int get customerRides => (json['customer'] as Map)['rides'] as int;

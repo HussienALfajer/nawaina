@@ -50,6 +50,7 @@ const STATUS: Record<RefusalCode, number> = {
   handover_over: 409,
   amount_not_allowed: 409,
   more_than_owed: 409,
+  terms_too_early: 409,
 };
 
 /**

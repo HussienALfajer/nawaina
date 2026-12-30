@@ -151,7 +151,8 @@
 }
 
 .sheet[open] {
-  animation: sheet-rises var(--motion-sheet) cubic-bezier(0.22, 0.8, 0.24, 1);
+  /* Without `backwards` a busy page shows it in its place before it rises, and a press there closes it. */
+  animation: sheet-rises var(--motion-sheet) cubic-bezier(0.22, 0.8, 0.24, 1) backwards;
 }
 
 .sheet::backdrop {

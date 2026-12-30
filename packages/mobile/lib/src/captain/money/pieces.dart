@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainMoneyHandover;
+import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainMoney, CaptainMoneyHandover;
 
 import '../../amount.dart';
 import '../../api.dart';
@@ -18,6 +18,7 @@ import '../../theme.dart';
 import '../pieces.dart';
 import '../session.dart';
 import 'purse.dart';
+import 'words.dart';
 
 /// What is left of the 15 minutes, in whole minutes and near the end in seconds.
 String timeLeft(Texts texts, Duration left) {
@@ -25,35 +26,53 @@ String timeLeft(Texts texts, Duration left) {
   return seconds > 60 ? texts.minutesLeft((seconds / 60).ceil()) : texts.secondsOnly(seconds);
 }
 
-/// The balance, large on yellow.
-class BalanceHead extends StatelessWidget {
-  const BalanceHead(this.balance, {this.from, this.text, this.button, super.key});
-  final int balance;
-
-  /// What it was a moment ago. Its digits turn from there.
-  final int? from;
+/// What a page of money is about, large on yellow. When the balance runs out it stands on the ground of a warning,
+/// and there nothing moves.
+class MoneyHead extends StatelessWidget {
+  const MoneyHead({
+    required this.title,
+    required this.number,
+    this.text,
+    this.button,
+    this.isPoor = false,
+    super.key,
+  });
+  final String title;
+  final Widget number;
   final String? text;
   final Widget? button;
+  final bool isPoor;
+
+  static Color inkOf(BuildContext context, {bool isPoor = false}) =>
+      isPoor ? coloursOf(context).ink : LookColours.day.onBrand;
 
   @override
   Widget build(BuildContext context) {
-    final ink = LookColours.day.onBrand;
-    final words = LookType.text.copyWith(color: ink);
+    final colours = coloursOf(context);
+    final words = LookType.text.copyWith(color: inkOf(context, isPoor: isPoor));
     return Container(
       padding: const EdgeInsets.all(LookSpace.near),
       decoration: BoxDecoration(
-        color: LookColours.day.brand,
+        color: isPoor ? colours.warnGround : LookColours.day.brand,
         borderRadius: const BorderRadius.all(LookCorner.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: LookSpace.hair,
         children: [
-          Text(Texts.of(context).balanceNow, textAlign: TextAlign.center, style: words),
-          Center(
-            child: _Large(balance, from: from, colour: ink),
-          ),
-          if (text case final text?) Text(text, textAlign: TextAlign.center, style: words),
+          Text(title, textAlign: TextAlign.center, style: words),
+          Center(child: number),
+          if (text case final text?)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: LookSpace.tight,
+              children: [
+                if (isPoor) LookIcon(LookIcons.warning, colour: colours.warn),
+                Flexible(
+                  child: Text(text, textAlign: TextAlign.center, style: words),
+                ),
+              ],
+            ),
           if (button case final button?)
             Padding(
               padding: const EdgeInsets.only(top: LookSpace.tight),
@@ -65,47 +84,87 @@ class BalanceHead extends StatelessWidget {
   }
 }
 
-class _Large extends StatelessWidget {
-  const _Large(this.minor, {required this.colour, this.from});
+/// The balance, large on yellow.
+class BalanceHead extends StatelessWidget {
+  const BalanceHead(this.balance, {this.from, this.text, this.button, this.isPoor = false, super.key});
+  final int balance;
+
+  /// What it was a moment ago. Its digits turn from there.
+  final int? from;
+  final String? text;
+  final Widget? button;
+  final bool isPoor;
+
+  @override
+  Widget build(BuildContext context) => MoneyHead(
+    title: Texts.of(context).balanceNow,
+    number: LargeAmount(
+      balance,
+      from: from ?? balance,
+      colour: MoneyHead.inkOf(context, isPoor: isPoor),
+      stands: isPoor,
+    ),
+    text: text,
+    button: button,
+    isPoor: isPoor,
+  );
+}
+
+class LargeAmount extends StatelessWidget {
+  const LargeAmount(this.minor, {required this.colour, this.from, this.stands = false, super.key});
   final int minor;
 
-  /// Nobody may read another amount than this one, not even for a moment.
+  /// What the digits turn from. Without it they begin at zero.
   final int? from;
   final Color colour;
 
+  /// Nothing turns beside a debt.
+  final bool stands;
+
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    child: Rolling(
-      minor,
-      from: from ?? minor,
-      style: (isLowScreen(context) ? LookType.orderPriceLow : LookType.price).copyWith(color: colour),
-      end: currency,
-      apart: LookSpace.close,
-      endStyle: LookType.cardTitle.copyWith(color: colour),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final style = (isLowScreen(context) ? LookType.orderPriceLow : LookType.price).copyWith(color: colour);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(disableAnimations: stands || MediaQuery.disableAnimationsOf(context)),
+        child: Rolling(
+          minor,
+          from: from,
+          style: style,
+          end: currency,
+          apart: LookSpace.close,
+          endStyle: LookType.cardTitle.copyWith(color: colour),
+        ),
+      ),
+    );
+  }
 }
 
 /// On the map of the work.
 class BalancePill extends StatelessWidget {
-  const BalancePill(this.balance, {required this.onPress, super.key});
-  final int balance;
+  const BalancePill(this.money, {required this.onPress, super.key});
+  final CaptainMoney money;
   final VoidCallback onPress;
 
   @override
   Widget build(BuildContext context) {
+    final texts = Texts.of(context);
     final colours = coloursOf(context);
+    final standing = money.standing;
+    final isPoor = standing?.isPoor ?? false;
+    final words = standing != null && standing.isFree ? standing.freeWords(texts) : signed(money.balance);
     const corners = BorderRadius.all(LookCorner.full);
     return Pressable(
-      label: [Texts.of(context).myBalance, amount(balance)].join(Texts.of(context).comma),
+      label: [texts.myBalance, words].join(texts.comma),
       onPress: onPress,
       corners: corners,
       child: Container(
         constraints: const BoxConstraints(minHeight: LookSize.touch),
         padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.hair),
         decoration: BoxDecoration(
-          color: colours.card,
+          color: isPoor ? colours.warnGround : colours.card,
           borderRadius: corners,
           boxShadow: [
             BoxShadow(
@@ -119,9 +178,16 @@ class BalancePill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: LookSpace.tight,
           children: [
-            LookIcon(LookIcons.wallet, colour: colours.ink),
+            LookIcon(
+              isPoor ? LookIcons.warning : LookIcons.wallet,
+              colour: isPoor ? colours.warn : colours.ink,
+            ),
+            // On one line, or the pill would lie over what the map owes its makers.
             Flexible(
-              child: Text(amount(balance), style: LookType.strong.copyWith(color: colours.ink)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(words, maxLines: 1, style: LookType.strong.copyWith(color: colours.ink)),
+              ),
             ),
           ],
         ),
@@ -276,7 +342,9 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: LookSpace.hair,
         children: [
-          Center(child: _Large(one.amount, colour: colours.ink)),
+          Center(
+            child: LargeAmount(one.amount, from: one.amount, colour: colours.ink),
+          ),
           Text(
             texts.inCashTo(one.shop),
             textAlign: TextAlign.center,
@@ -296,7 +364,7 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
         child: Notice(kind: NoticeKind.error, text: failureText(texts, trouble)),
       )
     else
-      Say(texts.answerAfterPaying(amount(purse.money!.balance + one.amount))),
+      Say(texts.answerAfterPaying(signed(purse.money!.balance + one.amount))),
     Button(
       text: texts.yesPaid(digits(one.amount)),
       busy: purse.answeringTo(one) ?? false,

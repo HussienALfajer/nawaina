@@ -7,7 +7,7 @@ import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import { toAmount } from '../ledger/ledger.ts';
 import { agentNumber, lastSettlement, settleByOf, settlementIn } from './agent-home.ts';
-import { Moment, Money, type PanelAgent } from './shapes.ts';
+import { Moment, Money, type PanelAgent, type Standing, StandingState } from './shapes.ts';
 
 const midnight = sql<Date>`date_trunc('day', clock_timestamp(), 'Asia/Damascus')`;
 
@@ -56,10 +56,10 @@ export async function panelAgent(db: Kysely<DB>, id: string): Promise<PanelAgent
 const PAGE = 100;
 export const MoneyQuery = z.object({
   find: z.string().max(80).default(''),
-  show: z.enum(['belowZero']).optional(),
+  show: z.enum(['paused', 'belowZero', 'low']).optional(),
   before: z
     .string()
-    .regex(/^-?\d{1,15}_\d{1,15}$/)
+    .regex(/^\d_-?\d{1,15}_\d{1,15}$/)
     .optional(),
 });
 export type MoneyQuery = z.infer<typeof MoneyQuery>;
@@ -72,6 +72,7 @@ export const MoneyPage = z
         lateAgents: z.int(),
         commissionToday: Money.describe('On the Syrian day.'),
         commissionYesterday: Money,
+        wouldBeToday: Money.describe('Of the rides of today that were free, what they would have cost.'),
       })
       .meta({ id: 'MoneySums' }),
     check: z
@@ -90,51 +91,71 @@ export const MoneyPage = z
             plate: z.string(),
             balance: Money,
             lastTopUpAt: Moment.nullable(),
+            state: StandingState,
+            commissionToday: Money,
           })
           .meta({ id: 'CaptainBalance' }),
       )
-      .describe('Whoever owes most stands first.'),
-    counts: z.object({ all: z.int(), belowZero: z.int() }).meta({ id: 'BalanceCounts' }),
+      .describe('Whoever is paused stands first, then below zero, then low. Among them whoever owes most.'),
+    counts: z
+      .object({ all: z.int(), paused: z.int(), belowZero: z.int().describe('And not paused.'), low: z.int() })
+      .meta({ id: 'BalanceCounts' }),
+    terms: z
+      .object({ isFree: z.boolean(), freeUntil: Moment.nullable() })
+      .meta({ id: 'MoneyTerms' })
+      .describe('Whether anything is taken now, and from when on if not.'),
     next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
   })
   .meta({ id: 'MoneyPage' });
 export type MoneyPage = z.infer<typeof MoneyPage>;
 
 export async function moneyPage(db: Kysely<DB>, { find, show, before }: MoneyQuery): Promise<MoneyPage> {
-  const balances = db
+  // Below zero also says so while nothing is taken, because what is owed is owed.
+  const rank = sql<number>`case when s.state = 'paused' then 0 when s.balance < 0 then 1 when s.state = 'low' then 2
+    else 3 end`;
+  const standing = db
     .selectFrom('captains as k')
-    .leftJoin('ledger_accounts as a', (join) =>
-      join.on('a.kind', '=', 'captain_balance').onRef('a.owner_id', '=', 'k.id'),
-    )
-    .leftJoin('ledger_balances as b', 'b.account_id', 'a.id');
-  const balance = sql<string>`coalesce(-b.amount, 0)`;
-  const [after, short] = before?.split('_') ?? [];
+    .innerJoinLateral(
+      sql<{ balance: string; state: Standing['state'] }>`standing_of(k.id)`.as<'s'>(sql`s`),
+      (join) => join.onTrue(),
+    );
+  const [group, after, short] = before?.split('_') ?? [];
   const [found, sums, check, agents] = await Promise.all([
-    balances
+    standing
       .select(['k.id', 'k.short_number', 'k.first_name', 'k.last_name', 'k.model', 'k.plate'])
+      .select(['s.balance', 's.state', rank.as('rank')])
       .select([
-        balance.as('balance'),
+        sql<string>`commissions_between(k.id, ${today}, ${today}, false)`.as('commission_today'),
         sql<Date | null>`(select max(h.answered_at) from cash_handovers h
           where h.captain_id = k.id and h.state = 'confirmed')`.as('last_top_up_at'),
       ])
       .$if(find.trim() !== '', (query) => query.where(matching(find)))
-      .$if(show === 'belowZero', (query) => query.where(balance, '<', '0'))
-      .$if(after !== undefined, (query) =>
-        query.where(sql<boolean>`(${balance}, k.short_number) > (${after}::bigint, ${short}::bigint)`),
+      .$if(show !== undefined, (query) => query.where(rank, '=', RANKS[show as keyof typeof RANKS]))
+      .$if(group !== undefined, (query) =>
+        query.where(
+          sql<boolean>`(${rank}, s.balance, k.short_number) > (${group}::int, ${after}::bigint, ${short}::bigint)`,
+        ),
       )
-      .orderBy(balance)
+      .orderBy(rank)
+      .orderBy('s.balance')
       .orderBy('k.short_number')
       .limit(PAGE + 1)
       .execute(),
-    balances
+    standing
       .select([
-        sql<string>`coalesce(sum(${balance}), 0)`.as('captains'),
+        sql<string>`coalesce(sum(s.balance), 0)`.as('captains'),
         sql<number>`count(*)::int`.as('all'),
-        sql<number>`(count(*) filter (where ${balance} < 0))::int`.as('below_zero'),
+        sql<number>`(count(*) filter (where ${rank} = 0))::int`.as('paused'),
+        sql<number>`(count(*) filter (where ${rank} = 1))::int`.as('below_zero'),
+        sql<number>`(count(*) filter (where ${rank} = 2))::int`.as('low'),
         sql<string>`(select coalesce(sum(o.amount), 0) from ledger_accounts t join ledger_balances o on o.account_id = t.id
           where t.kind = 'top_up_agent')`.as('agents'),
-        earned(midnight).as('today'),
-        earned(sql`${midnight} - interval '1 day'`, midnight).as('yesterday'),
+        earnedOn(today).as('today'),
+        earnedOn(sql`${today} - 1`).as('yesterday'),
+        sql<string>`(select coalesce(sum(c.amount), 0) from ride_commissions c join commission_terms t on t.id = c.terms_id
+          where c.day = ${today} and t.is_waived)`.as('would_be'),
+        sql<boolean>`(terms_at()).is_waived`.as('is_free'),
+        sql<Date | null>`free_until()`.as('free_until'),
       ])
       .executeTakeFirstOrThrow(),
     db
@@ -154,22 +175,33 @@ export async function moneyPage(db: Kysely<DB>, { find, show, before }: MoneyQue
       lateAgents: agents.filter(({ isLate }) => isLate).length,
       commissionToday: toAmount(sums.today),
       commissionYesterday: toAmount(sums.yesterday),
+      wouldBeToday: toAmount(sums.would_be),
     },
     check: check ? { at: check.ended_at.toISOString(), isRight: check.is_right } : null,
     captains: page.map((row) => ({
       ...{ id: row.id, number: captainNumber(row.short_number), name: `${row.first_name} ${row.last_name}` },
-      ...{ model: row.model, plate: row.plate, balance: toAmount(row.balance) },
+      ...{ model: row.model, plate: row.plate, balance: toAmount(row.balance), state: row.state },
+      commissionToday: toAmount(row.commission_today),
       lastTopUpAt: row.last_top_up_at?.toISOString() ?? null,
     })),
-    counts: { all: sums.all, belowZero: sums.below_zero },
-    next: found.length > PAGE && last ? `${last.balance}_${last.short_number}` : null,
+    counts: { all: sums.all, paused: sums.paused, belowZero: sums.below_zero, low: sums.low },
+    terms: { isFree: sums.is_free, freeUntil: sums.free_until?.toISOString() ?? null },
+    next: found.length > PAGE && last ? `${last.rank}_${last.balance}_${last.short_number}` : null,
   };
 }
-/** What our account of commissions got from one moment to another, less what was given back. */
-const earned = (from: ReturnType<typeof sql>, to = sql`'infinity'::timestamptz`) => sql<string>`(
+const RANKS = { paused: 0, belowZero: 1, low: 2 } as const;
+const today = sql`(clock_timestamp() at time zone 'Asia/Damascus')::date`;
+/**
+ * What our account of commissions got for the rides of a day, less what was given back. A ride counts on the day of its
+ * offer, like everywhere, so nothing of a day was posted before it.
+ */
+const earnedOn = (day: ReturnType<typeof sql>) => sql<string>`(
   select coalesce(-sum(l.amount), 0) from ledger_entries e join ledger_lines l on l.entry_id = e.id
-    join ledger_accounts c on c.id = l.account_id
-  where c.kind = 'commission_earned' and e.posted_at >= ${from} and e.posted_at < ${to})`;
+    join ledger_accounts a on a.id = l.account_id
+    left join ledger_entries o on o.id = e.reverses_entry_id
+    left join ride_commissions c on c.ride_id = coalesce(o.source_id, e.source_id)
+  where a.kind = 'commission_earned' and e.posted_at >= (${day})::timestamp at time zone 'Asia/Damascus'
+    and coalesce(c.day, (coalesce(o.posted_at, e.posted_at) at time zone 'Asia/Damascus')::date) = ${day})`;
 
 export const OfficeCash = z
   .object({

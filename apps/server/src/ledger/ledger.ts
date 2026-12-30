@@ -39,6 +39,8 @@ export type Commission = {
   price: number;
   /** In hundredths of a percent: 10% is 1000. The rate of the moment of the order (MON-5). */
   rate: number;
+  /** The caps and what was left under them, in minor units. The smallest is the most that may be taken (CAP-13). */
+  limits?: { capRide: number; roomDay: number; roomMonth: number };
   occurredAt?: Date;
 };
 export type Settlement = {
@@ -179,7 +181,7 @@ export async function postAgentShare(
 export async function postCommission(
   trx: Transaction<DB>,
   request: Request,
-  { source, payer, price, rate, occurredAt }: Commission,
+  { source, payer, price, rate, limits, occurredAt }: Commission,
 ): Promise<string | null> {
   if (!Number.isSafeInteger(price) || price < 0) {
     throw refuse('A price must be an integer of minor units, zero or above');
@@ -187,7 +189,11 @@ export async function postCommission(
   if (!Number.isInteger(rate) || rate < 0 || rate > 10_000) {
     throw refuse('A rate must be an integer of hundredths of a percent, 0 to 10000');
   }
-  const amount = Number((BigInt(price) * BigInt(rate)) / 10_000n);
+  const least = Object.values(limits ?? {});
+  if (!least.every((limit) => Number.isSafeInteger(limit) && limit >= 0)) {
+    throw refuse('A limit must be an integer of minor units, zero or above');
+  }
+  const amount = Math.min(Number((BigInt(price) * BigInt(rate)) / 10_000n), ...least);
   if (amount === 0) {
     await mustBeUnused(trx, request);
     return null;
@@ -196,7 +202,7 @@ export async function postCommission(
     kind: 'commission',
     source,
     maker: { type: 'system' },
-    usedValues: { price, rate },
+    usedValues: { price, rate, ...limits },
     occurredAt,
     lines: [
       { account: payer, amount },

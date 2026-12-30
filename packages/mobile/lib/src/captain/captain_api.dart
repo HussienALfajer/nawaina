@@ -150,6 +150,19 @@ class CaptainApi extends PersonApi {
         );
 
   /// The newest lines of the balance, or those [before] what was read.
+  /// Any day [at] of a `day`, a `week` or a `month`, or the present one.
+  Future<Answer<Earnings>> earnings(String period, {String? at}) => ask(
+    (givenUp) => api.server.captainMoney.readEarnings(
+      period: ReadEarningsPeriod.fromJson(period),
+      at: at,
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ReadEarnings200(:final value) => Got(value),
+      ReadEarningsDefault(:final value) => Refused(value),
+    },
+  );
   Future<Answer<Balance>> balance({String? before}) => ask(
     (givenUp) => api.server.captainMoney.readBalance(before: before, abortTrigger: givenUp, options: options),
     (result) => switch (result) {

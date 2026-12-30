@@ -14,6 +14,9 @@ class MoneySums {
 
     /// In minor units.
     required this.commissionYesterday,
+
+    /// Of the rides of today that were free, what they would have cost.
+    required this.wouldBeToday,
     this.additionalProperties = const {},
   });
 
@@ -23,6 +26,7 @@ class MoneySums {
     lateAgents: json["lateAgents"] as int,
     commissionToday: json["commissionToday"] as int,
     commissionYesterday: json["commissionYesterday"] as int,
+    wouldBeToday: json["wouldBeToday"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -43,12 +47,16 @@ class MoneySums {
   /// In minor units.
   final int commissionYesterday;
 
+  /// Of the rides of today that were free, what they would have cost.
+  final int wouldBeToday;
+
   static const _knownKeys = <String>{
     "captains",
     "agents",
     "lateAgents",
     "commissionToday",
     "commissionYesterday",
+    "wouldBeToday",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -61,5 +69,6 @@ class MoneySums {
     "lateAgents": this.lateAgents,
     "commissionToday": this.commissionToday,
     "commissionYesterday": this.commissionYesterday,
+    "wouldBeToday": this.wouldBeToday,
   };
 }

@@ -17,6 +17,8 @@ import '../notice.dart';
 import '../once.dart';
 import '../theme.dart';
 import '../ticket.dart';
+import 'money/calculation.dart';
+import 'money/words.dart';
 import 'pieces.dart';
 import 'session.dart';
 import 'work.dart';
@@ -57,6 +59,23 @@ class _FinishedPageState extends State<FinishedPage> {
     super.dispose();
   }
 
+  List<Widget> _commission(Texts texts, int received, Commission its) {
+    final purse = widget.session.purse;
+    return [
+      NameAndValue(texts.ourCommission, commissionWords(texts, its)),
+      const ThinLine(),
+      NameAndValue(texts.stayedYours, signed(received - its.amount), isLarge: true),
+      if (its.isFree)
+        NameAndValue(texts.wouldHaveBeen, amount(its.wouldBe))
+      else if (purse.money case final money?)
+        // The one before this ride would be a wrong one.
+        NameAndValue(
+          texts.balanceNow,
+          widget.session.knowsBalanceAfter(widget.ride) ? signed(money.balance) : '…',
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
@@ -64,12 +83,8 @@ class _FinishedPageState extends State<FinishedPage> {
     final received = ride.received ?? ride.price;
     final before = session.today(without: ride.id);
     final isDone = _isCounted || MediaQuery.disableAnimationsOf(context);
-    final lines = [
-      (texts.to, placeText(texts, ride.to)),
-      (texts.received, amount(received)),
-      if (received != ride.price) (texts.lockedPrice, amount(ride.price)),
-      (texts.rideNumber, ltr(ride.number)),
-    ];
+    final its = ride.commission;
+    final waits = session.waitsForCommissionOf(ride) && session.purse.standing != null;
     return YellowPage(
       child: Theme(
         data: themeOf(Brightness.light),
@@ -121,22 +136,54 @@ class _FinishedPageState extends State<FinishedPage> {
               after: const Duration(milliseconds: 250),
               child: BlankTicket(
                 children: [
-                  for (final (name, value) in lines) NameAndValue(name, value),
-                  Container(height: 1, color: LookColours.day.line),
-                  Today(
-                    isPlain: true,
-                    received: before.received + (isDone ? received : 0),
-                    count: before.count + (isDone ? 1 : 0),
-                  ),
+                  NameAndValue(texts.to, placeText(texts, ride.to)),
+                  if (received != ride.price) NameAndValue(texts.lockedPrice, amount(ride.price)),
+                  NameAndValue(texts.received, amount(received)),
+                  if (waits)
+                    Say(texts.commissionComesLater)
+                  else if (its != null)
+                    ..._commission(texts, received, its)
+                  else ...[
+                    // From a server that says nothing of a commission.
+                    NameAndValue(texts.rideNumber, ltr(ride.number)),
+                    const ThinLine(),
+                    Today(
+                      isPlain: true,
+                      received: before.received + (isDone ? received : 0),
+                      count: before.count + (isDone ? 1 : 0),
+                    ),
+                  ],
                 ],
               ),
             ),
+            if (its != null && !waits)
+              if (_whyLess(texts, its) case (final title, final text)?)
+                LineComes(
+                  child: PaperCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(title, style: LookType.strong.copyWith(color: LookColours.day.ink)),
+                        Say(text),
+                      ],
+                    ),
+                  ),
+                ),
           ],
         ),
       ),
     );
   }
 }
+
+/// Fewer pounds than the rate says, and until when (CAP-11).
+(String, String)? _whyLess(Texts texts, Commission its) => switch (its.limit) {
+  'day' when its.isFull => (texts.noCommissionHere, texts.noMoreToday(amount(its.cap ?? 0))),
+  'month' when its.isFull => (texts.noCommissionHere, texts.noMoreThisMonth(amount(its.cap ?? 0))),
+  'day' when !its.isFree => (texts.dayIsFull, texts.lastOfDay(amount(its.amount))),
+  'month' when !its.isFree => (texts.monthIsFull, texts.lastOfMonth(amount(its.amount))),
+  _ => null,
+};
 
 /// It ended before the destination. Every one of them says that it does not count against the captain.
 class EndedPage extends StatelessWidget {

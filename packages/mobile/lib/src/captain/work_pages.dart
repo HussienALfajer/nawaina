@@ -24,7 +24,10 @@ import '../sign_in/city.dart';
 import '../theme.dart';
 import 'pieces.dart';
 import 'joining/papers.dart' show PaperKind;
+import 'money/balance_page.dart';
 import 'money/pieces.dart';
+import 'money/stays.dart';
+import 'money/words.dart';
 import 'session.dart';
 import 'work.dart';
 import 'working/pieces.dart';
@@ -72,8 +75,10 @@ class _OffPageState extends State<OffPage> {
     final shape = isLowScreen(context) ? CityShape.low : CityShape.small;
     final top = MediaQuery.paddingOf(context).top;
     final car = session.car;
-    final (:received, :count) = session.today();
+    final (:received, :stays, :count) = session.today();
     final allowed = session.allowed;
+    final standing = session.purse.standing;
+    final isStopped = standing?.isPaused ?? false;
     void turnOn() => unawaited(session.allow('location'));
     final (String text, String action, VoidCallback press)? notice = !session.canWork
         ? (texts.locationOff, texts.turnOnLocation, turnOn)
@@ -99,7 +104,12 @@ class _OffPageState extends State<OffPage> {
           one(
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [PageTitle(texts.offWork), Say(texts.offWorkWhat)],
+              children: isStopped
+                  ? [
+                      PageTitle(texts.ordersStopped),
+                      Say(texts.stoppedOffWork(signed(session.purse.money!.balance))),
+                    ]
+                  : [PageTitle(texts.offWork), Say(texts.offWorkWhat)],
             ),
           ),
           if (switch (session.kept.account.news) {
@@ -125,25 +135,44 @@ class _OffPageState extends State<OffPage> {
               child: Notice(kind: NoticeKind.error, text: failureText(texts, trouble)),
             ),
           one(
-            Button(
-              text: texts.startWork,
-              busy: session.isStartingWork,
-              offline: session.isOffline,
-              missing: session.canWork ? null : texts.turnOnLocationFirst,
-              onPress: () => unawaited(session.startWork()),
-            ),
+            isStopped
+                ? Button(text: texts.howToTopUp, onPress: () => unawaited(showWhereToPay(context, session)))
+                : Button(
+                    text: texts.startWork,
+                    busy: session.isStartingWork,
+                    offline: session.isOffline,
+                    missing: session.canWork ? null : texts.turnOnLocationFirst,
+                    onPress: () => unawaited(session.startWork()),
+                  ),
           ),
           if (session.purse.money case final money?)
             one(
               LineRow(
-                icon: LookIcons.wallet,
-                title: texts.balanceIs(amount(money.balance)),
-                text: texts.everyInAndOut,
+                icon: (standing?.isPoor ?? false) ? LookIcons.warning : LookIcons.wallet,
+                isWarning: standing?.isPoor ?? false,
+                title: standing != null && standing.isFree
+                    ? standing.freeWords(texts)
+                    // With the largest text it is wider than the line: then it breaks here, and not inside the currency.
+                    : texts.balanceIs(signed(money.balance).replaceAll('\u00a0', ' ')),
+                text: switch (standing) {
+                  null => texts.everyInAndOut,
+                  final it when it.isFree => texts.weTakeNothing,
+                  final it when it.isPaused => texts.everyInAndOut,
+                  final it when it.isBelowZero => it.ordersUntil(texts),
+                  final it => it.lasts(texts),
+                },
                 isAlone: true,
                 onPress: widget.onBalance,
               ),
             ),
-          one(Today(received: received, count: count, onPress: widget.onRides)),
+          one(
+            Today(
+              received: received,
+              stays: standing == null ? null : stays,
+              count: count,
+              onPress: widget.onRides,
+            ),
+          ),
           if (car != null)
             one(
               Pressable(
@@ -220,12 +249,15 @@ class IdlePage extends StatelessWidget {
     final here = session.here;
     final knows = session.canWork;
     final works = knows && !session.isOffline;
-    final (:received, :count) = session.today();
+    final (:received, :stays, :count) = session.today();
     final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
     final hasPaper = session.office.papers.any((one) => one.isSaid);
     final asks = session.purse.aside != null;
-    final hasNotice = said != null || !works || hasPaper || asks;
+    final standing = session.purse.standing;
+    final isStopped = standing?.isPaused ?? false;
+    final isPoor = standing?.isPoor ?? false;
+    final hasNotice = said != null || !works || hasPaper || asks || isPoor;
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => MapPage(
@@ -248,7 +280,7 @@ class IdlePage extends StatelessWidget {
             me: knows ? here : null,
             names: here == null ? const [] : session.places.namesNear(here),
           ),
-          hasPulse: works && here != null,
+          hasPulse: works && !isStopped && here != null,
           creditAbove: 29,
         ),
         onMap: [
@@ -265,10 +297,12 @@ class IdlePage extends StatelessWidget {
                       ? texts.unknownPlace
                       : session.isOffline
                       ? texts.offline
+                      : isStopped
+                      ? texts.ordersStand
                       : texts.atWork,
-                  isOn: works,
+                  isOn: works && !isStopped,
                 ),
-                if (session.purse.money case final money?) BalancePill(money.balance, onPress: onBalance),
+                if (session.purse.money case final money?) BalancePill(money, onPress: onBalance),
               ],
             ),
           ),
@@ -298,10 +332,40 @@ class IdlePage extends StatelessWidget {
               key: const ValueKey('offline'),
               child: Notice(kind: NoticeKind.offline, text: texts.backToWorkAlone),
             )
-          else
+          else if (standing != null && isStopped) ...[
+            LineComes(
+              key: const ValueKey('stopped'),
+              child: Semantics(
+                liveRegion: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PageTitle(texts.ordersStopped),
+                    Say(texts.stoppedAtWork(signed(session.purse.money!.balance))),
+                  ],
+                ),
+              ),
+            ),
+            Button(text: texts.howToTopUp, onPress: () => unawaited(showWhereToPay(context, session))),
+          ] else if (standing != null && isPoor) ...[
+            LineComes(
+              key: ValueKey(standing.state),
+              child: Notice(
+                kind: NoticeKind.warning,
+                text: standing.isBelowZero
+                    ? texts.belowZeroWarning(signed(-standing.margin))
+                    : texts.yourBalance(standing.lasts(texts)),
+                action: (text: texts.howToTopUp, onPress: () => unawaited(showWhereToPay(context, session))),
+              ),
+            ),
+            // Nothing drives beside a warning.
+            Say(session.isPlaceOld ? texts.findingPlace : texts.waitForNext, isCentred: true),
+          ] else
             one(Waiting(session.isPlaceOld ? texts.findingPlace : texts.waitForNext)),
           if (hasPaper) PaperNotices(office: session.office, onPhotograph: onPhotograph),
-          one(Today(received: received, count: count, onPress: onRides)),
+          one(
+            Today(received: received, stays: standing == null ? null : stays, count: count, onPress: onRides),
+          ),
           one(Button(text: texts.stopWork, kind: ButtonKind.secondary, onPress: session.stopWork)),
         ],
       ),
@@ -422,6 +486,8 @@ class OfferPage extends StatelessWidget {
                           endStyle: LookType.strong.copyWith(color: colours.ink),
                         ),
                       ),
+                      if (offer.commission case final its?)
+                        WhatStays(price: offer.price, its: its, standing: session.purse.standing),
                     ],
                   ),
                 ),

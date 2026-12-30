@@ -32,8 +32,10 @@ import 'joining/papers.dart';
 import 'joining/shoot_page.dart';
 import 'kept.dart';
 import 'money/balance_page.dart';
+import 'money/earnings_page.dart';
 import 'money/pieces.dart';
 import 'money/purse.dart';
+import 'money/words.dart';
 import 'other_pages.dart';
 import 'pieces.dart';
 import 'ready_page.dart';
@@ -93,6 +95,10 @@ class _Shoot extends _Page {
 
 class _Balance extends _Page {
   const _Balance() : super('sub:balance');
+}
+
+class _Earnings extends _Page {
+  const _Earnings() : super('sub:earnings');
 }
 
 class _Voice extends _Page {
@@ -580,6 +586,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     void openReady() => _open(const _Ready());
     void openRides() => _choose(CaptainTab.rides);
     void openBalance() => _open(const _Balance());
+    void openEarnings() => _open(const _Earnings());
     return switch (id) {
       'prepare' => ReadyPage(session: session, after: _after, onReady: _prepared, onBack: null),
       'offer' => OfferPage(key: ValueKey(session.offer!.id), session: session, offer: session.offer!),
@@ -628,6 +635,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         session: session,
         onRide: (ride) => _open(_Before(ride)),
         onWork: () => _choose(CaptainTab.home),
+        onEarnings: openEarnings,
       ),
       'help' => CaptainHelpPage(session: session, onReady: openReady),
       'account' => CaptainAccountPage(
@@ -636,6 +644,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         look: widget.look,
         onAboutMe: () => unawaited(_aboutMe()),
         onBalance: openBalance,
+        onEarnings: openEarnings,
         onCar: openCar,
         onPapers: () => _openOffice(const _Papers()),
         onReady: openReady,
@@ -679,7 +688,8 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           onDone: () => _photographed(page),
           onClose: _back,
         ),
-        _Balance() => BalancePage(session: session, onBack: _back),
+        _Balance() => BalancePage(session: session, onBack: _back, onHelp: () => _choose(CaptainTab.help)),
+        _Earnings() => EarningsPage(session: session, onBack: _back),
         _Voice() => VoicePage(session: session, onBack: _back),
         _Ready() => ReadyPage(session: session, after: Duration.zero, onReady: null, onBack: _back),
         _AboutApp() => AboutAppPage(
@@ -719,6 +729,9 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     return i < 0 || j < 0 || i == j ? Turn.fade : (j > i ? Turn.push : Turn.pop);
   }
 
+  String _lastArrived(Texts texts, DateTime? at) =>
+      at == null ? texts.retriesAlone : lastArrived(texts, at, _session.now);
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
@@ -742,6 +755,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
               final at? => texts.lastArrived(syrianTime(at)),
               _ => texts.retriesAlone,
             },
+            'sub:earnings' => _lastArrived(texts, _session.income.shown?.now),
             _ => null,
           };
     return PopScope(

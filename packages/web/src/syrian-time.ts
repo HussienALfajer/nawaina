@@ -43,6 +43,13 @@ export function dayInWords(date: string, now: Date): string {
   return ['weekday', 'day', 'month'].map((name) => parts.find(({ type }) => type === name)?.value).join(' ');
 }
 
+/** «31 آذار», for a day such as `2027-03-31`, and with its year when that is wanted. */
+export function dayAndMonth(date: string, { withYear = false } = {}): string {
+  const parts = words.formatToParts(new Date(`${date}T12:00:00Z`));
+  const said = ['day', 'month'].map((name) => parts.find(({ type }) => type === name)?.value);
+  return [...said, ...(withYear ? [date.slice(0, 4)] : [])].join(' ');
+}
+
 /** 3 January 2027 was a Sunday, which is 0. */
 const dayNames = new Intl.DateTimeFormat('ar-SY', { weekday: 'long', timeZone: 'UTC' });
 export const weekday = (day: number): string => dayNames.format(new Date(Date.UTC(2027, 0, 3 + day)));

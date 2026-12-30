@@ -19,6 +19,7 @@ import '../syrian_time.dart';
 import '../theme.dart';
 import 'guide.dart';
 import 'leading.dart';
+import 'money/words.dart';
 import 'session.dart';
 import 'turn_bar.dart';
 import 'way.dart';
@@ -210,7 +211,14 @@ class NoteOfCustomer extends StatelessWidget {
 
 /// What was taken today and with how many rides.
 class Today extends StatelessWidget {
-  const Today({required this.received, required this.count, this.onPress, this.isPlain = false, super.key});
+  const Today({
+    required this.received,
+    required this.count,
+    this.stays,
+    this.onPress,
+    this.isPlain = false,
+    super.key,
+  });
   final int received;
   final int count;
   final VoidCallback? onPress;
@@ -218,11 +226,18 @@ class Today extends StatelessWidget {
   /// On paper that is there already.
   final bool isPlain;
 
+  /// The same without the commission. It takes the place of what was received, and is null as long as nobody knows it.
+  final int? stays;
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
     final number = LookType.cardTitle.copyWith(color: colours.ink);
+    final (sum, rides) = stays == null
+        ? (texts.receivedToday, texts.ridesToday)
+        : (texts.stayedToday, texts.ridesOfToday);
+    final shown = stays ?? received;
     Widget part(String name, Widget value) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,9 +252,9 @@ class Today extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           part(
-            texts.receivedToday,
+            sum,
             Rolling(
-              received,
+              shown,
               style: number,
               end: currency,
               endStyle: LookType.small.copyWith(color: colours.soft),
@@ -251,7 +266,7 @@ class Today extends StatelessWidget {
             color: colours.line,
           ),
           // Whole rides, written by what writes amounts.
-          part(texts.ridesToday, Rolling(count * 100, style: number)),
+          part(rides, Rolling(count * 100, style: number)),
           if (onPress != null) const Center(child: Onward()),
         ],
       ),
@@ -261,10 +276,7 @@ class Today extends StatelessWidget {
     return onPress == null
         ? card
         : Pressable(
-            label: [
-              '${texts.receivedToday} ${amount(received)}',
-              '${texts.ridesToday} $count',
-            ].join(texts.comma),
+            label: ['$sum ${signed(shown)}', '$rides $count'].join(texts.comma),
             onPress: onPress,
             isWide: true,
             corners: const BorderRadius.all(LookCorner.card),

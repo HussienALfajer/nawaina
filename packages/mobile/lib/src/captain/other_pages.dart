@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show RideSummary;
+import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainMoney, RideSummary;
 
 import '../amount.dart';
 import '../api.dart' show ltr;
@@ -29,6 +29,7 @@ import '../theme.dart';
 import '../pressable.dart';
 import 'joining/paper_now.dart';
 import 'money/pieces.dart';
+import 'money/words.dart';
 import 'pieces.dart';
 import 'session.dart';
 import 'way_voice.dart';
@@ -40,10 +41,17 @@ String _timeOf(RideSummary ride) => syrianTime(ride.startedAt ?? ride.createdAt)
 
 /// Every ride with what was taken, day by day, also without internet.
 class CaptainRidesPage extends StatelessWidget {
-  const CaptainRidesPage({required this.session, required this.onRide, required this.onWork, super.key});
+  const CaptainRidesPage({
+    required this.session,
+    required this.onRide,
+    required this.onWork,
+    required this.onEarnings,
+    super.key,
+  });
   final CaptainSession session;
   final ValueChanged<RideSummary> onRide;
   final VoidCallback onWork;
+  final VoidCallback onEarnings;
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +62,9 @@ class CaptainRidesPage extends StatelessWidget {
     ];
     final days = <String, List<RideSummary>>{};
     for (final ride in rides) {
-      (days[syrianDay(texts, ride.endedAt ?? ride.createdAt, session.now)] ??= []).add(ride);
+      (days[syrianDay(texts, CaptainSession.dayOf(ride), session.now)] ??= []).add(ride);
     }
-    final (:received, :count) = session.today();
+    final (:received, :stays, :count) = session.today();
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => PaperPage(
@@ -88,7 +96,7 @@ class CaptainRidesPage extends StatelessWidget {
           else if (rides.isEmpty)
             one(const LoadingRows(count: 5, hasEnd: true))
           else
-            one(Today(received: received, count: count)),
+            one(Today(received: received, stays: stays, count: count, onPress: onEarnings)),
           for (final MapEntry(key: day, value: its) in days.entries)
             one(
               Column(
@@ -191,6 +199,11 @@ class RideOfCaptain extends StatelessWidget {
               if (_isPaid(ride) && received != null) NameAndValue(texts.received, amount(received)),
               if (_isPaid(ride) && received != ride.price)
                 NameAndValue(texts.lockedPrice, amount(ride.price)),
+              if (_isPaid(ride) && received != null)
+                if (Commission.of(ride.commission?.toJson()) case final its?) ...[
+                  NameAndValue(texts.ourCommission, commissionWords(texts, its)),
+                  NameAndValue(texts.stayedYours, signed(received - its.amount)),
+                ],
               if (ride.customer case final customer?) NameAndValue(texts.theCustomer, customer),
               NameAndValue(
                 texts.timeOfRide,
@@ -281,6 +294,7 @@ class CaptainAccountPage extends StatelessWidget {
     required this.look,
     required this.onAboutMe,
     required this.onBalance,
+    required this.onEarnings,
     required this.onCar,
     required this.onPapers,
     required this.onReady,
@@ -294,6 +308,7 @@ class CaptainAccountPage extends StatelessWidget {
   final LookChoice? look;
   final VoidCallback onAboutMe;
   final VoidCallback onBalance;
+  final VoidCallback onEarnings;
   final VoidCallback onCar;
   final VoidCallback onPapers;
   final VoidCallback onReady;
@@ -364,8 +379,15 @@ class CaptainAccountPage extends StatelessWidget {
                   LineRow(
                     icon: LookIcons.wallet,
                     title: texts.myBalance,
-                    text: amount(money.balance),
+                    text: _saysOfBalance(texts, money),
                     onPress: onBalance,
+                  ),
+                if (session.purse.standing != null)
+                  LineRow(
+                    icon: LookIcons.cash,
+                    title: texts.myEarnings,
+                    text: texts.myEarningsWhat,
+                    onPress: onEarnings,
                   ),
                 LineRow(
                   icon: LookIcons.taxi,
@@ -435,6 +457,19 @@ class CaptainAccountPage extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static String _saysOfBalance(Texts texts, CaptainMoney money) {
+    final standing = money.standing;
+    if (standing != null && standing.isFree) return standing.freeWords(texts);
+    final far = standing == null
+        ? ''
+        : standing.isPaused
+        ? texts.topUpToReturn
+        : standing.isBelowZero
+        ? texts.belowZero
+        : standing.lasts(texts);
+    return [signed(money.balance), if (far.isNotEmpty) far].join(texts.comma);
   }
 
   /// The paper that asks for something first, and how the others stand.

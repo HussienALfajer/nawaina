@@ -10,7 +10,19 @@ import {
   type StaffPerson,
   showCaptainNumber,
 } from '@nawaina/api-client';
-import { amount, Button, Icon, Nothing, Notice, Sheet, syrianDay, syrianTime, useOnline } from '@nawaina/web';
+import {
+  amount,
+  Button,
+  dayAndMonth,
+  digits,
+  Icon,
+  Nothing,
+  Notice,
+  Sheet,
+  syrianDay,
+  syrianTime,
+  useOnline,
+} from '@nawaina/web';
 import { useCallback, useEffect, useState } from 'react';
 import privateCar from '../../../packages/mobile/cars/private.webp';
 import taxi from '../../../packages/mobile/cars/taxi.webp';
@@ -26,7 +38,17 @@ import {
   timeToAnswer,
 } from './captains.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
-import { Amount, Big, Pair, StatementOf } from './money.tsx';
+import {
+  Amount,
+  BalanceState,
+  Big,
+  Calculation,
+  CapSoFar,
+  lastFreeDay,
+  Pair,
+  Percent,
+  StatementOf,
+} from './money.tsx';
 import { PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
 import {
@@ -319,28 +341,67 @@ function HisBalance({ id, onEnded }: { id: string; onEnded: () => void }) {
               <Text id="hisBalanceNow" />
             </span>
             <Big of={data.balance} />
+            {data.standing && <BalanceState balance={data.balance} state={data.standing.state} />}
+            {data.standing?.state === 'free' ? (
+              <Pair name={<Text id="theCommission" />}>
+                {data.standing.freeUntil ? (
+                  <Text
+                    id="isFreeUntil"
+                    values={{ date: dayAndMonth(lastFreeDay(data.standing.freeUntil)) }}
+                  />
+                ) : (
+                  <Text id="isFreeNow" />
+                )}
+              </Pair>
+            ) : (
+              data.caps && (
+                <>
+                  <CapSoFar name="commissionToday" {...data.caps.day} />
+                  <CapSoFar name="commissionThisMonth" {...data.caps.month} />
+                  {data.standing && (
+                    <Pair name={<Text id="ordersStopAt" />}>
+                      <Amount of={-data.standing.margin} />
+                    </Pair>
+                  )}
+                </>
+              )
+            )}
           </div>
         </div>
         <StatementOf<BalanceLine>
           first={data}
           readOlder={(before, signal) => readCaptainBalance({ path: { id }, query: { before }, signal })}
           onEnded={onEnded}
-          titleOf={({ kind, shop }) =>
-            kind === 'topUp' ? (
+          titleOf={({ kind, shop, ride }) =>
+            ride?.to ? (
+              ride.to
+            ) : kind === 'topUp' ? (
               <Text id="topUpFrom" values={{ shop }} />
             ) : (
               <Text id={kind === 'commission' ? 'commissionOfRide' : 'correction'} />
             )
           }
+          below={({ ride }) =>
+            ride && (
+              <Text
+                id="commissionFrom"
+                values={{ rate: <Percent of={ride.rate} />, price: digits(ride.price) }}
+              />
+            )
+          }
           movedBy={({ amount: of }) => of}
-          details={({ kind, amount: of, shop }) => (
-            <>
-              <Pair name={<Text id={kind === 'topUp' ? 'paidCash' : 'theAmount'} />}>
-                {kind === 'topUp' ? amount(of) : <Amount of={of} />}
-              </Pair>
-              {shop && <Pair name={<Text id="whoTookIt" />}>{shop}</Pair>}
-            </>
-          )}
+          details={({ kind, amount: of, shop, ride }) =>
+            ride ? (
+              <Calculation ride={ride} />
+            ) : (
+              <>
+                <Pair name={<Text id={kind === 'topUp' ? 'paidCash' : 'theAmount'} />}>
+                  {kind === 'topUp' ? amount(of) : <Amount of={of} />}
+                </Pair>
+                {shop && <Pair name={<Text id="whoTookIt" />}>{shop}</Pair>}
+              </>
+            )
+          }
           after="balanceAfter"
           nothing={<Text id="noLines" />}
           nothingWhat={<Text id="noLinesWhat" />}

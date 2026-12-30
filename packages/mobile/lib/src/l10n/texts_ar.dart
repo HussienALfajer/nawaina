@@ -3273,6 +3273,346 @@ class TextsAr extends Texts {
   String get balanceAfterIt => 'رصيدك بعدها';
 
   @override
+  String staysYours(String amount) {
+    return 'يبقى لك $amount';
+  }
+
+  @override
+  String afterCommission(String amount) {
+    return 'بعد عمولتنا $amount';
+  }
+
+  @override
+  String get allYours => 'كلها لك.';
+
+  @override
+  String freeUntil(String date) {
+    return 'مجاني حتى $date';
+  }
+
+  @override
+  String get freeNow => 'مجاني الآن';
+
+  @override
+  String get dayIsFull => 'اكتملت عمولة اليوم';
+
+  @override
+  String get monthIsFull => 'اكتملت عمولة الشهر';
+
+  @override
+  String get ourCommission => 'عمولتنا';
+
+  @override
+  String ourCommissionOf(String rate) {
+    return 'عمولتنا $rate';
+  }
+
+  @override
+  String get nothingBecauseFree => '0، لأنها مجانية';
+
+  @override
+  String get nothingBecauseFull => '0، اكتمل الحد';
+
+  @override
+  String get stayedYours => 'بقي لك';
+
+  @override
+  String get wouldHaveBeen => 'كانت العمولة ستكون';
+
+  @override
+  String get commissionComesLater => 'عمولتنا ورصيدك يظهران حين يعود الإنترنت.';
+
+  @override
+  String get noCommissionHere => 'لا عمولة على هذه الرحلة';
+
+  @override
+  String noMoreToday(String amount) {
+    return 'أخذنا منك $amount اليوم، ولا نأخذ أكثر حتى الغد.';
+  }
+
+  @override
+  String noMoreThisMonth(String amount) {
+    return 'أخذنا منك $amount هذا الشهر، ولا نأخذ أكثر حتى الشهر القادم.';
+  }
+
+  @override
+  String lastOfDay(String amount) {
+    return 'بقي $amount حتى الحد، فأخذناها فقط. رحلاتك حتى الغد كلها لك.';
+  }
+
+  @override
+  String lastOfMonth(String amount) {
+    return 'بقي $amount حتى الحد، فأخذناها فقط. رحلاتك حتى الشهر القادم كلها لك.';
+  }
+
+  @override
+  String afterRides(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رحلة',
+      many: '$count رحلة',
+      few: '$count رحلات',
+      two: 'رحلتين',
+      one: 'رحلة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String lastsFor(String rides) {
+    return 'يكفي نحو $rides';
+  }
+
+  @override
+  String get lastsForNone => 'لا يكفي رحلة كاملة';
+
+  @override
+  String lastsTopUpSoon(String lasts) {
+    return '$lasts. اشحن قريبًا.';
+  }
+
+  @override
+  String yourBalance(String lasts) {
+    return 'رصيدك $lasts.';
+  }
+
+  @override
+  String ordersUntil(String amount) {
+    return 'تصلك الطلبات حتى $amount';
+  }
+
+  @override
+  String belowZeroWarning(String amount) {
+    return 'رصيدك تحت الصفر. تصلك الطلبات حتى $amount.';
+  }
+
+  @override
+  String get belowZero => 'تحت الصفر';
+
+  @override
+  String get ordersStopped => 'توقفت الطلبات';
+
+  @override
+  String get ordersStoppedTopUp => 'توقفت الطلبات. اشحن لتعود.';
+
+  @override
+  String get topUpToReturn => 'اشحن لتعود الطلبات';
+
+  @override
+  String stoppedAtWork(String amount) {
+    return 'وصل رصيدك إلى $amount. اشحن أي مبلغ وتعود فورًا.';
+  }
+
+  @override
+  String stoppedOffWork(String amount) {
+    return 'وصل رصيدك إلى $amount. اشحن أي مبلغ لتبدأ العمل.';
+  }
+
+  @override
+  String get weTakeNothing => 'لا نأخذ منك أي عمولة';
+
+  @override
+  String get weTakeNothingFromYou => 'لا نأخذ منك شيئًا';
+
+  @override
+  String untilDate(String date) {
+    return 'حتى $date';
+  }
+
+  @override
+  String get allPaidIsYours => 'كل ما يدفعه الزبون لك.';
+
+  @override
+  String thenWeTake(String rate) {
+    return 'بعدها نأخذ $rate من كل رحلة، ونخبرك بالموعد هنا.';
+  }
+
+  @override
+  String get ifItCost => 'لو كانت العمولة تعمل';
+
+  @override
+  String get ridesThisMonth => 'رحلاتك هذا الشهر';
+
+  @override
+  String get weWouldHaveTaken => 'كنا أخذنا منك';
+
+  @override
+  String get ifItCostWhat => 'نكتبها لك من الآن حتى تعرف ما ينتظرك.';
+
+  @override
+  String whatChangesOn(String date) {
+    return 'ماذا يتغير في $date؟';
+  }
+
+  @override
+  String get whatChangesThen => 'ماذا يتغير بعدها؟';
+
+  @override
+  String get commissionOfEach => 'عمولتنا من كل رحلة';
+
+  @override
+  String rideFor(String amount) {
+    return 'رحلة بـ $amount';
+  }
+
+  @override
+  String weTake(String amount) {
+    return 'نأخذ $amount';
+  }
+
+  @override
+  String get mostOfDay => 'أعلى ما نأخذه في اليوم';
+
+  @override
+  String noTopUpNow(String amount) {
+    return 'لا تحتاج إلى الشحن الآن. وبعدها تعمل كالعادة حتى ينزل رصيدك إلى $amount، ثم تشحن.';
+  }
+
+  @override
+  String get balanceIsSafe => 'رصيدك محفوظ';
+
+  @override
+  String get commissionToday => 'عمولة اليوم';
+
+  @override
+  String get commissionThisMonth => 'عمولة هذا الشهر';
+
+  @override
+  String takenOf(String taken, String cap) {
+    return '$taken من $cap';
+  }
+
+  @override
+  String get capsWhat => 'حين تصل إلى الحد لا نأخذ منك أكثر.';
+
+  @override
+  String get dayIsFullWhat => 'اكتملت عمولة اليوم. رحلاتك حتى الغد كلها لك.';
+
+  @override
+  String get monthIsFullWhat => 'اكتملت عمولة هذا الشهر. رحلاتك حتى الشهر القادم كلها لك.';
+
+  @override
+  String announcedFrom(String date, String changes) {
+    return 'من $date: $changes. رحلاتك قبل ذلك تبقى على القديم.';
+  }
+
+  @override
+  String announcedChange(String name, String now, String before) {
+    return '$name $now بدل $before';
+  }
+
+  @override
+  String get termRate => 'عمولة الرحلة';
+
+  @override
+  String get termCapRide => 'أعلى خصم للرحلة';
+
+  @override
+  String get termCapDay => 'أعلى خصم لليوم';
+
+  @override
+  String get termCapMonth => 'أعلى خصم للشهر';
+
+  @override
+  String get termMargin => 'ما ينزل إليه الرصيد تحت الصفر';
+
+  @override
+  String dayAndMonth(String day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String commissionFrom(String rate, String price) {
+    return 'عمولة $rate من $price';
+  }
+
+  @override
+  String get priceOfRide => 'سعر الرحلة';
+
+  @override
+  String get leftOfDay => 'بقي حتى حد اليوم';
+
+  @override
+  String get leftOfMonth => 'بقي حتى حد الشهر';
+
+  @override
+  String get takenFromBalance => 'خُصم من رصيدك';
+
+  @override
+  String get askAboutThis => 'لا أفهم هذا الخصم، أسألكم';
+
+  @override
+  String get myEarnings => 'دخلي';
+
+  @override
+  String get myEarningsWhat => 'ما استلمته وما بقي لك';
+
+  @override
+  String get aDay => 'يوم';
+
+  @override
+  String get aWeek => 'أسبوع';
+
+  @override
+  String get aMonth => 'شهر';
+
+  @override
+  String get earlier => 'السابق';
+
+  @override
+  String fromRides(String rides) {
+    return 'من $rides';
+  }
+
+  @override
+  String get receivedOfCustomers => 'استلمت من الزبائن';
+
+  @override
+  String get rideByRide => 'رحلة برحلة';
+
+  @override
+  String get dayByDay => 'يومًا بيوم';
+
+  @override
+  String get weekByWeek => 'أسبوعًا بأسبوع';
+
+  @override
+  String get noCommission => 'بلا عمولة';
+
+  @override
+  String get noRidesThatDay => 'لا رحلات في هذا اليوم.';
+
+  @override
+  String get noRidesThatWeek => 'لا رحلات في هذا الأسبوع.';
+
+  @override
+  String get noRidesThatMonth => 'لا رحلات في هذا الشهر.';
+
+  @override
+  String firstRideOn(String date) {
+    return 'أول رحلة لك مع نوينا كانت في $date.';
+  }
+
+  @override
+  String get withoutPetrol => 'لا نحسب هنا البنزين ومصاريف السيارة.';
+
+  @override
+  String get earningsFailed => 'لم نستطع فتح دخلك. كل رحلاتك محفوظة.';
+
+  @override
+  String get earningsNotRenewed => 'لم نستطع تحديث دخلك.';
+
+  @override
+  String get notHereYet => 'لم يصل هذا إلى هاتفك بعد. يظهر حين يعود الإنترنت.';
+
+  @override
+  String get stayedToday => 'بقي لك اليوم';
+
+  @override
+  String get ridesOfToday => 'رحلات اليوم';
+
+  @override
   String get balanceFailed => 'لم نستطع فتح رصيدك. رصيدك محفوظ كما هو.';
 
   @override

@@ -1,16 +1,13 @@
 /* The page of a shared ride. Colours, sizes of text and corners come from packages/brand. */
 
-/* A page that comes from the side makes nothing wider. */
-body {
-  overflow-x: clip;
-}
-
 .family {
   display: flex;
   flex-direction: column;
   max-inline-size: 560px;
   min-block-size: 100dvh;
   margin-inline: auto;
+  /* A page that comes from the side makes nothing wider. */
+  overflow-x: clip;
 }
 
 .family > header {

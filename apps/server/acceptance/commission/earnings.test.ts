@@ -37,7 +37,8 @@ beforeAll(async () => {
   // Nobody is paused here (AC-8).
   await world.terms({ margin: 100_000_00 });
   both = await world.both();
-  // Prices and what was received, with so many midnights after each: over two months and at least five weeks.
+  // Prices and what was received, with so many midnights after each: over two months and at least five weeks. The
+  // first is 31 days old, because 30 days before the 31st of a month is the same month.
   const days: [number, number, number][] = [
     [150_00, 150_00, 0],
     [1_200_00, 1_000_00, 0],
@@ -47,7 +48,7 @@ beforeAll(async () => {
     [310_00, 300_00, 4],
     [150_00, 0, 7],
     [470_00, 500_00, 1],
-    [150_00, 150_00, 16],
+    [150_00, 150_00, 17],
     [240_00, 240_00, 0],
     [180_00, 180_00, 0],
   ];

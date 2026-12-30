@@ -69,25 +69,25 @@ The cloud is the default (D-041). A [cloud session](https://code.claude.com/docs
 
 | In the cloud | Only on the owner's computer, and why |
 | --- | --- |
-| Research, studies, documents, decisions, `/next` | The walk through a mobile app on the owner's phone (D-061), with `pnpm phone` and `pnpm try`: the cloud has no cable, and no emulator either, because it has no `/dev/kvm` |
+| Research, studies, documents, decisions, `/next` | The walk through the mobile apps on the owner's phone, once in a milestone (D-083), with `pnpm phone` and `pnpm try`: the cloud has no cable, and no emulator either, because it has no `/dev/kvm` |
 | `/spec`, with the interview and the drawing of the screens on a private page | `pnpm check:phone`, where the slice changed that part itself |
 | Server, database, money and seats: code, tests, property tests | Small follow-ups to what the walk showed |
 | Admin panel, office system, customer web version: code, browser tests, `/verify`, screenshots | The owner trying the applications and sending small changes one after another |
 | The mobile apps: code, logic, screens, widget tests, and with `pnpm pictures` every state by day, by night and with the largest text, and every movement as a film | Both apps in a window, `pnpm window`, for the owner's own tries (Windows). `/polish` and `/sync`, which are in the owner's user folder |
 | Reviews: `/code-review`, `/security-review`, `spec-reviewer`, `critic` on pictures of web pages and of the widget tests | What needs a file, a program, a sign-in or a key of that computer: its own Chrome, `ssh` to a server, and later the key that signs the apps |
-| `pnpm check` in all its parts, `pnpm generate` | A branch that was not pushed, and Claude's memory of earlier sessions |
+| The tests of what changed, `pnpm generate`; the full check runs on GitHub (D-084) | A branch that was not pushed, and Claude's memory of earlier sessions |
 | Tasks on a schedule | |
 
-GitHub tests both mobile apps on an Android emulator for every pull request that can reach a phone, and on a virtual iPhone after every merge (D-056). That finds what is broken; it does not replace the walk on a phone. How a slice goes from the cloud to the phone and to the merge: [workflow.md](workflow.md#the-walk-on-a-phone).
+GitHub tests both mobile apps on an Android emulator for every pull request that can reach a phone, and on a virtual iPhone after every merge (D-056). That finds what is broken; it does not replace the walk on a phone, which comes once, at the end of a milestone: [workflow.md](workflow.md#the-walk-on-a-phone).
 
 An ordinary cloud session, not a Claude Project: the guards and permission rules of this repository do not run in one.
 
-A change to the server or to the logic of a mobile app that changes no screen stays in the cloud, although it reaches both apps: verify the web applications there, report the mobile apps as "not checked" and name the phone job of GitHub as the evidence for them.
+A change to the server or to the logic of a mobile app that changes no screen stays in the cloud, although it reaches both apps: verify the web applications there, report the mobile apps as "not tried on a phone" and name the phone job of GitHub as the evidence for them.
 
 ### In a cloud session
 
 - Before code is built or tested, run `bash scripts/cloud.sh`, and again whenever Docker is not running, for example after a pause. It starts Docker and downloads only what is missing. Documents and research do not need it.
-- A command that takes longer than two minutes, such as the whole `pnpm check`, runs in the background.
+- A command that takes longer than two minutes runs in the background.
 - `gh pr` does not work there, because GitHub's GraphQL is refused. `gh api` and `gh run` do. How a pull request is opened and merged from there is in the [Git section](workflow.md#git) of the workflow.
 - The guards, rules, skills and agents of this repository load. The owner's personal instructions and Claude's memory do not, so what a task needs from them goes into its first message.
 - Push early: a machine that stands idle can be taken away.
@@ -135,7 +135,7 @@ A good request has four parts; leave out what the documents already say.
 | A team of role agents (architect, developer, tester) | Splitting work by job title loses detail at every handover; one session with skills often does better [9], [10] |
 | Many MCP servers | Each adds tools to every session. Add one when a task needs it |
 | Claude Projects | Not tried yet. Only the owner can start one, with `/send-to-project`. Try it on one task of documents or research, not on code |
-| Working on several slices at once | `/build-milestone` builds them one after another. Side by side only when they touch different files, share no migration, API change or generated file, and at most one of them needs the owner's phone |
+| Working on several slices at once | `/build-milestone` builds them one after another. Side by side only when they touch different files, share no migration, API change or generated file |
 
 ## Keeping the setup healthy
 

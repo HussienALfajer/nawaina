@@ -12,25 +12,26 @@ A verdict in Arabic, the worst one that any application got, then one row per ap
 
 - **verified**: you saw every promised behaviour in every application the change touches;
 - **failed**: name the application, what should have been there and what was there instead. One failed application is enough, and the change is not verified;
-- **not checked**: say which part and why. An application that could not be started is not checked. Never put the result of `pnpm check` or `pnpm check:phone` in its place.
+- **not checked**: say which part and why. An application that could not be started is not checked. Never put the result of `pnpm check` or `pnpm check:phone` in its place. For a mobile app before the walk of its milestone the answer is «not tried on a phone», with what the pictures and films showed and what went into the phone's list.
 
 For each application the change touches:
 
 1. Do what a person does, and read the result on the screen. Compare it with the texts in the spec, not with the code. Make a mistake too: press again while an answer is slow.
 2. Confirm it behind the screen where something is saved: the row in the database, with the right content.
 3. Go on after a failure: the other states and applications still need an answer.
-4. For one web application and one mobile app at least: lose the connection, see the state for it, bring it back and recover without starting the application again.
+4. For one web application at least, and on the walk for one mobile app: lose the connection, see the state for it, bring it back and recover without starting the application again.
 5. Look at every screenshot before you use it. A screenshot of a loading screen or of another application proves nothing.
 
-Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the round trip without more, that is a sign-in in both mobile apps and in the admin panel, and the logo with «قريبًا» in the other two.
+Without a named change, compare the branch with `main` to see what it touches. Something shared (`apps/server`, `packages/web`, `packages/mobile`) touches every application that uses it. Asked for the round trip without more, that is a sign-in in the admin panel, on the walk also in both mobile apps, and the logo with «قريبًا» in the other two.
 
-How far to go on a phone depends on what the change touches (D-059):
+A slice needs no phone and no emulator, whatever it touches (D-083). For a mobile app it shows the pictures of every state and the films of every new movement (below), its widget tests go through a slow and a lost connection, and GitHub's phones run the flows. What only a phone can show it writes into the list for the phone, in the file of the last slice of the milestone that has a mobile app.
 
-| The change touches | What is enough |
+That last slice works the whole list off in one walk, on the phone the owner lends:
+
+| In the list | What is enough |
 | --- | --- |
 | Place, ringing, a dark screen, the app ended by the system, work without internet, a new permission, or both mobile apps at once | A whole ride: `pnpm try ride`, then `--offline`, and by hand what they do not cover. An emulator beside the phone only when both apps have to be seen at the same moment |
-| Another screen of a mobile app | The pictures of the widget tests in day, night and with the largest text, and one short walk on the phone |
-| Nothing on a phone | No walk; GitHub runs the flows |
+| A page or a movement | Open it once in the course of the ride, and compare it with its picture |
 
 Send the screenshots with the file tool. They stay in the scratchpad or in `build/`, which Git ignores; never elsewhere in the project.
 
@@ -40,7 +41,7 @@ Send the screenshots with the file tool. They stay in the scratchpad or in `buil
 
 - Look at the sheets in `build/pictures/<group>` yourself, all of them for a page that is new or changed, before you show one.
 - A new page appears there by itself when its test walks through `complete` of its file. A state apart gets `await picture(tester, '<name>')`. The four looks have `text × 1` and `text × 2` in the names of their tests; keep that, because the command chooses by it.
-- They are the real pages with an invented Nawaina. The map is drawn, and what only a phone has is not there: its keyboard and camera, a sound, the dialler, how fast it is. So they say nothing about the last lines of the table above.
+- They are the real pages with an invented Nawaina. The map is drawn, and what only a phone has is not there: its keyboard and camera, a sound, the dialler, how fast it is. That is what the list for the phone is for.
 
 On Windows the owner can try both apps with the mouse: `pnpm window` opens them in the same invented Nawaina, with buttons for what somebody else would do. It needs no phone and no server, and shows a change of the code about a second later. It is for the owner's own tries and proves nothing.
 
@@ -62,7 +63,7 @@ The owner may have the project running, and their data must be the same afterwar
 
 ## The owner's phone
 
-The walk through a mobile app is done here (D-061), and never without the owner's word in this conversation: it is somebody's own. No phone, or no word: answer «not checked» for the mobile apps, and leave auto-merge off.
+The walk of a milestone is done here (D-061, D-083), and never without the owner's word in this conversation: it is somebody's own. No phone, or no word: answer «not checked» for the mobile apps, and leave auto-merge off for that last slice.
 
 1. Build first, so that the phone is borrowed for minutes only: `pnpm phone captain --device <serial> --build-only`. The first build takes about five minutes.
 2. `pnpm try borrow --device <serial>`. It refuses a phone that is locked, has another app open or has Nawaina on it already: then ask the owner, never go round it. The place of the phone is invented from now on, for every app on it.

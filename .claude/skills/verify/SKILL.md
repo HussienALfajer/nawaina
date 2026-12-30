@@ -114,4 +114,5 @@ Grown from real failures.
 - `adb` types no Arabic. Make the invented customer over the API (`sign-in/codes`, `sign-in/sessions`, `me`) and sign in with the number; the same account on a second phone signs the first one out.
 - A phone may take the invented place away by itself within seconds. `pnpm try` brings it back while it runs; between two commands the real place can come through (D-061).
 - Whoever lends a phone may still use it: on the first walk a call came in the middle. Tell the owner before you borrow it and when you have given it back.
+- A phone that was laid on its side turns the page, and `pnpm try` no longer finds what it looks for: a dump with places beyond the width says so. Ask for it to stand upright before you borrow it (S-021).
 - Long runs (eight hours at work) begin after the last change to the app, or they count for nothing.

@@ -22,5 +22,5 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-017](S-017-apply-from-the-phone.md) A captain applies from the phone and follows the answer | M1.2 | merged |
 | [S-018](S-018-expiry-suspension-appeal.md) A captain is warned, suspended with a reason and answered | M1.2 | merged |
 | [S-020](S-020-top-up-at-an-agent.md) A captain tops up at a shop, and the shop hands the cash over | M1.3 | merged |
-| [S-021](S-021-commission-from-every-ride.md) Every ride shows what we take, and never takes more | M1.3 | ready |
+| [S-021](S-021-commission-from-every-ride.md) Every ride shows what we take, and never takes more | M1.3 | merged |
 | [S-022](S-022-correct-and-give-back.md) The team puts a mistake right, and nobody does it alone | M1.3 | ready |

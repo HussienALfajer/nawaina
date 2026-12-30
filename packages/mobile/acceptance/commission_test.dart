@@ -404,6 +404,45 @@ void main() {
       await settle(tester, 600);
       expect(screen(tester), isNot(contains('رحلاتك قبل ذلك')));
     });
+
+    testWidgets(
+      'AC-7 what is announced during the free period is said with old and new, for the day it ends',
+      (tester) async {
+        final world = CommissionWorld.free(until: firstOfApril)
+          ..announced = [
+            // As the server writes it: first the rate that is only written down, then the end.
+            for (final (from, isFree) in [('2027-01-05T21:00:00.000Z', true), (firstOfApril, false)])
+              {
+                ...{'from': from, 'isFree': isFree},
+                'terms': {...usualTerms, 'rate': 1500, 'capMonth': 4000_00},
+              },
+          ];
+        await openBooks(tester, world: world);
+        await toBalance(tester);
+        expect(
+          screen(tester),
+          contains('من 1 نيسان: عمولة الرحلة 15% بدل 10%، أعلى خصم للشهر 4,000 ل.س بدل 3,750 ل.س.'),
+        );
+        expect(screen(tester), isNot(contains('6 كانون الثاني')));
+        expect(valueOf(tester, 'عمولتنا من كل رحلة'), '15%');
+      },
+    );
+
+    testWidgets('AC-7 AC-8 whoever is paused reads that before what is announced', (tester) async {
+      final world = CommissionWorld(balance: -200_00, state: 'paused', covers: 0)
+        ..announced = [
+          {
+            ...{'from': firstOfApril, 'isFree': false},
+            'terms': {...usualTerms, 'rate': 1200},
+          },
+        ];
+      await openBooks(tester, world: world);
+      await toBalance(tester);
+      final words = screen(tester);
+      expect(words, contains('من 1 نيسان: عمولة الرحلة 12% بدل 10%'));
+      expect(words.indexOf('توقفت الطلبات. اشحن لتعود.'), isNonNegative);
+      expect(words.indexOf('توقفت الطلبات. اشحن لتعود.'), lessThan(words.indexOf('من 1 نيسان')));
+    });
   });
 
   group('«دخلي»', () {
@@ -514,6 +553,13 @@ void main() {
       await press(tester, 'أعد المحاولة');
       await seen(tester, 'سوق الخضار');
       expect(screen(tester), isNot(contains(_earningsFailed)));
+      // What came before stays, and its time is said.
+      await app.back();
+      app.books.refusals['GET captain/earnings'] = (500, {'code': 'internal_error'});
+      await press(tester, 'دخلي');
+      await seen(tester, 'لم نستطع تحديث دخلك. هذا آخر ما وصل إلى هاتفك');
+      expect(screen(tester), contains('سوق الخضار'));
+      expect(screen(tester), isNot(contains(_earningsFailed)));
     });
 
     testWidgets('AC-14 without internet the last state with its time, also after the app was closed', (
@@ -574,6 +620,34 @@ void main() {
     await press(tester, 'بقي لك اليوم');
     await settle(tester, 600);
     expect(screen(tester), contains('استلمت من الزبائن'));
+  });
+
+  testWidgets('AC-12 while the commission of a ride waits, nothing is said to have stayed today', (
+    tester,
+  ) async {
+    final app = await openBooks(tester, world: withEarnings());
+    // The digits roll, so they are read as a screen reader says them.
+    String today() => tester
+        .widgetList<Semantics>(find.byType(Semantics))
+        .map((one) => plain(one.properties.label ?? ''))
+        .lastWhere((label) => RegExp('^(استلمت|بقي لك) اليوم ').hasMatch(label));
+    await app.goToWork();
+    expect(today(), startsWith('بقي لك اليوم 0 ل.س، '));
+    await app.finish(150_00, _tenPercent, isCut: true);
+    await press(tester, 'أكمل العمل');
+    await settle(tester, 800);
+    // At work and in «رحلاتي»: what he has in his hand is known, and what stays of it is not.
+    expect(today(), startsWith('استلمت اليوم 150 ل.س، '));
+    await press(tester, 'رحلاتي');
+    await settle(tester, 1200);
+    expect(today(), startsWith('استلمت اليوم 150 ل.س، '));
+    expect(screen(tester), isNot(contains('بقي لك اليوم')));
+    app.books.restore();
+    await until(tester, 'what stays', () => shows('بقي لك اليوم').evaluate().isNotEmpty);
+    expect(today(), startsWith('بقي لك اليوم 135 ل.س، '));
+    await press(tester, 'العمل');
+    await settle(tester, 600);
+    expect(today(), startsWith('بقي لك اليوم 135 ل.س، '));
   });
 
   group('every page', () {

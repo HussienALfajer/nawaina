@@ -209,6 +209,22 @@ test('AC-7 new terms during the free period keep its end, and count from it on',
   expect(announced[1]?.from).toBe(freeUntil);
 });
 
+test('AC-7 cheaper terms cannot be taken back when captains would read less than a week before that they pay more', async () => {
+  await forget({ isFree: true });
+  // Announced nine days ago: 12% with a lower cap of a ride, for a free period that ends in three days.
+  await world.nawaina.query(`begin; set local session_replication_role = replica;
+    insert into commission_terms (rate, cap_ride, cap_day, cap_month, margin, is_waived, starts_at, made_at, reason)
+      select 1200, 8000, 20000, 375000, 20000, waived, clock_timestamp() + days * interval '1 day',
+        clock_timestamp() - interval '9 days', 'a test' from (values (true, 2), (false, 3)) as line (waived, days);
+    commit;`);
+  const { seen } = await page();
+  // Not that somebody else changed something meanwhile, which would be said for ever.
+  expect(await panel(world.owner, 'POST', '/take-back', { seen })).toMatchObject({
+    status: 409,
+    body: { code: 'terms_too_early' },
+  });
+});
+
 test('AC-7 a page that has not seen the last change does not write over it', async () => {
   const { seen } = await page();
   good(await change({ rate: 900 }, seen));

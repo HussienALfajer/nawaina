@@ -123,6 +123,27 @@ test('AC-2 midnight after the offer and before the acceptance changes nothing', 
   expect((await costOf(both, 150_00)).amount).toBe(8_00);
 });
 
+test('AC-1 the day of an offer is the one in Syria, where it begins three hours before the one of the server', async () => {
+  const both = await world.both();
+  await world.price(150_00);
+  const { offer } = await offered(world.nawaina, both);
+  for (const [sent, day] of [
+    ['2026-12-28T20:59:59Z', '2026-12-28'],
+    ['2026-12-28T21:30:00Z', '2026-12-29'],
+    ['2026-12-31T21:00:00Z', '2027-01-01'],
+  ]) {
+    const { captain } = await world.both();
+    const [kept] = await world.nawaina.query<{ day: string }>(
+      `insert into ride_offers (ride_id, search, round, captain_id, sent_at, ends_at, metres, seconds, answer, answered_at)
+       select ride_id, search, round, $2, $3::timestamptz, $3::timestamptz + interval '15 seconds', metres, seconds,
+         'missed', $3::timestamptz + interval '15 seconds'
+       from ride_offers where id = $1 returning day::text`,
+      [offer.id, captain.id, sent],
+    );
+    expect(kept?.day, sent).toBe(day);
+  }
+});
+
 test('AC-2 midnight and other terms during the ride change nothing', async () => {
   const both = await world.both();
   await world.price(150_00);

@@ -69,6 +69,9 @@ const REVIEW = 'راجع ثم اعتمد';
 const AGREE = 'تعتمد هذا التغيير؟';
 const press = (page: Page, sheet: string, name: string) =>
   dialog(page, sheet).getByRole('button', { name, exact: true }).click();
+/** The sheet has risen. A press that does not wait for it looks for its button below the window. */
+const stands = (page: Page, sheet: string) =>
+  dialog(page, sheet).evaluate((it) => Promise.all(it.getAnimations().map(({ finished }) => finished)));
 
 test.beforeEach(({ page }) => page.setViewportSize(PC));
 
@@ -187,6 +190,11 @@ test('AC-7 a number out of range is said beside its field, and what somebody els
   await button(page, REVIEW).click();
   await expect(main(page)).toContainText('من 0 إلى 30');
   await expect(dialog(page, AGREE)).toHaveCount(0);
+  // Part of a number is none.
+  await field(page, RATE).fill('.');
+  await button(page, REVIEW).click();
+  await expect(main(page)).toContainText('من 0 إلى 30');
+  await expect(dialog(page, AGREE)).toHaveCount(0);
   await field(page, RATE).fill('9');
   await button(page, REVIEW).click();
   await setTerms(nawaina, { capRide: 90_00 });
@@ -201,6 +209,29 @@ test('AC-7 a number out of range is said beside its field, and what somebody els
   await button(page, REVIEW).click();
   await press(page, AGREE, 'اعتمده');
   await expect(page.getByText('بدأ الآن.', { exact: true })).toBeVisible();
+});
+
+test('AC-7 near the end of the free period cheaper terms are not taken back, and the reason is said', async ({
+  page,
+  nawaina,
+  inside,
+  begins,
+}) => {
+  await begins({ isFree: true });
+  // Announced nine days ago, and free for three more days.
+  await nawaina.query(`begin; set local session_replication_role = replica;
+    insert into commission_terms (rate, cap_ride, cap_day, cap_month, margin, is_waived, starts_at, made_at, reason)
+      select 1000, 8000, 20000, 375000, 20000, waived, clock_timestamp() + days * interval '1 day',
+        clock_timestamp() - interval '9 days', 'a test' from (values (true, 2), (false, 3)) as line (waived, days);
+    commit;`);
+  await inside('owner', '/money?show=settings');
+  await button(page, 'اسحب الإعلان').click();
+  await press(page, 'تسحب هذا الإعلان؟', 'اسحبه');
+  const question = dialog(page, 'تسحب هذا الإعلان؟');
+  await expect(question).toContainText('تنتهي الفترة المجانية بعد أقل من 7 أيام');
+  await expect(question).not.toContainText('غيّر شخص آخر');
+  await page.keyboard.press('Escape');
+  await expect(main(page)).toContainText('أُعلن التغيير');
 });
 
 test('AC-6 AC-7 only the owner is reminded to set the end of the free period, and it only moves away', async ({
@@ -228,6 +259,7 @@ test('AC-6 AC-7 only the owner is reminded to set the end of the free period, an
   await expect(question).toContainText('يصل الموعد إلى كل الكباتن. تستطيع تمديده بعدها، ولا تستطيع تقصيره.');
   await expect(question.getByRole('button', { name: 'اعتمده وأعلنه', exact: true })).toHaveCount(0);
   const choices = question.getByRole('radio');
+  await stands(page, 'متى تنتهي الفترة المجانية؟');
   await choices.nth(1).check({ force: true });
   await expect(choices.nth(1)).toBeChecked();
   await press(page, 'متى تنتهي الفترة المجانية؟', 'اعتمده وأعلنه');
@@ -241,6 +273,7 @@ test('AC-6 AC-7 only the owner is reminded to set the end of the free period, an
     'يرى كل كابتن هذا التاريخ والعمولة التي بعده. تستطيع تمديدها، ولا تستطيع تقصيرها.',
   );
   await button(page, 'مدّدها').click();
+  await stands(page, 'إلى متى تمدّدها؟');
   await dialog(page, 'إلى متى تمدّدها؟').getByRole('radio').first().check({ force: true });
   await press(page, 'إلى متى تمدّدها؟', 'مدّدها');
   await expect(page.getByText(/وصل الخبر إلى الكباتن/)).toBeVisible();
@@ -416,6 +449,7 @@ test('AC-7 an answer that takes five seconds is waited for, and one press sends 
     await new Promise((done) => setTimeout(done, 5_000));
     await route.continue();
   });
+  await stands(page, AGREE);
   const go = dialog(page, AGREE).getByRole('button', { name: /اعتمده وأعلنه/ });
   await go.click();
   await go.click({ force: true });
@@ -451,7 +485,7 @@ test('the log says who announced terms, took them back and set the end of the fr
   await page.reload();
   await button(page, 'المال').last().click();
   const rows = page.getByRole('table').locator('tbody tr');
-  await expect(rows.nth(0)).toContainText('حدّد نهاية الفترة المجانية أو مدّدها');
-  await expect(rows.nth(1)).toContainText('سحب إعلان العمولة والحدود');
-  await expect(rows.nth(2)).toContainText('غيّر العمولة والحدود');
+  await expect(rows.nth(0)).toContainText(/حدّد نهاية الفترة المجانية أو مدّدها.*آخر يوم مجاني: \d+ /);
+  await expect(rows.nth(1)).toContainText(/سحب إعلان العمولة والحدود.*10% بدل 11%/);
+  await expect(rows.nth(2)).toContainText(/غيّر العمولة والحدود.*11% بدل 10%.*تبدأ/);
 });

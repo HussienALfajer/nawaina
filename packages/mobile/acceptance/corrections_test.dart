@@ -1,5 +1,6 @@
 // S-022: what a captain reads and answers when a customer paid less, when the team puts a mistake right, and when they
 // take their balance home.
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -482,11 +483,17 @@ void main() {
   });
 
   group('every page', () {
+    /// Since noon of yesterday in Syria. A fixed number of hours is the day before at some hour of the night.
+    Duration sinceYesterday() {
+      final now = clock.now().toUtc().add(const Duration(hours: 3));
+      return Duration(hours: now.hour + 12, minutes: now.minute);
+    }
+
     CorrectionsWorld full() {
       final world = CorrectionsWorld(balance: 12345_67, most: 12340_00);
       world
         ..home = {...world.home, 'supportPhone': '+963933000999'}
-        ..drove(1040, const Duration(hours: 26))
+        ..drove(1040, sinceYesterday())
         ..write('topUp', 5000_00, shop: shop, isTakenBack: true, ago: const Duration(minutes: 9))
         ..write(
           'correction',

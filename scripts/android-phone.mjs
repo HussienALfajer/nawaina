@@ -9,6 +9,15 @@ import { adb, androidSdk } from './mobile.mjs';
 const ANIMATIONS = ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale'];
 
 /**
+ * Android ends a program that does not answer, instead of a window about it over the app that is tested. A build
+ * takes every processor, and then its own screen is the one that does not answer (GitHub, 2026-12-30). Android
+ * acts on a change of it at once.
+ */
+const HIDE_ERRORS = 'hide_error_dialogs';
+/** Ended by itself or by Android because it did not answer: `am_crash` and `am_anr` with the name of an app of ours. */
+const OUR_FAULT = /\bam_(?:crash|anr)\b.*\bcom\.nawaina\./;
+
+/**
  * @param {string} serial
  * @param {string} pictures the folder for the screenshots
  */
@@ -20,8 +29,9 @@ export async function androidPhone(serial, pictures) {
     // It answers "Night mode: no".
     night: (await shell('cmd', 'uimode', 'night')).split(':').at(-1).trim(),
   };
-  for (const name of ANIMATIONS) before[name] = await shell('settings', 'get', 'global', name);
-  const setAnimation = (name, value) =>
+  for (const name of [...ANIMATIONS, HIDE_ERRORS])
+    before[name] = await shell('settings', 'get', 'global', name);
+  const setGlobal = (name, value) =>
     value === 'null'
       ? shell('settings', 'delete', 'global', name)
       : shell('settings', 'put', 'global', name, value);
@@ -83,13 +93,24 @@ export async function androidPhone(serial, pictures) {
       await new Promise((done, fail) => file.once('finish', done).once('error', fail));
     },
   };
+  /** By the clock of the phone, because its log is as well. */
+  let since;
   return {
     phone,
+    /** What ended apps of ours since `prepare`, as its log says. No window tells it any more. */
+    async faults() {
+      const events = await adb(serial, ['logcat', '-d', '-b', 'events', '-v', 'epoch', '-T', `${since}.000`]);
+      return events.split('\n').filter((line) => OUR_FAULT.test(line));
+    },
     async prepare() {
       // A test must not meet a sleeping screen.
       await shell('input', 'keyevent', 'KEYCODE_WAKEUP');
       await shell('wm', 'dismiss-keyguard');
-      for (const name of ANIMATIONS) await setAnimation(name, '0');
+      for (const name of ANIMATIONS) await setGlobal(name, '0');
+      await setGlobal(HIDE_ERRORS, '1');
+      // One that is there already stays, and this closes it.
+      await shell('am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS');
+      since = await shell('date', '+%s');
       // Before the apps start, because a program keeps the zone it started with.
       await setZone('Asia/Tokyo');
     },
@@ -97,7 +118,7 @@ export async function androidPhone(serial, pictures) {
     restore: [
       () => phone.restoreScreen(),
       () => setZone(before.zone),
-      ...ANIMATIONS.map((name) => () => setAnimation(name, before[name])),
+      ...[...ANIMATIONS, HIDE_ERRORS].map((name) => () => setGlobal(name, before[name])),
     ],
   };
 }

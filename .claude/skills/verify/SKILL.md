@@ -38,11 +38,11 @@ Send the screenshots with the file tool. They stay in the scratchpad or in `buil
 
 The owner may have the project running, and their data must be the same afterwards. So start a second one beside it, with these variables in every command (`pnpm start`, `pnpm phone`, `docker compose`); they win over `.env`:
 
-`COMPOSE_PROJECT_NAME=nawaina-verify POSTGRES_PORT=5540 SERVER_PORT=3500 ADMIN_PORT=3505 OFFICE_PORT=3506 CUSTOMER_WEB_PORT=3507`
+`COMPOSE_PROJECT_NAME=nawaina-verify POSTGRES_PORT=5540 SERVER_PORT=3500 ADMIN_PORT=3505 OFFICE_PORT=3506 CUSTOMER_WEB_PORT=3507 AGENT_PORT=3508`
 
 | What | How |
 | --- | --- |
-| Server and web applications | `pnpm start` in the background; ready when it prints «Nawaina is running». Admin panel, office system and customer web version are on the three ports above, `127.0.0.1` only |
+| Server and web applications | `pnpm start` in the background; ready when it prints «Nawaina is running». Admin panel, office system, customer web version and the page of the agents are on the four ports above, `127.0.0.1` only |
 | Database | `docker compose exec -T database psql -U nawaina_owner nawaina -c "select coalesce(c.number, k.number) as number, s.created_at, s.ended_why from phone_sessions s left join customers c on c.id = s.customer_id left join captains k on k.id = s.captain_id order by s.created_at desc limit 20"`: who came in on a phone, and why it ended |
 | Entering a mobile app | Any invented Syrian number, such as 0944 000 123. The code appears in the output of `pnpm start`: «Code for +963… in the customer app: …». A captain exists after `pnpm captain:add 0933000456 --name "سامر الأحمد"`. A number gets five messages a day, so take another one after that |
 | Entering the admin panel | `pnpm staff:invented` prints e-mail, password and the code of this moment. A code works once, so wait for the next one before entering again |

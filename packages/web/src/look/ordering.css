@@ -271,3 +271,18 @@
     transition: none;
   }
 }
+
+/* One page after another */
+
+.page {
+  position: relative;
+}
+
+.page-leaves {
+  position: fixed;
+  z-index: 2;
+  margin: 0;
+  background: var(--ground);
+  overflow: hidden;
+  pointer-events: none;
+}

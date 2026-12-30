@@ -1,12 +1,11 @@
 import { type LogPage as Lines, readLog } from '@nawaina/api-client';
-import { amount, Button, Notice, syrianDay, syrianTime, useOnline } from '@nawaina/web';
+import { amount, Button, Notice, syrianDay, syrianTime, useBusy, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
 import type { PageProps } from './pages.ts';
 import { Avatar, LoadingTable, NotOpened, OfflineBar, TableOf } from './parts.tsx';
 import { ask, hasFailed } from './request.tsx';
 import { isText, Text, textOf } from './texts.ts';
-import { useBusy } from './use-intention.ts';
 import { useLastAnswer } from './use-last-answer.ts';
 import { momentOf } from './versions.tsx';
 

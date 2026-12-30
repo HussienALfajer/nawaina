@@ -74,7 +74,14 @@ test('AC-2 on a new copy `pnpm start` serves the map, knows the ways and has pla
   timeout: 180_000,
 }, async () => {
   const project = `nawaina-test-${randomUUID()}`;
-  const names = ['POSTGRES_PORT', 'SERVER_PORT', 'ADMIN_PORT', 'OFFICE_PORT', 'CUSTOMER_WEB_PORT'];
+  const names = [
+    'POSTGRES_PORT',
+    'SERVER_PORT',
+    'ADMIN_PORT',
+    'OFFICE_PORT',
+    'CUSTOMER_WEB_PORT',
+    'AGENT_PORT',
+  ];
   const ports = Object.fromEntries(
     await Promise.all(names.map(async (name) => [name, String(await freePort())])),
   );

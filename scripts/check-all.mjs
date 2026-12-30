@@ -206,7 +206,8 @@ async function commands() {
   if (!(await part('Build of the server', buildServer))) return;
   const { freePort } = await import('../packages/test-environment/src/index.ts');
   // The acceptance test of S-001 knows only the applications of its time. The others need a port too.
-  const env = { OFFICE_PORT: String(await freePort()), CUSTOMER_WEB_PORT: String(await freePort()) };
+  const env = {};
+  for (const name of ['OFFICE_PORT', 'CUSTOMER_WEB_PORT', 'AGENT_PORT']) env[name] = String(await freePort());
   await part('Tests of the commands', () =>
     node(['--test', ...commandTests().filter((file) => !MOBILE.test(file))], {
       env: { ...env, NAWAINA_ONLY: 'web' },

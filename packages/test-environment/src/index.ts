@@ -139,7 +139,7 @@ class Program {
 }
 
 /** The name of its folder in `apps/`. */
-export type WebApplication = 'admin' | 'office' | 'customer-web';
+export type WebApplication = 'admin' | 'agent' | 'office' | 'customer-web';
 
 export type TestEnvironment = {
   apiUrl: string;

@@ -11,8 +11,18 @@ export { chooseLook, chosenLook, type LookChoice } from './look-choice.ts';
 export { calm, move, shake, timeOf } from './motion.ts';
 export { Loading, Noon, Waiting } from './Noon.tsx';
 export { Notice, type NoticeKind } from './Notice.tsx';
+export { type PageChange, Pages } from './Pages.tsx';
 export { Pull } from './Pull.tsx';
 export { Rolling } from './Rolling.tsx';
+export {
+  type Answer,
+  ask,
+  type Failure,
+  failureText,
+  hasFailed,
+  isOurMistake,
+  type Sent,
+} from './request.tsx';
 export { LoadingSeatPlan, NoSeat, Seat, SeatPlan, type SeatPlanRows } from './Seat.tsx';
 export { Sheet, SheetPaper } from './Sheet.tsx';
 export { Soon } from './Soon.tsx';
@@ -23,4 +33,5 @@ export { Table } from './Table.tsx';
 export { Text, textOf, textsFrom } from './Text.tsx';
 export { BlankTicket, BookingCard, Ticket } from './Ticket.tsx';
 export { GIVE_UP_AFTER_MS } from './time-limit.ts';
+export { useBusy, useIntention } from './use-intention.ts';
 export { useOnline } from './use-online.ts';

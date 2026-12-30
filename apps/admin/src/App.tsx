@@ -1,5 +1,5 @@
 import { endStaffSession, getStaffSession, type StaffPerson } from '@nawaina/api-client';
-import { Button, Icon, Loading, Nothing, textOf as sharedTextOf } from '@nawaina/web';
+import { Button, Icon, Loading, Nothing, textOf as sharedTextOf, useBusy, useIntention } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Activation } from './Activation.tsx';
 import { goTo, useAddress } from './address.ts';
@@ -11,7 +11,6 @@ import { useRefused } from './refused.ts';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { SignIn } from './SignIn.tsx';
 import { Text } from './texts.ts';
-import { useBusy, useIntention } from './use-intention.ts';
 
 type State =
   | { at: 'opening' }

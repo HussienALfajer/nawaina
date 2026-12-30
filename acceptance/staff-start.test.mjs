@@ -11,7 +11,14 @@ const root = resolve(import.meta.dirname, '..');
 
 test('AC-10 what `pnpm start` prints is enough to enter the panel', { timeout: 150_000 }, async () => {
   const project = `nawaina-test-${randomUUID()}`;
-  const names = ['POSTGRES_PORT', 'SERVER_PORT', 'ADMIN_PORT', 'OFFICE_PORT', 'CUSTOMER_WEB_PORT'];
+  const names = [
+    'POSTGRES_PORT',
+    'SERVER_PORT',
+    'ADMIN_PORT',
+    'OFFICE_PORT',
+    'CUSTOMER_WEB_PORT',
+    'AGENT_PORT',
+  ];
   const ports = Object.fromEntries(
     await Promise.all(names.map(async (name) => [name, String(await freePort())])),
   );

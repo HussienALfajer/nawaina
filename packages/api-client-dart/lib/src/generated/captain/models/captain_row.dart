@@ -12,7 +12,7 @@ class CaptainRow {
     required this.plate,
     required this.vehicleType,
 
-    /// free: at work and without a ride.
+    /// free: at work and without a ride. stopped: suspended, also while a ride still runs.
     required this.state,
 
     /// Completed ones.
@@ -49,7 +49,7 @@ class CaptainRow {
 
   final CaptainRowVehicleType vehicleType;
 
-  /// free: at work and without a ride.
+  /// free: at work and without a ride. stopped: suspended, also while a ride still runs.
   final CaptainRowState state;
 
   /// Completed ones.

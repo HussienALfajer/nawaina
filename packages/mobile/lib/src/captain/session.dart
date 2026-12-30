@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainCar, RideSummary;
+import 'package:nawaina_api_client/nawaina_api_client.dart'
+    show AboutCaptain, CaptainCar, RideSummary, WorkSuspension;
 import 'package:uuid/uuid.dart';
 
 import '../amount.dart';
@@ -20,6 +22,7 @@ import 'leading.dart';
 import 'way_voice.dart';
 import 'work.dart';
 import 'work_phone.dart';
+import 'working/office.dart';
 
 /// How the last order ended, for the page that waits for the next one.
 enum LastWord { taken, expired, cancelled, withdrew }
@@ -29,6 +32,9 @@ enum LastWord { taken, expired, cancelled, withdrew }
 /// (AC-5 of S-014).
 class CaptainSession extends ChangeNotifier {
   CaptainSession(this.api, this.kept);
+
+  /// Papers, car and suspension: what the captain sends to the office and hears from it.
+  late final office = Office(this);
 
   final CaptainApi api;
   final KeptCaptain kept;
@@ -91,6 +97,7 @@ class CaptainSession extends ChangeNotifier {
     _count();
     leading.follow(_shown, kept.way);
     unawaited(refresh());
+    office.start();
     _follow();
   }
 
@@ -100,6 +107,7 @@ class CaptainSession extends ChangeNotifier {
     for (final timer in [_timer, _patient, _offerEnds, _workEnds, _greenEnds]) {
       timer?.cancel();
     }
+    office.end();
     leading.end();
     phone.hangUp();
     _line.hangUp();
@@ -110,6 +118,7 @@ class CaptainSession extends ChangeNotifier {
   void leave() {
     _isOver = true;
     _timer?.cancel();
+    office.end();
     _line.hangUp();
     unawaited(phone.quiet());
     unawaited(phone.stop());
@@ -125,6 +134,7 @@ class CaptainSession extends ChangeNotifier {
     if (!_isAway) return;
     _isAway = false;
     unawaited(refresh());
+    office.sendAgain();
     _follow();
   }
 
@@ -153,6 +163,7 @@ class CaptainSession extends ChangeNotifier {
   }
 
   /// Everybody hears it, and the phone does what belongs to it.
+  void tell() => _tell();
   void _tell() {
     if (_isOver) return;
     _count();
@@ -162,6 +173,7 @@ class CaptainSession extends ChangeNotifier {
   }
 
   /// Notes whether the network answered, and what it answered.
+  Answer<T> heard<T>(Answer<T> answer) => _heard(answer);
   Answer<T> _heard<T>(Answer<T> answer) {
     if (_isOver) return answer;
     final wasOffline = isOffline;
@@ -181,6 +193,15 @@ class CaptainSession extends ChangeNotifier {
     return answer;
   }
 
+  Answer<T> heardBeside<T>(Answer<T> answer) => _heardBeside(answer);
+
+  /// As [_heardBeside], and waits until it is known whether there is internet.
+  Future<Answer<T>> settled<T>(Answer<T> answer) async {
+    if (answer is! NotReachable<T>) return _heard(answer);
+    if (!_isOver && !isOffline && kept.steps.isEmpty && kept.workKey == null) await _askWork();
+    return answer;
+  }
+
   bool _isCatchingUp = false;
 
   /// What could not be sent or asked for without internet. One at a time: where only some questions are answered,
@@ -190,6 +211,7 @@ class CaptainSession extends ChangeNotifier {
     _isCatchingUp = true;
     try {
       await _onBeat();
+      office.sendAgain();
       if (_isOver || kept.steps.isNotEmpty) return;
       await [_askHome(), _askAbout(), askRides()].wait;
       if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
@@ -205,17 +227,34 @@ class CaptainSession extends ChangeNotifier {
     }
   }
 
+  Future<void> askAbout() => _askAbout();
+
+  bool _isAskingAbout = false;
+
+  /// One at a time: with every state it may be asked for again.
   Future<void> _askAbout() async {
-    if (_heardBeside(await api.about()) case Got(:final value) when !_isOver) {
-      unawaited(kept.keepAbout(value));
-      _tell();
-    }
+    if (_isAskingAbout || _isOver) return;
+    _isAskingAbout = true;
+    final answer = _heardBeside(await api.about());
+    _isAskingAbout = false;
+    if (answer case Got(:final value)) takeAbout(value);
   }
 
-  CaptainCar? get car =>
-      kept.about == null ? null : CaptainCar.fromJson(kept.about!['car'] as Map<String, dynamic>);
-  int get _nearMetres => kept.about?['nearMetres'] as int? ?? 150;
-  int get noShowMinutes => kept.about?['noShowMinutes'] as int? ?? 5;
+  /// An answer that was on its way while something was sent may be older than what is known.
+  void takeAbout(AboutCaptain about) {
+    if (_isOver || about.account < (kept.about?.account ?? 0)) return;
+    final before = kept.about;
+    unawaited(kept.keepAbout(about));
+    office.took(before);
+    _tell();
+  }
+
+  /// Null as long as the account is open, and also during a ride: the news comes after its receipt.
+  WorkSuspension? get suspension => kept.account.suspension;
+
+  CaptainCar? get car => kept.about?.car;
+  int get _nearMetres => kept.about?.nearMetres ?? 150;
+  int get noShowMinutes => kept.about?.noShowMinutes ?? 5;
 
   /// Whether the server was asked for the rides since the app opened.
   bool hasRides = false;
@@ -249,13 +288,16 @@ class CaptainSession extends ChangeNotifier {
   // --- the clock behind the pages
 
   bool get _isWatching => atWork || (_shown?.stage.isOn ?? false);
+
+  /// Somebody in the office decides, and nobody tells a phone that is off work.
+  bool get _awaitsOffice => suspension != null || office.isUnderReview;
   bool get _hasWaiting => kept.steps.isNotEmpty || kept.workKey != null;
 
   /// What has to go on for what is known now: the questions, the open connection, the service of the phone, the
   /// ringing, and what ends by itself.
   void _follow() {
     if (_isOver) return;
-    if (_isWatching || _hasWaiting || isOffline && !_isAway) {
+    if (_isWatching || _hasWaiting || (isOffline || _awaitsOffice) && !_isAway) {
       _timer ??= Timer.periodic(_beat, (_) {
         // The minutes and the age of a place go on also when nothing comes.
         _tell();
@@ -287,6 +329,8 @@ class CaptainSession extends ChangeNotifier {
       } else if (_isWatching && (!_line.isOpen || isOffline)) {
         await _askWork();
       } else if (isOffline && !_isWatching && _beats.isEven) {
+        await _askWork();
+      } else if (_awaitsOffice && !_isWatching && _beats % 3 == 0) {
         await _askWork();
       }
     } finally {
@@ -402,6 +446,10 @@ class CaptainSession extends ChangeNotifier {
         // The next try asks anew.
         _startIntention.end();
         carIsBusy = (carIsBusy ?? 0) + 1;
+      case Refused(:final problem) when problem.code == 'suspended':
+        _startIntention.end();
+        // The reason comes with the work.
+        await _askWork();
       case final Failed<Map<String, dynamic>> failed:
         trouble = failed;
     }
@@ -1005,6 +1053,9 @@ class CaptainSession extends ChangeNotifier {
 
   DateTime? _toldAt;
 
+  Future<void> askWork() => _askWork();
+  void takeWork(Map<String, dynamic> work) => _take(work);
+
   Future<void> _askWork() async {
     if (_heard(await api.work()) case Got(:final value)) _take(value);
   }
@@ -1018,6 +1069,7 @@ class CaptainSession extends ChangeNotifier {
     kept.ahead = at.difference(clock.now());
     final (wasAtWork, before) = (kept.atWork, kept.ride);
 
+    _takeAccount(Account.ofWork(work));
     if (kept.workKey == null) kept.atWork = work['atWork'] as bool;
     // It began, also when the answer to the press was lost. The next start is another one.
     if (kept.atWork) _startIntention.end();
@@ -1062,6 +1114,21 @@ class CaptainSession extends ChangeNotifier {
     unawaited(_tellEndOfLost());
     if (wasAtWork != kept.atWork || (before == null) != (kept.ride == null)) unawaited(kept.keepWork());
     _tell();
+  }
+
+  static const _asksAboutAgain = Duration(seconds: 30);
+  ({int number, DateTime at})? _wantedAbout;
+
+  void _takeAccount(Account now) {
+    if (jsonEncode(now.json) != jsonEncode(kept.account.json)) unawaited(kept.keepAccount(now));
+    // Papers and the car are not in this state. The number says that something of them is another.
+    if (now.number <= (kept.about?.account ?? 0)) return;
+    // It may have no answer to that now. Every state would ask again, and a failure asks for the state.
+    final last = _wantedAbout;
+    final at = clock.now();
+    if (last != null && last.number == now.number && at.difference(last.at) < _asksAboutAgain) return;
+    _wantedAbout = (number: now.number, at: at);
+    unawaited(_askAbout());
   }
 
   /// The server speaks of an ended ride for some minutes only. Whoever was away for longer hears it all the same.

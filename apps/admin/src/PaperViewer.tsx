@@ -22,53 +22,16 @@ export function mistakeInDate(
   return <Text id="recordTooOld" values={{ date: printedDay(oldestRecord) }} />;
 }
 
-type Props = {
-  id: string;
-  kind: PaperKind;
-  /** Whose name lies over the picture, so that a photograph of the screen says who took it. */
+type PictureProps = {
+  /** In Base64, as soon as it is there. */
+  picture: string | undefined;
+  name: string;
   reader: string;
-  /** «الوثيقة 2 من 9.» */
-  at?: ReactNode;
-  /** The name or the car that has to stand on it. */
-  of?: string;
-  onEnded: () => void;
-  /** Somebody else took it away meanwhile. */
-  onGone: () => void;
-  /** With the version that is seen here (AC-13). */
-  children?: (version: number) => ReactNode;
 };
-
-/** One paper, large. That it was opened stands in the log before the picture comes (INV-10). */
-export function PaperViewer({ id, kind, reader, at, of, onEnded, onGone, children }: Props) {
-  const [paper, setPaper] = useState<OpenedPaper>();
-  const [failure, setFailure] = useState<Failure>();
-  const [part, setPart] = useState(0);
+/** A picture that nobody may pass on: who looked at it, and when, lies over all of it. */
+export function PictureView({ picture, name, reader }: PictureProps) {
   const [isBig, setBig] = useState(false);
   const [now] = useState(() => new Date());
-  const isGone = useRef(false);
-  const calls = useRef({ onEnded, onGone });
-  calls.current = { onEnded, onGone };
-
-  const load = useCallback(async () => {
-    setFailure(undefined);
-    const answer = await ask<OpenedPaper>(
-      (signal) => openPaper({ path: { id }, signal }),
-      GIVE_UP_ON_PICTURES_AFTER_MS,
-    );
-    if (isGone.current) return;
-    if (!hasFailed(answer)) setPaper(answer);
-    else if (answer.problem?.code === 'signed_out') calls.current.onEnded();
-    else if (answer.problem?.code === 'not_found') calls.current.onGone();
-    else setFailure(answer);
-  }, [id]);
-  useEffect(() => {
-    isGone.current = false;
-    load();
-    return () => {
-      isGone.current = true;
-    };
-  }, [load]);
-
   const toZoom = useRef<HTMLButtonElement>(null);
   /** What was pressed stays in the middle. */
   const zoom = (event: MouseEvent) => {
@@ -88,12 +51,98 @@ export function PaperViewer({ id, kind, reader, at, of, onEnded, onGone, childre
     );
   };
 
-  const parts = partsOf(kind);
-  const picture = paper?.pictures[part];
   const mark = `${reader}، ${longDay(now)}، ${syrianTime(now)}`;
   return (
+    <div className="paper-view" data-big={isBig} aria-busy={!picture}>
+      {picture ? (
+        <div>
+          <img
+            // JPEG or WebP, as it was sent.
+            src={`data:image/${picture.startsWith('UklGR') ? 'webp' : 'jpeg'};base64,${picture}`}
+            alt={name}
+            draggable={false}
+          />
+          <span className="paper-marks" aria-hidden="true">
+            {[1, 2, 3, 4, 5, 6].map((place) => (
+              <i key={place}>{mark}</i>
+            ))}
+          </span>
+          <button
+            ref={toZoom}
+            type="button"
+            aria-label={textOf(isBig ? 'zoomPaperOut' : 'zoomPaperIn')}
+            onClick={zoom}
+          />
+        </div>
+      ) : (
+        <>
+          <span className="bone" aria-hidden="true" />
+          <p className="only-heard" role="status">
+            <Text id="opensPaper" />
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+type Props = {
+  id: string;
+  kind: PaperKind;
+  /** Whose name lies over the picture, so that a photograph of the screen says who took it. */
+  reader: string;
+  /** «الوثيقة 2 من 9.» */
+  at?: ReactNode;
+  /** The name or the car that has to stand on it. */
+  of?: string;
+  onEnded: () => void;
+  /** Somebody else took it away meanwhile. */
+  onGone: () => void;
+  /** Two stand beside each other, and one line below them says that it was logged. */
+  isOfPair?: boolean;
+  /** Its picture is on the screen, in this version. */
+  onOpened?: (version: number) => void;
+  /** With the version that is seen here (AC-13). */
+  children?: (version: number) => ReactNode;
+};
+
+/** One paper, large. That it was opened stands in the log before the picture comes (INV-10). */
+export function PaperViewer(props: Props) {
+  const { id, kind, reader, at, of, isOfPair, onOpened, onEnded, onGone, children } = props;
+  const [paper, setPaper] = useState<OpenedPaper>();
+  const [failure, setFailure] = useState<Failure>();
+  const [part, setPart] = useState(0);
+  const isGone = useRef(false);
+  const calls = useRef({ onEnded, onGone, onOpened });
+  calls.current = { onEnded, onGone, onOpened };
+
+  const load = useCallback(async () => {
+    setFailure(undefined);
+    const answer = await ask<OpenedPaper>(
+      (signal) => openPaper({ path: { id }, signal }),
+      GIVE_UP_ON_PICTURES_AFTER_MS,
+    );
+    if (isGone.current) return;
+    if (!hasFailed(answer)) {
+      setPaper(answer);
+      calls.current.onOpened?.(answer.version);
+    } else if (answer.problem?.code === 'signed_out') calls.current.onEnded();
+    else if (answer.problem?.code === 'not_found') calls.current.onGone();
+    else setFailure(answer);
+  }, [id]);
+  useEffect(() => {
+    isGone.current = false;
+    load();
+    return () => {
+      isGone.current = true;
+    };
+  }, [load]);
+
+  const parts = partsOf(kind);
+  const picture = paper?.pictures[part];
+  return (
     <>
-      <Beginning />
+      {!isOfPair && <Beginning />}
       {of && (
         <p>
           <b>{of}</b>
@@ -107,36 +156,7 @@ export function PaperViewer({ id, kind, reader, at, of, onEnded, onGone, childre
           </Button>
         </>
       ) : (
-        <div className="paper-view" data-big={isBig} aria-busy={!paper}>
-          {picture ? (
-            <div>
-              <img
-                // JPEG or WebP, as it was sent.
-                src={`data:image/${picture.startsWith('UklGR') ? 'webp' : 'jpeg'};base64,${picture}`}
-                alt={`${paperName(kind)}، ${parts[part]}`}
-                draggable={false}
-              />
-              <span className="paper-marks" aria-hidden="true">
-                {[1, 2, 3, 4, 5, 6].map((place) => (
-                  <i key={place}>{mark}</i>
-                ))}
-              </span>
-              <button
-                ref={toZoom}
-                type="button"
-                aria-label={textOf(isBig ? 'zoomPaperOut' : 'zoomPaperIn')}
-                onClick={zoom}
-              />
-            </div>
-          ) : (
-            <>
-              <span className="bone" aria-hidden="true" />
-              <p className="only-heard" role="status">
-                <Text id="opensPaper" />
-              </p>
-            </>
-          )}
-        </div>
+        <PictureView picture={picture} reader={reader} name={`${paperName(kind)}، ${parts[part]}`} />
       )}
       {parts.length > 1 && (
         <Chips
@@ -146,7 +166,7 @@ export function PaperViewer({ id, kind, reader, at, of, onEnded, onGone, childre
           onChoose={(place) => setPart(Number(place))}
         />
       )}
-      {paper && (
+      {paper && !isOfPair && (
         <p className="quiet small">
           {at}
           <Text id="loggedOpen" />
@@ -158,7 +178,7 @@ export function PaperViewer({ id, kind, reader, at, of, onEnded, onGone, childre
 }
 
 type DecisionProps = {
-  paper: ApplicationPaper;
+  paper: Pick<ApplicationPaper, 'state' | 'day' | 'date'>;
   dates: { today: string; oldestRecord: string };
   hasNext: boolean;
   isBusy: boolean;

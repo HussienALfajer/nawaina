@@ -376,7 +376,8 @@ test('`pnpm play` finds its people again, changes no prices that are there, and 
   const people = JSON.parse(prepare({}).stdout.trim().split('\n').at(-1) ?? '');
   expect(await count()).toEqual({
     ...before,
-    captains: (before.captains ?? 0) + people.captains.length,
+    // Those who drive, and four about whom the office has to look at something.
+    captains: (before.captains ?? 0) + people.captains.length + 4,
     customers: (before.customers ?? 0) + people.customers.length,
   });
   const refused = prepare({ NAWAINA_DEVELOPMENT: '' });

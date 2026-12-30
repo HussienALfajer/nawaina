@@ -3,7 +3,8 @@
 enum CaptainRowStateValue {
   free("free"),
   ride("ride"),
-  off("off");
+  off("off"),
+  stopped("stopped");
 
   const CaptainRowStateValue(this.value);
   final String value;
@@ -14,6 +15,7 @@ sealed class CaptainRowState {
   static const free = CaptainRowStateKnown(CaptainRowStateValue.free);
   static const ride = CaptainRowStateKnown(CaptainRowStateValue.ride);
   static const off = CaptainRowStateKnown(CaptainRowStateValue.off);
+  static const stopped = CaptainRowStateKnown(CaptainRowStateValue.stopped);
   factory CaptainRowState.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "CaptainRowState");

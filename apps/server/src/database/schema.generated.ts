@@ -33,6 +33,18 @@ export interface AdminRequests {
   staff_id: string;
 }
 
+export interface Appeals {
+  answer: string | null;
+  answered_at: Timestamp | null;
+  answered_by: string | null;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  outcome: string | null;
+  picture: Buffer | null;
+  suspension_id: string;
+  words: string;
+}
+
 export interface Applications {
   captain_id: string | null;
   car_checked_at: Timestamp | null;
@@ -83,13 +95,13 @@ export interface Captains {
   created_at: Generated<Timestamp>;
   first_name: string;
   id: Generated<string>;
-  is_active: Generated<boolean>;
   last_name: string;
   model: string;
   number: string;
   plate: string;
   short_number: Generated<Int8>;
   vehicle_type: string;
+  version: Generated<number>;
 }
 
 export interface CaptainWork {
@@ -101,8 +113,30 @@ export interface CaptainWork {
   car_type: string | null;
   heard_at: Generated<Timestamp>;
   missed: Generated<number>;
+  news: string | null;
   place: string | null;
   place_at: Timestamp | null;
+}
+
+export interface CarChanges {
+  applied_at: Timestamp | null;
+  captain_id: string;
+  car_checked_at: Timestamp | null;
+  car_checked_by: string | null;
+  changed_at: Generated<Timestamp>;
+  colour: string | null;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  is_own_car: boolean | null;
+  model: string | null;
+  plate: string | null;
+  reason: string | null;
+  sent_at: Timestamp | null;
+  state: Generated<string>;
+  vehicle_type: string | null;
+  version: Generated<number>;
 }
 
 export interface CityAreas {
@@ -161,9 +195,16 @@ export interface DocumentPictures {
   picture: Buffer;
 }
 
+export interface DocumentReminders {
+  days: number;
+  document_id: string;
+  shown_at: Generated<Timestamp>;
+}
+
 export interface Documents {
   application_id: string | null;
   captain_id: string | null;
+  car_change_id: string | null;
   changed_at: Generated<Timestamp>;
   decided_at: Timestamp | null;
   decided_by: string | null;
@@ -338,6 +379,10 @@ export interface Rides {
   arrival_line: string | null;
   arrival_seconds: number | null;
   captain_id: string | null;
+  car_colour: string | null;
+  car_model: string | null;
+  car_plate: string | null;
+  car_type: string | null;
   code_tries: Generated<number>;
   code_waits_until: Timestamp | null;
   created_at: Generated<Timestamp>;
@@ -513,6 +558,19 @@ export interface StaffTries {
   tries: number;
 }
 
+export interface Suspensions {
+  captain_id: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  id: Generated<string>;
+  is_from_before: Generated<boolean>;
+  paper: string | null;
+  reason: string;
+  suspended_at: Generated<Timestamp>;
+  suspended_by: string | null;
+  version: Generated<number>;
+}
+
 export interface TariffPeriods {
   from_minute: number;
   id: Generated<string>;
@@ -544,10 +602,12 @@ export interface Tariffs {
 
 export interface DB {
   admin_requests: AdminRequests;
+  appeals: Appeals;
   applications: Applications;
   audit_log: AuditLog;
   captain_work: CaptainWork;
   captains: Captains;
+  car_changes: CarChanges;
   city_areas: CityAreas;
   consents: Consents;
   customer_photos: CustomerPhotos;
@@ -555,6 +615,7 @@ export interface DB {
   departure_seats: DepartureSeats;
   departures: Departures;
   document_pictures: DocumentPictures;
+  document_reminders: DocumentReminders;
   documents: Documents;
   landmarks: Landmarks;
   ledger_accounts: LedgerAccounts;
@@ -584,6 +645,7 @@ export interface DB {
   staff_paper_codes: StaffPaperCodes;
   staff_sessions: StaffSessions;
   staff_tries: StaffTries;
+  suspensions: Suspensions;
   tariff_periods: TariffPeriods;
   tariff_rates: TariffRates;
   tariffs: Tariffs;

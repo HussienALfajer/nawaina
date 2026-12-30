@@ -2,19 +2,21 @@
 // and prices and borders where there are none. The last line is JSON. With `code <ride>` it says the
 // start code of a ride, which an invented captain would hear from the customer.
 import { randomUUID } from 'node:crypto';
-import { type Kysely, sql } from 'kysely';
-import { JOINING_CONSENT } from './captains/papers.ts';
+import { type Kysely, sql, type Transaction } from 'kysely';
+import { type DocumentKind, JOINING_CONSENT, picturesOf } from './captains/papers.ts';
+import { cleanPart, type Holder, storePart } from './captains/storing.ts';
 import type { DB } from './database/schema.generated.ts';
 import { inDevelopment } from './environment.ts';
 import { PhoneSessions } from './phone/sessions.ts';
 import { AreaController } from './prices/areas.ts';
 import type { Rates } from './prices/fare.ts';
 import { TariffController } from './prices/tariffs.ts';
-import { addCaptain } from './rides/invented.ts';
+import { addCaptain, PHOTO } from './rides/invented.ts';
 import { placeOf } from './rides/ride.ts';
 import { startCodeOf } from './rides/shapes.ts';
 import { changeSetting, settingAt } from './settings/settings.ts';
 import { Mistake, run } from './staff/command.ts';
+import type { Secrets } from './staff/secrets.ts';
 
 /** Numbers that a person who tries the apps does not type by chance. */
 const CAPTAINS = [
@@ -35,6 +37,13 @@ const APPLICANT = {
   ...{ phone: '+963944990201', first_name: 'فادي', last_name: 'سلوم' },
   ...{ vehicle_type: 'taxi', model: 'كيا ريو 2012', colour: 'أصفر', plate: 'حلب 156640', is_own_car: false },
 };
+/** They never drive by themselves. Whoever tries the panel or the captain app finds one of each here. */
+const WATCHED = [
+  { number: '+963944990301', name: 'نزار عيسى', shows: 'ending' },
+  { number: '+963944990302', name: 'زياد كنعان', shows: 'newer' },
+  { number: '+963944990303', name: 'طارق منصور', shows: 'appeal' },
+  { number: '+963944990304', name: 'حسام بركات', shows: 'car' },
+] as const;
 const OFFICE = 'شارع مخترع 1، اعزاز';
 
 const square = ([west, south]: [number, number], [east, north]: [number, number]) =>
@@ -133,6 +142,7 @@ await run(async ({ database, secrets }) => {
   }
   await openTheDoor(database, owner.id);
   await openAnApplication(database, owner.id);
+  for (const captain of WATCHED) await addWatched(database, secrets, captain, owner.id);
   // Also the ones that nobody has looked at yet: here they only name where a ride goes.
   const places = await database
     .selectFrom('landmarks as l')
@@ -190,4 +200,87 @@ function openAnApplication(database: Kysely<DB>, staffId: string): Promise<void>
       .values({ application_id: id, kind: 'criminalRecord', state: 'toBring' })
       .execute();
   });
+}
+
+/** Somebody who works already, and about whom the office has to look at something. Only once. */
+async function addWatched(
+  database: Kysely<DB>,
+  secrets: Secrets,
+  { number, name, shows }: (typeof WATCHED)[number],
+  staffId: string,
+): Promise<void> {
+  const [firstName = '', lastName = ''] = name.split(' ');
+  const id = await addCaptain(database, { number, firstName, lastName, type: 'taxi' });
+  if (!id) return;
+  await database.transaction().execute(async (trx) => {
+    for (const kind of ['identityCard', 'drivingLicence', 'insurance'] as const) {
+      const days = kind !== 'insurance' ? 400 : shows === 'ending' ? 7 : shows === 'newer' ? -1 : 200;
+      await trx
+        .insertInto('documents')
+        .values({
+          ...{ captain_id: id, kind, state: 'accepted', decided_by: staffId, decided_at: new Date() },
+          printed_date: sql<string>`(clock_timestamp() at time zone 'Asia/Damascus')::date + ${days}::integer`,
+        })
+        .execute();
+    }
+    if (shows === 'newer') await photograph(trx, secrets, { captain_id: id }, 'insurance');
+    if (shows === 'appeal') {
+      const suspension = await trx
+        .insertInto('suspensions')
+        .values({ captain_id: id, reason: 'طلب مبلغًا فوق السعر في رحلتين.', suspended_by: staffId })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      const words = 'أضاف الزبون محطة في الطريق، واتفقنا على المبلغ قبل أن نكمل.';
+      await trx.insertInto('appeals').values({ suspension_id: suspension.id, words }).execute();
+    }
+    if (shows === 'car') {
+      const change = await trx
+        .insertInto('car_changes')
+        .values({
+          ...{ captain_id: id, vehicle_type: 'taxi', model: 'كيا سيراتو 2016', colour: 'أصفر' },
+          ...{ plate: 'حلب 208417', is_own_car: true },
+        })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      for (const kind of ['carPapers', 'insurance', 'carPhotos'] as const) {
+        await photograph(trx, secrets, { car_change_id: change.id }, kind);
+      }
+      await trx
+        .updateTable('car_changes')
+        .set({ state: 'sent', sent_at: new Date() })
+        .where('id', '=', change.id)
+        .execute();
+    }
+  });
+}
+
+/** Every side of a paper, each the same invented picture. */
+async function photograph(
+  trx: Transaction<DB>,
+  secrets: Secrets,
+  holder: Holder,
+  kind: DocumentKind,
+): Promise<void> {
+  let document: Parameters<typeof storePart>[4];
+  for (let part = 1; part <= picturesOf(kind); part += 1) {
+    const clean = cleanPart(kind, part, Buffer.from(PHOTO, 'base64'));
+    const { id } = await storePart(
+      trx,
+      secrets,
+      holder,
+      { kind, part, clean, by: null },
+      document,
+      !document,
+    );
+    document = await trx
+      .selectFrom('documents')
+      .select(['id', 'state', 'version'])
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+  }
+  await trx
+    .updateTable('documents')
+    .set({ state: 'sent' })
+    .where('id', '=', document?.id as string)
+    .execute();
 }

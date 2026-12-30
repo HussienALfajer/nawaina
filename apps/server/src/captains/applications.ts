@@ -4,13 +4,12 @@ import type { z } from 'zod';
 import { Database } from '../database/database.ts';
 import { asProblem } from '../database/refusal.ts';
 import type { DB, Applications as Row } from '../database/schema.generated.ts';
-import { once } from '../http/once.ts';
 import { ProblemError } from '../http/problem.ts';
 import { Codes } from '../phone/codes.ts';
 import { settingAt } from '../settings/settings.ts';
-import { writeLog } from '../staff/audit-log.ts';
 import { Secrets } from '../staff/secrets.ts';
 import type { Person } from '../staff/sessions.ts';
+import { logAs, onceForOffice, type Request } from './office.ts';
 import {
   CAR_PAPERS,
   CRIMINAL_RECORD_CONSENT,
@@ -23,17 +22,23 @@ import {
   TAKEN_OVER_WITH_THE_CAR,
 } from './papers.ts';
 import { type Car, canMeet, notFound, papersOf, stageOf } from './shapes.ts';
-import { cleanPart, isNeeded, mayKeepRecord, paperIn, storePart } from './storing.ts';
+import {
+  cleanPart,
+  dateNotValid,
+  isNeeded,
+  mayKeepRecord,
+  needsDate,
+  paperIn,
+  storePart,
+} from './storing.ts';
 
-/** Who of the staff asks, and the key of the request (INV-11). */
-export type Request = { key: string; person: Person };
 export type About = { firstName: string; lastName: string; car: z.infer<typeof Car> };
 export type Held = Selectable<Row>;
 type Trx = Transaction<DB>;
 
 const now = sql<Date>`clock_timestamp()`;
 export const refused = (title: string) => new ProblemError(409, 'transition_refused', title);
-const changed = () => new ProblemError(409, 'application_changed', 'Somebody changed this application');
+export const changed = () => new ProblemError(409, 'application_changed', 'Somebody changed it meanwhile');
 const taken = (title: string, reason?: string) =>
   new ProblemError(409, 'number_taken', title, reason ? { reason } : {});
 /** No name, number or word about a person stays in a row that was erased or activated (INV-12). */
@@ -284,7 +289,7 @@ export class Applications {
   /** The person refused that a picture is kept: it was read and given back, and only its date stays. */
   criminalRecord(id: string, version: number, date: string, request: Request): Promise<void> {
     return this.#change(id, version, request, { criminalRecord: date }, async (trx) => {
-      await this.#needsDate(trx, 'criminalRecord', date);
+      await needsDate(trx, 'criminalRecord', date);
       const document = await trx
         .selectFrom('documents')
         .select(['id', 'version', 'state', 'is_returned'])
@@ -434,13 +439,13 @@ export class Applications {
       const isOffice = isOfficePaper(kind);
       if (!isOffice && !(await isNeeded(trx, kind, held))) throw refused('This car needs no such paper');
       if (kind === 'agreement' && !held.car_checked_at) throw refused('First the car');
-      const document = await paperIn(trx, id, kind);
+      const document = await paperIn(trx, { application_id: id }, kind);
       // A paper that somebody looks at or accepted is sent back first. What only we take may be taken again.
       if (!isOffice && (document?.state === 'sent' || document?.state === 'accepted')) {
         throw refused('This paper is here already');
       }
       const { id: documentId, isWhole } = await storePart(
-        ...([trx, this.#secrets, id] as const),
+        ...([trx, this.#secrets, { application_id: id }] as const),
         { kind, part, clean, by: request.person.id },
         document,
         document?.state !== 'arriving',
@@ -482,17 +487,23 @@ export class Applications {
     const document = await this.#database
       .selectFrom('documents as d')
       .leftJoin('applications as a', 'a.id', 'd.application_id')
-      .select(['d.id', 'd.kind', 'd.application_id', 'd.captain_id'])
+      .leftJoin('car_changes as c', 'c.id', 'd.car_change_id')
+      .select(['d.id', 'd.kind', 'd.application_id'])
+      .select(sql<string>`coalesce(d.captain_id, c.captain_id)`.as('captain_id'))
       .where('d.id', '=', id)
       .where((where) =>
-        where.or([where('d.captain_id', 'is not', null), where('a.state', 'in', ['sent', 'rejected'])]),
+        where.or([
+          where('d.captain_id', 'is not', null),
+          where('a.state', 'in', ['sent', 'rejected']),
+          where('c.state', '=', 'sent'),
+        ]),
       )
       .where(sql<boolean>`exists (select from document_pictures where document_id = d.id)`)
       .executeTakeFirst();
     if (!document) throw notFound();
     const kind = document.kind as DocumentKind;
     await this.#log(this.#database, person, {
-      ...{ action: 'document_opened', subject: document.application_id ?? document.captain_id ?? '' },
+      ...{ action: 'document_opened', subject: document.application_id ?? document.captain_id },
       new: { document: id, kind },
     });
     // In one statement, so that version and pictures belong together.
@@ -520,7 +531,7 @@ export class Applications {
     return this.#decide(id, version, request, { accept: date }, async (trx, { kind, application }) => {
       if (dayOn(kind)) {
         if (!date) throw new ProblemError(400, 'validation_failed', 'date: this paper carries one');
-        await this.#needsDate(trx, kind, date);
+        await needsDate(trx, kind, date);
       }
       const accepted = { document: id, kind };
       await this.#log(trx, request.person, {
@@ -635,13 +646,6 @@ export class Applications {
     if (!canMeet((await papersOf(trx, [id])).get(id) ?? [])) throw refused('First the papers');
   }
 
-  async #needsDate(trx: Trx, kind: string, date: string): Promise<void> {
-    const { rows } = await sql<{
-      good: boolean;
-    }>`select is_paper_valid(${kind}, ${date}::date) as good`.execute(trx);
-    if (!rows[0]?.good) throw dateNotValid('This date is not good any more, or not yet');
-  }
-
   /** INV-10: with the decision the picture goes. Who saw it, when, and the date on it stay. */
   async #dropCriminalRecord(trx: Trx, id: string): Promise<void> {
     const ofIt = trx
@@ -652,29 +656,11 @@ export class Applications {
     await trx.deleteFrom('document_pictures').where('document_id', 'in', ofIt).execute();
   }
 
-  /**
-   * INV-11 and INV-12 together: a repeated request does nothing again, and what it asked for is kept only as
-   * a hash with a key, because names, numbers and pictures must not outlive an erased application.
-   */
-  async #once({ key, person }: Request, asked: object, work: (trx: Trx) => Promise<void>): Promise<void> {
-    const hash = this.#secrets.keyed('request', JSON.stringify(asked)).toString('base64url');
-    const request = { key, staffId: person.id, asked: { application: hash } };
-    await once(this.#database, request, async (trx) => {
-      await work(trx);
-      return {};
-    });
+  #once(request: Request, asked: object, work: (trx: Trx) => Promise<void>): Promise<void> {
+    return onceForOffice(this.#database, this.#secrets, request, asked, work);
   }
 
-  #log(
-    db: Kysely<DB>,
-    person: Person,
-    line: DistributiveOmit<Parameters<typeof writeLog>[1], 'staffId' | 'channel'>,
-  ): Promise<void> {
-    const whole = { ...line, staffId: person.id, channel: 'panel' };
-    return writeLog(db, whole as Parameters<typeof writeLog>[1]);
-  }
+  #log = logAs;
 }
-type DistributiveOmit<Type, Key extends PropertyKey> = Type extends unknown ? Omit<Type, Key> : never;
 
 export const closed = () => new ProblemError(409, 'application_closed', 'This application was decided');
-const dateNotValid = (title: string) => new ProblemError(409, 'date_not_valid', title);

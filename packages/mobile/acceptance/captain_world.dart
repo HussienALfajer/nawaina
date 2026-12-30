@@ -170,6 +170,18 @@ class CaptainWorld {
   ];
   List<Json> rides = [];
 
+  // What the office decides about the captain (S-018).
+  /// Without a word about it as long as a ride is on, like the real server.
+  Json? suspension;
+  String? news;
+  int account = 1;
+  List<Json> papers = [];
+  Json? portrait;
+  Json? carChange;
+
+  /// Every picture that did something here: whose («own» or «car»), paper, side and the picture itself.
+  final pictures = <(String, String, int, String)>[];
+
   bool atWork = false;
   Json? asksIfHere;
   Json? offer;
@@ -270,6 +282,24 @@ class CaptainWorld {
   Json get work => {
     ...{'now': now, 'atWork': atWork, 'asksIfHere': asksIfHere, 'offer': offer, 'lastOffer': lastOffer},
     'ride': ride,
+    'suspension': _isRiding ? null : suspension,
+    'warnings': [
+      for (final paper in papers)
+        if ((paper['daysLeft'] as int) <= 30 || (paper['newer'] as Json?)?['state'] == 'sentBack')
+          {
+            ...{'kind': paper['kind'], 'daysLeft': paper['daysLeft']},
+            'newer': (paper['newer'] as Json?)?['state'],
+            'reason': (paper['newer'] as Json?)?['reason'],
+          },
+    ],
+    ...{'news': news, 'account': account},
+  };
+  bool get _isRiding => const {'accepted', 'arrived', 'in_progress'}.contains(ride?['state']);
+
+  Json get about => {
+    ...{'firstName': me['firstName'], 'lastName': me['lastName'], 'number': me['number'], 'car': car},
+    ...{'papers': papers, 'portrait': portrait, 'change': carChange, 'draftKeptDays': 30},
+    ...{'nearMetres': 150, 'noShowMinutes': 5, 'account': account},
   };
 
   http.Response _json(int status, Object body) => http.Response.bytes(utf8.encode(jsonEncode(body)), status);
@@ -296,6 +326,7 @@ class CaptainWorld {
       _isBeside = true;
       return _json(200, ride!);
     }
+    if (_office(name, body) case final answer?) return answer;
     switch (name) {
       case 'GET me':
         return _json(200, me);
@@ -304,11 +335,13 @@ class CaptainWorld {
       case 'GET landmarks':
         return _json(200, {'landmarks': landmarks});
       case 'GET captain/about':
-        return _json(200, {'car': car, 'nearMetres': 150, 'noShowMinutes': 5});
+        return _json(200, about);
       case 'GET captain/work':
         return _json(200, work);
       case 'POST captain/work':
+        if (suspension != null && body['atWork'] == true) return _problem(409, {'code': 'suspended'});
         atWork = body['atWork'] as bool;
+        if (atWork) news = null;
         asksIfHere = null;
         if (!atWork) offer = null;
         return _json(200, work);
@@ -363,6 +396,7 @@ class CaptainWorld {
           ...{'state': 'completed', 'endedBy': 'captain'},
           'receipt': {'price': ride!['price'], 'received': body['received'], 'at': now},
         });
+        if (suspension != null) atWork = false;
         final paid = past(1041, hospital, at: clock.now(), received: body['received'] as int);
         rides = [
           {...paid, 'id': ride!['id']},
@@ -372,6 +406,155 @@ class CaptainWorld {
         return _problem(404, {'code': 'not_found'});
     }
     return _json(200, ride!);
+  }
+
+  // --- papers, car and suspension
+
+  /// How many pictures belong to each paper.
+  static const _parts = {
+    ...{'portrait': 1, 'identityCard': 2, 'drivingLicence': 2, 'carPapers': 2, 'insurance': 1},
+    ...{'carPhotos': 4, 'transportPermit': 1, 'ownerConsent': 1, 'ownerIdentityCard': 2},
+  };
+
+  http.Response? _office(String name, Json body) {
+    final picture = RegExp(r'^PUT captain/(documents|car-change/documents)/(\w+)/pictures/(\d)$');
+    if (picture.firstMatch(name) case final match?) {
+      final (kind, part) = (match[2]!, int.parse(match[3]!));
+      final isOfCar = match[1] != 'documents';
+      final paper = isOfCar
+          ? (carChange!['papers'] as List<Json>).firstWhere((one) => one['kind'] == kind)
+          : kind == 'portrait'
+          ? portrait ??= _newer()
+          : (papers.firstWhere((one) => one['kind'] == kind)['newer'] ??= _newer()) as Json;
+      if (paper['state'] == 'sent' && !(isOfCar && carChange!['state'] == 'draft')) {
+        return _problem(409, {'code': 'transition_refused'});
+      }
+      if (paper['state'] != 'arriving') paper['arrived'] = <int>[];
+      final arrived = {...paper['arrived'] as List<int>, part}.toList()..sort();
+      paper.addAll({
+        ...{'arrived': arrived, 'reason': null},
+        'state': arrived.length == _parts[kind] ? 'sent' : 'arriving',
+      });
+      pictures.add((isOfCar ? 'car' : 'own', kind, part, body['picture'] as String));
+      account += 1;
+      return _json(200, about);
+    }
+    switch (name) {
+      case 'PUT captain/car-change':
+        final car = body['car'] as Json;
+        carChange = {
+          ...{'state': 'draft', 'car': car, 'reason': null},
+          'papers': [
+            for (final kind in [
+              ...['carPapers', 'insurance', 'carPhotos'],
+              if (car['type'] == 'private') 'transportPermit',
+              if (car['isOwn'] == false) ...['ownerConsent', 'ownerIdentityCard'],
+            ])
+              {'kind': kind, 'pictures': _parts[kind], ..._newer(), 'state': 'missing'},
+          ],
+        };
+      case 'POST captain/car-change/send':
+        carChange!['state'] = 'sent';
+      case 'POST captain/reminders':
+        return http.Response('', 204);
+      case 'POST captain/appeals':
+        if (suspension == null) return _problem(409, {'code': 'transition_refused'});
+        suspension!['appeal'] = {
+          ...{'words': body['words'], 'hasPicture': body['picture'] != null, 'at': now},
+          ...{'answerBy': after(const Duration(hours: 48)), 'isWithOwner': false},
+          ...{'answer': null, 'answeredAt': null},
+        };
+        account += 1;
+        return _json(200, work);
+      default:
+        return null;
+    }
+    account += 1;
+    return _json(200, about);
+  }
+
+  static Json _newer() => {'state': 'arriving', 'arrived': <int>[], 'reason': null};
+
+  /// A paper of this captain that ends in so many days.
+  void has(String kind, int daysLeft) {
+    final date = clock.now().toUtc().add(Duration(days: daysLeft)).toIso8601String().substring(0, 10);
+    papers = [
+      for (final one in papers)
+        if (one['kind'] != kind) one,
+      {'kind': kind, 'pictures': _parts[kind], 'date': date, 'daysLeft': daysLeft, 'newer': null},
+    ];
+    _changed();
+  }
+
+  void sendBack(String kind, String why) {
+    final paper = kind == 'portrait'
+        ? portrait!
+        : papers.firstWhere((one) => one['kind'] == kind)['newer'] as Json;
+    paper.addAll({'state': 'sentBack', 'reason': why});
+    _changed();
+  }
+
+  /// The newer one took the place of the old one.
+  void accept(String kind) => has(kind, 400);
+
+  void sendBackOfCar(String kind, String why) {
+    (carChange!['papers'] as List<Json>).firstWhere((one) => one['kind'] == kind).addAll({
+      'state': 'sentBack',
+      'reason': why,
+      'arrived': <int>[],
+    });
+    _changed();
+  }
+
+  void rejectCar(String why) {
+    carChange = {...carChange!, 'state': 'rejected', 'reason': why, 'papers': <Json>[]};
+    _changed();
+  }
+
+  void acceptCar({String? because}) {
+    final now = carChange!['car'] as Json;
+    car = {
+      for (final part in const ['model', 'colour', 'plate']) part: now[part],
+      'vehicleType': now['type'],
+    };
+    carChange = null;
+    if (because != null) {
+      news = because;
+      atWork = false;
+    }
+    _changed();
+  }
+
+  void suspend(String why, {String? paper}) {
+    suspension = {'reason': why, 'at': now, 'paper': paper, 'appeal': null};
+    if (!_isRiding) {
+      atWork = false;
+      offer = null;
+      news = null;
+    }
+    _changed();
+  }
+
+  void keep(String answer) {
+    suspension!['appeal'] = {...suspension!['appeal'] as Json, 'answer': answer, 'answeredAt': now};
+    _changed();
+  }
+
+  /// 48 hours passed.
+  void beLate() {
+    suspension!['appeal'] = {...suspension!['appeal'] as Json, 'isWithOwner': true};
+    _changed();
+  }
+
+  void lift() {
+    suspension = null;
+    news = 'back';
+    _changed();
+  }
+
+  void _changed() {
+    account += 1;
+    tell();
   }
 
   // --- what customers and other captains do

@@ -40,6 +40,11 @@ export const CAR_PAPERS = [
     'ownerIdentityCard',
   ] as const),
 ] satisfies PaperKind[];
+/** What a captain who works sends again: whatever ends, and the portrait. Everything else goes with another car. */
+export const RENEWABLE = [
+  ...(['portrait', 'identityCard', 'drivingLicence', 'insurance', 'transportPermit'] as const),
+] satisfies PaperKind[];
+export const DATED = RENEWABLE.filter((kind) => kind !== 'portrait');
 /** What a new application takes from a rejected one: always, and only for the same car (D-065). */
 export const TAKEN_OVER = ['portrait', 'identityCard', 'drivingLicence'] satisfies PaperKind[];
 export const TAKEN_OVER_WITH_THE_CAR = CAR_PAPERS.filter((kind) => kind !== 'carPhotos');

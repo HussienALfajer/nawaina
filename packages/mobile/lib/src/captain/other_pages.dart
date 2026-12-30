@@ -14,13 +14,11 @@ import '../customer/map_scene.dart';
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
 import '../customer/ride.dart' show CarType, RideStage;
-import '../customer/ride_page.dart' show Plate;
 import '../customer/rides_page.dart' show endOf, startOf;
 import '../customer/turning.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_choice.dart';
-import '../noon.dart';
 import '../notice.dart';
 import '../number.dart';
 import '../rows.dart';
@@ -28,9 +26,12 @@ import '../sheet.dart';
 import '../signed_in.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
+import '../pressable.dart';
+import 'joining/paper_now.dart';
 import 'pieces.dart';
 import 'session.dart';
 import 'way_voice.dart';
+import 'working/pieces.dart' show asSentence;
 
 RideStage _stageOf(RideSummary ride) => RideStage.of(ride.state.toJson());
 bool _isPaid(RideSummary ride) => _stageOf(ride) == RideStage.completed;
@@ -277,7 +278,9 @@ class CaptainAccountPage extends StatelessWidget {
     required this.session,
     required this.person,
     required this.look,
+    required this.onAboutMe,
     required this.onCar,
+    required this.onPapers,
     required this.onReady,
     required this.onVoice,
     required this.onAboutApp,
@@ -287,7 +290,9 @@ class CaptainAccountPage extends StatelessWidget {
   final CaptainSession session;
   final SignedIn person;
   final LookChoice? look;
+  final VoidCallback onAboutMe;
   final VoidCallback onCar;
+  final VoidCallback onPapers;
   final VoidCallback onReady;
   final VoidCallback onVoice;
   final VoidCallback onAboutApp;
@@ -301,6 +306,7 @@ class CaptainAccountPage extends StatelessWidget {
     final isLoud = session.kept.isLoud;
     final car = session.car;
     final isReady = session.isPhoneReady && session.allowed.battery;
+    final papers = _saysOfPapers(texts);
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => PaperPage(
@@ -308,7 +314,11 @@ class CaptainAccountPage extends StatelessWidget {
         children: [
           one(PageTitle(texts.myAccount)),
           one(
-            MergeSemantics(
+            Pressable(
+              label: [person.name, ltr(shownNumber(person.number))].join(texts.comma),
+              onPress: onAboutMe,
+              isWide: true,
+              corners: const BorderRadius.all(LookCorner.card),
               child: PaperCard(
                 padding: const EdgeInsets.all(LookSpace.near),
                 child: Row(
@@ -327,9 +337,17 @@ class CaptainAccountPage extends StatelessWidget {
                               style: LookType.text.copyWith(color: colours.soft),
                             ),
                           ),
+                          if (session.office.portrait case final portrait?)
+                            Text(
+                              _saysOfPortrait(texts, portrait),
+                              style: LookType.small.copyWith(
+                                color: portrait.isReady ? colours.soft : colours.bad,
+                              ),
+                            ),
                         ],
                       ),
                     ),
+                    const Onward(),
                   ],
                 ),
               ),
@@ -341,8 +359,19 @@ class CaptainAccountPage extends StatelessWidget {
                 LineRow(
                   icon: LookIcons.taxi,
                   title: texts.myCar,
-                  text: car == null ? null : [car.model, ltr(car.plate)].join(texts.comma),
+                  text: session.office.changeState == 'sent'
+                      ? texts.reviewingNewCar
+                      : car == null
+                      ? null
+                      : [car.model, ltr(car.plate)].join(texts.comma),
                   onPress: onCar,
+                ),
+                LineRow(
+                  icon: LookIcons.document,
+                  title: texts.myPapers,
+                  text: papers.text,
+                  isBad: papers.isBad,
+                  onPress: onPapers,
                 ),
                 LineRow(
                   icon: LookIcons.bell,
@@ -397,6 +426,32 @@ class CaptainAccountPage extends StatelessWidget {
     );
   }
 
+  /// The paper that asks for something first, and how the others stand.
+  ({String? text, bool isBad}) _saysOfPapers(Texts texts) {
+    final papers = session.office.papers;
+    if (papers.isEmpty) return (text: null, isBad: false);
+    final asked = papers.where((one) => one.asks).toList()
+      ..sort((a, b) => (a.daysLeft ?? 0).compareTo(b.daysLeft ?? 0));
+    if (asked.firstOrNull case final first?) {
+      final name = first.kind.title(texts);
+      return switch (first.newer.look) {
+        PaperLook.failed => (text: texts.paperFailed, isBad: true),
+        PaperLook.sentBack => (text: texts.needAnotherPicture, isBad: true),
+        _ when (first.daysLeft ?? 0) < 0 => (text: texts.paperHasEnded(name), isBad: true),
+        _ => (text: texts.paperEndsSoon(name), isBad: false),
+      };
+    }
+    final looks = {for (final one in papers) one.newer.look};
+    return (
+      text: looks.contains(PaperLook.waits)
+          ? texts.paperOnPhone
+          : looks.contains(PaperLook.arrived) || looks.contains(PaperLook.sending)
+          ? texts.reviewingNewer
+          : texts.allValid,
+      isBad: false,
+    );
+  }
+
   Future<void> _leave(BuildContext context) async {
     final texts = Texts.of(context);
     final leaves = await showSheet<bool>(
@@ -411,6 +466,8 @@ class CaptainAccountPage extends StatelessWidget {
             children: [
               if (session.hasUnsent)
                 Notice(kind: NoticeKind.offline, text: texts.signOutWaits)
+              else if (session.office.kept.waiting.isNotEmpty)
+                Notice(kind: NoticeKind.warning, text: texts.signOutDropsPictures)
               else
                 Say(texts.signOutWhatCaptain),
               Button(
@@ -433,48 +490,57 @@ class CaptainAccountPage extends StatelessWidget {
   }
 }
 
-/// The car as the customer looks for it.
-class CarPage extends StatelessWidget {
-  const CarPage({required this.session, required this.onBack, super.key});
-  final CaptainSession session;
-  final VoidCallback onBack;
+String _saysOfPortrait(Texts texts, PaperNow portrait) => switch (portrait.look) {
+  PaperLook.sending => texts.paperSending,
+  PaperLook.waits => texts.portraitOnPhone,
+  PaperLook.failed => texts.paperFailed,
+  PaperLook.sentBack => texts.portraitSentBack(asSentence(portrait.reason ?? '')),
+  _ => texts.portraitReviewed,
+};
 
-  @override
-  Widget build(BuildContext context) {
-    final texts = Texts.of(context);
-    final car = session.car;
-    final type = car == null ? null : CarType.of(car.vehicleType.toJson());
-    return PaperPage(
-      top: PageTop(title: texts.myCar, onBack: onBack),
-      children: [
-        if (car == null && session.isOffline)
-          Notice(kind: NoticeKind.offline, text: texts.carOffline)
-        else if (car == null)
-          Loading(texts.loadingCar)
-        else ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 18, 0, 6),
-            child: Column(
-              spacing: 14,
-              children: [CarSide(type!, width: 250), Plate(car.plate, isLarge: true)],
-            ),
-          ),
-          PaperCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: LookSpace.tight,
-              children: [
-                NameAndValue(texts.carModel, car.model),
-                NameAndValue(texts.carColour, car.colour),
-                NameAndValue(texts.worksAs, carWord(texts, type)),
-              ],
-            ),
-          ),
-          Notice(kind: NoticeKind.information, text: texts.carReviewed),
+/// Who the captain is for the customer. Closed with true by whoever wants to send another portrait.
+List<Widget> aboutMeSheet(BuildContext context, CaptainSession session, SignedIn person) {
+  final texts = Texts.of(context);
+  return [
+    PaperCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LookSpace.tight,
+        children: [
+          NameAndValue(texts.wholeName, person.name),
+          NameAndValue(texts.signInNumber, shownNumber(person.number), isLtr: true),
         ],
-      ],
-    );
-  }
+      ),
+    ),
+    ListenableBuilder(
+      listenable: session,
+      builder: (context, _) {
+        final portrait = session.office.portrait;
+        final look = portrait?.look;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: LookSpace.close,
+          children: [
+            Notice(
+              kind: look == PaperLook.sentBack || look == PaperLook.failed
+                  ? NoticeKind.warning
+                  : NoticeKind.information,
+              text: portrait == null ? texts.customerSeesYou : _saysOfPortrait(texts, portrait),
+            ),
+            if (portrait == null || look == PaperLook.sentBack)
+              Button(
+                text: texts.sendNewPortrait,
+                kind: ButtonKind.secondary,
+                onPress: () => Navigator.of(context).pop(true),
+              )
+            else if (look == PaperLook.failed)
+              Button(text: texts.sendItAgain, kind: ButtonKind.secondary, onPress: session.office.sendAgain),
+          ],
+        );
+      },
+    ),
+    Button(text: texts.close, kind: ButtonKind.quiet, onPress: () => Navigator.of(context).pop()),
+  ];
 }
 
 String voiceWord(Texts texts, VoiceChoice choice) => switch (choice) {

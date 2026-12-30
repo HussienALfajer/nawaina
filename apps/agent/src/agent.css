@@ -343,10 +343,6 @@ button.line {
   color: var(--soft);
 }
 
-.line .end[data-less="false"] {
-  color: var(--ink);
-}
-
 .steps {
   display: grid;
   gap: var(--space-tight);

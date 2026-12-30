@@ -17,6 +17,7 @@ import 'models/new_agent.dart' as models show NewAgent;
 import 'models/new_settlement.dart' as models show NewSettlement;
 import 'models/office_cash.dart' as models show OfficeCash;
 import 'models/one_agent.dart' as models show OneAgent;
+import 'models/read_agent_by_itself.dart' as models show ReadAgentByItself;
 import 'models/read_money_show.dart' as models show ReadMoneyShow;
 import 'models/seen_agent.dart' as models show SeenAgent;
 import 'money_client_results.dart';
@@ -283,6 +284,9 @@ class MoneyClient {
 
     /// `next` of the page before
     String? before,
+
+    /// The page asks by itself, which is no use of the session.
+    models.ReadAgentByItself? byItself,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -293,6 +297,7 @@ class MoneyClient {
     );
     final _query = _httpQuery(<String, Object?>{
       if (before != null) "before": before,
+      if (byItself != null) "byItself": byItself.toJson(),
     });
     if (_query.isNotEmpty) {
       _url = _url.replace(

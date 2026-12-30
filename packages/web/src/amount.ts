@@ -10,3 +10,6 @@ export const CURRENCY = 'ل.س';
 
 /** With its currency, which stays on the same line. */
 export const amount = (minor: number): string => `${digits(minor)}\u00a0${CURRENCY}`;
+
+/** By how much a balance grew or fell: `+500`, `−400`. */
+export const signed = (minor: number): string => `${minor < 0 ? '−' : '+'}${digits(Math.abs(minor))}`;

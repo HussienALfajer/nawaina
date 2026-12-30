@@ -7,6 +7,7 @@ import {
   answerSettlement,
   homeOf,
   inLedger,
+  letHandoverAge,
   moneyOf,
   offerSettlement,
   offerTopUp,
@@ -54,7 +55,7 @@ test('AC-1 a shop is added with its phone and hours, can sign in at once, and is
   await form.getByLabel('العنوان كما يقرؤه الكابتن').fill('قرب مدرسة مخترعة');
   await form.getByLabel('يفتح').selectOption('8');
   await form.getByLabel('يغلق').selectOption('22');
-  await form.getByRole('radio', { name: 'الثلاثاء' }).check();
+  await form.getByText('الثلاثاء', { exact: true }).click();
   await form.getByRole('button', { name: 'أضفه', exact: true }).click();
   await expect(page.getByText('أُضيف. أرسل إليه رابط صفحة الوكلاء ليدخل برقمه.')).toBeVisible();
   const added = row(page, 'مكتبة الياسمين');
@@ -64,12 +65,12 @@ test('AC-1 a shop is added with its phone and hours, can sign in at once, and is
 
   await added.getByRole('link').click();
   await expect(title(page, 'مكتبة الياسمين')).toBeVisible();
-  await expect(main(page)).toContainText('8:00 إلى 22:00 عدا الثلاثاء');
+  await expect(main(page)).toContainText('8:00 إلى 22:00، الثلاثاء مغلق');
   await expect(main(page)).toContainText('لا شحن بعد');
   await button(page, 'عدّل').click();
   const change = dialog(page, 'تعديل مكتبة الياسمين');
   await expect(change.getByLabel('هاتف الوكيل، يدخل به')).toHaveValue(/9/);
-  await change.getByRole('radio', { name: 'نسبة خاصة به' }).check();
+  await change.getByText('نسبة خاصة به', { exact: true }).click();
   await change.getByLabel('النسبة').fill('2.5');
   await change.getByRole('button', { name: 'احفظ', exact: true }).click();
   await expect(page.getByText('حُفظ.')).toBeVisible();
@@ -150,15 +151,15 @@ test('AC-4 AC-8 a refusal, 15 minutes and a request taken back leave the account
   const answer = async () => (await homeOf(nawaina, agent)).settlement?.id ?? '';
   await write(page, '200');
   await expect(main(page)).toContainText(/ننتظر تأكيد/);
-  good(await answerSettlement(nawaina, agent, await answer(), 'decline'));
+  const declined = await answer();
+  good(await answerSettlement(nawaina, agent, declined, 'decline'));
   await expect(main(page)).toContainText('أجاب الوكيل: ليس هذا المبلغ', { timeout: 10_000 });
   await expect(main(page)).toContainText('لم يتغير الحساب. عدّا المال معًا، ثم اكتب المبلغ من جديد.');
 
   await write(page, '300');
   await expect(main(page)).toContainText(/ننتظر تأكيد مكتبة الأمل: 300/);
-  await nawaina.query(`begin; set local session_replication_role = replica;
-    update cash_handovers set created_at = created_at - interval '16 minutes', ends_at = ends_at - interval '16 minutes'
-      where id = '${await answer()}'; commit;`);
+  // The one before it too, so that the last one stays the last one.
+  for (const id of [declined, await answer()]) await letHandoverAge(nawaina, id, 16 * 60);
   await expect(main(page)).toContainText('انتهى الوقت بلا جواب', { timeout: 10_000 });
 
   await write(page, '100');
@@ -316,7 +317,7 @@ test('AC-10 the accountant has no settings, support has no money at all, and the
   await expect(sees).toBeChecked();
   await expect(changes).toBeChecked();
   await sees.click();
-  await expect(page.getByText(/أوقف أولًا/)).toBeVisible();
+  await expect(page.getByText(/أوقف تسجيل التسليم أولًا/)).toBeVisible();
   await expect(sees).toBeChecked();
   await changes.click();
   await expect(changes).not.toBeChecked();

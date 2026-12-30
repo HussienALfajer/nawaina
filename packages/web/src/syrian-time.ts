@@ -42,3 +42,17 @@ export function dayInWords(date: string, now: Date): string {
   const parts = words.formatToParts(noon);
   return ['weekday', 'day', 'month'].map((name) => parts.find(({ type }) => type === name)?.value).join(' ');
 }
+
+/** 3 January 2027 was a Sunday, which is 0. */
+const dayNames = new Intl.DateTimeFormat('ar-SY', { weekday: 'long', timeZone: 'UTC' });
+export const weekday = (day: number): string => dayNames.format(new Date(Date.UTC(2027, 0, 3 + day)));
+
+const hour = (of: number) => (of === 24 ? textOf('midnight') : `${of}:00`);
+type Hours = { opensAt: number; closesAt: number; closedDay: number | null };
+/** «9:00 إلى 21:00 كل يوم», or with the day on which it is closed. */
+export function openingHours({ opensAt, closesAt, closedDay }: Hours): string {
+  const times = { from: hour(opensAt), to: hour(closesAt) };
+  return closedDay === null
+    ? textOf('openEveryDay', times)
+    : textOf('openExceptOn', { ...times, day: weekday(closedDay) });
+}

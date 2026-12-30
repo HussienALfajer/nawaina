@@ -13,7 +13,7 @@ import { PhoneSessions } from '../phone/sessions.ts';
 import { Words } from '../rides/shapes.ts';
 import { changeSetting, lockSetting, RANGES, settingAt } from '../settings/settings.ts';
 import { writeLog } from '../staff/audit-log.ts';
-import { Staff, StaffOnly } from '../staff/gate.ts';
+import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
 import { Cash, Page } from './agent.controller.ts';
 import { hasBegun } from './captain-money.ts';
@@ -64,6 +64,7 @@ const Agents = z
       .array(z.object({ id: z.uuid(), name: z.string() }).meta({ id: 'OfficeMember' }))
       .describe('Who may take cash in an office of ours.'),
     share: z.int().describe('What everybody without a share of their own gets.'),
+    shareMost: z.int().describe('No own share may be higher.'),
   })
   .meta({ id: 'Agents' });
 type Agents = z.infer<typeof Agents>;
@@ -87,6 +88,8 @@ type AgentSettingsChange = z.infer<typeof AgentSettingsChange>;
 
 const Failure = () =>
   ApiResponse({ status: 'default', description: 'Refused or failed', standardSchema: Problem });
+const PolledPage = Page.extend({ byItself: ByItself });
+type PolledPage = z.infer<typeof PolledPage>;
 const OneId = () => ApiParam({ name: 'id', schema: { type: 'string', format: 'uuid' } });
 const Before = () =>
   ApiQuery({ name: 'before', required: false, type: String, description: '`next` of the page before' });
@@ -151,7 +154,7 @@ export class MoneyController {
         .execute(),
       settingAt(this.#database, 'agentShare'),
     ]);
-    return { agents, staff, share };
+    return { agents, staff, share, shareMost: RANGES.agentShare[1] };
   }
 
   @Get('agents/:id')
@@ -159,13 +162,17 @@ export class MoneyController {
   @OneId()
   @ApiOperation({ operationId: 'readAgent' })
   @Before()
+  @ApiQuery({ name: 'byItself', required: false, enum: ['true'], description: ByItself.description ?? '' })
   @ApiResponse({
     status: 200,
     description: 'With what the agent took and brought',
     standardSchema: AgentFile,
   })
   @Failure()
-  async agent(@Param('id') id: string, @Query({ schema: Page }) { before }: Page): Promise<AgentFile> {
+  async agent(
+    @Param('id') id: string,
+    @Query({ schema: PolledPage }) { before }: PolledPage,
+  ): Promise<AgentFile> {
     const agent = await panelAgent(this.#database, idIn(id));
     return { agent, ...(await agentStatement(this.#database, id, before)) };
   }

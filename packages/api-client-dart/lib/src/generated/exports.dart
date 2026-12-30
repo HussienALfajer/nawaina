@@ -276,6 +276,7 @@ export 'money/models/one_agent.dart';
 export 'money/models/panel_agent.dart';
 export 'money/models/panel_agent_settlement.dart';
 export 'money/models/panel_agent_staff.dart';
+export 'money/models/read_agent_by_itself.dart';
 export 'money/models/read_money_show.dart';
 export 'money/models/seen_agent.dart';
 export 'money/money_client.dart';

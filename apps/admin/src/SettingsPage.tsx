@@ -219,7 +219,7 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
   );
 }
 
-const Section = ({ title, children }: { title: TextId; children: ReactNode }) => (
+export const Section = ({ title, children }: { title: TextId; children: ReactNode }) => (
   <section>
     <h2>
       <Text id={title} />
@@ -237,7 +237,15 @@ type SettingLineProps = {
   wrong: ReactNode;
   isPhone?: boolean;
 };
-function SettingLine({ label, unit, below, value, onChange, wrong, isPhone = false }: SettingLineProps) {
+export function SettingLine({
+  label,
+  unit,
+  below,
+  value,
+  onChange,
+  wrong,
+  isPhone = false,
+}: SettingLineProps) {
   const id = useId();
   return (
     <div className="number-line" data-phone={isPhone}>

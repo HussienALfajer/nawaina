@@ -513,10 +513,12 @@ alter table role_permissions drop constraint role_permissions_permission_check,
   add constraint role_permissions_permission_check check (
     permission in ('readRides', 'readCaptains', 'reviewCaptains', 'changePlaces', 'readMoney', 'changeMoney')
   );
+-- No row, no switch: money can be given to the accountant alone.
+alter table role_permissions add constraint money_for_accountants check (
+  permission not in ('readMoney', 'changeMoney') or role = 'accountant'
+);
 insert into role_permissions (role, permission, is_on)
-  select role, permission, role = 'accountant'
-  from unnest('{readMoney,changeMoney}'::text[]) as permission,
-  unnest('{support,phoneAgent,captainReviewer,accountant}'::text[]) as role;
+  values ('accountant', 'readMoney', true), ('accountant', 'changeMoney', true);
 create or replace function check_who_reviews() returns trigger
 language plpgsql set search_path = '' as $$
 begin

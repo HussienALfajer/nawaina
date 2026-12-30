@@ -2,6 +2,7 @@ import { type LogPage as Lines, readLog } from '@nawaina/api-client';
 import { amount, Button, Notice, syrianDay, syrianTime, useBusy, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { goTo, useAddress } from './address.ts';
+import { Rate } from './money.tsx';
 import type { PageProps } from './pages.ts';
 import { Avatar, LoadingTable, NotOpened, OfflineBar, TableOf } from './parts.tsx';
 import { ask, hasFailed } from './request.tsx';
@@ -12,7 +13,7 @@ import { momentOf } from './versions.tsx';
 type Line = Lines['lines'][number];
 
 /** Only the kinds that are written today. Each slice that writes another one adds it here. */
-const KINDS = ['access', 'people', 'team', 'settings', 'city'] as const;
+const KINDS = ['access', 'people', 'team', 'money', 'settings', 'city'] as const;
 type Kind = (typeof KINDS)[number];
 const isKind = (kind: string | null): kind is Kind => KINDS.includes(kind as Kind);
 
@@ -148,7 +149,8 @@ const Who = ({ line: { who } }: { line: Line }) =>
 const named = (id: string | undefined): ReactNode => (id && isText(id) ? <Text id={id} /> : id);
 const shownValue = (setting: string | undefined, value: number | undefined, text: string | undefined) => {
   if (value === undefined) return text ? named(text) : <Text id="nothing" />;
-  return setting === 'manualEntryLimit' ? amount(value) : value;
+  if (setting === 'agentShare') return <Rate of={value} />;
+  return setting === 'manualEntryLimit' || setting === 'topUpMax' ? amount(value) : value;
 };
 
 /** Some actions have more than one sentence. */
@@ -163,7 +165,7 @@ function sentenceOf({ action, reason, whose, isOn }: Line): string {
 
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
-  const { oldText, newText, area, startsAt, ride, role, about, document } = line;
+  const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
   const sentence = sentenceOf(line);
   return (
     <>
@@ -180,6 +182,7 @@ function What({ line }: { line: Line }) {
             old: shownValue(setting, old, oldText),
             new: shownValue(setting, now, newText),
             reason,
+            amount: of !== undefined && amount(of),
             area: named(area),
             ride,
             startsAt: startsAt && momentOf(startsAt),

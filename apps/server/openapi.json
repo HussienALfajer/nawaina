@@ -7010,6 +7010,18 @@
               "pattern": "^\\d{1,15}$"
             },
             "description": "`next` of the page before"
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15177,12 +15189,19 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "What everybody without a share of their own gets."
+          },
+          "shareMost": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "No own share may be higher."
           }
         },
         "required": [
           "agents",
           "staff",
-          "share"
+          "share",
+          "shareMost"
         ]
       },
       "PanelAgent": {

@@ -17,12 +17,16 @@ import {
   howMany,
   Icon,
   Notice,
+  openingHours,
   PassengerMark,
   Sheet,
+  signed,
   syrianDate,
   syrianTime,
   timeLeft,
   useOnline,
+  withNewest,
+  withOlder,
 } from '@nawaina/web';
 import { useEffect, useRef, useState } from 'react';
 import { Big, Bones, Chevron, Pair, Rate } from './parts.tsx';
@@ -202,18 +206,6 @@ function Asked({ account, endsAt, title, of, onPress }: AskedProps) {
   );
 }
 
-const newerFirst = (fresh: AgentStatement, old: AgentStatement | undefined): AgentStatement => {
-  const known = new Set(fresh.lines.map(({ id }) => id));
-  const days = new Set(fresh.days.map(({ day }) => day));
-  // Lines are never changed or taken away, so what was read before is still right.
-  return {
-    ...fresh,
-    lines: [...fresh.lines, ...(old?.lines.filter(({ id }) => !known.has(id)) ?? [])],
-    days: [...fresh.days, ...(old?.days.filter(({ day }) => !days.has(day)) ?? [])],
-    next: old ? old.next : fresh.next,
-  };
-};
-
 /** Every line of the account, under its day. */
 function Statement({ home, onEnded }: { home: Home; onEnded: () => void }) {
   const [statement, setStatement] = useState<AgentStatement>();
@@ -239,11 +231,7 @@ function Statement({ home, onEnded }: { home: Home; onEnded: () => void }) {
       return;
     }
     setFailed(false);
-    setStatement((old) => {
-      if (!before || !old) return newerFirst(answer, old);
-      const more = newerFirst(old, answer);
-      return { ...more, next: answer.next };
-    });
+    setStatement((old) => (before && old ? withOlder(old, answer) : withNewest(answer, old)));
   };
   // biome-ignore lint/correctness/useExhaustiveDependencies: what changes is what is read
   useEffect(() => {
@@ -326,16 +314,11 @@ const titleOf = ({ kind, captain }: AgentLine) =>
   ) : (
     <Text id={kind === 'settlement' ? 'handedOver' : kind === 'commission' ? 'commission' : 'corrected'} />
   );
-const signed = ({ kind, amount: of }: AgentLine) => (kind === 'settlement' ? -of : of);
-const Signed = ({ of }: { of: AgentLine }) => {
-  const value = signed(of);
-  return (
-    <b className="end" dir="ltr" data-less={value < 0}>
-      {value < 0 ? '−' : '+'}
-      {digits(Math.abs(value))}
-    </b>
-  );
-};
+const Signed = ({ of: { kind, amount: of } }: { of: AgentLine }) => (
+  <b className="end" dir="ltr">
+    {signed(kind === 'settlement' ? -of : of)}
+  </b>
+);
 
 function LineSheet({
   line,
@@ -404,11 +387,6 @@ const First = ({ home }: { home: Home }) => (
   </section>
 );
 
-const hour = (of: number) => (of === 24 ? textOf('midnight') : `${of}:00`);
-/** 3 January 2027 was a Sunday. */
-const dayNames = new Intl.DateTimeFormat('ar-SY', { weekday: 'long', timeZone: 'UTC' });
-export const weekday = (day: number) => dayNames.format(new Date(Date.UTC(2027, 0, 3 + day)));
-
 type AccountProps = { home: Home; isOpen: boolean; onClose: () => void; onEnded: () => void };
 function AccountSheet({ home, isOpen, onClose, onEnded }: AccountProps) {
   const { agent, supportPhone } = home;
@@ -419,7 +397,6 @@ function AccountSheet({ home, isOpen, onClose, onEnded }: AccountProps) {
     if (answer !== undefined && hasFailed(answer)) return;
     onEnded();
   };
-  const times = { from: hour(agent.opensAt), to: hour(agent.closesAt) };
   return (
     <Sheet isOpen={isOpen} title={agent.shop} onClose={onClose}>
       <p className="quiet">
@@ -427,13 +404,7 @@ function AccountSheet({ home, isOpen, onClose, onEnded }: AccountProps) {
       </p>
       <dl className="card">
         <Pair name={<Text id="address" />}>{agent.address}</Pair>
-        <Pair name={<Text id="hours" />}>
-          {agent.closedDay === null ? (
-            <Text id="everyDay" values={times} />
-          ) : (
-            <Text id="closedOn" values={{ ...times, day: weekday(agent.closedDay) }} />
-          )}
-        </Pair>
+        <Pair name={<Text id="hours" />}>{openingHours(agent)}</Pair>
         <Pair name={<Text id="share" />}>
           <Rate of={agent.share} />
         </Pair>

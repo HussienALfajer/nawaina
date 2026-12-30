@@ -13,6 +13,9 @@ class Agents {
 
     /// What everybody without a share of their own gets.
     required this.share,
+
+    /// No own share may be higher.
+    required this.shareMost,
     this.additionalProperties = const {},
   });
 
@@ -24,6 +27,7 @@ class Agents {
         .map((item) => OfficeMember.fromJson(item as Map<String, Object?>))
         .toList(),
     share: json["share"] as int,
+    shareMost: json["shareMost"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -39,7 +43,10 @@ class Agents {
   /// What everybody without a share of their own gets.
   final int share;
 
-  static const _knownKeys = <String>{"agents", "staff", "share"};
+  /// No own share may be higher.
+  final int shareMost;
+
+  static const _knownKeys = <String>{"agents", "staff", "share", "shareMost"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -49,5 +56,6 @@ class Agents {
     "agents": this.agents.map((item) => item.toJson()).toList(),
     "staff": this.staff.map((item) => item.toJson()).toList(),
     "share": this.share,
+    "shareMost": this.shareMost,
   };
 }

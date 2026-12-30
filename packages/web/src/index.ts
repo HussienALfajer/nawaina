@@ -1,7 +1,7 @@
 // What the web applications share: the pieces of every screen, the texts, and how a request behaves.
 // Their look is in look.css, which each application imports. `pnpm start` prints the address of a
 // page that shows every piece in every state.
-export { amount, CURRENCY, digits } from './amount.ts';
+export { amount, CURRENCY, digits, signed } from './amount.ts';
 export { Button, WaitingButton } from './Button.tsx';
 export { type Choice, Choices, LoadingChoices } from './Choices.tsx';
 export { Field } from './Field.tsx';
@@ -28,7 +28,8 @@ export { LoadingSeatPlan, NoSeat, Seat, SeatPlan, type SeatPlanRows } from './Se
 export { Sheet, SheetPaper } from './Sheet.tsx';
 export { Logo, Soon } from './Soon.tsx';
 export { type Passenger, type SeatLook, type SeatState, seatLook } from './seat-look.ts';
-export { dayInWords, syrianDate, syrianDay, syrianTime } from './syrian-time.ts';
+export { withNewest, withOlder } from './statement.ts';
+export { dayInWords, openingHours, syrianDate, syrianDay, syrianTime, weekday } from './syrian-time.ts';
 export { type Tab, TabBar } from './TabBar.tsx';
 export { Table } from './Table.tsx';
 export { Text, textOf, textsFrom } from './Text.tsx';

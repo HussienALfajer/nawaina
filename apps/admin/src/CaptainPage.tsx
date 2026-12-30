@@ -1,17 +1,20 @@
 import {
+  type Balance,
+  type BalanceLine,
   type CaptainFile,
   type CaptainHistory,
   type CaptainPaper,
   readCaptain,
+  readCaptainBalance,
   readCaptainHistory,
   type StaffPerson,
   showCaptainNumber,
 } from '@nawaina/api-client';
-import { Button, Icon, Nothing, Notice, Sheet, syrianDay, syrianTime, useOnline } from '@nawaina/web';
+import { amount, Button, Icon, Nothing, Notice, Sheet, syrianDay, syrianTime, useOnline } from '@nawaina/web';
 import { useCallback, useEffect, useState } from 'react';
 import privateCar from '../../../packages/mobile/cars/private.webp';
 import taxi from '../../../packages/mobile/cars/taxi.webp';
-import { goTo } from './address.ts';
+import { goTo, useAddress } from './address.ts';
 import {
   CaptainState,
   mayDecide,
@@ -23,6 +26,7 @@ import {
   timeToAnswer,
 } from './captains.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
+import { Amount, Big, Pair, StatementOf } from './money.tsx';
 import { PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
 import {
@@ -84,8 +88,32 @@ export function CaptainPage({ id, person, onEnded }: OnePageProps) {
   );
 }
 
-const TABS = ['overview', 'hisPapers', 'hisHistory'] as const;
-type Tab = (typeof TABS)[number];
+type Tab = 'overview' | 'hisPapers' | 'balance' | 'hisHistory';
+const words = {
+  overview: 'overview',
+  hisPapers: 'hisPapers',
+  balance: 'hisBalance',
+  hisHistory: 'hisHistory',
+} as const;
+const seesMoney = ({ permissions }: StaffPerson) => permissions.includes('readMoney');
+/** From «المال» the page opens on the balance. */
+const useTab = (person: StaffPerson) => {
+  const { searchParams } = useAddress();
+  return useState<Tab | undefined>(
+    searchParams.get('show') === 'balance' && seesMoney(person) ? 'balance' : undefined,
+  );
+};
+type TabsProps = { tabs: Tab[]; chosen: Tab; onChoose: (tab: Tab) => void };
+const Tabs = ({ tabs, chosen, onChoose }: TabsProps) => (
+  <div className="file-tabs">
+    <Chips
+      label={textOf('captainFile')}
+      choices={tabs.map((value) => ({ value, words: <Text id={words[value]} /> }))}
+      chosen={chosen}
+      onChoose={onChoose}
+    />
+  </div>
+);
 type Props = {
   captain: CaptainFile;
   isReviewer: boolean;
@@ -95,12 +123,31 @@ type Props = {
 };
 
 /** Papers, a suspension and what happened are asked for only by whoever may see them. */
-const Captain = (props: Props) =>
-  props.isReviewer ? (
-    <Reviewed {...props} />
-  ) : (
-    <Head {...props} showing={<Overview captain={props.captain} />} />
+const Captain = (props: Props) => (props.isReviewer ? <Reviewed {...props} /> : <Seen {...props} />);
+
+/** For whoever may not open papers. */
+function Seen(props: Props) {
+  const { captain, person, onEnded } = props;
+  const [chosen, setTab] = useTab(person);
+  const hasMoney = seesMoney(person);
+  return (
+    <Head
+      {...props}
+      showing={
+        <>
+          {hasMoney && (
+            <Tabs tabs={['overview', 'balance']} chosen={chosen ?? 'overview'} onChoose={setTab} />
+          )}
+          {hasMoney && chosen === 'balance' ? (
+            <HisBalance id={captain.id} onEnded={onEnded} />
+          ) : (
+            <Overview captain={captain} />
+          )}
+        </>
+      }
+    />
   );
+}
 
 function Reviewed(props: Props) {
   const { captain, person, onEnded } = props;
@@ -112,7 +159,7 @@ function Reviewed(props: Props) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the array is new each time, what is in it is not
   const again = useCallback(() => Promise.all(readings.map((read) => read())), readings);
   const deciding = useDeciding({ person, onEnded, again, today: data?.today });
-  const [chosen, setTab] = useState<Tab>();
+  const [chosen, setTab] = useTab(person);
   const waits = data?.papers.some(({ newer }) => newer?.state === 'sent');
   // Whoever comes while a newer paper waits comes for it. Later the tab stays where it is.
   useEffect(() => {
@@ -159,16 +206,15 @@ function Reviewed(props: Props) {
               )}
             </Notice>
           )}
-          <div className="file-tabs">
-            <Chips
-              label={textOf('captainFile')}
-              choices={TABS.map((value) => ({ value, words: <Text id={value} /> }))}
-              chosen={tab}
-              onChoose={setTab}
-            />
-          </div>
+          <Tabs
+            tabs={['overview', 'hisPapers', ...(seesMoney(person) ? ['balance' as const] : []), 'hisHistory']}
+            chosen={tab}
+            onChoose={setTab}
+          />
           {tab === 'overview' ? (
             <Overview captain={captain} />
+          ) : tab === 'balance' ? (
+            <HisBalance id={id} onEnded={onEnded} />
           ) : (
             <File {...{ captain, tab, history, deciding, onEnded }} reader={person.name} />
           )}
@@ -252,6 +298,57 @@ function Overview({ captain }: { captain: CaptainFile }) {
         )}
       </div>
     </div>
+  );
+}
+
+/** What he has with us, and every line that made it so. */
+function HisBalance({ id, onEnded }: { id: string; onEnded: () => void }) {
+  const send = useCallback((signal: AbortSignal) => readCaptainBalance({ path: { id }, signal }), [id]);
+  const { data, failure, again } = useLastAnswer<Balance>(send, onEnded);
+  const online = useOnline();
+  if (!data) {
+    return failure ? <NotOpened failure={failure} onRetry={again} /> : online ? <LoadingCards /> : null;
+  }
+  return (
+    <>
+      <NotRefreshed failure={failure} onRetry={again} />
+      <div className="account">
+        <div className="account-side">
+          <div className="card roomy">
+            <span className="quiet">
+              <Text id="hisBalanceNow" />
+            </span>
+            <Big of={data.balance} />
+          </div>
+        </div>
+        <StatementOf<BalanceLine>
+          first={data}
+          readOlder={(before, signal) => readCaptainBalance({ path: { id }, query: { before }, signal })}
+          onEnded={onEnded}
+          titleOf={({ kind, shop }) =>
+            kind === 'topUp' ? (
+              <Text id="topUpFrom" values={{ shop }} />
+            ) : (
+              <Text id={kind === 'commission' ? 'commissionOfRide' : 'correction'} />
+            )
+          }
+          movedBy={({ amount: of }) => of}
+          details={({ kind, amount: of, shop }) => (
+            <>
+              <Pair name={<Text id={kind === 'topUp' ? 'paidCash' : 'theAmount'} />}>
+                {kind === 'topUp' ? amount(of) : <Amount of={of} />}
+              </Pair>
+              {shop && <Pair name={<Text id="whoTookIt" />}>{shop}</Pair>}
+            </>
+          )}
+          after="balanceAfter"
+          nothing={<Text id="noLines" />}
+          nothingWhat={<Text id="noLinesWhat" />}
+        >
+          <Text id="linesStay" />
+        </StatementOf>
+      </div>
+    </>
   );
 }
 

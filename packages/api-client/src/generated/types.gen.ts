@@ -2632,6 +2632,10 @@ export type Agents = {
      * What everybody without a share of their own gets.
      */
     share: number;
+    /**
+     * No own share may be higher.
+     */
+    shareMost: number;
 };
 
 export type PanelAgent = {
@@ -6859,6 +6863,10 @@ export type ReadAgentData = {
          * `next` of the page before
          */
         before?: string;
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
     };
     url: '/v1/admin/agents/{id}';
 };

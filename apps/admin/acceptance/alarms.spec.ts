@@ -61,9 +61,19 @@ test.use({ viewport: PC });
 
 const SOON = { timeout: 15_000 };
 const bar = (page: Page, words: string | RegExp) => page.locator('.alarm-bar').filter({ hasText: words });
-/** Counts what the loudspeaker is given, because a test hears nothing. */
+/**
+ * Counts what the loudspeaker is given, because a test hears nothing. And lets the sound wait for somebody who presses:
+ * for the browser every look of Playwright at the page is a press, and one that comes early would allow the sound.
+ */
 const hear = (page: Page) =>
   page.addInitScript(() => {
+    const { AudioContext } = window;
+    window.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        void this.suspend();
+      }
+    };
     const heard = { now: 0, ever: 0 };
     Object.assign(window, { heard });
     const { start, stop } = AudioBufferSourceNode.prototype;

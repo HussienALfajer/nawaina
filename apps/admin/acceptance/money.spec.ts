@@ -28,9 +28,20 @@ const go = (page: Page, path: string) => page.goto(new URL(path, page.url()).hre
 const CASH = 'المبلغ بالليرة';
 const SEND = 'أرسل إلى الوكيل ليؤكد';
 const openShop = (page: Page, agent: Pick<Agent, 'id'>) => go(page, `/money/${agent.id}`);
+/** Nothing of the open question lies beside it, where nobody sees it. */
+const whole = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => {
+        const open = document.querySelector('dialog[open]');
+        return open ? open.scrollWidth - open.clientWidth : undefined;
+      }),
+    )
+    .toBe(0);
 /** Writes how much arrived, as the person at the counter does. */
 async function write(page: Page, amount: string) {
   await button(page, 'سجّل تسليمًا').click();
+  await whole(page);
   await page.getByLabel(CASH).fill(amount);
   await button(page, SEND).click();
 }
@@ -48,6 +59,7 @@ test('AC-1 a shop is added with its phone and hours, can sign in at once, and is
   await expect(title(page, 'المال')).toBeVisible();
   await button(page, 'أضف وكيلًا').click();
   const form = dialog(page, 'وكيل جديد');
+  await whole(page);
   const number = inventedNumber();
   await expect(form.getByRole('button', { name: 'أضفه', exact: true })).toHaveCount(0);
   await form.getByLabel('اسم المحل').fill('مكتبة الياسمين');
@@ -71,6 +83,7 @@ test('AC-1 a shop is added with its phone and hours, can sign in at once, and is
   const change = dialog(page, 'تعديل مكتبة الياسمين');
   await expect(change.getByLabel('هاتف الوكيل، يدخل به')).toHaveValue(/9/);
   await change.getByText('نسبة خاصة به', { exact: true }).click();
+  await whole(page);
   await change.getByLabel('النسبة').fill('2.5');
   await change.getByRole('button', { name: 'احفظ', exact: true }).click();
   await expect(page.getByText('حُفظ.')).toBeVisible();

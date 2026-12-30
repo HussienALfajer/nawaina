@@ -2649,6 +2649,7 @@ button.row-link {
 
 .amount-field input {
   flex: 1;
+  inline-size: 0;
   min-inline-size: 0;
   border: 0;
   outline: none;
@@ -2978,6 +2979,10 @@ button.row-link {
   /* A number without its title says nothing. It stands in the file of the captain. */
   .captains-table td:nth-child(n + 4) {
     display: none;
+  }
+
+  .stat > b {
+    font: var(--type-strong);
   }
 
   /* Who, what they owe, and how they stand. The rest is on their page. */

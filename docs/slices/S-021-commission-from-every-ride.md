@@ -40,7 +40,8 @@ Before he accepts, Ahmad reads what stays with him. Afterwards exactly that was 
 - **Decided by the owner on 2026-12-30:** S-020 was merged before it was tried on their phone. Its trial happens together with the one of this slice, so the walk covers both: the points above, and what S-020 still waits for (its AC-7 and AC-14, and "The walk has to show" in [its notes](S-020-top-up-at-an-agent.md)). This pull request is opened without auto-merge until that walk has been done.
 
 - Acceptance tests of the server written before the code: `acbe3cc`. All eight files failed, because there were no commission terms.
-- Corrected afterwards, each in the commit after that one. None lets anything through that the first version stopped, except the last one:
+- Acceptance tests of the captain app written before its screens: `c71649f`. All 46 failed, because no page spoke of a commission.
+- Tests of the server corrected afterwards, each in the commit after the first one. None lets anything through that the first version stopped, except the last one:
   - A helper raised prices "now", which the server refuses (PRICE rules). It now announces them and moves the clock of the row.
   - `ride.test.ts` and `earnings.test.ts` forgot that a captain at −200 is paused (AC-8). They now use a margin that nobody reaches.
   - `pause.test.ts` used the ID of the ride as the key of an entry by hand, which is the key of its commission, and forgot the cap of the day. It now waits a day.

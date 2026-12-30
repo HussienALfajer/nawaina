@@ -38,6 +38,25 @@ String syrianDate(Texts texts, DateTime moment) {
   return '${texts.weekday('d${there.weekday}')} ${there.day} ${texts.month('m${there.month}')}';
 }
 
+/// The day and its month, without the weekday.
+String syrianDayAndMonth(Texts texts, DateTime moment) {
+  final there = TZDateTime.from(moment, _syria);
+  return texts.dayAndMonth('${there.day}', texts.month('m${there.month}'));
+}
+
+/// The Syrian day of a moment, as the server names it.
+String nameOfSyrianDay(DateTime moment) {
+  final there = TZDateTime.from(moment, _syria);
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${there.year}-${two(there.month)}-${two(there.day)}';
+}
+
+/// A moment in the middle of a day that the server names as `2026-12-29`.
+DateTime noonOf(String day) {
+  final date = DateTime.parse(day);
+  return TZDateTime(_syria, date.year, date.month, date.day, 12);
+}
+
 /// The month and its year, for the titles of a long list.
 ({int month, int year}) syrianMonth(DateTime moment) {
   final there = TZDateTime.from(moment, _syria);

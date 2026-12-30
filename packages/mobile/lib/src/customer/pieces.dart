@@ -386,6 +386,7 @@ class LineRow extends StatelessWidget {
     this.isYellow = false,
     this.isGood = false,
     this.isBad = false,
+    this.isWarning = false,
     this.isAlone = false,
     this.isOn,
     super.key,
@@ -407,6 +408,9 @@ class LineRow extends StatelessWidget {
 
   /// What stands below the title asks for something.
   final bool isBad;
+
+  /// Something runs out.
+  final bool isWarning;
 
   /// Not in a group: it brings its own card.
   final bool isAlone;
@@ -437,6 +441,8 @@ class LineRow extends StatelessWidget {
                     ? colours.brand
                     : isGood
                     ? colours.goodGround
+                    : isWarning
+                    ? colours.warnGround
                     : colours.ground,
                 borderRadius: const BorderRadius.all(LookCorner.tile),
               ),
@@ -446,6 +452,8 @@ class LineRow extends StatelessWidget {
                     ? colours.onBrand
                     : isGood
                     ? colours.good
+                    : isWarning
+                    ? colours.warn
                     : colours.ink,
               ),
             ),
@@ -545,10 +553,13 @@ class SmallTitle extends StatelessWidget {
 
 /// The price beside its name. What does not fit beside each other stands below each other.
 class NameAndValue extends StatelessWidget {
-  const NameAndValue(this.name, this.value, {this.isLtr = false, super.key});
+  const NameAndValue(this.name, this.value, {this.isLtr = false, this.isLarge = false, super.key});
   final String name;
   final String value;
   final bool isLtr;
+
+  /// What the others add up to.
+  final bool isLarge;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -560,7 +571,7 @@ class NameAndValue extends StatelessWidget {
         Text(name, style: _soft(context, LookType.text)),
         Text(
           isLtr ? '\u2066$value\u2069' : value,
-          style: LookType.strong.copyWith(color: coloursOf(context).ink),
+          style: (isLarge ? LookType.cardTitle : LookType.strong).copyWith(color: coloursOf(context).ink),
         ),
       ],
     ),

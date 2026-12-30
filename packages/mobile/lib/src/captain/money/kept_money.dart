@@ -1,4 +1,4 @@
-import 'package:nawaina_api_client/nawaina_api_client.dart' show Balance, CaptainMoney, Shops;
+import 'package:nawaina_api_client/nawaina_api_client.dart' show Balance, CaptainMoney, Earnings, Shops;
 
 import '../../personal_shelf.dart';
 
@@ -19,6 +19,9 @@ class KeptMoney {
   Balance? statement;
   Shops? shops;
 
+  /// Of the present day, week and month, by the name of the period.
+  final earnings = <String, Earnings>{};
+
   /// The question that the captain wants to answer later.
   String? aside;
 
@@ -32,6 +35,12 @@ class KeptMoney {
     money = part('money', CaptainMoney.fromJson);
     statement = part('statement', Balance.fromJson);
     shops = part('shops', Shops.fromJson);
+    earnings
+      ..clear()
+      ..addAll({
+        for (final MapEntry(:key, :value) in (all['earnings'] as Map<String, dynamic>? ?? const {}).entries)
+          key: Earnings.fromJson(value as Map<String, dynamic>),
+      });
     at = all['at'] == null ? null : DateTime.parse(all['at'] as String);
     aside = all['aside'] as String?;
     closed = all['closed'] as String?;
@@ -41,6 +50,7 @@ class KeptMoney {
     'money': money?.toJson(),
     'statement': statement?.toJson(),
     'shops': shops?.toJson(),
+    'earnings': {for (final MapEntry(:key, :value) in earnings.entries) key: value.toJson()},
     'at': at?.toUtc().toIso8601String(),
     'aside': aside,
     'closed': closed,

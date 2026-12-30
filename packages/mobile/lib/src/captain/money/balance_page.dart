@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show BalanceLine, Shop;
+import 'package:nawaina_api_client/nawaina_api_client.dart'
+    show AnnouncedTerms, Balance, BalanceFree, BalanceLine, BalanceStanding, CapsSoFar, CommissionTerms, Shop;
 
 import '../../amount.dart';
 import '../../api.dart';
@@ -15,19 +17,25 @@ import '../../generated/look.dart';
 import '../../l10n/texts.dart';
 import '../../look_icon.dart';
 import '../../notice.dart';
+import '../../press_motion.dart';
 import '../../pressable.dart';
 import '../../sheet.dart';
 import '../../syrian_time.dart';
 import '../../theme.dart';
 import '../session.dart';
+import 'calculation.dart';
 import 'opening.dart';
 import 'pieces.dart';
 import 'purse.dart';
+import 'words.dart';
 
 /// The balance with every line that made it (INV-4).
 class BalancePage extends StatefulWidget {
-  const BalancePage({required this.session, required this.onBack, super.key});
+  const BalancePage({required this.session, required this.onBack, required this.onHelp, super.key});
   final CaptainSession session;
+
+  /// To the page where somebody can be asked.
+  final VoidCallback onHelp;
   final VoidCallback onBack;
 
   @override
@@ -55,22 +63,32 @@ class _BalancePageState extends State<BalancePage> {
     final statement = _purse.statement;
     final trouble = _purse.balanceTrouble;
     final isOffline = widget.session.isOffline;
+    final standing = _purse.standing;
+    final isFree = standing?.isFree ?? false;
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => PaperPage(
         top: PageTop(title: texts.myBalance, onBack: widget.onBack),
         children: [
           if (_purse.aside != null) WaitingLine(widget.session),
-          one(
-            BalanceHead(
-              _purse.money!.balance,
-              button: Button(
-                text: texts.howToTopUp,
-                kind: ButtonKind.onBrand,
-                onPress: () => unawaited(_showShops(context, widget.session)),
+          if (isFree)
+            one(_FreeHead(standing!, statement?.terms))
+          else ...[
+            for (final (from, changes) in _announced(texts, statement))
+              one(Notice(kind: NoticeKind.information, text: texts.announcedFrom(from, changes))),
+            one(
+              BalanceHead(
+                _purse.money!.balance,
+                isPoor: standing?.isPoor ?? false,
+                text: standing == null ? null : _howFar(texts, standing),
+                button: Button(
+                  text: texts.howToTopUp,
+                  kind: (standing?.isPoor ?? false) ? ButtonKind.main : ButtonKind.onBrand,
+                  onPress: () => unawaited(showWhereToPay(context, widget.session)),
+                ),
               ),
             ),
-          ),
+          ],
           if (trouble != null && !isOffline)
             LineComes(
               child: Notice(
@@ -80,7 +98,18 @@ class _BalancePageState extends State<BalancePage> {
               ),
             ),
           if (statement == null)
-            trouble != null || isOffline ? const SizedBox.shrink() : const _Loading()
+            trouble != null || isOffline ? const SizedBox.shrink() : const MoneyLoading()
+          else ...[
+            if (isFree) ...[
+              if (statement.free case final would?) one(_IfItCost(would)),
+              one(_WhatComes(statement, standing!)),
+              if (_purse.money!.balance != 0)
+                one(PaperCard(child: NameAndValue(texts.balanceIsSafe, signed(_purse.money!.balance)))),
+            ] else if (statement.caps case final caps?)
+              one(_Caps(caps)),
+          ],
+          if (statement == null)
+            const SizedBox.shrink()
           else if (statement.lines.isEmpty)
             one(
               Column(
@@ -109,7 +138,7 @@ class _BalancePageState extends State<BalancePage> {
             if (statement.next != null && !isOffline)
               Center(
                 child: _purse.isAskingOlder
-                    ? const _Loading()
+                    ? const MoneyLoading()
                     : UnderlinedAction(
                         texts.olderDays,
                         colour: coloursOf(context).ink,
@@ -120,6 +149,26 @@ class _BalancePageState extends State<BalancePage> {
         ],
       ),
     );
+  }
+
+  static String _howFar(Texts texts, BalanceStanding standing) => standing.isPaused
+      ? texts.ordersStoppedTopUp
+      : standing.isBelowZero
+      ? standing.ordersUntil(texts)
+      : standing.isPoor
+      ? texts.lastsTopUpSoon(standing.lasts(texts))
+      : standing.lasts(texts);
+
+  /// What was announced, each compared with what counts before it.
+  static List<(String, String)> _announced(Texts texts, Balance? statement) {
+    final all = <(String, String)>[];
+    var before = statement?.terms;
+    for (final next in statement?.announced ?? const <AnnouncedTerms>[]) {
+      final changes = before == null ? '' : changesIn(texts, before, next.terms);
+      if (changes.isNotEmpty) all.add((syrianDayAndMonth(texts, next.from), changes));
+      before = next.terms;
+    }
+    return all;
   }
 
   List<(String, List<BalanceLine>)> _days(Texts texts, List<BalanceLine> lines) {
@@ -136,24 +185,46 @@ class _BalancePageState extends State<BalancePage> {
     final texts = Texts.of(context);
     final when = texts.dayAndTime(syrianDay(texts, line.at, widget.session.now), syrianTime(line.at));
     final isTopUp = line.kind.toJson() == 'topUp';
+    final ride = line.ride;
+    if (ride != null) {
+      return showSheet<void>(
+        context,
+        title: _nameOf(texts, line),
+        children: (context) => [
+          Say(when),
+          Values([
+            ...calculationOf(texts, price: ride.price, its: Commission(ride.toJson())),
+            const ThinLine(),
+            NameAndValue(texts.balanceAfterIt, signed(line.balanceAfter)),
+          ]),
+          if (line.amount < 0)
+            Center(
+              child: UnderlinedAction(
+                texts.askAboutThis,
+                colour: coloursOf(context).link,
+                onPress: () {
+                  Navigator.of(context).pop();
+                  widget.onHelp();
+                },
+              ),
+            ),
+        ],
+      );
+    }
     return showSheet<void>(
       context,
       title: _nameOf(texts, line),
       children: (context) => [
         Say(when),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: LookSpace.tight,
-          children: [
-            NameAndValue(isTopUp ? texts.youPaidCash : texts.theAmount, amount(line.amount)),
-            if (isTopUp) ...[
-              NameAndValue(texts.whoTookIt, line.shop!),
-              NameAndValue(texts.youConfirmed, syrianTime(line.at)),
-            ],
-            Container(height: 1, color: coloursOf(context).line),
-            NameAndValue(texts.balanceAfterIt, amount(line.balanceAfter)),
+        Values([
+          NameAndValue(isTopUp ? texts.youPaidCash : texts.theAmount, signed(line.amount)),
+          if (isTopUp) ...[
+            NameAndValue(texts.whoTookIt, line.shop!),
+            NameAndValue(texts.youConfirmed, syrianTime(line.at)),
           ],
-        ),
+          const ThinLine(),
+          NameAndValue(texts.balanceAfterIt, signed(line.balanceAfter)),
+        ]),
       ],
     );
   }
@@ -161,12 +232,176 @@ class _BalancePageState extends State<BalancePage> {
 
 String _nameOf(Texts texts, BalanceLine line) => switch (line.kind.toJson()) {
   'topUp' => texts.topUpFrom(line.shop!),
-  'commission' => texts.commissionOfRide,
+  'commission' => line.ride?.to ?? texts.commissionOfRide,
   _ => texts.correctionOfBalance,
 };
 
-class _Loading extends StatelessWidget {
-  const _Loading();
+/// While nothing is taken: until when, in the place of the balance.
+class _FreeHead extends StatelessWidget {
+  const _FreeHead(this.standing, this.terms);
+  final BalanceStanding standing;
+  final CommissionTerms? terms;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final end = standing.freeUntil;
+    return MoneyHead(
+      title: texts.weTakeNothingFromYou,
+      number: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          end == null ? texts.freeNow : texts.untilDate(lastFreeDay(texts, end)),
+          style: LookType.panelTitle.copyWith(color: LookColours.day.onBrand),
+        ),
+      ),
+      text: end != null
+          ? texts.allPaidIsYours
+          : switch (terms) {
+              final terms? => texts.thenWeTake(percent(terms.rate)),
+              _ => null,
+            },
+    );
+  }
+}
+
+/// A title and what stands below it, on a card.
+class _Card extends StatelessWidget {
+  const _Card({required this.title, required this.values, required this.text});
+  final String title;
+  final List<Widget> values;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    return PaperCard(
+      child: Values([
+        Semantics(
+          header: true,
+          child: Text(title, style: LookType.strong.copyWith(color: colours.ink)),
+        ),
+        ...values,
+        Text(text, style: LookType.small.copyWith(color: colours.soft)),
+      ]),
+    );
+  }
+}
+
+/// So that nobody is surprised by the first deduction (MON-10).
+class _IfItCost extends StatelessWidget {
+  const _IfItCost(this.would);
+  final BalanceFree would;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return _Card(
+      title: texts.ifItCost,
+      values: [
+        NameAndValue(texts.ridesThisMonth, texts.countOfRides(would.rides)),
+        NameAndValue(texts.weWouldHaveTaken, amount(would.wouldBe)),
+      ],
+      text: texts.ifItCostWhat,
+    );
+  }
+}
+
+class _WhatComes extends StatelessWidget {
+  const _WhatComes(this.statement, this.standing);
+  final Balance statement;
+  final BalanceStanding standing;
+
+  /// The invented fare of the example.
+  static const _fare = 150_00;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final next = (statement.announced ?? const []).where((one) => !one.isFree).firstOrNull;
+    final terms = next?.terms ?? statement.terms;
+    if (terms == null) return const SizedBox.shrink();
+    return _Card(
+      title: next == null ? texts.whatChangesThen : texts.whatChangesOn(syrianDayAndMonth(texts, next.from)),
+      values: [
+        NameAndValue(texts.commissionOfEach, percent(terms.rate)),
+        NameAndValue(
+          texts.rideFor(amount(_fare)),
+          texts.weTake(digits(min(_fare * terms.rate ~/ 10000, terms.capRide))),
+        ),
+        NameAndValue(texts.mostOfDay, amount(terms.capDay)),
+      ],
+      text: texts.noTopUpNow(signed(-terms.margin)),
+    );
+  }
+}
+
+/// How near the day and the month are to the most that is ever taken (CAP-11).
+class _Caps extends StatelessWidget {
+  const _Caps(this.caps);
+  final CapsSoFar caps;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final CapsSoFar(:day, :month) = caps;
+    return PaperCard(
+      child: Values([
+        for (final (name, one) in [(texts.commissionToday, day), (texts.commissionThisMonth, month)]) ...[
+          NameAndValue(name, texts.takenOf(digits(one.taken), amount(one.cap))),
+          _Bar(one.cap == 0 ? 1 : (one.taken / one.cap).clamp(0, 1).toDouble()),
+        ],
+        Text(
+          month.taken >= month.cap
+              ? texts.monthIsFullWhat
+              : day.taken >= day.cap
+              ? texts.dayIsFullWhat
+              : texts.capsWhat,
+          style: LookType.small.copyWith(color: coloursOf(context).soft),
+        ),
+      ]),
+    );
+  }
+}
+
+/// It grows from the start to where it is. The words above it say the same.
+class _Bar extends StatelessWidget {
+  const _Bar(this.share);
+  final double share;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(LookCorner.full),
+        child: Container(
+          height: LookSpace.tight,
+          color: colours.line,
+          child: TweenAnimationBuilder(
+            tween: Tween(begin: 0.0, end: share),
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : LookMotion.digits,
+            curve: comes,
+            builder: (context, share, child) => Transform(
+              alignment: AlignmentDirectional.centerStart.resolve(Directionality.of(context)),
+              transform: Matrix4.diagonal3Values(share, 1, 1),
+              child: child,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colours.ink,
+                borderRadius: const BorderRadius.all(LookCorner.full),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MoneyLoading extends StatelessWidget {
+  const MoneyLoading({super.key});
 
   @override
   Widget build(BuildContext context) => Bones(
@@ -197,7 +432,10 @@ class _Line extends StatelessWidget {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
     final name = _nameOf(texts, line);
-    final time = syrianTime(line.at);
+    final time = [
+      syrianTime(line.at),
+      if (line.ride case final ride?) texts.commissionFrom(percent(ride.rate), digits(ride.price)),
+    ].join(texts.comma);
     final sum = ltr('${line.amount > 0 ? '+' : ''}${digits(line.amount)}');
     return Pressable(
       label: [name, sum, time].join(texts.comma),
@@ -234,7 +472,7 @@ class _Line extends StatelessWidget {
 
 // --- where to pay
 
-Future<void> _showShops(BuildContext context, CaptainSession session) async {
+Future<void> showWhereToPay(BuildContext context, CaptainSession session) async {
   final texts = Texts.of(context);
   session.purse.openShops();
   await showSheet<void>(
@@ -274,7 +512,7 @@ List<Widget> _shops(BuildContext context, CaptainSession session) {
                     : (text: texts.retry, onPress: () => unawaited(purse.askShops())),
               ),
             )
-          : const _Loading()
+          : const MoneyLoading()
     else if (shops.isEmpty)
       Notice(kind: NoticeKind.information, text: texts.noShops)
     else

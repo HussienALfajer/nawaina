@@ -20,6 +20,7 @@ import '../pressable.dart';
 import '../rows.dart';
 import '../sheet.dart';
 import '../theme.dart';
+import 'money/stays.dart';
 import 'pieces.dart';
 import 'session.dart';
 import 'work.dart';
@@ -469,6 +470,8 @@ class _NewDestination extends StatelessWidget {
                   Text(texts.nameChangedDestination(ride.name), style: LookType.driving.copyWith(color: ink)),
                   Text(placeText(texts, ride.to), style: LookType.captain.copyWith(color: ink)),
                   Text(texts.newPrice(amount(ride.price)), style: LookType.strong.copyWith(color: ink)),
+                  if (ride.commission case final its?)
+                    WhatStays(price: ride.price, its: its, standing: session.purse.standing, colour: ink),
                 ],
               ),
             ),

@@ -434,6 +434,29 @@ test('AC-14 the terms by day and night, wide and narrow, loading, with an error 
   }
 });
 
+test('a sheet begins below the window and never stands in its place before it has risen', async ({
+  page,
+  inside,
+  begins,
+}) => {
+  await begins();
+  await inside('owner', '/money?show=settings');
+  await field(page, RATE).fill('11');
+  const places = await page.evaluate(async (name) => {
+    [...document.querySelectorAll('button')].find((one) => one.textContent === name)?.click();
+    const seen: number[] = [];
+    while (seen.length < 12) {
+      await new Promise(requestAnimationFrame);
+      const sheet = document.querySelector('dialog[open]');
+      if (sheet) seen.push(sheet.getBoundingClientRect().y);
+    }
+    return seen;
+  }, REVIEW);
+  // From frame to frame it only rises.
+  expect(places).toEqual([...places].sort((one, other) => other - one));
+  expect(places[0]).toBeGreaterThan(places.at(-1) as number);
+});
+
 test('AC-7 an answer that takes five seconds is waited for, and one press sends once', async ({
   page,
   inside,

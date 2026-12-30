@@ -22,7 +22,7 @@ for (const { role, pages, sees } of [
   // Nobody has ordered a ride or applied here.
   {
     role: 'support',
-    pages: ['الطوارئ', 'الآن', 'الرحلات', 'الكباتن', 'المال'],
+    pages: ['الطوارئ', 'المحادثات', 'الآن', 'الرحلات', 'الكباتن', 'المال'],
     sees: 'لا رحلات بهذا الاختيار.',
   },
   { role: 'accountant', pages: ['الآن', 'الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },

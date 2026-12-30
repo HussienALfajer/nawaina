@@ -193,6 +193,16 @@ function Talk({ page }: { page: ConversationPage }) {
   useLayoutEffect(() => {
     if (isAtEnd.current && box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [last]);
+  // Also when the window becomes lower.
+  useEffect(() => {
+    const seen = box.current;
+    if (!seen) return;
+    const resized = new ResizeObserver(() => {
+      if (isAtEnd.current) seen.scrollTop = seen.scrollHeight;
+    });
+    resized.observe(seen);
+    return () => resized.disconnect();
+  }, []);
   const showOlder = async () => {
     if (first === undefined || isBusy) return;
     setBusy(true);

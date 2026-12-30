@@ -197,6 +197,9 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(talk(page)).toBeVisible();
         await fits(page);
         await expect(field(page)).toBeInViewport();
+        // One writes below what was said.
+        const [said, writes] = await Promise.all([talk(page).boundingBox(), field(page).boundingBox()]);
+        expect(writes?.y).toBeGreaterThanOrEqual((said?.y ?? 0) + (said?.height ?? 0));
         if (size === PHONE) await button(page, 'كل المحادثات').click();
       }
     }

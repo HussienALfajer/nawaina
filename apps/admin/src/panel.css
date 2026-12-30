@@ -3503,13 +3503,12 @@ button.alarm-bar {
 
 .conversation,
 .conversation-coming {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--space-close);
 }
 
 .conversation {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
   block-size: calc(100dvh - 150px);
   min-block-size: 380px;
   padding: var(--space-near);
@@ -3519,8 +3518,8 @@ button.alarm-bar {
   font: var(--type-strong);
 }
 
-.conversation > :is(.quiet-link, h2, .answering) {
-  grid-row: auto;
+:is(.conversation, .conversation-coming) > .quiet-link {
+  align-self: flex-start;
 }
 
 .talk {
@@ -3530,7 +3529,7 @@ button.alarm-bar {
 }
 
 .talk-box {
-  grid-row: 3;
+  flex: 1;
   min-block-size: 0;
   padding: var(--space-close);
   border-radius: var(--corner-field);
@@ -3663,6 +3662,6 @@ button.alarm-bar {
   }
 
   .conversation {
-    block-size: calc(100dvh - 210px);
+    block-size: calc(100dvh - 165px);
   }
 }

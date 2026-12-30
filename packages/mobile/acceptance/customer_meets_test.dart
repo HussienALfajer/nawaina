@@ -67,4 +67,16 @@ void main() {
     quiet: {'the question about cancelling', 'the page of help on a ride'},
     after: const Duration(seconds: 4),
   );
+  meets(
+    'a message of the captain',
+    {..._coming, 'the captain who is there': const Place(_isThere), 'the ride': const Place(_riding)},
+    (app) {
+      final chat = {'id': id(9001), 'isOpen': true, 'last': 1, 'unread': 1, 'text': 'أنا عند باب المسجد'};
+      app.world.ride = {...app.world.ride!, 'chat': chat};
+    },
+    says: 'أنا عند باب المسجد',
+    // It waits behind whatever the customer opened.
+    quiet: {'the question about cancelling', 'the page of help on a ride'},
+    after: const Duration(seconds: 4),
+  );
 }

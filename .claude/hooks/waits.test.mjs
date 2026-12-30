@@ -103,6 +103,28 @@ test('ends with the time limit over it, and looks inside another shell', () => {
     [25, "timeout 25 bash -c 'until curl -f x; do sleep 1; done'"],
     [Infinity, "bash -c 'until curl -f x; do sleep 1; done'"],
     [120, 'timeout 2m gh run watch 12'],
+    [100, 'timeout -k 5 100 tail -f x.log'],
+    [10, 'timeout -s KILL 10 tail -f x.log'],
+    [10, 'timeout --signal=KILL --foreground 10 tail -f x.log'],
+    [Infinity, "bash <<'EOF'\nwhile true; do sleep 10; done\nEOF"],
+    [92, 'bash -s <<EOF && sleep 2\nsleep 90\nEOF\nls'],
+    [0, "cat > a.sh <<'EOF'\nsleep 90\nEOF"],
+  ]);
+});
+
+test('knows the length of a pause that a variable gives, and takes an unknown one for long', () => {
+  waits([
+    [600, 'N=60; for i in $(seq 1 10); do sleep $N; done'],
+    [6, 'n=2; for i in 1 2 3; do curl -f x && break; sleep "$n"; done'],
+    [120, 'N=2m; sleep ${N}'],
+    [12, 'for s in 1 2 4; do curl -f x && break; sleep $s; done'],
+    [9, 'for s in {1..3}; do sleep $s; done'],
+    [60, 'sleep $1'],
+    [60, 'sleep $((RANDOM % 5))'],
+    [120, 'n=1; for i in 1 2; do sleep $n; n=$((n*2)); done'],
+    [45, '$n = 45; Start-Sleep -Seconds $n'],
+    [0.5, '$n = 500; Start-Sleep -Milliseconds $n'],
+    [60, 'Start-Sleep $n'],
   ]);
 });
 

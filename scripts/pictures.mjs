@@ -91,6 +91,8 @@ const seconds = (from) => `${((Date.now() - from) / 1000).toFixed(0)} s`;
 const words = only?.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const name = words ?? (look ? LOOKS[look] : 'text . [12]|film: ');
 const failed = [];
+/** `films` and `all` are several groups, and a word or a look may be in some of them alone. */
+let matched = 0;
 
 /** Every file by itself, so that a group has a folder of its own. `slot` names what Flutter compiles for it. */
 async function draw(group, slot, begun) {
@@ -114,7 +116,11 @@ async function draw(group, slot, begun) {
   const movements = new Set(films.map((file) => file.replace(/-\d+\.png$/, ''))).size;
   const states = files.length - sheets.length - films.length;
   const what = [states && `${states} pictures`, movements && `${movements} movements`].filter(Boolean);
-  if (/No tests (ran|match)/.test(problem ?? '')) problem = 'No test has these words in its name.';
+  if (/No tests (ran|match)/.test(problem ?? '')) {
+    console.log(`– ${group}: nothing of what you asked for is in it`);
+    return;
+  }
+  matched += 1;
   console.log(`${problem ? '✗' : '✓'} ${group}: ${what.join(', ') || 'nothing drawn'} (${seconds(started)})`);
   for (const file of [...sheets, ...films]) console.log(`    ${here(file)}`);
   const flashes = join(folder, 'flashes.txt');
@@ -146,5 +152,6 @@ rmSync(events, { force: true });
 if (failed.length > 0) {
   console.error(`✗ A state or a movement is at fault:\n${failed.join('\n\n')}`);
   process.exitCode = 1;
-} else console.log(`✓ Drawn in ${seconds(began)}: ${relative(root, out).replaceAll('\\', '/')}`);
+} else if (matched === 0) stop('No test has these words or this look in its name.');
+else console.log(`✓ Drawn in ${seconds(began)}: ${relative(root, out).replaceAll('\\', '/')}`);
 process.exit();

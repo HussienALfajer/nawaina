@@ -103,10 +103,34 @@ const FOLLOWS = [
 ];
 
 const SHELL = /\b(?:bash|sh|zsh|pwsh|powershell)(?:\.exe)?\s[^;&|\n"']*$/i;
+/** `bash <<EOF` runs what follows, `cat > a.sh <<EOF` only writes it. */
+const SHELL_READS = /(?<![\w.-])(?:bash|sh|zsh|pwsh|powershell)(?:\.exe)?\s[^;&|\n"'<>]*$/i;
+const HEREDOC = /<<-?\s*(['"]?)(\w+)\1([^\n]*)\n([\s\S]*?)\n[ \t]*\2(?=\n|$|\))/g;
+
+/** What a pause counts whose length the command does not show. */
+const UNKNOWN_PAUSE = 60;
+
+/** The longest that a variable stands for in seconds, when the command itself says so. */
+function seconds(name, command) {
+  if (!name) return UNKNOWN_PAUSE;
+  const loop = new RegExp(String.raw`\bfor\s+${name}\s+in\b([^;\n]*)`).exec(command);
+  // Numbers one after another, `{1..5}` or `$(seq 1 5)`.
+  if (loop) return /^[\d\s.{}$()seq]*\d[\d\s.{}$()seq]*$/.test(loop[1]) ? Math.max(...loop[1].match(/\d+(?:\.\d+)?/g)) : UNKNOWN_PAUSE;
+  const given = [...command.matchAll(new RegExp(String.raw`(?<![\w-])${name}\s*(\+\+|[-+*/]?=(?!=))\s*([^\s;&|)]*)`, 'g'))].map(
+    ([, sign, value]) => {
+      const [, n, unit] = /^["']?(\d*\.?\d+)([smhd]?)["']?$/.exec(value) ?? [];
+      return sign === '=' && n ? n * (UNITS[unit] ?? 1) : UNKNOWN_PAUSE;
+    },
+  );
+  return given.length > 0 ? Math.max(...given) : UNKNOWN_PAUSE;
+}
 
 /** The longest that a command could wait, in seconds: Infinity when nothing in it sets an end. */
 export function longestWait(command) {
-  let text = withoutQuotedText(command)
+  const looked = command.replace(HEREDOC, (whole, _, end, rest, body, at) =>
+    SHELL_READS.test(`${command.slice(Math.max(0, at - 200), at)} `) ? `${pause(longestWait(body))}${rest}` : whole,
+  );
+  let text = withoutQuotedText(looked)
     // A quoted text is no command, unless a shell is started with it.
     .replace(/"[^"]*"|'[^']*'/g, (quoted, at, whole) => {
       if (SHELL.test(whole.slice(Math.max(0, at - 200), at))) return pause(longestWait(quoted.slice(1, -1)));
@@ -118,10 +142,17 @@ export function longestWait(command) {
     .replace(/\bStart-Sleep\s+(?:-(\w+)\s+)?(\d*\.?\d+)/gi, (_, unit, n) =>
       pause(/^m/i.test(unit ?? '') ? n / 1000 : Number(n)),
     )
-    .replace(/(?<![\w./$-])sleep\s+["']?\$\S+/g, pause(1))
+    .replace(/\bStart-Sleep\s+(?:-(\w+)\s+)?\$(\w+)?/gi, (_, unit, name) =>
+      pause(seconds(name, command) / (/^m/i.test(unit ?? '') ? 1000 : 1)),
+    )
+    .replace(/(?<![\w./$-])sleep\s+["']?\$(?:\{?(\w+)\}?(?=["'\s;&|)]|$))?[^\s;&|]*/g, (_, name) =>
+      pause(seconds(name, command)),
+    )
     .replace(FOLLOWER, (run) => (FOLLOWS.some((each) => each.test(run)) ? pause(Infinity) : run))
-    .replace(/\btimeout\s+(?:-\S+\s+)*(\d*\.?\d+)([smhd]?)\s+([^;&|\n]*)/g, (_, n, unit, rest) =>
-      pause(Math.min(n * (UNITS[unit] ?? 1), sum(rest))),
+    // `-k 5` and `-s KILL` have a value of their own before the limit.
+    .replace(
+      /\btimeout\s+(?:(?:-[ks]|--kill-after|--signal)\s+\S+\s+|-\S+\s+)*(\d*\.?\d+)([smhd]?)\s+([^;&|\n]*)/g,
+      (_, n, unit, rest) => pause(Math.min(n * (UNITS[unit] ?? 1), sum(rest))),
     )
     // What runs beside the rest.
     .replace(/\([^()]*\)\s*&(?!&)/g, ' ')

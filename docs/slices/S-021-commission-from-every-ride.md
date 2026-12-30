@@ -1,6 +1,6 @@
 # S-021: Every ride shows what we take, and never takes more
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.3
 - **Features:** F043, F045, F012, F078
 - **Rules:** CAP-11 to CAP-14, CAP-16, CAP-17, MON-4, MON-5, MON-10, MON-13, MON-19, RIDE-25

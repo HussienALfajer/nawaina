@@ -1,6 +1,6 @@
 # S-020: A captain tops up at a shop, and the shop hands the cash over
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.3
 - **Features:** F044, and the statement of F043
 - **Rules:** CAP-10, CAP-14, CAP-15, CAP-19, MON-2, MON-3, MON-10 to MON-14, MON-16 to MON-18, INV-9, INV-11

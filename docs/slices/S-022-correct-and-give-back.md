@@ -1,6 +1,6 @@
 # S-022: The team puts a mistake right, and nobody does it alone
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.3
 - **Features:** F043, F078, F012
 - **Rules:** CAP-14, CAP-25, MON-10, MON-12, MON-13, MON-15, MON-18, MON-19, INV-9

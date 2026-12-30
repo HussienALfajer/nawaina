@@ -52,7 +52,9 @@ class RideCaptain2 {
       positionAt: json["positionAt"] == null
           ? null
           : DateTime.parse(json["positionAt"] as String).toUtc(),
-      minutes: json["minutes"] as int?,
+      minutes: json["minutes"] == null
+          ? null
+          : _readJsonInteger(json["minutes"]),
       line: json.containsKey("line")
           ? json["line"] == null
                 ? null
@@ -127,4 +129,14 @@ class RideCaptain2 {
     if (this.line != null)
       "line": this.line?.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

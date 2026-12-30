@@ -24,7 +24,12 @@ type State<Data> = Omit<LastAnswer<Data>, 'again' | 'isOfAnother'> & { answers?:
  * With `every` it is asked for again by itself, that many milliseconds after each answer, while somebody
  * can see the page and nothing else is on its way.
  */
-export function useLastAnswer<Data>(send: Send<Data>, onEnded: () => void, every?: number): LastAnswer<Data> {
+export function useLastAnswer<Data>(
+  /** Nothing for whoever may not ask. */
+  send: Send<Data> | undefined,
+  onEnded: () => void,
+  every?: number,
+): LastAnswer<Data> {
   const [state, setState] = useState<State<Data>>({ isLoading: true });
   const online = useOnline();
   // Of two requests on their way only the answer of the last one counts.
@@ -33,8 +38,8 @@ export function useLastAnswer<Data>(send: Send<Data>, onEnded: () => void, every
 
   const askFor = useCallback(
     async (byItself: boolean) => {
-      // It would only throw away the answer that is coming.
-      if (byItself && isOnItsWay.current) return;
+      // By itself, it would only throw away the answer that is coming.
+      if (!send || (byItself && isOnItsWay.current)) return;
       isOnItsWay.current = true;
       latest.current += 1;
       const mine = latest.current;

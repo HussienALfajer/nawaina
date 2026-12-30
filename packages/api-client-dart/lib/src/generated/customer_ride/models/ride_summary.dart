@@ -3,6 +3,7 @@
 import '../../about/models/ride_place.dart';
 import 'ride_summary_commission.dart';
 import 'ride_summary_ended_by.dart';
+import 'ride_summary_report.dart';
 import 'ride_summary_state.dart';
 import 'ride_summary_stop_reason.dart';
 import 'ride_summary_vehicle_type.dart';
@@ -35,6 +36,12 @@ class RideSummary {
 
     /// For the captain alone, when the ride was completed.
     this.commission,
+
+    /// That the customer paid less, for the captain alone (F012).
+    this.report,
+
+    /// Until then it can be reported. Null when it cannot any more.
+    this.reportUntil,
     this.additionalProperties = const {},
   });
 
@@ -49,8 +56,10 @@ class RideSummary {
       vehicleType: RideSummaryVehicleType.fromJson(json["vehicleType"]),
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
-      price: json["price"] as int,
-      received: json["received"] as int?,
+      price: _readJsonInteger(json["price"]),
+      received: json["received"] == null
+          ? null
+          : _readJsonInteger(json["received"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
       startedAt: json.containsKey("startedAt")
           ? json["startedAt"] == null
@@ -82,6 +91,18 @@ class RideSummary {
                 : RideSummaryCommission.fromJson(
                     json["commission"] as Map<String, Object?>,
                   )
+          : null,
+      report: json.containsKey("report")
+          ? json["report"] == null
+                ? null
+                : RideSummaryReport.fromJson(
+                    json["report"] as Map<String, Object?>,
+                  )
+          : null,
+      reportUntil: json.containsKey("reportUntil")
+          ? json["reportUntil"] == null
+                ? null
+                : DateTime.parse(json["reportUntil"] as String).toUtc()
           : null,
       additionalProperties: {
         for (final entry in json.entries)
@@ -127,6 +148,12 @@ class RideSummary {
   /// For the captain alone, when the ride was completed.
   final RideSummaryCommission? commission;
 
+  /// That the customer paid less, for the captain alone (F012).
+  final RideSummaryReport? report;
+
+  /// Until then it can be reported. Null when it cannot any more.
+  final DateTime? reportUntil;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -144,6 +171,8 @@ class RideSummary {
     "captain",
     "customer",
     "commission",
+    "report",
+    "reportUntil",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -169,5 +198,18 @@ class RideSummary {
     if (this.captain != null) "captain": this.captain,
     if (this.customer != null) "customer": this.customer,
     if (this.commission != null) "commission": this.commission?.toJson(),
+    if (this.report != null) "report": this.report?.toJson(),
+    if (this.reportUntil != null)
+      "reportUntil": this.reportUntil?.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

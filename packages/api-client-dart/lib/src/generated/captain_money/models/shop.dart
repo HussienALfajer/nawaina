@@ -15,6 +15,9 @@ class Shop {
     /// 0 is Sunday. Null: open on every day.
     required this.closedDay,
     required this.phone,
+
+    /// An office of ours, where cash is given back too.
+    this.isOffice,
     this.additionalProperties = const {},
   });
 
@@ -26,10 +29,13 @@ class Shop {
       id: json["id"] as String,
       shop: json["shop"] as String,
       address: json["address"] as String,
-      opensAt: json["opensAt"] as int,
-      closesAt: json["closesAt"] as int,
-      closedDay: json["closedDay"] as int?,
+      opensAt: _readJsonInteger(json["opensAt"]),
+      closesAt: _readJsonInteger(json["closesAt"]),
+      closedDay: json["closedDay"] == null
+          ? null
+          : _readJsonInteger(json["closedDay"]),
       phone: json["phone"] as String,
+      isOffice: json.containsKey("isOffice") ? json["isOffice"] as bool : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -54,6 +60,9 @@ class Shop {
 
   final String phone;
 
+  /// An office of ours, where cash is given back too.
+  final bool? isOffice;
+
   static const _knownKeys = <String>{
     "id",
     "shop",
@@ -62,6 +71,7 @@ class Shop {
     "closesAt",
     "closedDay",
     "phone",
+    "isOffice",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -76,5 +86,16 @@ class Shop {
     "closesAt": this.closesAt,
     "closedDay": this.closedDay,
     "phone": this.phone,
+    if (this.isOffice != null) "isOffice": this.isOffice,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

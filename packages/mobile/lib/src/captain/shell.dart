@@ -412,7 +412,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     await showSheet<void>(
       context,
       title: '',
-      follows: (by: _session, title: () => titleOfHandover(texts, purse.stateOf(now()))),
+      follows: (by: _session, title: () => titleOfHandover(texts, now(), purse.stateOf(shown))),
       children: (context) =>
           handoverSheet(context, _session, now(), onDone: () => Navigator.of(context).pop()),
     );
@@ -558,12 +558,16 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     if ((sends ?? false) && mounted && !widget.isLeaving) _photograph(PaperKind.portrait);
   }
 
-  void _choose(CaptainTab tab) => setState(() {
-    _after = Duration.zero;
-    _stack.clear();
-    _tab = tab;
-    _shown = _pageId;
-  });
+  void _choose(CaptainTab tab) {
+    setState(() {
+      _after = Duration.zero;
+      _stack.clear();
+      _tab = tab;
+      _shown = _pageId;
+    });
+    // The answer to a report may be there.
+    if (tab == CaptainTab.rides) unawaited(_session.askRides());
+  }
 
   void _prepared() {
     unawaited(_session.kept.keepPrepared());
@@ -653,7 +657,11 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         onSignOut: widget.onSignOut,
       ),
       _ => switch (_stack.last) {
-        _Before(:final ride) => RideOfCaptain(session: session, ride: ride, onBack: _back),
+        _Before(:final ride) => RideOfCaptain(
+          session: session,
+          ride: session.kept.rides.where((one) => one.id == ride.id).firstOrNull ?? ride,
+          onBack: _back,
+        ),
         _Car() => CarPage(
           session: session,
           onBack: _back,

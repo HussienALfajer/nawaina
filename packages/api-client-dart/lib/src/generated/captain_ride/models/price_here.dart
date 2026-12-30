@@ -13,7 +13,7 @@ class PriceHere {
   factory PriceHere.fromJson(Map<String, Object?> json) => PriceHere(
     longitude: json["longitude"] as num,
     latitude: json["latitude"] as num,
-    price: json["price"] as int,
+    price: _readJsonInteger(json["price"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -38,4 +38,14 @@ class PriceHere {
     "latitude": this.latitude,
     "price": this.price,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

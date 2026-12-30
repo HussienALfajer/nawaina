@@ -11,8 +11,8 @@ class BalanceFree {
   });
 
   factory BalanceFree.fromJson(Map<String, Object?> json) => BalanceFree(
-    rides: json["rides"] as int,
-    wouldBe: json["wouldBe"] as int,
+    rides: _readJsonInteger(json["rides"]),
+    wouldBe: _readJsonInteger(json["wouldBe"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,4 +34,14 @@ class BalanceFree {
     "rides": this.rides,
     "wouldBe": this.wouldBe,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

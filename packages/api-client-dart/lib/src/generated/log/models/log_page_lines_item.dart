@@ -48,14 +48,17 @@ class LogPageLinesItem {
     this.startsAt,
     this.reason,
 
-    /// With number_shown: N-1041.
+    /// With number_shown, and a commission given back: N-1041.
     this.ride,
 
     /// With number_shown: customer or captain.
     this.whose,
 
-    /// With a settlement: in minor units.
+    /// With a settlement, a payout or a correction: in minor units.
     this.amount,
+
+    /// With a correction: amount, topUp, settlement, payout or commission, as in Correction.
+    this.corrected,
 
     /// With agent_changed: phone, shop, address, hours, share, office. More are added later.
     this.changed,
@@ -107,7 +110,12 @@ class LogPageLinesItem {
       reason: json.containsKey("reason") ? json["reason"] as String : null,
       ride: json.containsKey("ride") ? json["ride"] as String : null,
       whose: json.containsKey("whose") ? json["whose"] as String : null,
-      amount: json.containsKey("amount") ? json["amount"] as int : null,
+      amount: json.containsKey("amount")
+          ? _readJsonInteger(json["amount"])
+          : null,
+      corrected: json.containsKey("corrected")
+          ? json["corrected"] as String
+          : null,
       changed: json.containsKey("changed")
           ? (json["changed"] as List<Object?>)
                 .map((item) => item as String)
@@ -184,14 +192,17 @@ class LogPageLinesItem {
 
   final String? reason;
 
-  /// With number_shown: N-1041.
+  /// With number_shown, and a commission given back: N-1041.
   final String? ride;
 
   /// With number_shown: customer or captain.
   final String? whose;
 
-  /// With a settlement: in minor units.
+  /// With a settlement, a payout or a correction: in minor units.
   final int? amount;
+
+  /// With a correction: amount, topUp, settlement, payout or commission, as in Correction.
+  final String? corrected;
 
   /// With agent_changed: phone, shop, address, hours, share, office. More are added later.
   final List<String>? changed;
@@ -226,6 +237,7 @@ class LogPageLinesItem {
     "ride",
     "whose",
     "amount",
+    "corrected",
     "changed",
     "share",
     "terms",
@@ -260,10 +272,21 @@ class LogPageLinesItem {
     if (this.ride != null) "ride": this.ride,
     if (this.whose != null) "whose": this.whose,
     if (this.amount != null) "amount": this.amount,
+    if (this.corrected != null) "corrected": this.corrected,
     if (this.changed != null)
       "changed": this.changed?.map((item) => item).toList(),
     if (this.share != null) "share": this.share?.toJson(),
     if (this.terms != null)
       "terms": this.terms?.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -152,6 +152,14 @@ class _BalancePageState extends State<BalancePage> {
                       ),
               ),
           ],
+          if ((statement?.refund?.most ?? 0) > 0)
+            Center(
+              child: UnderlinedAction(
+                texts.takeBalanceHome,
+                colour: coloursOf(context).ink,
+                onPress: () => unawaited(_showTakeHome(context, widget.session)),
+              ),
+            ),
         ],
       ),
     );
@@ -200,9 +208,11 @@ class _BalancePageState extends State<BalancePage> {
   Future<void> _showLine(BuildContext context, BalanceLine line) {
     final texts = Texts.of(context);
     final when = texts.dayAndTime(syrianDay(texts, line.at, widget.session.now), syrianTime(line.at));
-    final isTopUp = line.kind.toJson() == 'topUp';
+    final kind = line.kind.toJson();
+    final isTopUp = kind == 'topUp';
+    final isGone = line.isTakenBack ?? false;
     final ride = line.ride;
-    if (ride != null) {
+    if (ride != null && line.takesBack == null) {
       return showSheet<void>(
         context,
         title: _nameOf(texts, line),
@@ -213,7 +223,9 @@ class _BalancePageState extends State<BalancePage> {
             const ThinLine(),
             NameAndValue(texts.balanceAfterIt, signed(line.balanceAfter)),
           ]),
-          if (line.amount < 0)
+          if (isGone)
+            Notice(kind: NoticeKind.information, text: texts.commissionLineGone)
+          else if (line.amount < 0)
             Center(
               child: UnderlinedAction(
                 texts.askAboutThis,
@@ -233,14 +245,29 @@ class _BalancePageState extends State<BalancePage> {
       children: (context) => [
         Say(when),
         Values([
-          NameAndValue(isTopUp ? texts.youPaidCash : texts.theAmount, signed(line.amount)),
+          NameAndValue(
+            isTopUp
+                ? texts.youPaidCash
+                : kind == 'payout'
+                ? texts.youReceivedCash
+                : texts.theAmount,
+            signed(kind == 'payout' ? -line.amount : line.amount),
+          ),
           if (isTopUp) ...[
             NameAndValue(texts.whoTookIt, line.shop!),
             NameAndValue(texts.youConfirmed, syrianTime(line.at)),
+          ] else if (kind == 'payout') ...[
+            if (line.by case final by?) NameAndValue(texts.whoGaveIt, by),
+            NameAndValue(texts.youConfirmed, syrianTime(line.at)),
+          ] else ...[
+            if (line.reason case final reason?) NameAndValue(texts.theReason, reason),
+            if (line.by case final by?) NameAndValue(texts.whoWroteIt, by),
+            if (line.approvedBy case final other?) NameAndValue(texts.whoApprovedIt, other),
           ],
           const ThinLine(),
           NameAndValue(texts.balanceAfterIt, signed(line.balanceAfter)),
         ]),
+        if (isGone) Notice(kind: NoticeKind.information, text: texts.lineGone),
       ],
     );
   }
@@ -249,7 +276,15 @@ class _BalancePageState extends State<BalancePage> {
 String _nameOf(Texts texts, BalanceLine line) => switch (line.kind.toJson()) {
   'topUp' => texts.topUpFrom(line.shop!),
   'commission' => line.ride?.to ?? texts.commissionOfRide,
-  _ => texts.correctionOfBalance,
+  'payout' => texts.balanceGivenBack,
+  // A kind that a newer server sends.
+  final kind when kind != 'correction' => texts.correctionOfBalance,
+  _ => switch (line.takesBack?.toJson()) {
+    'topUp' => texts.topUpTakenBack(line.shop ?? ''),
+    'commission' => texts.reportYes,
+    'payout' => texts.payoutTakenBack,
+    _ => line.amount > 0 ? texts.weAdded : texts.weDeducted,
+  },
 };
 
 /// While nothing is taken: until when, in the place of the balance.
@@ -450,11 +485,18 @@ class _Line extends StatelessWidget {
     final name = _nameOf(texts, line);
     final time = [
       syrianTime(line.at),
-      if (line.ride case final ride?) texts.commissionFrom(percent(ride.rate), digits(ride.price)),
+      if (line.ride case final ride? when line.takesBack == null)
+        texts.commissionFrom(percent(ride.rate), digits(ride.price)),
     ].join(texts.comma);
+    final isGone = line.isTakenBack ?? false;
     final sum = ltr('${line.amount > 0 ? '+' : ''}${digits(line.amount)}');
     return Pressable(
-      label: [name, sum, time].join(texts.comma),
+      label: [
+        name,
+        sum,
+        time,
+        if (isGone) line.ride == null ? texts.lineGone : texts.commissionLineGone,
+      ].join(texts.comma),
       onPress: onPress,
       isWide: true,
       child: Container(
@@ -474,7 +516,13 @@ class _Line extends StatelessWidget {
                 ),
                 second: Text(
                   sum,
-                  style: LookType.strong.copyWith(color: line.amount > 0 ? colours.good : colours.ink),
+                  style: isGone
+                      ? LookType.strong.copyWith(
+                          color: colours.soft,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: colours.soft,
+                        )
+                      : LookType.strong.copyWith(color: line.amount > 0 ? colours.good : colours.ink),
                 ),
               ),
             ),
@@ -485,6 +533,61 @@ class _Line extends StatelessWidget {
     );
   }
 }
+
+// --- home with what is left (CAP-25)
+
+Future<void> _showTakeHome(BuildContext context, CaptainSession session) async {
+  final texts = Texts.of(context);
+  session.purse.openShops();
+  await showSheet<void>(
+    context,
+    title: texts.takeHome,
+    follows: (by: session, title: () => texts.takeHome),
+    children: (context) {
+      final purse = session.purse;
+      final most = purse.statement?.refund?.most ?? 0;
+      final balance = purse.statement?.balance ?? 0;
+      final rest = balance - most;
+      final offices = purse.shops?.where((one) => one.isOffice ?? false) ?? const <Shop>[];
+      final phone = session.kept.home?.supportPhone;
+      return [
+        CashOnPaper(
+          most,
+          title: texts.youCanTake,
+          text: rest >= _smallestNote
+              ? texts.restIsGift(signed(balance))
+              : rest > 0
+              ? texts.restIsSmall(digits(rest))
+              : texts.allWasPaidIn,
+        ),
+        Say(texts.comeToOffice),
+        if (offices.isNotEmpty)
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: coloursOf(context).ground,
+              borderRadius: const BorderRadius.all(LookCorner.card),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (at, one) in offices.indexed)
+                  _Shop(one, now: session.now, isFirst: at == 0, isCalled: false),
+              ],
+            ),
+          )
+        else if (purse.isAskingShops)
+          const MoneyLoading(),
+        if (phone != null)
+          Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
+      ];
+    },
+  );
+  session.purse.closeShops();
+}
+
+/// Cash is given back in notes.
+const _smallestNote = 10_00;
 
 // --- where to pay
 
@@ -591,10 +694,13 @@ class _Step extends StatelessWidget {
 
 /// A shop with its hours, and a call before somebody drives there.
 class _Shop extends StatelessWidget {
-  const _Shop(this.shop, {required this.now, required this.isFirst});
+  const _Shop(this.shop, {required this.now, required this.isFirst, this.isCalled = true});
   final Shop shop;
   final DateTime now;
   final bool isFirst;
+
+  /// Whether a call to it stands beside it.
+  final bool isCalled;
 
   @override
   Widget build(BuildContext context) {
@@ -602,60 +708,59 @@ class _Shop extends StatelessWidget {
     final colours = coloursOf(context);
     final (:isOpen, :words) = openingOf(texts, shop, now);
     const corners = BorderRadius.all(LookCorner.full);
+    final about = MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(shop.shop, style: LookType.strong.copyWith(color: colours.ink)),
+          Text(shop.address, style: LookType.small.copyWith(color: colours.soft)),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: LookSpace.tight,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isOpen ? colours.good : colours.edge,
+                ),
+              ),
+              Flexible(
+                child: Text(words, style: LookType.label.copyWith(color: colours.ink)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    final call = Pressable(
+      label: texts.callShop(shop.shop),
+      onPress: () => unawaited(dial(shop.phone)),
+      corners: corners,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: LookSize.touch),
+        padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.hair),
+        decoration: BoxDecoration(
+          borderRadius: corners,
+          border: Border.all(color: colours.edge, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: LookSpace.tight,
+          children: [
+            LookIcon(LookIcons.call, colour: colours.ink, size: 21),
+            Text(texts.callIt, style: LookType.label.copyWith(color: colours.ink)),
+          ],
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.close),
       decoration: BoxDecoration(
         border: isFirst ? null : Border(top: BorderSide(color: colours.line)),
       ),
-      child: BesideOrBelow(
-        first: MergeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(shop.shop, style: LookType.strong.copyWith(color: colours.ink)),
-              Text(shop.address, style: LookType.small.copyWith(color: colours.soft)),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: LookSpace.tight,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isOpen ? colours.good : colours.edge,
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(words, style: LookType.label.copyWith(color: colours.ink)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        second: Pressable(
-          label: texts.callShop(shop.shop),
-          onPress: () => unawaited(dial(shop.phone)),
-          corners: corners,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: LookSize.touch),
-            padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.hair),
-            decoration: BoxDecoration(
-              borderRadius: corners,
-              border: Border.all(color: colours.edge, width: 1.5),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: LookSpace.tight,
-              children: [
-                LookIcon(LookIcons.call, colour: colours.ink, size: 21),
-                Text(texts.callIt, style: LookType.label.copyWith(color: colours.ink)),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: isCalled ? BesideOrBelow(first: about, second: call) : about,
     );
   }
 }

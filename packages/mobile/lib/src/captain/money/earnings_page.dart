@@ -178,6 +178,7 @@ class _EarningsPageState extends State<EarningsPage> {
                     Say(texts.dayAndTime(syrianDay(texts, at, widget.session.now), syrianTime(at))),
                   Values([
                     ...calculationOf(texts, price: ride.price, its: Commission(ride.toJson())),
+                    if (ride.isReturned ?? false) NameAndValue(texts.reportYes, amount(ride.amount)),
                     const ThinLine(),
                     NameAndValue(texts.received, amount(part.received)),
                     NameAndValue(texts.stayedYours, signed(part.received - part.commission)),

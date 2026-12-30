@@ -39,7 +39,9 @@ class StopStep {
       sentAt: DateTime.parse(json["sentAt"] as String).toUtc(),
       reason: StopStepReason.fromJson(json["reason"]),
       shownPrice: json.containsKey("shownPrice")
-          ? json["shownPrice"] as int?
+          ? json["shownPrice"] == null
+                ? null
+                : _readJsonInteger(json["shownPrice"])
           : null,
       additionalProperties: {
         for (final entry in json.entries)
@@ -86,4 +88,14 @@ class StopStep {
     "reason": this.reason.toJson(),
     if (this.shownPrice != null) "shownPrice": this.shownPrice,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

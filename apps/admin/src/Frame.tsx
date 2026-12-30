@@ -13,6 +13,7 @@ import {
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { goTo, useAddress } from './address.ts';
+import { countOf, DecisionsProvider, useAskedDecisions } from './decisions.ts';
 import { type Page, pagesOf } from './pages.ts';
 import { Avatar, OfflineBar } from './parts.tsx';
 import { Text, textOf } from './texts.ts';
@@ -35,6 +36,8 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const { pathname, search } = useAddress();
   const [isMenuOpen, setMenuOpen] = useState(false);
   const pages = pagesOf(person);
+  const decisions = useAskedDecisions(person, onEnded);
+  const waiting = countOf(decisions);
   const page =
     pages.find(({ path, Ones }) => path === pathname || (Ones && pathname.startsWith(`${path}/`))) ??
     pages[0];
@@ -83,6 +86,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
       <span>
         <Text id={one.name} />
       </span>
+      {one.path === '/money' && waiting > 0 && <b className="count waiting">{waiting}</b>}
     </button>
   );
   const who = (
@@ -141,9 +145,13 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
         <main key={place}>
           {problem && <Notice kind="error">{problem}</Notice>}
           {One && page ? (
-            <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
+            <DecisionsProvider value={decisions}>
+              <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
+            </DecisionsProvider>
           ) : page ? (
-            <page.Content onEnded={onEnded} person={person} />
+            <DecisionsProvider value={decisions}>
+              <page.Content onEnded={onEnded} person={person} />
+            </DecisionsProvider>
           ) : (
             <>
               <OfflineBar />

@@ -26,46 +26,64 @@ export function Question(props: Props) {
   const { text, reasons, named = [], children, go, isDanger = false, missing, isBusy, failure, onGo } = props;
   const [reason, setReason] = useState('');
   const online = useOnline();
-  const id = useId();
   return (
     <>
       <Beginning />
       <p>{text}</p>
       {children}
       {reasons && (
-        <>
-          <Chips
-            label={textOf('reason')}
-            choices={[...named, ...reasons.map((one) => textOf(one))].map((words) => ({
-              value: words,
-              words,
-            }))}
-            chosen={reason}
-            onChoose={setReason}
-          />
-          <div className="text-line">
-            <label htmlFor={id}>
-              <Text id="ownWords" />
-            </label>
-            <textarea
-              id={id}
-              rows={3}
-              value={reason}
-              onChange={(event) => setReason(event.target.value.replace(/\n/g, ' ').slice(0, LONGEST_REASON))}
-            />
-          </div>
-        </>
+        <Reasons
+          choices={[...named, ...reasons.map((one) => textOf(one))]}
+          own="ownWords"
+          reason={reason}
+          onChange={setReason}
+        />
       )}
       {failure && <Notice kind="error">{failureText(failure)}</Notice>}
       <Button
         kind={isDanger ? 'danger' : 'main'}
         busy={isBusy}
         offline={!online}
-        missing={reasons && reason.trim().length < 4 ? <Text id="needsReasonOrWords" /> : missing}
+        missing={reasons && !isReason(reason) ? <Text id="needsReasonOrWords" /> : missing}
         onPress={() => onGo(reason.trim())}
       >
         <Text id={go} />
       </Button>
+    </>
+  );
+}
+
+export const isReason = (words: string) => words.trim().length >= 4;
+type ReasonsProps = {
+  choices: string[];
+  /** Whose words they are, and who reads them. */
+  own: TextId;
+  most?: number;
+  reason: string;
+  onChange: (reason: string) => void;
+};
+/** One of a few reasons, or another one in own words. */
+export function Reasons({ choices, own, most = LONGEST_REASON, reason, onChange }: ReasonsProps) {
+  const id = useId();
+  return (
+    <>
+      <Chips
+        label={textOf('reason')}
+        choices={choices.map((words) => ({ value: words, words }))}
+        chosen={reason}
+        onChoose={onChange}
+      />
+      <div className="text-line">
+        <label htmlFor={id}>
+          <Text id={own} />
+        </label>
+        <textarea
+          id={id}
+          rows={3}
+          value={reason}
+          onChange={(event) => onChange(event.target.value.replace(/\n/g, ' ').slice(0, most))}
+        />
+      </div>
     </>
   );
 }

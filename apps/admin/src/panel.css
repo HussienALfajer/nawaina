@@ -2596,7 +2596,7 @@ button.row-link {
   order: 1;
 }
 
-.account-days h2 {
+.account-days > section > h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-close);
@@ -2605,7 +2605,7 @@ button.row-link {
   font: var(--type-label);
 }
 
-.account-days h2 span + span {
+.account-days > section > h2 span + span {
   color: var(--soft);
 }
 
@@ -2641,6 +2641,12 @@ button.row-link {
   color: var(--good);
 }
 
+.account-lines [data-gone="true"],
+.cash-table [data-gone="true"] {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
 .account-lines small {
   color: var(--soft);
   font: var(--type-office);
@@ -2648,6 +2654,53 @@ button.row-link {
 
 .account-lines .icon {
   color: var(--soft);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  margin-inline-start: var(--space-tight);
+  padding-inline: 6px;
+  border-radius: var(--corner-full);
+  color: var(--card);
+  background: var(--ink);
+  font: var(--type-small);
+  font-weight: 700;
+}
+
+/* On the dark menu. The page that is open is yellow itself. */
+:is(.rail, .phone-bar) button:not([aria-current]) .waiting,
+.phone-bar .waiting {
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.decision .person {
+  align-items: start;
+}
+
+.decision .actions {
+  justify-content: start;
+}
+
+.ask-first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-close);
+  border-radius: var(--corner-tile);
+  background: var(--ground);
 }
 
 .settling[data-waits="true"] {
@@ -2711,7 +2764,7 @@ button.row-link {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .account {
+  :is(.account, .decisions) {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2807,6 +2860,7 @@ button.row-link {
   }
 
   .phone-bar button {
+    position: relative;
     display: grid;
     gap: 2px;
     justify-items: center;
@@ -2817,6 +2871,18 @@ button.row-link {
     background: none;
     font: var(--type-small);
     cursor: pointer;
+  }
+
+  /* On the corner of the picture, so that the bar stays as high as it is. */
+  .phone-bar .waiting {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: calc(50% + 9px);
+    min-inline-size: 18px;
+    block-size: 18px;
+    margin: 0;
+    padding-inline: 4px;
+    box-shadow: 0 0 0 2px var(--on-brand);
   }
 
   .phone-bar [aria-current] {

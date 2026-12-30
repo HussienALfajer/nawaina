@@ -109,13 +109,15 @@ export async function earningsOf(
     parts: (Omit<Earnings['parts'][number], 'at'> & { at: string | null })[];
   }>`
     with mine as (
-      select r.id, r.to_name, r.received, r.state_since,
+      select r.id, r.to_name, r.state_since,
+        -- What the captain reported counts until somebody of the team says no.
+        coalesce((select n.amount from non_payment_reports n where n.ride_id = r.id and n.state <> 'refused'), r.received)
+          as received,
         -- A ride from before the commission belongs to the day on which it was ordered.
         coalesce(c.day, (r.created_at at time zone 'Asia/Damascus')::date) as day,
         coalesce(t.is_waived, true) as is_free,
-        case when t.is_waived is distinct from false or exists (
-          select from ledger_entries e join ledger_entries b on b.reverses_entry_id = e.id
-          where e.source_id = r.id and e.kind = 'commission') then 0 else c.amount end as commission
+        case when t.is_waived is distinct from false or is_commission_returned(r.id) then 0 else c.amount end
+          as commission
       from rides r left join ride_commissions c on c.ride_id = r.id left join commission_terms t on t.id = c.terms_id
       where r.captain_id = ${captainId} and r.state = 'completed'
     ), asked as (
@@ -142,7 +144,8 @@ export async function earningsOf(
           'at', case when p.ride is not null then p.at end, 'received', p.received, 'commission', p.commission,
           'isFree', p.is_free, 'rides', p.rides, 'ride', (
             select commission_shown(c.price, c.terms_id, c.room_day, c.room_month)
-              || jsonb_build_object('id', p.ride, 'to', p.destination, 'price', c.price)
+              || jsonb_build_object('id', p.ride, 'to', p.destination, 'price', c.price,
+                'isReturned', is_commission_returned(p.ride))
             from ride_commissions c where c.ride_id = p.ride)
         ) order by p.begins desc, p.at desc) from parts p), '[]') as parts
     from span s`.execute(db);

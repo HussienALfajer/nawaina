@@ -14,7 +14,7 @@ class AcceptedPaper {
       throw ArgumentError("Missing required property: date");
     }
     return AcceptedPaper(
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       date: json["date"] as String?,
       additionalProperties: {
         for (final entry in json.entries)
@@ -38,4 +38,14 @@ class AcceptedPaper {
     "version": this.version,
     "date": this.date,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

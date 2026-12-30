@@ -16,7 +16,7 @@ class TariffsInForce {
 
   factory TariffsInForce.fromJson(Map<String, Object?> json) => TariffsInForce(
     id: json["id"] as String,
-    number: json["number"] as int,
+    number: _readJsonInteger(json["number"]),
     startsAt: DateTime.parse(json["startsAt"] as String).toUtc(),
     savedAt: DateTime.parse(json["savedAt"] as String).toUtc(),
     madeBy: TariffsInForceMadeBy.fromJson(
@@ -64,4 +64,14 @@ class TariffsInForce {
     "madeBy": this.madeBy.toJson(),
     "periods": this.periods.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

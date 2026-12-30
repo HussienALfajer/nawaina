@@ -3,7 +3,7 @@ import type { DB } from '../database/schema.generated.ts';
 import { toAmount } from '../ledger/ledger.ts';
 import { hasBegun, TOLD_FOR } from './captain-money.ts';
 import type { State } from './handovers.ts';
-import type { AgentHome, Settlement } from './shapes.ts';
+import type { AgentHome, Payout, Settlement } from './shapes.ts';
 
 export const agentNumber = (short: string | number) => `A-${String(short).padStart(2, '0')}`;
 
@@ -18,17 +18,27 @@ const times = <Row extends InJson>(row: Row): Row => ({
 });
 const parts = sql`'id', h.id, 'state', handover_state(h.state, h.ends_at), 'amount', h.amount,
   'createdAt', h.created_at, 'endsAt', h.ends_at, 'endedAt',
-  case when h.answered_at is null and h.ends_at <= clock_timestamp() then h.ends_at else h.answered_at end`;
+  case when h.answered_at is null and h.ends_at <= clock_timestamp() then h.ends_at else h.answered_at end,
+  'isOutdated', was_outdated(h)`;
+/** Nothing any more once somebody has taken the last one back: «وصل تأكيده» would then be wrong. */
+const told = sql`case when not is_taken_back(h.id) then json_build_object(${parts}, 'by', s.name) end`;
 const isTold = sql`coalesce(h.answered_at, h.ends_at) > clock_timestamp() - ${TOLD_FOR}`;
 
 /** The last settlement of the agent in this row, for the page of the agent and for the panel. */
 export const lastSettlement = (agentId: string) => sql<InJson | null>`(
-  select json_build_object(${parts}, 'by', s.name)
+  select ${told}
   from cash_handovers h join staff s on s.id = h.written_by
   where h.agent_id = ${sql.ref(agentId)} and h.kind = 'settlement' and ${isTold}
   order by h.created_at desc limit 1)`;
 export const settlementIn = (value: unknown): Settlement | null =>
   value ? times(value as Settlement & InJson) : null;
+/** The same of the captain in this row, for the panel. */
+export const lastPayout = (captainId: string) => sql<InJson | null>`(
+  select ${told}
+  from cash_handovers h join staff s on s.id = h.written_by
+  where h.captain_id = ${sql.ref(captainId)} and h.kind = 'payout' and ${isTold}
+  order by h.created_at desc limit 1)`;
+export const payoutIn = (value: unknown): Payout | null => (value ? times(value as Payout & InJson) : null);
 
 /** Everything in one statement, so that what is owed and what was confirmed belong to one moment. */
 export async function agentHomeOf(db: Kysely<DB>, agentId: string): Promise<AgentHome> {
@@ -49,11 +59,10 @@ export async function agentHomeOf(db: Kysely<DB>, agentId: string): Promise<Agen
       hasBegun.as('has_begun'),
       sql<Date | null>`last.at`.as('last_settled_at'),
       sql<string>`(select coalesce(sum(t.amount), 0) from cash_handovers t where t.agent_id = g.id
-        and t.kind = 'top_up' and t.state = 'confirmed' and t.answered_at > coalesce(last.at, '-infinity'))`.as(
-        'took',
-      ),
+        and t.kind = 'top_up' and t.state = 'confirmed' and not is_taken_back(t.id)
+          and t.answered_at > coalesce(last.at, '-infinity'))`.as('took'),
       sql<string>`(select coalesce(sum(t.amount * t.share_rate / 1000), 0) from cash_handovers t
-        where t.agent_id = g.id and t.kind = 'top_up' and t.state = 'confirmed'
+        where t.agent_id = g.id and t.kind = 'top_up' and t.state = 'confirmed' and not is_taken_back(t.id)
           and t.answered_at > coalesce(last.at, '-infinity'))`.as('kept'),
       sql<(AgentHome['topUps'][number] & InJson)[]>`(
         select coalesce(json_agg(json_build_object(${parts}, 'share', h.amount * h.share_rate / 1000,
@@ -66,7 +75,8 @@ export async function agentHomeOf(db: Kysely<DB>, agentId: string): Promise<Agen
     ])
     .innerJoinLateral(
       sql<{ at: Date | null }>`(select max(s.answered_at) as at from cash_handovers s
-        where s.agent_id = g.id and s.kind = 'settlement' and s.state = 'confirmed')`.as('last'),
+        where s.agent_id = g.id and s.kind = 'settlement' and s.state = 'confirmed'
+          and not is_taken_back(s.id))`.as('last'),
       (join) => join.onTrue(),
     )
     .where('g.id', '=', agentId)

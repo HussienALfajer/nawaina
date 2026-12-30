@@ -85,15 +85,15 @@ class Ride {
     return Ride(
       id: json["id"] as String,
       number: json["number"] as String,
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       state: RideState.fromJson(json["state"]),
       vehicleType: RideVehicleType.fromJson(json["vehicleType"]),
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
-      price: json["price"] as int,
-      metres: json["metres"] as int,
-      minutes: json["minutes"] as int,
+      price: _readJsonInteger(json["price"]),
+      metres: _readJsonInteger(json["metres"]),
+      minutes: _readJsonInteger(json["minutes"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
       steps: (json["steps"] as List<Object?>)
           .map((item) => RideStep.fromJson(item as Map<String, Object?>))
@@ -233,4 +233,14 @@ class Ride {
     "code": this.code,
     "question": this.question?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

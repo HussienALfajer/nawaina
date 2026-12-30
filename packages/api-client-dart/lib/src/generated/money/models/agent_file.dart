@@ -2,6 +2,7 @@
 
 import '../../agent/models/agent_day.dart';
 import '../../agent/models/agent_line.dart';
+import 'correction.dart';
 import 'panel_agent.dart';
 
 class AgentFile {
@@ -20,6 +21,15 @@ class AgentFile {
 
     /// For `before`, to read on. Null at the end.
     required this.next,
+
+    /// What this person may still move on this account today without somebody else.
+    required this.alone,
+
+    /// The same at the start of a Syrian day.
+    required this.limit,
+
+    /// What waits for the second person.
+    required this.waiting,
     this.additionalProperties = const {},
   });
 
@@ -30,7 +40,7 @@ class AgentFile {
     return AgentFile(
       agent: PanelAgent.fromJson(json["agent"] as Map<String, Object?>),
       now: DateTime.parse(json["now"] as String).toUtc(),
-      balance: json["balance"] as int,
+      balance: _readJsonInteger(json["balance"]),
       lines: (json["lines"] as List<Object?>)
           .map((item) => AgentLine.fromJson(item as Map<String, Object?>))
           .toList(),
@@ -38,6 +48,11 @@ class AgentFile {
           .map((item) => AgentDay.fromJson(item as Map<String, Object?>))
           .toList(),
       next: json["next"] as String?,
+      alone: _readJsonInteger(json["alone"]),
+      limit: _readJsonInteger(json["limit"]),
+      waiting: (json["waiting"] as List<Object?>)
+          .map((item) => Correction.fromJson(item as Map<String, Object?>))
+          .toList(),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -61,6 +76,15 @@ class AgentFile {
   /// For `before`, to read on. Null at the end.
   final String? next;
 
+  /// What this person may still move on this account today without somebody else.
+  final int alone;
+
+  /// The same at the start of a Syrian day.
+  final int limit;
+
+  /// What waits for the second person.
+  final List<Correction> waiting;
+
   static const _knownKeys = <String>{
     "agent",
     "now",
@@ -68,6 +92,9 @@ class AgentFile {
     "lines",
     "days",
     "next",
+    "alone",
+    "limit",
+    "waiting",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -81,5 +108,18 @@ class AgentFile {
     "lines": this.lines.map((item) => item.toJson()).toList(),
     "days": this.days.map((item) => item.toJson()).toList(),
     "next": this.next,
+    "alone": this.alone,
+    "limit": this.limit,
+    "waiting": this.waiting.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

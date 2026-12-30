@@ -23,6 +23,9 @@ class BalanceLineRide {
 
     /// What was left until the cap of the day or the month before this ride.
     required this.left,
+
+    /// It was taken, and given back whole.
+    this.isReturned,
     required this.id,
     required this.to,
 
@@ -45,18 +48,21 @@ class BalanceLineRide {
       throw ArgumentError("Missing required property: to");
     }
     return BalanceLineRide(
-      amount: json["amount"] as int,
-      wouldBe: json["wouldBe"] as int,
+      amount: _readJsonInteger(json["amount"]),
+      wouldBe: _readJsonInteger(json["wouldBe"]),
       isFree: json["isFree"] as bool,
-      rate: json["rate"] as int,
+      rate: _readJsonInteger(json["rate"]),
       limit: json["limit"] == null
           ? null
           : BalanceLineRideLimit.fromJson(json["limit"]),
-      cap: json["cap"] as int?,
-      left: json["left"] as int?,
+      cap: json["cap"] == null ? null : _readJsonInteger(json["cap"]),
+      left: json["left"] == null ? null : _readJsonInteger(json["left"]),
+      isReturned: json.containsKey("isReturned")
+          ? json["isReturned"] as bool
+          : null,
       id: json["id"] as String,
       to: json["to"] as String?,
-      price: json["price"] as int,
+      price: _readJsonInteger(json["price"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -84,6 +90,9 @@ class BalanceLineRide {
   /// What was left until the cap of the day or the month before this ride.
   final int? left;
 
+  /// It was taken, and given back whole.
+  final bool? isReturned;
+
   final String id;
 
   final String? to;
@@ -99,6 +108,7 @@ class BalanceLineRide {
     "limit",
     "cap",
     "left",
+    "isReturned",
     "id",
     "to",
     "price",
@@ -116,8 +126,19 @@ class BalanceLineRide {
     "limit": this.limit?.toJson(),
     "cap": this.cap,
     "left": this.left,
+    if (this.isReturned != null) "isReturned": this.isReturned,
     "id": this.id,
     "to": this.to,
     "price": this.price,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

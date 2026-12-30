@@ -4,7 +4,8 @@ enum BalanceLineKindValue {
   topUp("topUp"),
   settlement("settlement"),
   commission("commission"),
-  correction("correction");
+  correction("correction"),
+  payout("payout");
 
   const BalanceLineKindValue(this.value);
   final String value;
@@ -22,6 +23,7 @@ sealed class BalanceLineKind {
   static const correction = BalanceLineKindKnown(
     BalanceLineKindValue.correction,
   );
+  static const payout = BalanceLineKindKnown(BalanceLineKindValue.payout);
   factory BalanceLineKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "BalanceLineKind");

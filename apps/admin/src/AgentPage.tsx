@@ -10,40 +10,18 @@ import {
   stopAgent,
   writeSettlement,
 } from '@nawaina/api-client';
-import {
-  amount,
-  Button,
-  digits,
-  Icon,
-  Nothing,
-  Notice,
-  openingHours,
-  Sheet,
-  timeLeft,
-  useOnline,
-} from '@nawaina/web';
+import { amount, Button, Icon, Nothing, Notice, openingHours, Sheet, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { AgentForm } from './AgentForm.tsx';
 import { goTo } from './address.ts';
-import {
-  Amount,
-  AmountField,
-  Big,
-  CURRENCY_OF_SYRIA,
-  NOTE,
-  Pair,
-  Rate,
-  ShopState,
-  StatementOf,
-  whichDay,
-} from './money.tsx';
+import { secondFor, TakeBack } from './correcting.tsx';
+import { CountedCash, HandOver } from './hand-over.tsx';
+import { Amount, Big, NOTE, Pair, Rate, ShopState, StatementOf, whichDay } from './money.tsx';
 import type { OnePageProps } from './pages.ts';
-import { Avatar, LoadingCards, NotOpened, NotRefreshed, OfflineBar, Pill, useToast } from './parts.tsx';
+import { Avatar, LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
 import { Question } from './Question.tsx';
-import { failureText } from './request.tsx';
 import { AGAIN_AFTER } from './rides.tsx';
 import { Text } from './texts.ts';
-import { digitsOf } from './typed.ts';
 import { useLastAnswer } from './use-last-answer.ts';
 import { useSend } from './use-send.ts';
 
@@ -144,7 +122,16 @@ function Shop({ file, readAt, person, again, onEnded }: ShopProps) {
       </div>
       <div className="account">
         <div className="account-side">
-          <Settling file={file} readAt={readAt} {...{ mayChange, again, onEnded }} />
+          <HandOver
+            kind="settlement"
+            handover={settlement}
+            who={shop}
+            now={file.now}
+            readAt={readAt}
+            mayCancel={mayChange}
+            cancel={(settlementId, options) => cancelSettlement({ path: { id: settlementId }, ...options })}
+            {...{ again, onEnded }}
+          />
           <div className="card roomy">
             <span className="quiet">
               <Text id={owes < 0 ? 'weOweHim' : 'bringsUs'} />
@@ -196,7 +183,13 @@ function Shop({ file, readAt, person, again, onEnded }: ShopProps) {
             )}
           </div>
         </div>
-        <Lines file={file} onEnded={onEnded} />
+        <Lines
+          file={file}
+          onEnded={onEnded}
+          again={again}
+          onDone={say}
+          mayTakeBack={mayChange && person.permissions.includes('correctBalances')}
+        />
       </div>
       <Sheet isOpen={open !== undefined} title={open && titles[open]} onClose={close}>
         {open === 'settle' ? (
@@ -255,196 +248,79 @@ function Change(props: Omit<Parameters<typeof AgentForm>[0], 'agents' | 'agent'>
   return failure ? <NotOpened failure={failure} onRetry={again} /> : <LoadingCards />;
 }
 
-type SettlingProps = {
-  file: AgentFile;
-  readAt: Date;
-  mayChange: boolean;
-  again: () => Promise<void>;
-  onEnded: () => void;
-};
-/** How an answer that came is still told, in milliseconds. */
-const TOLD_FOR = 15 * 60_000;
-/** What the office wrote and the agent has to confirm, and how that ended. */
-function Settling({ file, readAt, mayChange, again, onEnded }: SettlingProps) {
-  const { shop, settlement } = file.agent;
-  const { send, isBusy, failure } = useSend(onEnded);
-  const online = useOnline();
-  const waits = settlement?.state === 'waiting';
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!waits) return;
-    const timer = setInterval(() => setNow(Date.now()), 1_000);
-    return () => clearInterval(timer);
-  }, [waits]);
-  if (!settlement || settlement.state === 'cancelled') return null;
-  /** By the clock of the server, whatever this computer says. */
-  const there = Date.parse(file.now) + Math.max(0, now - readAt.getTime());
-  const { id, state, by } = settlement;
-  if (state !== 'waiting') {
-    if (there - Date.parse(settlement.endedAt ?? settlement.endsAt) > TOLD_FOR) return null;
-    return (
-      <div className="card roomy settling" key={id + state} role="status">
-        <Pill kind={state === 'confirmed' ? 'good' : 'warn'}>
-          {state === 'confirmed' ? (
-            <span>
-              <Text id="settlementConfirmed" values={{ shop, amount: amount(settlement.amount) }} />
-            </span>
-          ) : (
-            <Text id={state === 'declined' ? 'settlementDeclined' : 'settlementExpired'} />
-          )}
-        </Pill>
-        <p className="quiet">
-          {state === 'confirmed' ? (
-            <Text id="settlementBooked" values={{ name: by }} />
-          ) : (
-            <Text id="settlementNothing" />
-          )}
-        </p>
-      </div>
-    );
-  }
-  const cancel = async () => {
-    const answer = await send(
-      ['cancel', id],
-      (options) => cancelSettlement({ path: { id }, ...options }),
-      again,
-    );
-    // The agent was faster, and that is what the page has to show.
-    if (!answer) await again();
-  };
-  const isOver = failure?.problem?.code === 'handover_over';
-  return (
-    <div className="card roomy settling" data-waits="true" key={id + state} role="status">
-      <b className="with-icon">
-        <Icon name="time" />
-        <span>
-          <Text id="settlementWaits" values={{ shop, amount: amount(settlement.amount) }} />
-        </span>
-      </b>
-      <p className="quiet">
-        <Text id="settlementWaitsWhat" /> {/* A screen reader would say every second of it. */}
-        <span aria-hidden="true">
-          <Text id="timeLeft" values={{ time: timeLeft(Date.parse(settlement.endsAt) - there) }} />
-        </span>
-      </p>
-      {failure && !isOver && <Notice kind="error">{failureText(failure)}</Notice>}
-      {mayChange && (
-        <button
-          type="button"
-          className="small-button plain"
-          disabled={!online || isBusy}
-          aria-busy={isBusy}
-          onClick={cancel}
-        >
-          <Text id="cancelSettlement" />
-        </button>
-      )}
-    </div>
-  );
-}
-
 type SettleProps = {
   agent: PanelAgent;
   again: () => Promise<void>;
   onSent: () => void;
   onEnded: () => void;
 };
-/** The cash is counted first. Only what the agent confirms changes the account. */
 function Settle({ agent: { id, owes }, again, onSent, onEnded }: SettleProps) {
-  const [typed, setTyped] = useState(() => digits(Math.floor(owes / NOTE) * NOTE));
   const { send, isBusy, failure, forgetFailure } = useSend(onEnded);
-  const online = useOnline();
-  const received = Number(typed.replace(/,/g, '')) * 100;
-  const isTooMuch = received > owes;
-  const isNoNote = received % NOTE !== 0;
-  const code = failure?.problem?.code;
-  const save = async () => {
+  const save = async (counted: number) => {
     const answer = await send(
-      ['settle', id, received],
-      (options) => writeSettlement({ path: { id }, body: { amount: received }, ...options }),
+      ['settle', id, counted],
+      (options) => writeSettlement({ path: { id }, body: { amount: counted }, ...options }),
       again,
     );
     if (answer) onSent();
     // What was refused is explained by how the account stands now.
     else await again();
   };
-  const context = <Text id="heOwes" values={{ amount: amount(owes) }} />;
+  const rest = owes % NOTE;
   return (
-    <>
-      <AmountField
-        label="amountInPounds"
-        unit={CURRENCY_OF_SYRIA}
-        value={typed}
-        isWrong={isTooMuch || isNoNote}
-        onChange={(value) => {
-          const whole = digitsOf(value, 6);
-          setTyped(whole && digits(Number(whole) * 100));
-          forgetFailure();
-        }}
-      />
-      {isTooMuch ? (
-        <Notice kind="error">
-          <Text id="moreThanPossible" /> {context}
-        </Notice>
-      ) : isNoNote ? (
-        <Notice kind="error">
-          <Text id="smallestNote" />
-        </Notice>
-      ) : (
-        <p className="quiet centred">
-          {context}
-          {owes % NOTE > 0 && received === owes - (owes % NOTE) && (
-            <Text id="restStays" values={{ amount: amount(owes % NOTE) }} />
-          )}
-        </p>
-      )}
-      <p>
-        <Text id="countFirst" />
-      </p>
-      {failure && (
-        <Notice kind="error">
-          {code === 'more_than_owed' ? (
-            <Text id="moreThanPossible" />
-          ) : code === 'handover_waiting' ? (
-            <Text id="waitsAlready" />
-          ) : (
-            failureText(failure)
-          )}
-        </Notice>
-      )}
-      <Button
-        busy={isBusy}
-        offline={!online}
-        missing={
-          !received ? (
-            <Text id="writeAmount" />
-          ) : isTooMuch || isNoNote ? (
-            <Text id="checkAmount" />
-          ) : undefined
-        }
-        onPress={save}
-      >
-        <Text id="sendToAgent" />
-      </Button>
-    </>
+    <CountedCash
+      most={owes}
+      context={<Text id="heOwes" values={{ amount: amount(owes) }} />}
+      beside={(counted) =>
+        rest > 0 && counted === owes - rest && <Text id="restStays" values={{ amount: amount(rest) }} />
+      }
+      first="countFirst"
+      go="sendToAgent"
+      refusals={{ more_than_owed: 'moreThanPossible', handover_waiting: 'waitsAlready' }}
+      {...{ isBusy, failure }}
+      onTyped={forgetFailure}
+      onSend={save}
+    />
   );
 }
 
-const Lines = ({ file, onEnded }: { file: AgentFile; onEnded: () => void }) => (
+type LinesProps = {
+  file: AgentFile;
+  onEnded: () => void;
+  again: () => Promise<void>;
+  onDone: (words: ReactNode) => void;
+  mayTakeBack: boolean;
+};
+const Lines = ({ file, onEnded, again, onDone, mayTakeBack }: LinesProps) => (
   <StatementOf<AgentLine>
     first={file}
     readOlder={(before, signal) => readAgent({ path: { id: file.agent.id }, query: { before }, signal })}
     onEnded={onEnded}
-    titleOf={({ kind, captain }) =>
+    titleOf={({ kind, captain, takesBack }) =>
       kind === 'topUp' ? (
         captain
+      ) : takesBack === 'topUp' ? (
+        <Text id="tookBackTopUpOf" values={{ name: captain }} />
+      ) : takesBack === 'settlement' ? (
+        <Text id="tookBackSettlement" />
       ) : (
         <Text id={kind === 'settlement' ? 'broughtUs' : kind === 'commission' ? 'hisShare' : 'correction'} />
       )
     }
-    below={({ kind, by }) => kind === 'settlement' && by && <Text id="takenBy" values={{ name: by }} />}
+    below={({ kind, by, handoverId }) =>
+      kind === 'settlement' && (
+        <>
+          {by && <Text id="takenBy" values={{ name: by }} />}
+          {file.waiting.some((one) => one.handoverId === handoverId) && (
+            <>
+              ، <Text id="takingBackWaitsShort" />
+            </>
+          )}
+        </>
+      )
+    }
     movedBy={({ kind, amount: of }) => (kind === 'settlement' ? -of : of)}
-    details={({ kind, amount: of, share, shareRate, by }) =>
+    details={({ kind, amount: of, share, shareRate, by, takesBack, reason }) =>
       kind === 'topUp' ? (
         <>
           <Pair name={<Text id="tookCash" />}>{amount(of)}</Pair>
@@ -459,11 +335,51 @@ const Lines = ({ file, onEnded }: { file: AgentFile; onEnded: () => void }) => (
           {by && <Pair name={<Text id="whoTookIt" />}>{by}</Pair>}
         </>
       ) : (
-        <Pair name={<Text id="theAmount" />}>
-          <Amount of={of} />
-        </Pair>
+        <>
+          <Pair name={<Text id={takesBack === 'topUp' ? 'topUpWas' : 'theAmount'} />}>
+            <Amount of={takesBack === 'topUp' ? -of : of} />
+          </Pair>
+          {takesBack === 'topUp' && share !== null && share !== 0 && (
+            <Pair name={<Text id="shareWentToo" />}>{amount(Math.abs(share))}</Pair>
+          )}
+          {reason && <Pair name={<Text id="reason" />}>{reason}</Pair>}
+        </>
       )
     }
+    actions={({ kind, handoverId, isTakenBack, amount: of }, close) => {
+      if (isTakenBack) {
+        return (
+          <Notice kind="information">
+            <Text id={kind === 'settlement' ? 'settlementGone' : 'lineGone'} />
+          </Notice>
+        );
+      }
+      if (kind === 'topUp') {
+        return (
+          <p className="quiet">
+            <Text id="topUpsAtCaptain" />
+          </p>
+        );
+      }
+      if (kind !== 'settlement' || !handoverId || !mayTakeBack) return null;
+      if (file.waiting.some((one) => one.handoverId === handoverId)) {
+        return (
+          <Notice kind="information">
+            <Text id="takingBackWaits" />
+          </Notice>
+        );
+      }
+      return (
+        <TakeBack
+          kind="settlement"
+          {...{ handoverId, limit: file.limit, second: secondFor(of, file, 'agent'), onEnded, again }}
+          onDone={(words) => {
+            close();
+            onDone(words);
+          }}
+        />
+      );
+    }}
     after="owesAfter"
     nothing={<Text id="noTopUps" />}
     nothingWhat={<Text id="noTopUpsWhat" />}

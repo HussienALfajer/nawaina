@@ -1,14 +1,17 @@
 import {
-  type Balance,
+  type AccountLine,
   type BalanceLine,
+  type CaptainAccount,
   type CaptainFile,
   type CaptainHistory,
   type CaptainPaper,
+  cancelPayout,
   readCaptain,
-  readCaptainBalance,
+  readCaptainAccount,
   readCaptainHistory,
   type StaffPerson,
   showCaptainNumber,
+  writePayout,
 } from '@nawaina/api-client';
 import {
   amount,
@@ -37,7 +40,9 @@ import {
   standsOn,
   timeToAnswer,
 } from './captains.tsx';
+import { Adjust, secondFor, TakeBack } from './correcting.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
+import { CountedCash, HandOver } from './hand-over.tsx';
 import {
   Amount,
   BalanceState,
@@ -65,7 +70,7 @@ import {
   useToast,
 } from './parts.tsx';
 import { failureText } from './request.tsx';
-import { counted } from './rides.tsx';
+import { AGAIN_AFTER, counted } from './rides.tsx';
 import { isText, Text, textOf } from './texts.ts';
 import { type LastAnswer, useLastAnswer } from './use-last-answer.ts';
 import { useSend } from './use-send.ts';
@@ -117,7 +122,8 @@ const words = {
   balance: 'hisBalance',
   hisHistory: 'hisHistory',
 } as const;
-const seesMoney = ({ permissions }: StaffPerson) => permissions.includes('readMoney');
+const seesMoney = ({ permissions }: StaffPerson) =>
+  permissions.includes('readMoney') || permissions.includes('correctBalances');
 /** From «المال» the page opens on the balance. */
 const useTab = (person: StaffPerson) => {
   const { searchParams } = useAddress();
@@ -161,7 +167,7 @@ function Seen(props: Props) {
             <Tabs tabs={['overview', 'balance']} chosen={chosen ?? 'overview'} onChoose={setTab} />
           )}
           {hasMoney && chosen === 'balance' ? (
-            <HisBalance id={captain.id} onEnded={onEnded} />
+            <HisBalance captain={captain} person={person} onEnded={onEnded} />
           ) : (
             <Overview captain={captain} />
           )}
@@ -236,7 +242,7 @@ function Reviewed(props: Props) {
           {tab === 'overview' ? (
             <Overview captain={captain} />
           ) : tab === 'balance' ? (
-            <HisBalance id={id} onEnded={onEnded} />
+            <HisBalance captain={captain} person={person} onEnded={onEnded} />
           ) : (
             <File {...{ captain, tab, history, deciding, onEnded }} reader={person.name} />
           )}
@@ -323,19 +329,54 @@ function Overview({ captain }: { captain: CaptainFile }) {
   );
 }
 
-/** What he has with us, and every line that made it so. */
-function HisBalance({ id, onEnded }: { id: string; onEnded: () => void }) {
-  const send = useCallback((signal: AbortSignal) => readCaptainBalance({ path: { id }, signal }), [id]);
-  const { data, failure, again } = useLastAnswer<Balance>(send, onEnded);
+type BalanceProps = { captain: CaptainFile; person: StaffPerson; onEnded: () => void };
+/** What they have with us, every line that made it so, and what the team may do about it. */
+function HisBalance({ captain, person, onEnded }: BalanceProps) {
+  const { id, name } = captain;
+  const send = useCallback(
+    (signal: AbortSignal, byItself: boolean) =>
+      readCaptainAccount({ path: { id }, query: byItself ? { byItself: 'true' } : {}, signal }),
+    [id],
+  );
+  // Somebody stands at the counter with the cash in their hand, and says yes on their phone.
+  const { data, at, failure, again } = useLastAnswer<CaptainAccount>(send, onEnded, AGAIN_AFTER);
+  const [open, setOpen] = useState<'adjust' | 'pay'>();
+  const { say, toast } = useToast();
   const online = useOnline();
-  if (!data) {
+  if (!data || !at) {
     return failure ? <NotOpened failure={failure} onRetry={again} /> : online ? <LoadingCards /> : null;
   }
+  const [first = name] = name.split(' ');
+  const mayCorrect = person.permissions.includes('correctBalances');
+  const mayPay = person.permissions.includes('changeMoney');
+  const most = data.refund?.most ?? 0;
+  const close = () => setOpen(undefined);
+  const { alone, limit } = data;
+  /** Somebody has asked to take this line back, and nobody has said yes. */
+  const waitsForYes = ({ handoverId, ride, takesBack }: BalanceLine) =>
+    !takesBack &&
+    data.waiting.some((one) =>
+      handoverId ? one.handoverId === handoverId : ride && one.ride?.id === ride.id,
+    );
+  const done = (words: React.ReactNode) => {
+    close();
+    say(words);
+  };
   return (
     <>
       <NotRefreshed failure={failure} onRetry={again} />
       <div className="account">
         <div className="account-side">
+          <HandOver
+            kind="payout"
+            handover={data.payout}
+            who={first}
+            now={data.now}
+            readAt={at}
+            mayCancel={mayPay}
+            cancel={(payout, options) => cancelPayout({ path: { id: payout }, ...options })}
+            {...{ again, onEnded }}
+          />
           <div className="card roomy">
             <span className="quiet">
               <Text id="hisBalanceNow" />
@@ -367,41 +408,106 @@ function HisBalance({ id, onEnded }: { id: string; onEnded: () => void }) {
               )
             )}
           </div>
+          {(mayCorrect || mayPay) && (
+            <div className="card roomy">
+              <b>
+                <Text id="changeHisBalance" />
+              </b>
+              <div className="actions">
+                {mayCorrect && (
+                  <button type="button" className="small-button plain" onClick={() => setOpen('adjust')}>
+                    <Text id="addOrTake" />
+                  </button>
+                )}
+                {mayPay && (
+                  <button
+                    type="button"
+                    className="small-button plain"
+                    disabled={most === 0 || data.payout?.state === 'waiting'}
+                    onClick={() => setOpen('pay')}
+                  >
+                    <Text id="payHimBack" />
+                  </button>
+                )}
+              </div>
+              <p className="quiet small">
+                {most > 0 ? (
+                  <Text id="canBeReturned" values={{ amount: amount(most) }} />
+                ) : (
+                  <Text id="nothingToReturn" />
+                )}{' '}
+                {mayPay && <Text id="topUpInOffice" />}
+              </p>
+            </div>
+          )}
         </div>
-        <StatementOf<BalanceLine>
+        <StatementOf<AccountLine>
           first={data}
-          readOlder={(before, signal) => readCaptainBalance({ path: { id }, query: { before }, signal })}
+          readOlder={(before, signal) => readCaptainAccount({ path: { id }, query: { before }, signal })}
           onEnded={onEnded}
-          titleOf={({ kind, shop, ride }) =>
-            ride?.to ? (
-              ride.to
-            ) : kind === 'topUp' ? (
-              <Text id="topUpFrom" values={{ shop }} />
-            ) : (
-              <Text id={kind === 'commission' ? 'commissionOfRide' : 'correction'} />
-            )
-          }
-          below={({ ride }) =>
-            ride && (
-              <Text
-                id="commissionFrom"
-                values={{ rate: <Percent of={ride.rate} />, price: digits(ride.price) }}
-              />
-            )
-          }
+          titleOf={(line) => <LineTitle line={line} />}
+          below={(line) => (
+            <>
+              {line.ride &&
+                (line.takesBack ? (
+                  line.ride.to && <>، {line.ride.to}</>
+                ) : (
+                  <Text
+                    id="commissionFrom"
+                    values={{ rate: <Percent of={line.ride.rate} />, price: digits(line.ride.price) }}
+                  />
+                ))}
+              {waitsForYes(line) && (
+                <>
+                  ، <Text id="takingBackWaitsShort" />
+                </>
+              )}
+            </>
+          )}
           movedBy={({ amount: of }) => of}
-          details={({ kind, amount: of, shop, ride }) =>
-            ride ? (
-              <Calculation ride={ride} />
-            ) : (
+          details={(line) => <LineDetails line={line} />}
+          actions={(line, closeLine) => {
+            const { kind, ride, handoverId, isTakenBack } = line;
+            const waits = waitsForYes(line);
+            return (
               <>
-                <Pair name={<Text id={kind === 'topUp' ? 'paidCash' : 'theAmount'} />}>
-                  {kind === 'topUp' ? amount(of) : <Amount of={of} />}
-                </Pair>
-                {shop && <Pair name={<Text id="whoTookIt" />}>{shop}</Pair>}
+                {ride && !line.takesBack && line.isMarked && (
+                  <Notice
+                    kind="warning"
+                    {...(person.permissions.includes('readRides') && {
+                      action: { text: <Text id="openRide" />, onPress: () => goTo(`/rides/${ride.id}`) },
+                    })}
+                  >
+                    <Text id="rideIsMarked" />
+                  </Notice>
+                )}
+                {isTakenBack ? (
+                  <Notice kind="information">
+                    <Text id={ride ? 'commissionGone' : 'lineGone'} />
+                  </Notice>
+                ) : waits ? (
+                  <Notice kind="information">
+                    <Text id="takingBackWaits" />
+                  </Notice>
+                ) : (
+                  (kind === 'topUp' || kind === 'payout') &&
+                  handoverId &&
+                  mayPay &&
+                  mayCorrect && (
+                    <TakeBack
+                      {...{ kind, handoverId, limit, onEnded, again }}
+                      // An older page was read before what somebody corrected since.
+                      second={line.needsSecond ?? secondFor(Math.abs(line.amount), data, 'captain')}
+                      onDone={(words) => {
+                        closeLine();
+                        done(words);
+                      }}
+                    />
+                  )
+                )}
               </>
-            )
-          }
+            );
+          }}
           after="balanceAfter"
           nothing={<Text id="noLines" />}
           nothingWhat={<Text id="noLinesWhat" />}
@@ -409,7 +515,93 @@ function HisBalance({ id, onEnded }: { id: string; onEnded: () => void }) {
           <Text id="linesStay" />
         </StatementOf>
       </div>
+      <Sheet
+        isOpen={open !== undefined}
+        title={
+          open && (
+            <Text
+              id={open === 'adjust' ? 'balanceOf' : 'howMuchTo'}
+              values={{ name: open === 'adjust' ? name : first }}
+            />
+          )
+        }
+        onClose={close}
+      >
+        {open === 'adjust' ? (
+          <Adjust captainId={id} {...{ alone, limit, onEnded, again }} onDone={done} />
+        ) : open === 'pay' ? (
+          <PayOut captainId={id} {...{ most, onEnded, again }} onSent={close} />
+        ) : null}
+      </Sheet>
+      {toast}
     </>
+  );
+}
+
+function LineTitle({ line: { kind, shop, ride, takesBack, amount: of } }: { line: BalanceLine }) {
+  switch (takesBack) {
+    case 'topUp':
+      return <Text id="tookBackTopUpFrom" values={{ shop }} />;
+    case 'payout':
+      return <Text id="tookBackPayout" />;
+    case 'commission':
+      return <Text id="gaveCommissionBack" />;
+  }
+  if (ride?.to) return ride.to;
+  if (kind === 'topUp') return <Text id="topUpFrom" values={{ shop }} />;
+  if (kind === 'commission') return <Text id="commissionOfRide" />;
+  if (kind === 'payout') return <Text id="gaveFromBalance" />;
+  return <Text id={of > 0 ? 'addedToBalance' : 'tookFromBalance'} />;
+}
+
+function LineDetails({ line }: { line: BalanceLine }) {
+  const { kind, amount: of, shop, ride, takesBack, reason, by, approvedBy } = line;
+  if (ride && !takesBack) return <Calculation ride={ride} />;
+  return (
+    <>
+      <Pair name={<Text id={kind === 'topUp' ? 'paidCash' : kind === 'payout' ? 'gotCash' : 'theAmount'} />}>
+        {kind === 'topUp' || kind === 'payout' ? amount(Math.abs(of)) : <Amount of={of} />}
+      </Pair>
+      {kind === 'topUp' && shop && <Pair name={<Text id="whoTookIt" />}>{shop}</Pair>}
+      {ride && <Pair name={<Text id="aRide" />}>{ride.to ?? <Text id="unnamedPlace" />}</Pair>}
+      {reason && <Pair name={<Text id="reason" />}>{reason}</Pair>}
+      {by && <Pair name={<Text id={kind === 'payout' ? 'whoGaveIt' : 'whoWroteIt'} />}>{by}</Pair>}
+      {approvedBy && <Pair name={<Text id="whoApprovedIt" />}>{approvedBy}</Pair>}
+    </>
+  );
+}
+
+type PayOutProps = {
+  captainId: string;
+  most: number;
+  again: () => Promise<void>;
+  onSent: () => void;
+  onEnded: () => void;
+};
+/** Only what they paid in themselves and did not use (CAP-25). */
+function PayOut({ captainId, most, again, onSent, onEnded }: PayOutProps) {
+  const { send, isBusy, failure, forgetFailure } = useSend(onEnded);
+  const save = async (counted: number) => {
+    const answer = await send(
+      ['payOut', captainId, counted],
+      (options) => writePayout({ path: { id: captainId }, body: { amount: counted }, ...options }),
+      again,
+    );
+    if (answer) onSent();
+    // What was refused is explained by how the balance stands now.
+    else await again();
+  };
+  return (
+    <CountedCash
+      most={most}
+      context={<Text id="canBeReturned" values={{ amount: amount(most) }} />}
+      first="countTogether"
+      go="sendToCaptain"
+      refusals={{ more_than_refundable: 'moreThanPossible', handover_waiting: 'captainWaitsAlready' }}
+      {...{ isBusy, failure }}
+      onTyped={forgetFailure}
+      onSend={save}
+    />
   );
 }
 

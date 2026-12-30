@@ -51,6 +51,10 @@ const STATUS: Record<RefusalCode, number> = {
   amount_not_allowed: 409,
   more_than_owed: 409,
   terms_too_early: 409,
+  more_than_refundable: 409,
+  own_request: 403,
+  correction_closed: 409,
+  report_too_late: 409,
 };
 
 /**
@@ -76,6 +80,12 @@ export function asProblem(error: unknown): unknown {
     error.constraint === 'cash_handovers_one_settlement'
   ) {
     return new ProblemError(409, 'handover_waiting', 'Another hand-over still waits for an answer');
+  }
+  if (
+    error.constraint === 'corrections_one_per_handover' ||
+    error.constraint === 'corrections_one_per_ride'
+  ) {
+    return new ProblemError(409, 'transition_refused', 'Somebody takes this back already');
   }
   if (error.constraint === 'agents_number_key') {
     return new ProblemError(409, 'number_taken', 'Another agent has this number');

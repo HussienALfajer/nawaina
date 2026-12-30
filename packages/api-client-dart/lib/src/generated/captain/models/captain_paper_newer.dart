@@ -15,7 +15,7 @@ class CaptainPaperNewer {
   factory CaptainPaperNewer.fromJson(Map<String, Object?> json) =>
       CaptainPaperNewer(
         id: json["id"] as String,
-        version: json["version"] as int,
+        version: _readJsonInteger(json["version"]),
         state: CaptainPaperNewerState.fromJson(json["state"]),
         additionalProperties: {
           for (final entry in json.entries)
@@ -41,4 +41,14 @@ class CaptainPaperNewer {
     "version": this.version,
     "state": this.state.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

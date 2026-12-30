@@ -51,11 +51,13 @@ class ApplicationPaper {
     return ApplicationPaper(
       kind: ApplicationPaperKind.fromJson(json["kind"]),
       id: json["id"] as String?,
-      version: json["version"] as int?,
+      version: json["version"] == null
+          ? null
+          : _readJsonInteger(json["version"]),
       state: ApplicationPaperState.fromJson(json["state"]),
-      pictures: json["pictures"] as int,
+      pictures: _readJsonInteger(json["pictures"]),
       arrived: (json["arrived"] as List<Object?>)
-          .map((item) => item as int)
+          .map((item) => _readJsonInteger(item))
           .toList(),
       day: json["day"] == null
           ? null
@@ -130,4 +132,14 @@ class ApplicationPaper {
     "isReturned": this.isReturned,
     "reason": this.reason,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

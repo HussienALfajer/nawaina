@@ -12,8 +12,8 @@ class RideReceipt {
   });
 
   factory RideReceipt.fromJson(Map<String, Object?> json) => RideReceipt(
-    price: json["price"] as int,
-    received: json["received"] as int,
+    price: _readJsonInteger(json["price"]),
+    received: _readJsonInteger(json["received"]),
     at: DateTime.parse(json["at"] as String).toUtc(),
     additionalProperties: {
       for (final entry in json.entries)
@@ -40,4 +40,14 @@ class RideReceipt {
     "received": this.received,
     "at": this.at.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -59,10 +59,10 @@ class Earnings {
       earlier: json["earlier"] as String?,
       later: json["later"] as String?,
       first: json["first"] as String?,
-      received: json["received"] as int,
-      commission: json["commission"] as int,
-      kept: json["kept"] as int,
-      rides: json["rides"] as int,
+      received: _readJsonInteger(json["received"]),
+      commission: _readJsonInteger(json["commission"]),
+      kept: _readJsonInteger(json["kept"]),
+      rides: _readJsonInteger(json["rides"]),
       isFree: json["isFree"] as bool,
       parts: (json["parts"] as List<Object?>)
           .map((item) => EarningsPart.fromJson(item as Map<String, Object?>))
@@ -145,4 +145,14 @@ class Earnings {
     "isFree": this.isFree,
     "parts": this.parts.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -25,8 +25,8 @@ class TariffPeriod {
     return TariffPeriod(
       name: json["name"] as String,
       date: json["date"] as String?,
-      fromMinute: json["fromMinute"] as int,
-      toMinute: json["toMinute"] as int,
+      fromMinute: _readJsonInteger(json["fromMinute"]),
+      toMinute: _readJsonInteger(json["toMinute"]),
       rates: TariffPeriodRates.fromJson(json["rates"] as Map<String, Object?>),
       additionalProperties: {
         for (final entry in json.entries)
@@ -67,4 +67,14 @@ class TariffPeriod {
     "toMinute": this.toMinute,
     "rates": this.rates.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

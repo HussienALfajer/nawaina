@@ -125,7 +125,12 @@ p.centred,
   cursor: pointer;
 }
 
-[data-in="true"] {
+[data-gone="true"] {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
+[data-in="true"]:not([data-gone="true"]) {
   color: var(--good);
 }
 

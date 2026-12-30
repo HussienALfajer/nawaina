@@ -40,7 +40,9 @@ class CaptainPaper {
       hasPicture: json["hasPicture"] as bool,
       acceptedBy: json["acceptedBy"] as String,
       acceptedAt: DateTime.parse(json["acceptedAt"] as String).toUtc(),
-      daysLeft: json["daysLeft"] as int?,
+      daysLeft: json["daysLeft"] == null
+          ? null
+          : _readJsonInteger(json["daysLeft"]),
       endsSoon: json["endsSoon"] as bool,
       newer: json["newer"] == null
           ? null
@@ -103,4 +105,14 @@ class CaptainPaper {
     "endsSoon": this.endsSoon,
     "newer": this.newer?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

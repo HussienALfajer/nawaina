@@ -9,9 +9,9 @@ class SettingValue {
   });
 
   factory SettingValue.fromJson(Map<String, Object?> json) => SettingValue(
-    value: json["value"] as int,
-    least: json["least"] as int,
-    most: json["most"] as int,
+    value: _readJsonInteger(json["value"]),
+    least: _readJsonInteger(json["least"]),
+    most: _readJsonInteger(json["most"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,4 +35,14 @@ class SettingValue {
     "least": this.least,
     "most": this.most,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -34,12 +34,16 @@ class ChangedAgent {
       shop: json["shop"] as String,
       phone: json["phone"] as String,
       address: json["address"] as String,
-      opensAt: json["opensAt"] as int,
-      closesAt: json["closesAt"] as int,
-      closedDay: json["closedDay"] as int?,
-      ownShare: json["ownShare"] as int?,
+      opensAt: _readJsonInteger(json["opensAt"]),
+      closesAt: _readJsonInteger(json["closesAt"]),
+      closedDay: json["closedDay"] == null
+          ? null
+          : _readJsonInteger(json["closedDay"]),
+      ownShare: json["ownShare"] == null
+          ? null
+          : _readJsonInteger(json["ownShare"]),
       staffId: json["staffId"] as String?,
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -95,4 +99,14 @@ class ChangedAgent {
     "staffId": this.staffId,
     "version": this.version,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

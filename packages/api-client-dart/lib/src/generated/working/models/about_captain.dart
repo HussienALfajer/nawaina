@@ -56,10 +56,10 @@ class AboutCaptain {
       change: json["change"] == null
           ? null
           : AboutCaptainChange.fromJson(json["change"] as Map<String, Object?>),
-      draftKeptDays: json["draftKeptDays"] as int,
-      nearMetres: json["nearMetres"] as int,
-      noShowMinutes: json["noShowMinutes"] as int,
-      account: json["account"] as int,
+      draftKeptDays: _readJsonInteger(json["draftKeptDays"]),
+      nearMetres: _readJsonInteger(json["nearMetres"]),
+      noShowMinutes: _readJsonInteger(json["noShowMinutes"]),
+      account: _readJsonInteger(json["account"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -126,4 +126,14 @@ class AboutCaptain {
     "noShowMinutes": this.noShowMinutes,
     "account": this.account,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

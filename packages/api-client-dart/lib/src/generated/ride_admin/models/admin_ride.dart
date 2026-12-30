@@ -3,10 +3,12 @@
 import '../../about/models/ride_place.dart';
 import '../../home/models/city_place.dart';
 import 'admin_ride_captain2.dart';
+import 'admin_ride_commission2.dart';
 import 'admin_ride_customer.dart';
 import 'admin_ride_ended_by.dart';
 import 'admin_ride_event.dart';
 import 'admin_ride_price.dart';
+import 'admin_ride_report2.dart';
 import 'admin_ride_round.dart';
 import 'admin_ride_state.dart';
 import 'admin_ride_stop_reason.dart';
@@ -30,6 +32,12 @@ class AdminRide {
 
     /// In minor units.
     required this.received,
+
+    /// Null while the ride is on, and when it cost its captain nothing.
+    required this.commission,
+
+    /// That the customer paid less, as the captain says.
+    required this.report,
     required this.endedBy,
     required this.stopReason,
     required this.isStopDisputed,
@@ -64,6 +72,12 @@ class AdminRide {
     if (!json.containsKey("received")) {
       throw ArgumentError("Missing required property: received");
     }
+    if (!json.containsKey("commission")) {
+      throw ArgumentError("Missing required property: commission");
+    }
+    if (!json.containsKey("report")) {
+      throw ArgumentError("Missing required property: report");
+    }
     if (!json.containsKey("endedBy")) {
       throw ArgumentError("Missing required property: endedBy");
     }
@@ -76,15 +90,25 @@ class AdminRide {
     return AdminRide(
       id: json["id"] as String,
       number: json["number"] as String,
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       state: AdminRideState.fromJson(json["state"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
       vehicleType: AdminRideVehicleType.fromJson(json["vehicleType"]),
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
-      price: json["price"] as int,
-      received: json["received"] as int?,
+      price: _readJsonInteger(json["price"]),
+      received: json["received"] == null
+          ? null
+          : _readJsonInteger(json["received"]),
+      commission: json["commission"] == null
+          ? null
+          : AdminRideCommission2.fromJson(
+              json["commission"] as Map<String, Object?>,
+            ),
+      report: json["report"] == null
+          ? null
+          : AdminRideReport2.fromJson(json["report"] as Map<String, Object?>),
       endedBy: json["endedBy"] == null
           ? null
           : AdminRideEndedBy.fromJson(json["endedBy"]),
@@ -148,6 +172,12 @@ class AdminRide {
   /// In minor units.
   final int? received;
 
+  /// Null while the ride is on, and when it cost its captain nothing.
+  final AdminRideCommission2? commission;
+
+  /// That the customer paid less, as the captain says.
+  final AdminRideReport2? report;
+
   final AdminRideEndedBy? endedBy;
 
   final AdminRideStopReason? stopReason;
@@ -190,6 +220,8 @@ class AdminRide {
     "note",
     "price",
     "received",
+    "commission",
+    "report",
     "endedBy",
     "stopReason",
     "isStopDisputed",
@@ -220,6 +252,8 @@ class AdminRide {
     "note": this.note,
     "price": this.price,
     "received": this.received,
+    "commission": this.commission?.toJson(),
+    "report": this.report?.toJson(),
     "endedBy": this.endedBy?.toJson(),
     "stopReason": this.stopReason?.toJson(),
     "isStopDisputed": this.isStopDisputed,
@@ -233,4 +267,14 @@ class AdminRide {
     "events": this.events.map((item) => item.toJson()).toList(),
     "rounds": this.rounds.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

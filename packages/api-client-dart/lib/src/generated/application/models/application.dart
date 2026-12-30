@@ -92,7 +92,7 @@ class Application {
     return Application(
       id: json["id"] as String,
       number: json["number"] as String,
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       state: ApplicationState.fromJson(json["state"]),
       stage: ApplicationStage.fromJson(json["stage"]),
       firstName: json["firstName"] as String,
@@ -263,4 +263,14 @@ class Application {
     "today": this.today,
     "oldestRecord": this.oldestRecord,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

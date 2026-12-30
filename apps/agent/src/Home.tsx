@@ -237,7 +237,8 @@ function Asked({ account, endsAt, title, of, onPress }: AskedProps) {
 function Statement({ home, onEnded }: { home: Home; onEnded: () => void }) {
   const [statement, setStatement] = useState<AgentStatement>();
   const [isFailed, setFailed] = useState(false);
-  const [opened, setOpened] = useState<AgentLine>();
+  /** By its name: while it is open somebody may take it back. */
+  const [opened, setOpened] = useState<string>();
   const [isReading, setReading] = useState(false);
   const online = useOnline();
   const latest = useRef(0);
@@ -294,7 +295,7 @@ function Statement({ home, onEnded }: { home: Home; onEnded: () => void }) {
             </h2>
             <div className="card lines">
               {lines.map((line) => (
-                <button type="button" className="line" key={line.id} onClick={() => setOpened(line)}>
+                <button type="button" className="line" key={line.id} onClick={() => setOpened(line.id)}>
                   <span className="words">
                     <b>{titleOf(line)}</b>
                     <small>
@@ -330,19 +331,27 @@ function Statement({ home, onEnded }: { home: Home; onEnded: () => void }) {
           <Text id="older" />
         </Button>
       )}
-      <LineSheet line={opened} home={home} onClose={() => setOpened(undefined)} />
+      <LineSheet
+        line={statement.lines.find(({ id }) => id === opened)}
+        home={home}
+        onClose={() => setOpened(undefined)}
+      />
     </div>
   );
 }
 
-const titleOf = ({ kind, captain }: AgentLine) =>
+const titleOf = ({ kind, captain, takesBack }: AgentLine) =>
   kind === 'topUp' ? (
     captain
+  ) : takesBack === 'topUp' ? (
+    <Text id="tookBackTopUp" values={{ name: captain }} />
+  ) : takesBack === 'settlement' ? (
+    <Text id="tookBackSettlement" />
   ) : (
     <Text id={kind === 'settlement' ? 'handedOver' : kind === 'commission' ? 'commission' : 'corrected'} />
   );
-const Signed = ({ of: { kind, amount: of } }: { of: AgentLine }) => (
-  <b className="end" dir="ltr" data-in={kind !== 'settlement' && of > 0}>
+const Signed = ({ of: { kind, amount: of, isTakenBack } }: { of: AgentLine }) => (
+  <b className="end" dir="ltr" data-in={kind !== 'settlement' && of > 0} data-gone={isTakenBack}>
     {signed(kind === 'settlement' ? -of : of)}
   </b>
 );
@@ -379,11 +388,26 @@ function LineSheet({
                 <Pair name={<Text id="lineConfirmed" />}>{syrianTime(new Date(line.at))}</Pair>
               </>
             ) : (
-              <Pair name={<Text id="lineAmount" />}>{amount(line.amount)}</Pair>
+              <>
+                <Pair name={<Text id={line.takesBack === 'topUp' ? 'lineTopUpWas' : 'lineAmount'} />}>
+                  {amount(Math.abs(line.amount))}
+                </Pair>
+                {line.takesBack === 'topUp' && Boolean(line.share) && (
+                  <Pair name={<Text id="lineShareGone" />}>{amount(Math.abs(line.share ?? 0))}</Pair>
+                )}
+                {line.reason && <Pair name={<Text id="lineReason" />}>{line.reason}</Pair>}
+              </>
             )}
             <div className="rule" />
-            <Pair name={<Text id="lineAfter" />}>{amount(line.balanceAfter)}</Pair>
+            <Pair name={<Text id={line.balanceAfter < 0 ? 'lineAfterOwed' : 'lineAfter'} />}>
+              {amount(Math.abs(line.balanceAfter))}
+            </Pair>
           </dl>
+          {line.isTakenBack && (
+            <Notice kind="information">
+              <Text id="lineGone" />
+            </Notice>
+          )}
         </>
       )}
     </Sheet>

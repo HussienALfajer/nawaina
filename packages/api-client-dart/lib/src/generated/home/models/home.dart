@@ -64,13 +64,13 @@ class Home {
       pricesRiseAt: json["pricesRiseAt"] == null
           ? null
           : DateTime.parse(json["pricesRiseAt"] as String).toUtc(),
-      captainsPerRound: json["captainsPerRound"] as int,
+      captainsPerRound: _readJsonInteger(json["captainsPerRound"]),
       serviceArea: json["serviceArea"] == null
           ? null
           : (json["serviceArea"] as List<Object?>)
                 .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
                 .toList(),
-      resendOrderMinutes: json["resendOrderMinutes"] as int,
+      resendOrderMinutes: _readJsonInteger(json["resendOrderMinutes"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -128,4 +128,14 @@ class Home {
     "serviceArea": this.serviceArea?.map((item) => item.toJson()).toList(),
     "resendOrderMinutes": this.resendOrderMinutes,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

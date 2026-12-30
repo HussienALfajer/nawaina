@@ -9,7 +9,7 @@ class ApplicationTick {
 
   factory ApplicationTick.fromJson(Map<String, Object?> json) =>
       ApplicationTick(
-        version: json["version"] as int,
+        version: _readJsonInteger(json["version"]),
         isDone: json["isDone"] as bool,
         additionalProperties: {
           for (final entry in json.entries)
@@ -31,4 +31,14 @@ class ApplicationTick {
     "version": this.version,
     "isDone": this.isDone,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

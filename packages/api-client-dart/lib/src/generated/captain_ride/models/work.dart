@@ -83,7 +83,7 @@ class Work {
           .map((item) => PaperWarning.fromJson(item as Map<String, Object?>))
           .toList(),
       news: json["news"] == null ? null : WorkNews.fromJson(json["news"]),
-      account: json["account"] as int,
+      account: _readJsonInteger(json["account"]),
       money: json.containsKey("money")
           ? CaptainMoney.fromJson(json["money"] as Map<String, Object?>)
           : null,
@@ -156,4 +156,14 @@ class Work {
     "account": this.account,
     if (this.money != null) "money": this.money?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

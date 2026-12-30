@@ -35,7 +35,7 @@ class FinishStep {
       accuracy: json["accuracy"] as num?,
       happenedAt: DateTime.parse(json["happenedAt"] as String).toUtc(),
       sentAt: DateTime.parse(json["sentAt"] as String).toUtc(),
-      received: json["received"] as int,
+      received: _readJsonInteger(json["received"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -77,4 +77,14 @@ class FinishStep {
     "sentAt": this.sentAt.toUtc().toIso8601String(),
     "received": this.received,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -83,6 +83,8 @@ export type Numbers = {
   unconfirmedTopUpsPerHour: number;
   /** With a balance for so many rides or fewer the captain is warned (CAP-16). */
   balanceWarningRides: number;
+  /** So long after the end of a ride its captain may say that the customer paid less (F012). */
+  nonPaymentHours: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -150,6 +152,7 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   agentLookupsPerDay: [10, 1_000],
   unconfirmedTopUpsPerHour: [3, 100],
   balanceWarningRides: [1, 20],
+  nonPaymentHours: [1, 168],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */

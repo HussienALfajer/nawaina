@@ -2809,6 +2809,74 @@
         ]
       }
     },
+    "/v1/captain/rides/{id}/non-payment": {
+      "post": {
+        "description": "The customer paid less than the price.",
+        "operationId": "reportNonPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaidLess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The team asks the customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainRide"
+        ]
+      }
+    },
     "/v1/captain/rides/{id}": {
       "get": {
         "operationId": "getCaptainRide",
@@ -7181,7 +7249,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "What agents brought today",
+            "description": "What came in and went out today",
             "content": {
               "application/json": {
                 "schema": {
@@ -7716,6 +7784,553 @@
           "Money"
         ]
       }
+    },
+    "/v1/admin/corrections/captains/{id}/balance": {
+      "get": {
+        "operationId": "readCaptainAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,15}$"
+            },
+            "description": "`next` of the page before"
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The balance, and what may be done with it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainAccount"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/decisions": {
+      "get": {
+        "operationId": "readDecisions",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "enum": [
+                "true"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What waits for somebody of the team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decisions"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/corrections": {
+      "post": {
+        "operationId": "correct",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCorrection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Posted, or waiting for a second person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/corrections/{id}/approve": {
+      "post": {
+        "operationId": "approveCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/corrections/{id}/refuse": {
+      "post": {
+        "operationId": "refuseCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nothing was posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/corrections/{id}/withdraw": {
+      "post": {
+        "operationId": "withdrawCorrection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nothing was posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/non-payments/{id}": {
+      "post": {
+        "operationId": "decideNonPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NonPaymentDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The captain reads the answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NonPaymentResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/non-payments/{id}/number": {
+      "post": {
+        "description": "Writes a line in the log.",
+        "operationId": "showReportedNumber",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The number of the customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShownNumber"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/captains/{id}/payouts": {
+      "post": {
+        "operationId": "writePayout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPayout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It waits for the captain",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnePayout"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
+    },
+    "/v1/admin/payouts/{id}/cancel": {
+      "post": {
+        "operationId": "cancelPayout",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Nothing was posted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnePayout"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Corrections"
+        ]
+      }
     }
   },
   "info": {
@@ -8218,7 +8833,8 @@
                 "reviewCaptains",
                 "changePlaces",
                 "readMoney",
-                "changeMoney"
+                "changeMoney",
+                "correctBalances"
               ]
             },
             "description": "The panel hides what is not in here. The server refuses it."
@@ -8433,7 +9049,7 @@
                   "type": "string"
                 },
                 "ride": {
-                  "description": "With number_shown: N-1041.",
+                  "description": "With number_shown, and a commission given back: N-1041.",
                   "type": "string"
                 },
                 "whose": {
@@ -8441,10 +9057,14 @@
                   "type": "string"
                 },
                 "amount": {
-                  "description": "With a settlement: in minor units.",
+                  "description": "With a settlement, a payout or a correction: in minor units.",
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "corrected": {
+                  "description": "With a correction: amount, topUp, settlement, payout or commission, as in Correction.",
+                  "type": "string"
                 },
                 "changed": {
                   "description": "With agent_changed: phone, shop, address, hours, share, office. More are added later.",
@@ -8711,7 +9331,8 @@
               "reviewCaptains",
               "changePlaces",
               "readMoney",
-              "changeMoney"
+              "changeMoney",
+              "correctBalances"
             ]
           },
           "isOn": {
@@ -10788,6 +11409,23 @@
                 "$ref": "#/components/schemas/SummaryCommission"
               }
             ]
+          },
+          "report": {
+            "type": "object",
+            "description": "That the customer paid less, for the captain alone (F012).",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NonPaymentReport"
+              }
+            ]
+          },
+          "reportUntil": {
+            "description": "Until then it can be reported. Null when it cannot any more.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -10851,6 +11489,10 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "isReturned": {
+            "description": "It was taken, and given back whole.",
+            "type": "boolean"
+          },
           "day": {
             "type": "string",
             "format": "date",
@@ -10867,6 +11509,43 @@
           "cap",
           "left",
           "day"
+        ]
+      },
+      "NonPaymentReport": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "accepted",
+              "refused"
+            ],
+            "description": "`sent` also while a second person of the team has to say yes."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the customer paid, as the captain said."
+          },
+          "returned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The commission that came back with the yes."
+          },
+          "words": {
+            "nullable": true,
+            "description": "The answer of the team with a no.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "amount",
+          "returned",
+          "words"
         ]
       },
       "CurrentRide": {
@@ -11259,6 +11938,10 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "isReturned": {
+            "description": "It was taken, and given back whole.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -11467,6 +12150,23 @@
                 "$ref": "#/components/schemas/RideCommission"
               }
             ]
+          },
+          "report": {
+            "type": "object",
+            "description": "That the customer paid less, for the captain alone (F012).",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NonPaymentReport"
+              }
+            ]
+          },
+          "reportUntil": {
+            "description": "Until then it can be reported. Null when it cannot any more.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -11808,8 +12508,26 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "kind": {
+            "description": "`payout`: cash of ours into the hand of the captain. Older servers know only top-ups.",
+            "type": "string",
+            "enum": [
+              "topUp",
+              "payout"
+            ]
+          },
           "shop": {
+            "type": "string",
+            "description": "Who took the cash of a top-up. With a payout our office, if it has a name."
+          },
+          "by": {
+            "description": "With a payout: the first name of whoever counted the cash.",
+            "nullable": true,
             "type": "string"
+          },
+          "isOutdated": {
+            "description": "It was said yes to, and could not be posted: the account had changed while it waited.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -11906,6 +12624,20 @@
           "accuracy",
           "takenAt",
           "sentAt"
+        ]
+      },
+      "PaidLess": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000000,
+            "description": "What the customer paid, less than the price. In minor units."
+          }
+        },
+        "required": [
+          "amount"
         ]
       },
       "FromHere": {
@@ -12327,6 +13059,26 @@
             "maximum": 9007199254740991,
             "description": "In minor units."
           },
+          "commission": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null while the ride is on, and when it cost its captain nothing.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRideCommission"
+              }
+            ]
+          },
+          "report": {
+            "type": "object",
+            "nullable": true,
+            "description": "That the customer paid less, as the captain says.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRideReport"
+              }
+            ]
+          },
           "endedBy": {
             "nullable": true,
             "type": "string",
@@ -12419,6 +13171,8 @@
           "note",
           "price",
           "received",
+          "commission",
+          "report",
           "endedBy",
           "stopReason",
           "isStopDisputed",
@@ -12431,6 +13185,59 @@
           "prices",
           "events",
           "rounds"
+        ]
+      },
+      "AdminRideCommission": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "taken",
+              "waiting",
+              "returned"
+            ],
+            "description": "`waiting`: somebody asked to give it back, and a second person has to say yes."
+          },
+          "needsSecond": {
+            "type": "boolean",
+            "description": "Whether this person cannot give it back alone."
+          }
+        },
+        "required": [
+          "amount",
+          "state",
+          "needsSecond"
+        ]
+      },
+      "AdminRideReport": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "sent",
+              "waiting",
+              "accepted",
+              "refused"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "state",
+          "amount"
         ]
       },
       "AdminRideCustomer": {
@@ -15171,6 +15978,10 @@
           "by": {
             "type": "string",
             "description": "Who of the team wrote it."
+          },
+          "isOutdated": {
+            "description": "It was said yes to, and could not be posted: the account had changed while it waited.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -15237,14 +16048,15 @@
               "topUp",
               "settlement",
               "commission",
-              "correction"
+              "correction",
+              "payout"
             ]
           },
           "amount": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "The whole cash of a top-up or a settlement. For anything else, by how much more the agent owes."
+            "description": "The whole cash of a top-up or a settlement, below zero when that top-up was taken back. For anything else, by how much more the agent owes."
           },
           "balanceAfter": {
             "type": "integer",
@@ -15257,6 +16069,34 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "takesBack": {
+            "description": "With a correction: what it takes back whole. Null when somebody wrote an amount.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "topUp",
+              "settlement",
+              "payout",
+              "commission",
+              null
+            ]
+          },
+          "isTakenBack": {
+            "description": "A newer line took it back.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "With a correction, as somebody of the team wrote it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "handoverId": {
+            "description": "Of a top-up, a settlement or a payout.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "captain": {
             "nullable": true,
             "description": "Who paid a top-up.",
@@ -15264,7 +16104,7 @@
           },
           "share": {
             "nullable": true,
-            "description": "What the agent keeps of a top-up.",
+            "description": "What the agent keeps of a top-up, or lost with it when it was taken back.",
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -15438,6 +16278,14 @@
                 "$ref": "#/components/schemas/FreeMonth"
               }
             ]
+          },
+          "refund": {
+            "description": "What was paid in and not used, and so may be given back in cash (CAP-25).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Refund"
+              }
+            ]
           }
         },
         "required": [
@@ -15459,7 +16307,8 @@
               "topUp",
               "settlement",
               "commission",
-              "correction"
+              "correction",
+              "payout"
             ]
           },
           "amount": {
@@ -15479,6 +16328,34 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "takesBack": {
+            "description": "With a correction: what it takes back whole. Null when somebody wrote an amount.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "topUp",
+              "settlement",
+              "payout",
+              "commission",
+              null
+            ]
+          },
+          "isTakenBack": {
+            "description": "A newer line took it back.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "With a correction, as somebody of the team wrote it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "handoverId": {
+            "description": "Of a top-up, a settlement or a payout.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "shop": {
             "nullable": true,
             "description": "Who took the cash of a top-up.",
@@ -15493,6 +16370,16 @@
                 "$ref": "#/components/schemas/LineRide"
               }
             ]
+          },
+          "by": {
+            "description": "The first name of whoever corrected it or gave the cash back.",
+            "nullable": true,
+            "type": "string"
+          },
+          "approvedBy": {
+            "description": "The first name of the second person, where one was needed.",
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -15552,6 +16439,10 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "isReturned": {
+            "description": "It was taken, and given back whole.",
+            "type": "boolean"
           },
           "id": {
             "type": "string",
@@ -15699,6 +16590,20 @@
         "required": [
           "rides",
           "wouldBe"
+        ]
+      },
+      "Refund": {
+        "type": "object",
+        "properties": {
+          "most": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In whole notes of 10 SYP."
+          }
+        },
+        "required": [
+          "most"
         ]
       },
       "Earnings": {
@@ -15931,6 +16836,10 @@
           },
           "phone": {
             "type": "string"
+          },
+          "isOffice": {
+            "description": "An office of ours, where cash is given back too.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -16396,6 +17305,25 @@
             "nullable": true,
             "description": "For `before`, to read on. Null at the end.",
             "type": "string"
+          },
+          "alone": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What this person may still move on this account today without somebody else."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same at the start of a Syrian day."
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            },
+            "description": "What waits for the second person."
           }
         },
         "required": [
@@ -16404,7 +17332,162 @@
           "balance",
           "lines",
           "days",
-          "next"
+          "next",
+          "alone",
+          "limit",
+          "waiting"
+        ]
+      },
+      "Correction": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "amount",
+              "topUp",
+              "settlement",
+              "payout",
+              "commission"
+            ],
+            "description": "`amount`: by hand. Everything else is what is taken back."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Above zero the captain gets it, or the agent owes it again."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "$ref": "#/components/schemas/CorrectionBy"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "captain": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CorrectionCaptain"
+              }
+            ]
+          },
+          "agent": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CorrectionAgent"
+              }
+            ]
+          },
+          "ride": {
+            "type": "object",
+            "nullable": true,
+            "description": "Whose commission is given back.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CorrectionRide"
+              }
+            ]
+          },
+          "handoverId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "reason",
+          "by",
+          "at",
+          "captain",
+          "agent",
+          "ride",
+          "handoverId"
+        ]
+      },
+      "CorrectionBy": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CorrectionCaptain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CorrectionAgent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CorrectionRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number"
         ]
       },
       "OfficeCash": {
@@ -16419,7 +17502,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "What must be in the box from this Syrian day."
+            "description": "What must be in the box from this Syrian day. Below zero more went out than came in."
           },
           "settlements": {
             "type": "array",
@@ -16442,19 +17525,33 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "settlement",
+              "payout"
+            ]
+          },
           "agentId": {
+            "nullable": true,
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "shop": {
+            "type": "string",
+            "description": "Who brought it. Empty with a payout."
+          },
+          "captain": {
+            "nullable": true,
+            "description": "Who took it home, with a payout.",
             "type": "string"
           },
           "amount": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "In minor units."
+            "description": "Below zero it left the box."
           },
           "by": {
             "type": "string"
@@ -16463,15 +17560,22 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isTakenBack": {
+            "type": "boolean",
+            "description": "It was written wrongly, and is not in the sum."
           }
         },
         "required": [
           "id",
+          "kind",
           "agentId",
           "shop",
+          "captain",
           "amount",
           "by",
-          "at"
+          "at",
+          "isTakenBack"
         ]
       },
       "NewAgent": {
@@ -16844,6 +17948,604 @@
         },
         "required": [
           "seen"
+        ]
+      },
+      "CaptainAccount": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "balance": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AccountLine"
+            },
+            "description": "The newest first."
+          },
+          "next": {
+            "nullable": true,
+            "description": "For `before`, to read on. Null at the end.",
+            "type": "string"
+          },
+          "standing": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalanceStanding"
+              }
+            ]
+          },
+          "terms": {
+            "description": "What counts now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionTerms"
+              }
+            ]
+          },
+          "announced": {
+            "description": "What comes, the soonest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncedTerms"
+            }
+          },
+          "caps": {
+            "description": "Of the present Syrian day and month, under the terms of now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CapsSoFar"
+              }
+            ]
+          },
+          "free": {
+            "type": "object",
+            "description": "This month, while it is free: the rides, and what they would have cost.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreeMonth"
+              }
+            ]
+          },
+          "refund": {
+            "description": "What was paid in and not used, and so may be given back in cash (CAP-25).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Refund"
+              }
+            ]
+          },
+          "payout": {
+            "type": "object",
+            "nullable": true,
+            "description": "The last one, as long as it waits and for an hour after its end.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptainPayout"
+              }
+            ]
+          },
+          "alone": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What this person may still move on this account today without somebody else."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same at the start of a Syrian day."
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            },
+            "description": "What waits for the second person."
+          }
+        },
+        "required": [
+          "now",
+          "balance",
+          "lines",
+          "next",
+          "payout",
+          "alone",
+          "limit",
+          "waiting"
+        ]
+      },
+      "AccountLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "topUp",
+              "settlement",
+              "commission",
+              "correction",
+              "payout"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "balanceAfter": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "takesBack": {
+            "description": "With a correction: what it takes back whole. Null when somebody wrote an amount.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "topUp",
+              "settlement",
+              "payout",
+              "commission",
+              null
+            ]
+          },
+          "isTakenBack": {
+            "description": "A newer line took it back.",
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "With a correction, as somebody of the team wrote it.",
+            "nullable": true,
+            "type": "string"
+          },
+          "handoverId": {
+            "description": "Of a top-up, a settlement or a payout.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "shop": {
+            "nullable": true,
+            "description": "Who took the cash of a top-up.",
+            "type": "string"
+          },
+          "ride": {
+            "type": "object",
+            "description": "What a commission comes from.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineRide"
+              }
+            ]
+          },
+          "by": {
+            "description": "The first name of whoever corrected it or gave the cash back.",
+            "nullable": true,
+            "type": "string"
+          },
+          "approvedBy": {
+            "description": "The first name of the second person, where one was needed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "isMarked": {
+            "type": "boolean",
+            "description": "Its ride carries a mark, so the commission can be given back from there."
+          },
+          "needsSecond": {
+            "nullable": true,
+            "description": "Why this person cannot take this hand-over back alone: it is above the limit, they have moved too much today for this captain or this agent, or the share of the agent brings it above the limit.",
+            "type": "string",
+            "enum": [
+              "limit",
+              "captain",
+              "agent",
+              "share",
+              null
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "balanceAfter",
+          "at",
+          "shop",
+          "isMarked",
+          "needsSecond"
+        ]
+      },
+      "CaptainPayout": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "confirmed",
+              "declined",
+              "cancelled",
+              "expired"
+            ],
+            "description": "Only `confirmed` moved money. `expired`: nobody answered in time."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Until then the other side may answer."
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "by": {
+            "type": "string",
+            "description": "Who of the team counted the cash."
+          },
+          "isOutdated": {
+            "description": "It was said yes to, and could not be posted: the account had changed while it waited.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "amount",
+          "createdAt",
+          "endsAt",
+          "endedAt",
+          "by"
+        ]
+      },
+      "Decisions": {
+        "type": "object",
+        "properties": {
+          "corrections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            },
+            "description": "The oldest first."
+          },
+          "refused": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            },
+            "description": "What this person asked for and somebody refused within a day."
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WaitingReport"
+            },
+            "description": "The oldest first."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What one person moves alone on one account in a Syrian day."
+          }
+        },
+        "required": [
+          "corrections",
+          "refused",
+          "reports",
+          "limit"
+        ]
+      },
+      "WaitingReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "ride": {
+            "$ref": "#/components/schemas/ReportedRide"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the customer paid, as the captain says now."
+          },
+          "commission": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What comes back with a yes."
+          },
+          "needsSecond": {
+            "type": "boolean",
+            "description": "Whether a yes of this person waits for somebody else."
+          },
+          "captain": {
+            "$ref": "#/components/schemas/ReportingCaptain"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/ReportedCustomer"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "ride",
+          "amount",
+          "commission",
+          "needsSecond",
+          "captain",
+          "customer"
+        ]
+      },
+      "ReportedRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "to": {
+            "nullable": true,
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "received": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the captain confirmed when the ride ended."
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "to",
+          "price",
+          "received"
+        ]
+      },
+      "ReportingCaptain": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ReportedCustomer": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "hiddenNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "firstName",
+          "hiddenNumber"
+        ]
+      },
+      "NewCorrection": {
+        "type": "object",
+        "properties": {
+          "captainId": {
+            "description": "With `amount`.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "amount": {
+            "description": "In minor units. Below zero it is taken away.",
+            "type": "integer",
+            "minimum": -10000000,
+            "maximum": 10000000
+          },
+          "handoverId": {
+            "description": "A top-up, a settlement or a payout to take back whole.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "rideId": {
+            "description": "A ride with a mark, whose commission is given back.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$",
+            "description": "The captain and the agent read it."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CorrectionResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "posted",
+              "refused",
+              "withdrawn"
+            ],
+            "description": "`waiting`: above what one person does alone, so somebody else says yes."
+          }
+        },
+        "required": [
+          "id",
+          "state"
+        ]
+      },
+      "NonPaymentDecision": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "paidLess": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              }
+            },
+            "required": [
+              "paidLess"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "paidLess": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "words": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$",
+                "description": "What the captain reads."
+              }
+            },
+            "required": [
+              "paidLess",
+              "words"
+            ]
+          }
+        ]
+      },
+      "NonPaymentResult": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "waiting",
+              "refused"
+            ],
+            "description": "`waiting`: the commission is above what one person gives back alone."
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "NewPayout": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 100000000000,
+            "multipleOf": 1000,
+            "description": "In minor units, a multiple of 10 SYP."
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "OnePayout": {
+        "type": "object",
+        "properties": {
+          "payout": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptainPayout"
+              }
+            ]
+          }
+        },
+        "required": [
+          "payout"
         ]
       }
     }

@@ -53,20 +53,20 @@ class AgentHome {
     return AgentHome(
       now: DateTime.parse(json["now"] as String).toUtc(),
       agent: AgentAbout.fromJson(json["agent"] as Map<String, Object?>),
-      owes: json["owes"] as int,
+      owes: _readJsonInteger(json["owes"]),
       since: AgentSince.fromJson(json["since"] as Map<String, Object?>),
       settleBy: json["settleBy"] == null
           ? null
           : DateTime.parse(json["settleBy"] as String).toUtc(),
       isLate: json["isLate"] as bool,
-      settlementDays: json["settlementDays"] as int,
+      settlementDays: _readJsonInteger(json["settlementDays"]),
       lastSettledAt: json["lastSettledAt"] == null
           ? null
           : DateTime.parse(json["lastSettledAt"] as String).toUtc(),
-      topUpMax: json["topUpMax"] as int,
+      topUpMax: _readJsonInteger(json["topUpMax"]),
       topUpsOpen: json["topUpsOpen"] as bool,
       hasBegun: json["hasBegun"] as bool,
-      handoverMinutes: json["handoverMinutes"] as int,
+      handoverMinutes: _readJsonInteger(json["handoverMinutes"]),
       supportPhone: json["supportPhone"] as String?,
       topUps: (json["topUps"] as List<Object?>)
           .map((item) => AgentTopUp.fromJson(item as Map<String, Object?>))
@@ -158,4 +158,14 @@ class AgentHome {
     "topUps": this.topUps.map((item) => item.toJson()).toList(),
     "settlement": this.settlement?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

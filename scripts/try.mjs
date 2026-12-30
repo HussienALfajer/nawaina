@@ -25,6 +25,10 @@
 //                                              pounds below zero; or nothing is taken. Without the seven days of notice
 //   pnpm try commission --device emulator-5580 the captain app at work with nothing on the balance: a ride that costs, the
 //                                              pause and its end, the balance and the earnings. Before `pnpm try money`
+//   pnpm try correct --device emulator-5580    the captain app at work: a customer who paid less is reported and the team says
+//                                              yes, cash comes back and is taken back, and the lines of the balance. It
+//                                              begins with `terms 200` and a top-up of 300
+//   pnpm try team yes | no | payout <pounds> | cancel   what the office does about the captain of --captain
 //   pnpm try sheet <name> <picture> ...        pictures side by side
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -40,7 +44,7 @@ import { adb } from './mobile.mjs';
 import { buildServer, node, output, root, serverBuild } from './run.mjs';
 
 const HELP =
-  'Say what: `pnpm try borrow|return|enter|ride|lead|terms|commission|money|phone|customer|shop|sheet`. The head of scripts/try.mjs explains each.';
+  'Say what: `pnpm try borrow|return|enter|ride|lead|terms|commission|money|correct|phone|customer|shop|team|sheet`. The head of scripts/try.mjs explains each.';
 const folder = resolve(root, 'build/try');
 const picture = (name) => join(folder, `${name}.png`);
 mkdirSync(folder, { recursive: true });
@@ -273,6 +277,21 @@ async function terms(margin) {
   });
 }
 
+/** The invented owner in the office. The server tells the phone, as if somebody had pressed it in the panel. */
+async function team([does, pounds]) {
+  if (!process.env.DATABASE_URL) process.env.NAWAINA_DEVELOPMENT ??= 'true';
+  if (!process.env.BUILD_FOLDER) await buildServer();
+  const number = `+963${values.captain.slice(1)}`;
+  const amount = does === 'payout' ? [String(Number(pounds) * 100)] : [];
+  await node([`${serverBuild()}/play-prepare.js`, 'team', number, does ?? '', ...amount], {
+    cwd: 'apps/server',
+    env: {
+      ...process.env,
+      DATABASE_URL: process.env.DATABASE_URL || databaseUrl('nawaina_server', 'POSTGRES_SERVER_PASSWORD'),
+    },
+  });
+}
+
 /** Invented people who are signed in, as `pnpm play` makes them. */
 async function people() {
   if (!process.env.DATABASE_URL) process.env.NAWAINA_DEVELOPMENT ??= 'true';
@@ -469,9 +488,61 @@ async function commission() {
   await sheet('commission', taken);
 }
 
+/** A mistake is put right, and the rest of the balance goes home (S-022). */
+async function correct() {
+  await terms('200');
+  const { phone, has, tap, connect } = await openPhone();
+  await connect();
+  await has(texts.waitForNext, 40);
+  await topUp(300);
+  await has(texts.didYouPay);
+  await tap(texts.yesPaid.split('{')[0].trim());
+  await has(texts.topUpArrived);
+  await tap(texts.done);
+  await ride('correct-ride', { isPaidLess: true });
+  const taken = [];
+  const shot = async (name) => {
+    await sleep(1_200);
+    const file = `correct-${String(taken.length + 1).padStart(2, '0')}-${name}`;
+    await phone.screenshot(file);
+    taken.push(picture(file));
+  };
+  await team(['payout', '100']);
+  await has(texts.didYouReceive);
+  await shot('question');
+  await tap(texts.close);
+  await tap(texts.didYouReceiveAmount.split('{')[0].trim());
+  await has(texts.didYouReceive);
+  await tap(texts.yesReceived.split('{')[0].trim());
+  await has(texts.moneyGivenBack);
+  await shot('given-back');
+  await tap(texts.done);
+  await team(['payout', '50']);
+  await has(texts.didYouReceive);
+  await team(['cancel']);
+  await has(texts.teamTookItBack);
+  await shot('taken-back');
+  await tap(texts.done);
+  await tap(texts.tabRides);
+  await has(texts.reportYes);
+  await shot('my-rides');
+  await tap(texts.tabWork);
+  await tap(texts.myBalance);
+  await has(texts.reportYes);
+  await shot('balance');
+  await tap(texts.reportYes);
+  await has(texts.theReason);
+  await shot('a-correction');
+  await tap(texts.close);
+  await sheet('correct', taken);
+}
+
 // ---- One whole ride
 
-async function ride(name = values.offline ? 'ride-offline' : values.asked ? 'ride-asked' : 'ride') {
+async function ride(
+  name = values.offline ? 'ride-offline' : values.asked ? 'ride-asked' : 'ride',
+  { isPaidLess = false } = {},
+) {
   const opened = await openPhone();
   const { phone, has, tap, digits, connect } = opened;
   const taken = [];
@@ -525,9 +596,23 @@ async function ride(name = values.offline ? 'ride-offline' : values.asked ? 'rid
     await phone.standAt(to);
     await tap(texts.weArrived, 30);
     await shot('cash');
-    await tap(texts.iReceived.replace('{amount}', (price / 100).toLocaleString('en-US')));
-    await has(texts.goOnWorking);
-    await shot('end');
+    if (isPaidLess) {
+      await tap(texts.iReceivedOther);
+      await digits('50');
+      await tap(texts.recordAmount.replace('{amount}', '50'));
+      await has(texts.tellNawaina);
+      await shot('paid-less');
+      await tap(texts.tellNawaina);
+      await has(texts.reportSent);
+      await shot('reported');
+      await team(['yes']);
+      await has(texts.reportYes);
+      await shot('commission-back');
+    } else {
+      await tap(texts.iReceived.replace('{amount}', (price / 100).toLocaleString('en-US')));
+      await has(texts.goOnWorking);
+      await shot('end');
+    }
     if (line) {
       line.mend();
       await has([texts.balanceNow, texts.wouldHaveBeen], 60);
@@ -807,6 +892,8 @@ try {
   else if (what === 'terms' && (rest[0] === 'free' || Number(rest[0]) >= 0)) await terms(rest[0]);
   else if (what === 'commission') await commission();
   else if (what === 'money') await money();
+  else if (what === 'correct') await correct();
+  else if (what === 'team') await team(rest);
   else if (what === 'phone' && rest.length > 0) await phoneSteps(rest);
   else if (what === 'customer') await customer(rest);
   else if (what === 'shop') await shop(rest);

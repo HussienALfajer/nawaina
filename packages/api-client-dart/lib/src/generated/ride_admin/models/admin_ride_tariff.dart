@@ -28,17 +28,17 @@ class AdminRideTariff {
 
   factory AdminRideTariff.fromJson(Map<String, Object?> json) =>
       AdminRideTariff(
-        opening: json["opening"] as int,
+        opening: _readJsonInteger(json["opening"]),
         inside: AdminRideTariffInside.fromJson(
           json["inside"] as Map<String, Object?>,
         ),
         outside: AdminRideTariffOutside.fromJson(
           json["outside"] as Map<String, Object?>,
         ),
-        minutes: json["minutes"] as int,
-        minutesAmount: json["minutesAmount"] as int,
-        minimum: json["minimum"] as int,
-        price: json["price"] as int,
+        minutes: _readJsonInteger(json["minutes"]),
+        minutesAmount: _readJsonInteger(json["minutesAmount"]),
+        minimum: _readJsonInteger(json["minimum"]),
+        price: _readJsonInteger(json["price"]),
         startsAt: DateTime.parse(json["startsAt"] as String).toUtc(),
         period: json["period"] as String,
         additionalProperties: {
@@ -97,4 +97,14 @@ class AdminRideTariff {
     "startsAt": this.startsAt.toUtc().toIso8601String(),
     "period": this.period,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

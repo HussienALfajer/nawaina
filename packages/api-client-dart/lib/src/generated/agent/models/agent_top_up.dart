@@ -32,15 +32,15 @@ class AgentTopUp {
     return AgentTopUp(
       id: json["id"] as String,
       state: AgentTopUpState.fromJson(json["state"]),
-      amount: json["amount"] as int,
+      amount: _readJsonInteger(json["amount"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
       endsAt: DateTime.parse(json["endsAt"] as String).toUtc(),
       endedAt: json["endedAt"] == null
           ? null
           : DateTime.parse(json["endedAt"] as String).toUtc(),
       captain: FoundCaptain.fromJson(json["captain"] as Map<String, Object?>),
-      share: json["share"] as int,
-      shareRate: json["shareRate"] as int,
+      share: _readJsonInteger(json["share"]),
+      shareRate: _readJsonInteger(json["shareRate"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -97,4 +97,14 @@ class AgentTopUp {
     "share": this.share,
     "shareRate": this.shareRate,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

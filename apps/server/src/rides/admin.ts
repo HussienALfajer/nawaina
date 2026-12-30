@@ -79,6 +79,22 @@ const AdminRide = z
     note: z.string().nullable(),
     price: Money,
     received: Money.nullable(),
+    commission: z
+      .object({
+        amount: Money,
+        state: z
+          .enum(['taken', 'waiting', 'returned'])
+          .describe('`waiting`: somebody asked to give it back, and a second person has to say yes.'),
+        needsSecond: z.boolean().describe('Whether this person cannot give it back alone.'),
+      })
+      .meta({ id: 'AdminRideCommission' })
+      .nullable()
+      .describe('Null while the ride is on, and when it cost its captain nothing.'),
+    report: z
+      .object({ state: z.enum(['sent', 'waiting', 'accepted', 'refused']), amount: Money })
+      .meta({ id: 'AdminRideReport' })
+      .nullable()
+      .describe('That the customer paid less, as the captain says.'),
     endedBy: z.enum(['customer', 'captain', 'system']).nullable(),
     stopReason: Stopped,
     isStopDisputed: z.boolean(),
@@ -236,7 +252,7 @@ const metresTo = (place: 'r.from_place' | 'r.to_place') =>
   sql`round(st_distance(e.place, ${sql.ref(place)}))::int`;
 
 /** One statement after the other in one picture of the database, so that they tell of the same moment. */
-const readRide = (database: Kysely<DB>, id: string): Promise<AdminRide> =>
+const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<AdminRide> =>
   database
     .transaction()
     .setIsolationLevel('repeatable read')
@@ -263,6 +279,16 @@ const readRide = (database: Kysely<DB>, id: string): Promise<AdminRide> =>
           placeOf('r.from_place').$notNull().as('from'),
           placeOf('r.to_place').$notNull().as('to'),
           placeOf('w.place').as('position'),
+          sql<AdminRide['commission']>`(
+            select json_build_object('amount', m.amount, 'state', case
+              when is_commission_returned(r.id) then 'returned'
+              when exists (select from corrections x where x.ride_id = r.id and x.state = 'waiting') then 'waiting'
+              else 'taken' end,
+              'needsSecond', m.amount > left_alone('captain_balance', r.captain_id, ${person.id}))
+            from ride_commissions m join commission_terms t on t.id = m.terms_id
+            where m.ride_id = r.id and m.amount > 0 and not t.is_waived)`.as('commission'),
+          sql<AdminRide['report']>`(select json_build_object('state', n.state, 'amount', n.amount)
+            from non_payment_reports n where n.ride_id = r.id)`.as('report'),
         ])
         .where('r.id', '=', id)
         .executeTakeFirst();
@@ -345,6 +371,7 @@ const readRide = (database: Kysely<DB>, id: string): Promise<AdminRide> =>
         note: ride.note,
         price: Number(prices.at(-1)?.price),
         received: ride.received === null ? null : Number(ride.received),
+        ...{ commission: ride.commission, report: ride.report },
         endedBy: ride.ended_by as AdminRide['endedBy'],
         stopReason: ride.stop_reason as AdminRide['stopReason'],
         isStopDisputed: ride.is_stop_disputed,
@@ -436,8 +463,12 @@ export class RideAdminController {
   @ApiQuery({ name: 'byItself', required: false, enum: ['true'], description: ByItself.description ?? '' })
   @ApiResponse({ status: 200, description: 'One ride with all that happened', standardSchema: AdminRide })
   @Failure()
-  one(@Param('id') id: string, @Query({ schema: OneQuery }) _query: object): Promise<AdminRide> {
-    return readRide(this.#database, idIn(id));
+  one(
+    @Staff() person: Person,
+    @Param('id') id: string,
+    @Query({ schema: OneQuery }) _query: object,
+  ): Promise<AdminRide> {
+    return readRide(this.#database, idIn(id), person);
   }
 
   @Post(':id/numbers')

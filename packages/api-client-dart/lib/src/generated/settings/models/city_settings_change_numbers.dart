@@ -17,31 +17,31 @@ class CitySettingsChangeNumbers {
   factory CitySettingsChangeNumbers.fromJson(Map<String, Object?> json) =>
       CitySettingsChangeNumbers(
         captainsPerRound: json.containsKey("captainsPerRound")
-            ? json["captainsPerRound"] as int
+            ? _readJsonInteger(json["captainsPerRound"])
             : null,
         offerSeconds: json.containsKey("offerSeconds")
-            ? json["offerSeconds"] as int
+            ? _readJsonInteger(json["offerSeconds"])
             : null,
         searchSeconds: json.containsKey("searchSeconds")
-            ? json["searchSeconds"] as int
+            ? _readJsonInteger(json["searchSeconds"])
             : null,
         pickupMaxMetres: json.containsKey("pickupMaxMetres")
-            ? json["pickupMaxMetres"] as int
+            ? _readJsonInteger(json["pickupMaxMetres"])
             : null,
         noShowMinutes: json.containsKey("noShowMinutes")
-            ? json["noShowMinutes"] as int
+            ? _readJsonInteger(json["noShowMinutes"])
             : null,
         startCodeTries: json.containsKey("startCodeTries")
-            ? json["startCodeTries"] as int
+            ? _readJsonInteger(json["startCodeTries"])
             : null,
         signInCodeMinutes: json.containsKey("signInCodeMinutes")
-            ? json["signInCodeMinutes"] as int
+            ? _readJsonInteger(json["signInCodeMinutes"])
             : null,
         signInCodeTries: json.containsKey("signInCodeTries")
-            ? json["signInCodeTries"] as int
+            ? _readJsonInteger(json["signInCodeTries"])
             : null,
         messagesPerNumberPerDay: json.containsKey("messagesPerNumberPerDay")
-            ? json["messagesPerNumberPerDay"] as int
+            ? _readJsonInteger(json["messagesPerNumberPerDay"])
             : null,
         additionalProperties: {
           for (final entry in json.entries)
@@ -97,4 +97,14 @@ class CitySettingsChangeNumbers {
     if (this.messagesPerNumberPerDay != null)
       "messagesPerNumberPerDay": this.messagesPerNumberPerDay,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -12,7 +12,7 @@ export const BEFORE = /^\d{1,15}$/;
 
 const KIND: Record<EntryKind, AgentLine['kind']> = {
   ...{ top_up: 'topUp', agent_share: 'topUp', settlement: 'settlement', commission: 'commission' },
-  ...{ manual_adjustment: 'correction', reversal: 'correction' },
+  ...{ manual_adjustment: 'correction', reversal: 'correction', payout: 'payout' },
 };
 
 /** Entries under one key are one thing for a person: a top-up and its share are one line. */
@@ -33,6 +33,12 @@ async function linesOf(
     captain: string | null;
     by: string | null;
     ride: BalanceLine['ride'];
+    handover_id: string | null;
+    takes_back: BalanceLine['takesBack'];
+    is_taken_back: boolean;
+    reason: string | null;
+    corrected_by: string | null;
+    approved_by: string | null;
     now: Date;
     total: string;
   }>`
@@ -42,24 +48,37 @@ async function linesOf(
       from ledger_accounts a join ledger_lines l on l.account_id = a.id join ledger_entries e on e.id = l.entry_id
       where a.kind = ${kind} and a.owner_id = ${ownerId}
     ), together as (
-      select max(number) as number, sum(amount) as amount, (array_agg(balance order by number desc))[1] as balance,
+      select idempotency_key, max(number) as number, sum(amount) as amount, (array_agg(balance order by number desc))[1] as balance,
         (array_agg(kind order by position))[1] as kind, source_id, min(posted_at) as at
       from mine group by idempotency_key, source_id
     )
     select coalesce(t.number, 0) as number, t.amount, t.balance, t.kind, t.at, h.amount as handed, h.share_rate,
       g.shop, k.first_name || ' ' || k.last_name as captain, s.name as by,
-      case when t.kind = 'commission' then (
-        select commission_shown(c.price, c.terms_id, c.room_day, c.room_month)
-          || jsonb_build_object('id', r.id, 'to', r.to_name, 'price', c.price)
-        from ride_commissions c join rides r on r.id = c.ride_id where c.ride_id = t.source_id
-      ) end as ride, clock_timestamp() as now,
+      case when t.kind = 'commission' or c.kind = 'commission' then (
+        select commission_shown(m.price, m.terms_id, m.room_day, m.room_month)
+          || jsonb_build_object('id', r.id, 'to', r.to_name, 'price', m.price)
+        from ride_commissions m join rides r on r.id = m.ride_id where m.ride_id = coalesce(c.ride_id, t.source_id)
+      ) end as ride, h.id as handover_id,
+      case when c.kind = 'commission' then 'commission' when c.kind = 'handover' then
+        case h.kind when 'top_up' then 'topUp' else h.kind end end as takes_back,
+      exists (
+        select from ledger_entries e join ledger_entries b on b.reverses_entry_id = e.id
+        where e.idempotency_key = t.idempotency_key and e.source_id = t.source_id
+      ) as is_taken_back,
+      -- One from before there were corrections has its reason only in the ledger.
+      coalesce(c.reason, (select e.reason from ledger_entries e
+        where e.idempotency_key = t.idempotency_key and e.source_id = t.source_id and e.position = 1)) as reason,
+      split_part(a.name, ' ', 1) as corrected_by, split_part(o.name, ' ', 1) as approved_by, clock_timestamp() as now,
       coalesce((select sum(amount) from mine), 0) as total
     from (select) as always
     left join (
       select * from together where ${before ?? null}::bigint is null or number < ${before ?? null}::bigint
       order by number desc limit ${PAGE + 1}
     ) t on true
-    left join cash_handovers h on h.id = t.source_id
+    left join corrections c on c.id = t.source_id
+    left join staff a on a.id = c.asked_by
+    left join staff o on o.id = c.approved_by
+    left join cash_handovers h on h.id = coalesce(c.handover_id, t.source_id)
     left join agents g on g.id = h.agent_id and h.kind = 'top_up'
     left join captains k on k.id = h.captain_id
     left join staff s on s.id = h.written_by
@@ -82,6 +101,8 @@ async function linesOf(
       },
       ...{ at: row.at.toISOString(), handed: row.handed === null ? null : toAmount(row.handed) },
       ...{ shareRate: row.share_rate, shop: row.shop, captain: row.captain, by: row.by, ride: row.ride },
+      ...{ handoverId: row.handover_id, takesBack: row.takes_back, isTakenBack: row.is_taken_back },
+      ...{ reason: row.reason, correctedBy: row.corrected_by, approvedBy: row.approved_by },
     })),
   };
 }
@@ -96,8 +117,10 @@ export async function balanceStatement(db: Kysely<DB>, captainId: string, before
     ...rest,
     ...about,
     lines: rows.map(
-      ({ id, kind, amount, balanceAfter, at, shop, ride }): BalanceLine => ({
-        ...{ id, kind, amount, balanceAfter, at, shop, ride },
+      ({ handed: _, shareRate: __, captain: ___, correctedBy, by, ...line }): BalanceLine => ({
+        ...line,
+        // First names: a captain needs no more to ask about it.
+        by: correctedBy ?? (line.kind === 'payout' ? (by?.split(' ')[0] ?? null) : null),
       }),
     ),
   };
@@ -107,7 +130,7 @@ export async function balanceStatement(db: Kysely<DB>, captainId: string, before
 async function aboutBalance(
   db: Kysely<DB>,
   captainId: string,
-): Promise<Required<Pick<Balance, 'standing' | 'terms' | 'announced' | 'caps' | 'free'>>> {
+): Promise<Required<Pick<Balance, 'standing' | 'terms' | 'announced' | 'caps' | 'free' | 'refund'>>> {
   const today = sql`(clock_timestamp() at time zone 'Asia/Damascus')::date`;
   const month = sql`date_trunc('month', ${today})::date`;
   const { rows } = await sql<
@@ -118,9 +141,10 @@ async function aboutBalance(
       month: string;
       free_rides: number;
       would_be: string;
+      refundable: string;
     }
   >`
-    select ${standingColumns}, to_jsonb(t) as now_terms,
+    select ${standingColumns}, to_jsonb(t) as now_terms, refundable(me.id)::text as refundable,
       (select coalesce(jsonb_agg(a order by a.starts_at), '[]') from announced_terms() a) as announced,
       commissions_between(me.id, ${today}, ${today}, false)::text as today,
       commissions_between(me.id, ${month}, ${today}, false)::text as month,
@@ -138,6 +162,7 @@ async function aboutBalance(
       day: { taken: toAmount(row.today), cap: terms.capDay },
       month: { taken: toAmount(row.month), cap: terms.capMonth },
     },
+    refund: { most: toAmount(row.refundable) },
     free: row.now_terms.is_waived ? { rides: row.free_rides, wouldBe: toAmount(row.would_be) } : null,
   };
 }
@@ -149,17 +174,19 @@ export async function agentStatement(
 ): Promise<AgentStatement> {
   const account = { kind: 'top_up_agent', ownerId: agentId } as const;
   const { rows, ...rest } = await linesOf(db, account, before);
-  const lines = rows.map(({ handed, shareRate, shop: _, ride: __, ...line }): AgentLine => {
-    const isTopUp = line.kind === 'topUp' && handed !== null && shareRate !== null;
-    return {
-      ...line,
-      // What was counted by hand, and not by how much the debt changed.
-      amount: handed ?? line.amount,
-      share: isTopUp ? (handed * shareRate) / 1_000 : null,
-      shareRate: isTopUp ? shareRate : null,
-      by: line.kind === 'settlement' ? line.by : null,
-    };
-  });
+  const lines = rows.map(
+    ({ handed, shareRate, shop: _, ride: __, correctedBy: ___, approvedBy: ____, ...line }): AgentLine => {
+      const isTopUp = handed !== null && shareRate !== null;
+      return {
+        ...line,
+        // What was counted by hand, and not by how much the debt changed.
+        amount: line.takesBack === 'topUp' && handed !== null ? -handed : (handed ?? line.amount),
+        share: isTopUp ? (handed * shareRate) / 1_000 : null,
+        shareRate: isTopUp ? shareRate : null,
+        by: line.kind === 'settlement' ? line.by : null,
+      };
+    },
+  );
   return { ...rest, lines, days: await daysOf(db, agentId, lines) };
 }
 
@@ -175,6 +202,7 @@ async function daysOf(db: Kysely<DB>, agentId: string, lines: AgentLine[]): Prom
     .where('agent_id', '=', agentId)
     .where('kind', '=', 'top_up')
     .where('state', '=', 'confirmed')
+    .where(sql<boolean>`not is_taken_back(id)`)
     .where('answered_at', '>=', dayOf(oldest))
     .where('answered_at', '<', sql<Date>`${dayOf(newest)} + interval '1 day'`)
     .groupBy(syrianDay)

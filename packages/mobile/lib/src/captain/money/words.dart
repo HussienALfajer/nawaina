@@ -23,6 +23,9 @@ class Commission {
   /// The same while it is free: what it would have been.
   int get wouldBe => json['wouldBe'] as int;
   bool get isFree => json['isFree'] as bool;
+
+  /// It was taken, and given back whole.
+  bool get isReturned => json['isReturned'] == true;
   int get rate => json['rate'] as int;
 
   /// `ride`, `day` or `month`: the cap that made it less than the rate says.

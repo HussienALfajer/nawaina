@@ -10,7 +10,7 @@ class RefusalReason {
   });
 
   factory RefusalReason.fromJson(Map<String, Object?> json) => RefusalReason(
-    version: json["version"] as int,
+    version: _readJsonInteger(json["version"]),
     reason: json["reason"] as String,
     additionalProperties: {
       for (final entry in json.entries)
@@ -33,4 +33,14 @@ class RefusalReason {
     "version": this.version,
     "reason": this.reason,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

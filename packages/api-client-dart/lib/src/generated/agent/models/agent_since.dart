@@ -14,9 +14,9 @@ class AgentSince {
   });
 
   factory AgentSince.fromJson(Map<String, Object?> json) => AgentSince(
-    before: json["before"] as int,
-    took: json["took"] as int,
-    share: json["share"] as int,
+    before: _readJsonInteger(json["before"]),
+    took: _readJsonInteger(json["took"]),
+    share: _readJsonInteger(json["share"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -43,4 +43,14 @@ class AgentSince {
     "took": this.took,
     "share": this.share,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

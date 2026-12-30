@@ -11,8 +11,8 @@ class CapSoFar {
   });
 
   factory CapSoFar.fromJson(Map<String, Object?> json) => CapSoFar(
-    taken: json["taken"] as int,
-    cap: json["cap"] as int,
+    taken: _readJsonInteger(json["taken"]),
+    cap: _readJsonInteger(json["cap"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,4 +35,14 @@ class CapSoFar {
     "taken": this.taken,
     "cap": this.cap,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

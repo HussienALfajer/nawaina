@@ -12,7 +12,7 @@ class TariffPreviewCheaperOutsideItem {
 
   factory TariffPreviewCheaperOutsideItem.fromJson(Map<String, Object?> json) =>
       TariffPreviewCheaperOutsideItem(
-        period: json["period"] as int,
+        period: _readJsonInteger(json["period"]),
         vehicleType: TariffPreviewCheaperOutsideItemVehicleType.fromJson(
           json["vehicleType"],
         ),
@@ -37,4 +37,14 @@ class TariffPreviewCheaperOutsideItem {
     "period": this.period,
     "vehicleType": this.vehicleType.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

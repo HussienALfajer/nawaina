@@ -18,6 +18,7 @@ import { may } from '../staff/roles.ts';
 import type { Person } from '../staff/sessions.ts';
 import { Cash, Page } from './agent.controller.ts';
 import { hasBegun } from './captain-money.ts';
+import { Alone, aloneOn } from './corrections.controller.ts';
 import { cancel, cancelWaitingSettlement, cancelWaitingTopUps, writeSettlement } from './handovers.ts';
 import {
   MoneyPage,
@@ -79,7 +80,9 @@ const Agents = z
   })
   .meta({ id: 'Agents' });
 type Agents = z.infer<typeof Agents>;
-const AgentFile = z.object({ agent: PanelAgent, ...AgentStatement.shape }).meta({ id: 'AgentFile' });
+const AgentFile = z
+  .object({ agent: PanelAgent, ...AgentStatement.shape, ...Alone })
+  .meta({ id: 'AgentFile' });
 type AgentFile = z.infer<typeof AgentFile>;
 
 const Limited = z.object({ value: z.int(), least: z.int(), most: z.int() }).meta({ id: 'SettingValue' });
@@ -181,17 +184,22 @@ export class MoneyController {
   })
   @Failure()
   async agent(
+    @Staff() person: Person,
     @Param('id') id: string,
     @Query({ schema: PolledPage }) { before }: PolledPage,
   ): Promise<AgentFile> {
     const agent = await panelAgent(this.#database, idIn(id));
-    return { agent, ...(await agentStatement(this.#database, id, before)) };
+    const [statement, alone] = await Promise.all([
+      agentStatement(this.#database, id, before),
+      aloneOn(this.#database, person, { agentId: id }),
+    ]);
+    return { agent, ...statement, ...alone };
   }
 
   @Get('office-cash')
   @StaffOnly('readMoney')
   @ApiOperation({ operationId: 'readOfficeCash' })
-  @ApiResponse({ status: 200, description: 'What agents brought today', standardSchema: OfficeCash })
+  @ApiResponse({ status: 200, description: 'What came in and went out today', standardSchema: OfficeCash })
   @Failure()
   cash(): Promise<OfficeCash> {
     return officeCash(this.#database);
@@ -348,7 +356,8 @@ export class MoneyController {
   @Failure()
   cancel(@IdempotencyKey() key: string, @Staff() person: Person, @Param('id') id: string): Promise<OneAgent> {
     return this.#once(key, person, { cancelSettlement: id }, async (trx) => {
-      const { agent_id: subject, amount } = await cancel(trx, idIn(id), { staffId: person.id });
+      const row = await cancel(trx, idIn(id), { staffId: person.id, kind: 'settlement' });
+      const [subject, amount] = [row.agent_id as string, row.amount];
       const written = { action: 'settlement_cancelled', subject, new: { handover: id, amount } } as const;
       await writeLog(trx, { ...written, ...by(person) });
       return subject;

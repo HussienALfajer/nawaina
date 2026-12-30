@@ -44,7 +44,7 @@ class TermsPage {
       announced: (json["announced"] as List<Object?>)
           .map((item) => AnnouncedTerms.fromJson(item as Map<String, Object?>))
           .toList(),
-      seen: json["seen"] as int,
+      seen: _readJsonInteger(json["seen"]),
       limits: TermsLimits.fromJson(json["limits"] as Map<String, Object?>),
       additionalProperties: {
         for (final entry in json.entries)
@@ -103,4 +103,14 @@ class TermsPage {
     "seen": this.seen,
     "limits": this.limits.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

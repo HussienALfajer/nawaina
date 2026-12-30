@@ -34,6 +34,8 @@ export type Page = {
   icon: IconName;
   /** Without it the server refuses what the page asks for, so the page is not in the menu. */
   permission: StaffPerson['permissions'][number];
+  /** Another one that is enough for a part of the page. */
+  or?: Page['permission'];
   Content: ComponentType<PersonalPageProps>;
   /** Below it: the page of one of its things, which has an address of its own. */
   Ones?: {
@@ -64,7 +66,8 @@ const PAGES: Page[] = [
   },
   {
     ...{ path: '/money', name: 'money', icon: 'wallet', permission: 'readMoney', Content: MoneyPage },
-    Ones: [{ name: 'agent', Content: AgentPage }],
+    or: 'correctBalances',
+    Ones: [{ name: 'agent', permission: 'readMoney', Content: AgentPage }],
   },
   { path: '/tariff', name: 'pricesPage', icon: 'price', permission: 'changePrices', Content: PricesPage },
   { path: '/borders', name: 'bordersPage', icon: 'zone', permission: 'changeAreas', Content: BordersPage },
@@ -78,4 +81,4 @@ const PAGES: Page[] = [
 ];
 
 export const pagesOf = ({ permissions }: StaffPerson): Page[] =>
-  PAGES.filter(({ permission }) => permissions.includes(permission));
+  PAGES.filter(({ permission, or }) => permissions.includes(permission) || (or && permissions.includes(or)));

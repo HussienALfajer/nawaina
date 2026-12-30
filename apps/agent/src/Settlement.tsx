@@ -39,19 +39,28 @@ const TITLES = {
 /** The office says that it has the cash. Only the agent's own word makes it count. */
 export function Settlement({ account, settlement, isOpen, onClose, onEnded, onNews }: Props) {
   const { home } = account;
-  const { state, by } = settlement;
+  const { state, by, isOutdated } = settlement;
   const done = (
     <Button kind="secondary" onPress={onClose}>
       <Text id="done" />
     </Button>
   );
   const what: Record<'cancelled' | 'declined' | 'expired', ReactNode> = {
-    cancelled: <Text id="settleTakenBackWhat" values={{ amount: amount(settlement.amount) }} />,
+    // Their yes came, and what they owe had become less meanwhile.
+    cancelled: isOutdated ? (
+      <Text id="settleOutdated" />
+    ) : (
+      <Text id="settleTakenBackWhat" values={{ amount: amount(settlement.amount) }} />
+    ),
     declined: <Text id="settleDeclined" />,
     expired: <Text id="settleLate" values={{ minutes: timeLeft(home.handoverMinutes * MINUTE_MS) }} />,
   };
   return (
-    <Sheet isOpen={isOpen} title={<Text id={TITLES[state]} />} onClose={onClose}>
+    <Sheet
+      isOpen={isOpen}
+      title={<Text id={isOutdated ? 'settleNothing' : TITLES[state]} />}
+      onClose={onClose}
+    >
       {state === 'waiting' ? (
         <Question account={account} settlement={settlement} onEnded={onEnded} onNews={onNews} />
       ) : state === 'confirmed' ? (

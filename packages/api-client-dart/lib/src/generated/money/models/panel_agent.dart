@@ -65,17 +65,21 @@ class PanelAgent {
       shop: json["shop"] as String,
       phone: json["phone"] as String,
       address: json["address"] as String,
-      opensAt: json["opensAt"] as int,
-      closesAt: json["closesAt"] as int,
-      closedDay: json["closedDay"] as int?,
-      share: json["share"] as int,
-      ownShare: json["ownShare"] as int?,
+      opensAt: _readJsonInteger(json["opensAt"]),
+      closesAt: _readJsonInteger(json["closesAt"]),
+      closedDay: json["closedDay"] == null
+          ? null
+          : _readJsonInteger(json["closedDay"]),
+      share: _readJsonInteger(json["share"]),
+      ownShare: json["ownShare"] == null
+          ? null
+          : _readJsonInteger(json["ownShare"]),
       staff: json["staff"] == null
           ? null
           : PanelAgentStaff.fromJson(json["staff"] as Map<String, Object?>),
       isActive: json["isActive"] as bool,
-      version: json["version"] as int,
-      owes: json["owes"] as int,
+      version: _readJsonInteger(json["version"]),
+      owes: _readJsonInteger(json["owes"]),
       settleBy: json["settleBy"] == null
           ? null
           : DateTime.parse(json["settleBy"] as String).toUtc(),
@@ -183,4 +187,14 @@ class PanelAgent {
     "lastSettledAt": this.lastSettledAt?.toUtc().toIso8601String(),
     "settlement": this.settlement?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

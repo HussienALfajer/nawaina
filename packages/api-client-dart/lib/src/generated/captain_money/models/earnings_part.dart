@@ -45,10 +45,10 @@ class EarningsPart {
       at: json["at"] == null
           ? null
           : DateTime.parse(json["at"] as String).toUtc(),
-      received: json["received"] as int,
-      commission: json["commission"] as int,
+      received: _readJsonInteger(json["received"]),
+      commission: _readJsonInteger(json["commission"]),
       isFree: json["isFree"] as bool,
-      rides: json["rides"] as int,
+      rides: _readJsonInteger(json["rides"]),
       ride: json.containsKey("ride")
           ? json["ride"] == null
                 ? null
@@ -117,4 +117,14 @@ class EarningsPart {
     "rides": this.rides,
     if (this.ride != null) "ride": this.ride?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

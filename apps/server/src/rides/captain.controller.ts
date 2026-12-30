@@ -4,11 +4,24 @@ import { z } from 'zod';
 import { CityPlace } from '../city/place.ts';
 import { Database } from '../database/database.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
+import { report } from '../money/corrections.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
+
 import { type Action, CaptainRides, type Sent } from './captain-rides.ts';
 import { idIn, OneRide } from './customer.controller.ts';
+import { onceForPhone } from './once.ts';
 import { Bearer, ForPhones, personAtRide, personIn } from './person.ts';
-import { CaptainRide, CaptainWay, listRides, RideList, rideForCaptain, Work, workOf } from './shapes.ts';
+import {
+  CaptainRide,
+  CaptainWay,
+  listRides,
+  RideList,
+  RideSummary,
+  rideForCaptain,
+  summaryForCaptain,
+  Work,
+  workOf,
+} from './shapes.ts';
 
 const SetWork = z.object({ atWork: z.boolean() }).meta({ id: 'SetWork' });
 type SetWork = z.infer<typeof SetWork>;
@@ -58,6 +71,11 @@ const Finish = Step.extend({ received: Amount.describe('The cash, in minor units
   id: 'FinishStep',
 });
 type Finish = z.infer<typeof Finish>;
+
+const PaidLess = z
+  .object({ amount: Amount.describe('What the customer paid, less than the price. In minor units.') })
+  .meta({ id: 'PaidLess' });
+type PaidLess = z.infer<typeof PaidLess>;
 
 const Shown = (description = 'The ride as it is now. One that had ended meanwhile stays as it ended.') =>
   ApiResponse({ status: 200, description, standardSchema: CaptainRide });
@@ -163,6 +181,29 @@ export class CaptainRideController {
   async list(@Bearer() token: string | undefined): Promise<RideList> {
     const captainId = await personIn(this.#sessions, token, 'captain');
     return listRides(this.#database, 'r.captain_id', captainId);
+  }
+
+  /** Also by one who is suspended: it is about a ride that is over. */
+  @Post('rides/:id/non-payment')
+  @HttpCode(200)
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({ operationId: 'reportNonPayment', description: 'The customer paid less than the price.' })
+  @ApiResponse({ status: 200, description: 'The team asks the customer', standardSchema: RideSummary })
+  async reportNonPayment(
+    @IdempotencyKey() key: string,
+    @Bearer() token: string | undefined,
+    @Param('id') id: string,
+    @Body({ schema: PaidLess }) { amount }: PaidLess,
+  ): Promise<RideSummary> {
+    const captainId = await personIn(this.#sessions, token, 'captain');
+    const rideId = idIn(id);
+    const request = { key, personId: captainId, asked: ['non-payment', rideId, amount] };
+    await onceForPhone(this.#database, request, async (trx) => {
+      await report(trx, { rideId, captainId, amount });
+      return { rideId };
+    });
+    return summaryForCaptain(this.#database, rideId, captainId);
   }
 
   @Get('rides/:id')

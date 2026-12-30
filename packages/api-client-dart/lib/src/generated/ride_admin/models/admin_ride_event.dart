@@ -46,9 +46,11 @@ class AdminRideEvent {
       at: DateTime.parse(json["at"] as String).toUtc(),
       receivedAt: DateTime.parse(json["receivedAt"] as String).toUtc(),
       captain: json["captain"] as String?,
-      metresAway: json["metresAway"] as int?,
+      metresAway: json["metresAway"] == null
+          ? null
+          : _readJsonInteger(json["metresAway"]),
       reason: json["reason"] as String?,
-      amount: json["amount"] as int?,
+      amount: json["amount"] == null ? null : _readJsonInteger(json["amount"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -106,4 +108,14 @@ class AdminRideEvent {
     "reason": this.reason,
     "amount": this.amount,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

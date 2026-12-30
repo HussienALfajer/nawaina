@@ -349,6 +349,7 @@ const SWITCHED = [
   'changePlaces',
   'readMoney',
   'changeMoney',
+  'correctBalances',
 ] as const;
 const OWNERS = ['can_changePrices', 'can_readLog'] as const;
 
@@ -436,6 +437,12 @@ function Permissions({ first, again, say, onEnded }: PermissionsProps) {
               <tr key={permission}>
                 <th scope="row">
                   <Text id={`can_${permission}`} />
+                  {permission === 'changeMoney' && (
+                    <small className="quiet">
+                      {' '}
+                      <Text id="can_changeMoney_more" />
+                    </small>
+                  )}
                 </th>
                 <td>{always}</td>
                 {ROLES.map((role) => {

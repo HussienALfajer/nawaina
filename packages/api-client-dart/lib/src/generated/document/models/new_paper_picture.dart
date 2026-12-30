@@ -17,7 +17,7 @@ class NewPaperPicture {
       NewPaperPicture(
         applicationId: json["applicationId"] as String,
         kind: NewPaperPictureKind.fromJson(json["kind"]),
-        part: json["part"] as int,
+        part: _readJsonInteger(json["part"]),
         picture: json["picture"] as String,
         additionalProperties: {
           for (final entry in json.entries)
@@ -51,4 +51,14 @@ class NewPaperPicture {
     "part": this.part,
     "picture": this.picture,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

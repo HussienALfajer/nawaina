@@ -8,7 +8,7 @@ class SeenAgent {
   });
 
   factory SeenAgent.fromJson(Map<String, Object?> json) => SeenAgent(
-    version: json["version"] as int,
+    version: _readJsonInteger(json["version"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -27,4 +27,14 @@ class SeenAgent {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "version": this.version,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

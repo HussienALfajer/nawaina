@@ -15,6 +15,7 @@ import {
   Icon,
   Notice,
   Sheet,
+  signed,
   syrianTime,
   useBusy,
   useOnline,
@@ -23,8 +24,10 @@ import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { AgentForm } from './AgentForm.tsx';
 import { goTo, useAddress } from './address.ts';
 import { CommissionTab } from './CommissionTab.tsx';
+import { DecisionsTab } from './DecisionsTab.tsx';
+import { countOf, seesDecisions, useDecisions } from './decisions.ts';
 import { FreePeriodSheet } from './FreePeriodSheet.tsx';
-import { Amount, BalanceState, Big, Rate, ShopState, when, whichDay } from './money.tsx';
+import { Amount, BalanceState, Big, CURRENCY_OF_SYRIA, Rate, ShopState, when, whichDay } from './money.tsx';
 import type { PageProps, PersonalPageProps } from './pages.ts';
 import {
   Avatar,
@@ -44,15 +47,31 @@ import { useLastAnswer } from './use-last-answer.ts';
 
 /** Until somebody has stopped typing, in milliseconds. */
 const TYPING = 300;
-const TABS = ['balances', 'agents', 'settings'] as const;
+const TABS = ['balances', 'agents', 'decisions', 'settings'] as const;
 type Tab = (typeof TABS)[number];
 type Show = 'all' | 'paused' | 'belowZero' | 'low';
 const showIt = (tab: Tab) => goTo(tab === 'balances' ? '/money' : `/money?show=${tab}`, { instead: true });
 
+/** Support puts mistakes right, and sees neither the sums nor an agent. */
+export function MoneyPage(props: PersonalPageProps) {
+  if (props.person.permissions.includes('readMoney')) return <AllMoney {...props} />;
+  return (
+    <>
+      <OfflineBar />
+      <DecisionsTab {...props} />
+    </>
+  );
+}
+
 /** Whose money is where: what captains have with us, and what agents still bring (F045). */
-export function MoneyPage({ person, onEnded }: PersonalPageProps) {
+function AllMoney({ person, onEnded }: PersonalPageProps) {
   const address = useAddress();
-  const tabs = TABS.filter((tab) => tab !== 'settings' || person.permissions.includes('changeSettings'));
+  const tabs = TABS.filter((tab) =>
+    tab === 'settings'
+      ? person.permissions.includes('changeSettings')
+      : tab !== 'decisions' || seesDecisions(person),
+  );
+  const waiting = countOf(useDecisions());
   const tab = tabs.find((one) => one === address.searchParams.get('show')) ?? 'balances';
   const [typed, setTyped] = useState('');
   const [find, setFind] = useState('');
@@ -84,12 +103,14 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
           <Sums money={data} />
           <Chips
             label={textOf('money')}
-            choices={tabs.map((value) => ({ value, words: <Text id={`money_${value}`} /> }))}
+            choices={tabs.map((value) => ({ value, words: <Tab name={value} waiting={waiting} /> }))}
             chosen={tab}
             onChoose={showIt}
           />
           {tab === 'agents' ? (
             <Shops person={person} onEnded={onEnded} />
+          ) : tab === 'decisions' ? (
+            <DecisionsTab person={person} onEnded={onEnded} />
           ) : tab === 'settings' ? (
             <CommissionTab onEnded={onEnded} onChanged={again} />
           ) : (
@@ -168,6 +189,13 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
     </>
   );
 }
+
+const Tab = ({ name, waiting }: { name: Tab; waiting: number }) => (
+  <>
+    <Text id={`money_${name}`} />
+    {name === 'decisions' && waiting > 0 && <b className="count">{waiting}</b>}
+  </>
+);
 
 type StatProps = { name: 'balancesSum' | 'agentsSum' | 'commissionToday' | 'books'; below: ReactNode };
 const Stat = ({
@@ -419,7 +447,7 @@ function Shops({ person, onEnded }: PersonalPageProps) {
   );
 }
 
-/** What arrived today, to be counted against the box: who gave it and who took it. */
+/** What came and went today, to be counted against the box: from whom or to whom, and by whose hand. */
 const InOffice = ({ cash: { total, settlements } }: { cash: OfficeCash }) => (
   <section className="ride-section">
     <div className="section-head">
@@ -427,7 +455,16 @@ const InOffice = ({ cash: { total, settlements } }: { cash: OfficeCash }) => (
         <Text id="cashToday" />
       </h2>
       <p className="quiet">
-        <Text id="mustBeInBox" values={{ amount: <b>{amount(total)}</b> }} />
+        <Text
+          id={total < 0 ? 'moreWentOut' : 'mustBeInBox'}
+          values={{
+            amount: (
+              <b>
+                <Amount of={Math.abs(total)} />
+              </b>
+            ),
+          }}
+        />
       </p>
     </div>
     {settlements.length === 0 ? (
@@ -438,12 +475,24 @@ const InOffice = ({ cash: { total, settlements } }: { cash: OfficeCash }) => (
       <TableOf
         look="people-table cash-table"
         label={textOf('cashToday')}
-        columns={[textOf('fromWhom'), textOf('theAmount'), textOf('whoTookIt'), textOf('when')]}
-        rows={settlements.map(({ id, shop, amount: of, by, at }) => ({
+        columns={[textOf('fromWhom'), textOf('theAmount'), textOf('whoTookOrGave'), textOf('when')]}
+        rows={settlements.map(({ id, shop, captain, amount: of, by, at, isTakenBack }) => ({
           id,
           cells: [
-            <b key="shop">{shop}</b>,
-            <b key="amount">{amount(of)}</b>,
+            <span key="shop" className="two-lines">
+              <b>{captain ?? shop}</b>
+              {isTakenBack && (
+                <small>
+                  <Text id="takenBackSince" />
+                </small>
+              )}
+            </span>,
+            <b key="amount" className="one-line">
+              <bdi dir="ltr" data-gone={isTakenBack}>
+                {signed(of)}
+              </bdi>{' '}
+              {CURRENCY_OF_SYRIA}
+            </b>,
             by,
             <bdi key="at">{syrianTime(new Date(at))}</bdi>,
           ],

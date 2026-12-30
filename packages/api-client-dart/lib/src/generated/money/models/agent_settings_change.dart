@@ -11,8 +11,12 @@ class AgentSettingsChange {
 
   factory AgentSettingsChange.fromJson(Map<String, Object?> json) =>
       AgentSettingsChange(
-        share: json.containsKey("share") ? json["share"] as int : null,
-        topUpMax: json.containsKey("topUpMax") ? json["topUpMax"] as int : null,
+        share: json.containsKey("share")
+            ? _readJsonInteger(json["share"])
+            : null,
+        topUpMax: json.containsKey("topUpMax")
+            ? _readJsonInteger(json["topUpMax"])
+            : null,
         topUpsOpen: json.containsKey("topUpsOpen")
             ? json["topUpsOpen"] as bool
             : null,
@@ -39,4 +43,14 @@ class AgentSettingsChange {
     if (this.topUpMax != null) "topUpMax": this.topUpMax,
     if (this.topUpsOpen != null) "topUpsOpen": this.topUpsOpen,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -142,6 +142,35 @@ class LargeAmount extends StatelessWidget {
   }
 }
 
+/// Cash that goes from hand to hand, on the ground of a sheet.
+class CashOnPaper extends StatelessWidget {
+  const CashOnPaper(this.minor, {required this.text, this.title, super.key});
+  final int minor;
+  final String? title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    final words = LookType.text.copyWith(color: colours.ink);
+    return Container(
+      padding: const EdgeInsets.all(LookSpace.near),
+      decoration: BoxDecoration(color: colours.ground, borderRadius: const BorderRadius.all(LookCorner.card)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: LookSpace.hair,
+        children: [
+          if (title case final title?) Text(title, textAlign: TextAlign.center, style: words),
+          Center(
+            child: LargeAmount(minor, from: minor, colour: colours.ink),
+          ),
+          Text(text, textAlign: TextAlign.center, style: words),
+        ],
+      ),
+    );
+  }
+}
+
 /// On the map of the work.
 class BalancePill extends StatelessWidget {
   const BalancePill(this.money, {required this.onPress, super.key});
@@ -232,7 +261,9 @@ class WaitingLine extends StatelessWidget {
         builder: (context) {
           final one = session.purse.aside;
           if (one == null) return const SizedBox.shrink();
-          final title = texts.didYouPayAmount(amount(one.amount));
+          final title = one.isPayout
+              ? texts.didYouReceiveAmount(amount(one.amount))
+              : texts.didYouPayAmount(amount(one.amount));
           final text = texts.waitsForYou(timeLeft(texts, one.endsAt.difference(session.now)));
           const corners = BorderRadius.all(LookCorner.card);
           return Pressable(
@@ -279,7 +310,11 @@ class WaitingLine extends StatelessWidget {
   }
 }
 
-String titleOfHandover(Texts texts, HandoverState state) => switch (state) {
+String titleOfHandover(Texts texts, CaptainMoneyHandover one, HandoverState state) => switch (state) {
+  HandoverState.cancelled when one.isOutdated ?? false => texts.balanceUnchanged,
+  HandoverState.waiting when one.isPayout => texts.didYouReceive,
+  HandoverState.confirmed when one.isPayout => texts.moneyGivenBack,
+  HandoverState.cancelled when one.isPayout => texts.teamTookItBack,
   HandoverState.waiting => texts.didYouPay,
   HandoverState.confirmed => texts.topUpArrived,
   HandoverState.expired => texts.timeIsOver,
@@ -298,6 +333,7 @@ List<Widget> handoverSheet(
   final state = session.purse.stateOf(one);
   if (state == HandoverState.waiting) return _question(context, session, one);
   final sum = amount(one.amount);
+  final minutes = texts.minutesLeft(one.endsAt.difference(one.createdAt).inMinutes);
   return [
     LineComes(
       key: ValueKey((one.id, state)),
@@ -311,14 +347,22 @@ List<Widget> handoverSheet(
             switch (state) {
               HandoverState.confirmed => BalanceHead(
                 session.purse.money!.balance,
-                from: session.purse.money!.balance - one.amount,
-                text: texts.grewBy(digits(one.amount), one.shop),
+                from: session.purse.money!.balance - one.change,
+                text: one.isPayout
+                    ? texts.shrankBy(digits(one.amount))
+                    : texts.grewBy(digits(one.amount), one.shop),
               ),
-              HandoverState.cancelled => Say(texts.tookItBackWhat(sum)),
+              HandoverState.cancelled => Say(
+                one.isOutdated ?? false
+                    ? texts.balanceChangedMeanwhile(sum)
+                    : one.isPayout
+                    ? texts.teamTookItBackWhat(sum)
+                    : texts.tookItBackWhat(sum),
+              ),
               HandoverState.expired => Say(
-                texts.timeIsOverWhat(texts.minutesLeft(one.endsAt.difference(one.createdAt).inMinutes)),
+                one.isPayout ? texts.timeIsOverPayout(minutes) : texts.timeIsOverWhat(minutes),
               ),
-              _ => Say(texts.declinedWhat),
+              _ => Say(one.isPayout ? texts.declinedPayout : texts.declinedWhat),
             },
             Button(text: texts.done, kind: ButtonKind.secondary, onPress: onDone),
           ],
@@ -335,23 +379,11 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
   final isOffline = session.isOffline;
   final small = LookType.small.copyWith(color: colours.soft);
   return [
-    Container(
-      padding: const EdgeInsets.all(LookSpace.near),
-      decoration: BoxDecoration(color: colours.ground, borderRadius: const BorderRadius.all(LookCorner.card)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: LookSpace.hair,
-        children: [
-          Center(
-            child: LargeAmount(one.amount, from: one.amount, colour: colours.ink),
-          ),
-          Text(
-            texts.inCashTo(one.shop),
-            textAlign: TextAlign.center,
-            style: LookType.text.copyWith(color: colours.ink),
-          ),
-        ],
-      ),
+    CashOnPaper(
+      one.amount,
+      text: one.isPayout
+          ? texts.inCashFrom([one.by, texts.ourOffice].nonNulls.join(texts.comma))
+          : texts.inCashTo(one.shop),
     ),
     if (isOffline)
       LineComes(
@@ -364,9 +396,13 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
         child: Notice(kind: NoticeKind.error, text: failureText(texts, trouble)),
       )
     else
-      Say(texts.answerAfterPaying(signed(purse.money!.balance + one.amount))),
+      Say(
+        one.isPayout
+            ? texts.answerAfterCounting(signed(purse.money!.balance + one.change))
+            : texts.answerAfterPaying(signed(purse.money!.balance + one.change)),
+      ),
     Button(
-      text: texts.yesPaid(digits(one.amount)),
+      text: one.isPayout ? texts.yesReceived(digits(one.amount)) : texts.yesPaid(digits(one.amount)),
       busy: purse.answeringTo(one) ?? false,
       offline: isOffline,
       onPress: () => unawaited(purse.answer(one, isPaid: true)),

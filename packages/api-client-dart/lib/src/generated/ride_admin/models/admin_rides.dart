@@ -24,7 +24,7 @@ class AdminRides {
           .map((item) => AdminRideRow.fromJson(item as Map<String, Object?>))
           .toList(),
       next: json["next"] as String?,
-      running: json["running"] as int,
+      running: _readJsonInteger(json["running"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -52,4 +52,14 @@ class AdminRides {
     "next": this.next,
     "running": this.running,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

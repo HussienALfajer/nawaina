@@ -48,6 +48,9 @@ export function heard(line) {
   return undefined;
 }
 
+/** What the apps say because no server is there, again and again. It is as it should be in the window. */
+const NO_SERVER = /^(The map could not be loaded|The open connection ended): /;
+
 const stop = (problem) => {
   console.error(`✗ ${problem}`);
   process.exit(1);
@@ -91,7 +94,7 @@ async function prepare() {
 async function open() {
   const began = Date.now();
   const since = (from) => `${((Date.now() - from) / 1000).toFixed(1)} s`;
-  console.log('Building the window. The first time takes some minutes, then less than one.');
+  console.log('Building the window. The first time takes a minute or two, then about 20 seconds.');
   const { program, args, env } = flutterProcess(['run', '--no-pub', '--device-id=windows']);
   const app = spawn(program, args, { cwd: folder, env: { ...process.env, ...env }, windowsHide: true });
   let isOpen = false;
@@ -135,7 +138,7 @@ async function open() {
       if (isAfresh) app.stdin.write('R');
       else done('✗ The change has a mistake, and the window shows what was there before');
       isAfresh = false;
-    } else if (!isOpen || /error|exception|══/i.test(line)) console.log(line);
+    } else if (!NO_SERVER.test(line) && (!isOpen || /error|exception|══/i.test(line))) console.log(line);
   };
   for (const stream of [app.stdout, app.stderr]) {
     let begun = '';

@@ -56,6 +56,10 @@ class _Phone implements BinaryMessenger {
   final _apps = <String, MessageHandler?>{};
 
   Json place = customers.quba;
+  Timer? _saying;
+
+  /// Another app begins, and nobody has asked it yet where it is.
+  void rest() => _saying?.cancel();
 
   /// What the app handed over to the phone, in words for the desk.
   final said = ValueNotifier('');
@@ -91,6 +95,12 @@ class _Phone implements BinaryMessenger {
         };
       case ('nawaina/work', 'check' || 'ask'):
         return {'location': 'always', 'notifications': true, 'battery': true};
+      case ('nawaina/work', 'start'):
+        // From here on a phone says where it is, again and again: an app forgets a place that is old.
+        _saying?.cancel();
+        _saying = Timer.periodic(const Duration(seconds: 1), (_) => standAt(place));
+      case ('nawaina/work', 'stop'):
+        _saying?.cancel();
       case ('nawaina/work', 'ring'):
         said.value = 'الهاتف يرنّ الآن';
       case ('nawaina/work', 'quiet'):
@@ -122,14 +132,23 @@ class _Phone implements BinaryMessenger {
   }
 }
 
-/// Any six digits let somebody in: the invented Nawaina of most tests begins behind the sign-in.
+/// Any six digits let [_me] in: the invented Nawaina of most tests begins behind the sign-in. The one of an applicant
+/// has a sign-in of its own.
 class _WithSignIn extends http.BaseClient {
   _WithSignIn(this._inner, this._me);
   final http.Client _inner;
-  final Json _me;
+  final Json? _me;
+
+  /// Whether somebody came in here.
+  bool isIn = false;
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    if (_me == null) {
+      final answer = await _inner.send(request);
+      if (request.url.path.endsWith('sign-in/sessions') && answer.statusCode == 201) isIn = true;
+      return answer;
+    }
     http.StreamedResponse answer(Object body) =>
         http.StreamedResponse(Stream.value(utf8.encode(jsonEncode(body))), 201);
     if (request.url.path.endsWith('sign-in/codes')) {
@@ -137,7 +156,10 @@ class _WithSignIn extends http.BaseClient {
       final until = DateTime.now().add(const Duration(minutes: 5)).toUtc().toIso8601String();
       return answer({'number': number, 'expiresAt': until});
     }
-    if (request.url.path.endsWith('sign-in/sessions')) return answer({'token': 'a-token', 'person': _me});
+    if (request.url.path.endsWith('sign-in/sessions')) {
+      isIn = true;
+      return answer({'token': 'a-token', 'person': _me});
+    }
     return _inner.send(request);
   }
 }
@@ -145,7 +167,8 @@ class _WithSignIn extends http.BaseClient {
 /// Which app stands in the window, and with whom.
 enum _Who { customer, captain, applicant }
 
-typedef _Deed = ({String words, VoidCallback act});
+/// Without [act] it is only said.
+typedef _Deed = ({String words, VoidCallback? act});
 
 class _Desk extends StatefulWidget {
   const _Desk(this.phone);
@@ -169,6 +192,7 @@ class _DeskState extends State<_Desk> {
   customers.World _customer = customers.World();
   CorrectionsWorld _captain = CorrectionsWorld();
   JoiningWorld _applicant = JoiningWorld();
+  _WithSignIn? _door;
 
   @override
   void initState() {
@@ -196,13 +220,16 @@ class _DeskState extends State<_Desk> {
       ..drove(1011, const Duration(hours: 26), received: 150_00);
     _applicant = JoiningWorld();
     widget.phone
+      ..rest()
       ..place = who == _Who.captain ? customers.market : customers.quba
       ..said.value = '';
     final (app, client, me) = switch (who) {
       _Who.customer => (MobileApp.customer, _WithSignIn(_customer.client, _customer.me), _customer.me),
       _Who.captain => (MobileApp.captain, _WithSignIn(_captain.client, _captain.me), _captain.me),
-      _Who.applicant => (MobileApp.captain, _applicant.client, null),
+      _Who.applicant => (MobileApp.captain, _WithSignIn(_applicant.client, null), null),
     };
+    client.isIn = isSignedIn && me != null;
+    _door = client;
     FlutterSecureStorage.setMockInitialValues({
       if (isSignedIn && me != null) 'nawaina-signed-in': jsonEncode({'token': 'a-token', ...me}),
     });
@@ -231,6 +258,7 @@ class _DeskState extends State<_Desk> {
 
   /// What somebody else would do now.
   List<_Deed> get _deeds => switch (_who) {
+    _ when _door?.isIn == false => const [(words: 'اكتب أي رقم هاتف، والرمز 123456.', act: null)],
     _Who.customer => _toCustomer(_customer),
     _Who.captain => _toCaptain(_captain),
     _Who.applicant => _toApplicant(_applicant),
@@ -285,7 +313,7 @@ class _DeskState extends State<_Desk> {
         ),
         cancel,
       ],
-      'arrived' => [(words: 'رمز الزبون: ${world.code}', act: () {}), cancel],
+      'arrived' => [(words: 'رمز الزبون: ${world.code}', act: null), cancel],
       'in_progress' => [
         (
           words: 'السيارة تسير إلى الوجهة',
@@ -301,7 +329,6 @@ class _DeskState extends State<_Desk> {
   }
 
   List<_Deed> _toApplicant(JoiningWorld world) => [
-    if (world.state == null && world.requests.isEmpty) (words: 'اكتب أي رقم، والرمز 123456', act: () {}),
     if (world.state == 'sent') ...[
       (words: 'المكتب يقبلك كابتنًا', act: world.activate),
       (words: 'المكتب يرفض الطلب', act: () => world.reject('السيارة أقدم من المسموح.')),
@@ -329,6 +356,7 @@ class _DeskState extends State<_Desk> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
               width: 210,
@@ -342,9 +370,6 @@ class _DeskState extends State<_Desk> {
                     _Press('كابتن جديد يسجّل', () => _open(_Who.applicant), isOn: _who == _Who.applicant),
                     if (_who != _Who.applicant)
                       _Press('ابدأ من تسجيل الدخول', () => _open(_who, isSignedIn: false)),
-                    const _Title('ما يفعله غيرك'),
-                    if (_deeds.isEmpty) const _Line('لا شيء الآن. تابع في الهاتف.'),
-                    for (final deed in _deeds) _Press(deed.words, deed.act),
                     const _Title('الهاتف'),
                     _Press('بلا إنترنت', _cut, isOn: _isCut),
                     _Press('الوضع الليلي', () => setState(() => _isNight = !_isNight), isOn: _isNight),
@@ -353,6 +378,10 @@ class _DeskState extends State<_Desk> {
                       valueListenable: widget.phone.said,
                       builder: (context, said, _) => said.isEmpty ? const SizedBox.shrink() : _Line(said),
                     ),
+                    // Below the others, because their number changes: no button moves away under the mouse.
+                    const _Title('ما يفعله غيرك'),
+                    if (_deeds.isEmpty) const _Line('لا شيء الآن. تابع في الهاتف.'),
+                    for (final (:words, :act) in _deeds) act == null ? _Line(words) : _Press(words, act),
                     const _Title('ليس هنا'),
                     const _Line(
                       'الخريطة مرسومة، والأسماء والأرقام مخترعة. لا صوت ولا كاميرا ولا لوحة مفاتيح.',
@@ -366,7 +395,11 @@ class _DeskState extends State<_Desk> {
               child: FittedBox(
                 child: ClipRRect(
                   borderRadius: const BorderRadius.all(Radius.circular(28)),
-                  child: SizedBox.fromSize(size: _screen, child: _inPhone(context)),
+                  // Apart, because a page of the app hides from a screen reader what stands before it: the buttons.
+                  child: Semantics(
+                    container: true,
+                    child: SizedBox.fromSize(size: _screen, child: _inPhone(context)),
+                  ),
                 ),
               ),
             ),
@@ -456,18 +489,21 @@ class _Press extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 6),
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: act,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: isOn ? LookColours.day.brand : const Color(0xFFFFFFFF),
-            borderRadius: const BorderRadius.all(Radius.circular(10)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text(text, style: _words),
+    child: Semantics(
+      button: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: act,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: isOn ? LookColours.day.brand : const Color(0xFFFFFFFF),
+              borderRadius: const BorderRadius.all(Radius.circular(10)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(text, style: _words),
+            ),
           ),
         ),
       ),

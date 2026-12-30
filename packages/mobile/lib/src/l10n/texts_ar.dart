@@ -4058,6 +4058,11 @@ class TextsAr extends Texts {
   String get helpPlaceless => 'وصل نداؤك، ولا نعرف مكانك';
 
   @override
+  String andPlaceless(String what) {
+    return '$what، ولا نعرف مكانك';
+  }
+
+  @override
   String get helpPlacelessRefused => 'قل للشرطة أين أنت. هاتفك لا يسمح لنا بمكانك.';
 
   @override

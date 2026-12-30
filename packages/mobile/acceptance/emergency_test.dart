@@ -472,6 +472,18 @@ void main() {
       expect(shows('أنا بخير الآن'), findsOneWidget);
     });
 
+    testWidgets('AC-7 AC-9 whoever is fine still reads that nobody knows the place', (tester) async {
+      final Customer(:world) = await onRide(tester, location: Location.refused);
+      await pressHelp(tester);
+      await press(tester, 'اتصل بالشرطة');
+      await press(tester, 'أنا بخير الآن');
+      await wait(tester, 6000);
+      expect(screen(tester), contains('وصل نداؤك، ولا نعرف مكانك'));
+      world.ringAtEverybody();
+      await wait(tester, 6000);
+      expect(screen(tester), contains('وصل نداؤك، ولم يجب أحد بعد، ولا نعرف مكانك'));
+    });
+
     testWidgets('AC-7 «أنا بخير» without internet arrives later, once', (tester) async {
       final Customer(:world) = await onRide(tester);
       await pressHelp(tester);

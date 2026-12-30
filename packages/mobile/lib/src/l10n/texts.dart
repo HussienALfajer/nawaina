@@ -6772,6 +6772,12 @@ abstract class Texts {
   /// **'وصل نداؤك، ولا نعرف مكانك'**
   String get helpPlaceless;
 
+  /// No description provided for @andPlaceless.
+  ///
+  /// In ar, this message translates to:
+  /// **'{what}، ولا نعرف مكانك'**
+  String andPlaceless(String what);
+
   /// No description provided for @helpPlacelessRefused.
   ///
   /// In ar, this message translates to:

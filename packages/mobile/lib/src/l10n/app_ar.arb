@@ -1344,6 +1344,8 @@
   "helpUnsentWhat": "اتصل بالشرطة، المكالمة تعمل بلا إنترنت. نرسل مكانك وحدنا حين يعود.",
   "helpCut": "انقطع الإنترنت بعد أن وصل نداؤك",
   "helpPlaceless": "وصل نداؤك، ولا نعرف مكانك",
+  "andPlaceless": "{what}، ولا نعرف مكانك",
+  "@andPlaceless": { "placeholders": { "what": { "type": "String" } } },
   "helpPlacelessRefused": "قل للشرطة أين أنت. هاتفك لا يسمح لنا بمكانك.",
   "helpPlacelessWhat": "قل للشرطة أين أنت. هاتفك لا يجد مكانك بعد.",
   "allowPlace": "اسمح بمكاني",

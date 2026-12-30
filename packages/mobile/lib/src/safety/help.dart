@@ -281,7 +281,12 @@ class AlarmPage extends StatelessWidget {
         if (state == HelpState.fine && alarm.news != HelpState.ringing)
           LineComes(
             key: ValueKey(alarm.news),
-            child: Notice(kind: NoticeKind.information, text: _titleOf(alarm, alarm.news, texts)),
+            child: Notice(
+              kind: NoticeKind.information,
+              text: alarm.lacksPlace && alarm.news != HelpState.placeless
+                  ? texts.andPlaceless(_titleOf(alarm, alarm.news, texts))
+                  : _titleOf(alarm, alarm.news, texts),
+            ),
           ),
         if (alarm.isRefused)
           Button(text: texts.allowPlace, kind: ButtonKind.secondary, onPress: who.allowPlace),

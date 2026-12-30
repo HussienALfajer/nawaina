@@ -97,34 +97,43 @@ test('MON-18 a new question of the office never takes the place of the one under
 }) => {
   const agent = await atShop();
   await topUp(nawaina, agent, await newCaptain(nawaina), 500_00);
+  // Without its live line the page asks by itself, and this test decides when it hears.
+  await page.route('**/v1/agent/live', (route) => route.abort());
+  await page.reload();
   const first = await offerSettlement(nawaina, owner, agent, 400_00);
-  await expect(button(page, 'نعم، سلّمت 400')).toBeVisible();
-  // Every sheet that says «نعم» and how many of them ever changed their amount in place.
+  await expect(button(page, 'نعم، سلّمت 400')).toBeVisible({ timeout: 20_000 });
+  // What stood under the finger, frame by frame.
   await page.evaluate(() => {
-    const changed: string[] = [];
-    Object.assign(window, { changed });
-    const seen = new WeakMap<Element, string>();
+    const stood: { text: string; from: number }[] = [];
+    Object.assign(window, { stood });
     const look = () => {
-      for (const one of document.querySelectorAll('dialog[open] button')) {
-        const text = one.textContent ?? '';
-        if (!text.startsWith('نعم')) continue;
-        const before = seen.get(one);
-        if (before && before !== text) changed.push(`${before} → ${text}`);
-        seen.set(one, text);
-      }
+      const buttons = [...document.querySelectorAll('dialog[open] button')];
+      const text = buttons.map((one) => one.textContent ?? '').find((one) => one.startsWith('نعم')) ?? '';
+      if (stood.at(-1)?.text !== text) stood.push({ text, from: performance.now() });
+      requestAnimationFrame(look);
     };
     look();
-    new MutationObserver(look).observe(document.body, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-    });
+  });
+  // The page hears only of the second.
+  let hears = () => {};
+  const written = new Promise<void>((resolve) => {
+    hears = resolve;
+  });
+  await page.route('**/v1/agent/home', async (route) => {
+    await written;
+    await route.continue();
   });
   good(await office(nawaina, owner, 'POST', `settlements/${first.id}/cancel`, {}));
   await offerSettlement(nawaina, owner, agent, 100_00);
+  hears();
+  await expect(button(page, 'نعم، سلّمت 100')).toBeVisible({ timeout: 20_000 });
+  const stood = await page.evaluate(
+    () => (window as unknown as { stood: { text: string; from: number }[] }).stood,
+  );
+  expect(stood.map(({ text }) => text)).toEqual(['نعم، سلّمت 400', '', 'نعم، سلّمت 100']);
+  expect((stood[2]?.from ?? 0) - (stood[1]?.from ?? 0)).toBeGreaterThan(300);
   await button(page, 'نعم، سلّمت 100').click();
   await expect(sheet(page, 'سُجّل التسليم')).toContainText('390');
-  expect(await page.evaluate(() => (window as unknown as { changed: string[] }).changed)).toEqual([]);
 });
 
 test('without internet the question waits, and says what it needs', async ({

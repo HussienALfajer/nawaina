@@ -111,8 +111,10 @@ test('MON-18 the accountant changes address and hours, and only the owner the nu
   const change = dialog(page, 'تعديل مكتبة الريحان');
   await expect(change).toContainText('الرقم والحصة ومن يستلم المال يغيّرها المالك وحده.');
   for (const name of ['هاتف الوكيل، يدخل به', 'النسبة']) await expect(change.getByLabel(name)).toHaveCount(0);
-  await expect(change.getByText('نسبة خاصة به', { exact: true })).toHaveCount(0);
-  await change.getByLabel('العنوان كما يقرؤه الكابتن').fill('مقابل حديقة مخترعة');
+  for (const name of ['نسبة خاصة به', 'مكتب لنا']) {
+    await expect(change.getByText(name, { exact: true })).toHaveCount(0);
+  }
+  await change.getByLabel('العنوان كما يقرؤه الكابتن').fill('\u200fمقابل حديقة مخترعة\u200e');
   await change.getByRole('button', { name: 'احفظ', exact: true }).click();
   await expect(page.getByText('حُفظ.')).toBeVisible();
   await expect(main(page)).toContainText('مقابل حديقة مخترعة');

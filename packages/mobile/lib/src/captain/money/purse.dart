@@ -46,6 +46,11 @@ class Purse {
       return;
     }
     kept.money = news;
+    // Whatever it says of the hand-over that he answered is the truth, and of a newer one it is silent.
+    if (_sent case (:final one, isPaid: _, key: _)? when answering == null) {
+      if (news.handover?.id == one.id && _said(news.handover!) != HandoverState.waiting) _sent = null;
+      if (_isNewer(news.handover, one)) unawaited(_learn());
+    }
     final isNews = jsonEncode(before?.toJson()) != jsonEncode(news.toJson());
     final last = kept.at;
     // Every few seconds the same: its time is written down once in a minute.
@@ -76,7 +81,9 @@ class Purse {
 
   HandoverState stateOf(CaptainMoneyHandover one) {
     final said = _said(one);
-    return said == HandoverState.waiting && !one.endsAt.isAfter(now) ? HandoverState.expired : said;
+    if (said != HandoverState.waiting || one.endsAt.isAfter(now)) return said;
+    // His answer may have been in time, so nobody says that nothing was entered before the server did.
+    return _sent?.one.id == one.id ? said : HandoverState.expired;
   }
 
   /// What waits for an answer, whether it was put aside or not.
@@ -119,49 +126,95 @@ class Purse {
 
   // --- the answer
 
+  /// The hand-over that the last answer was for, and what stands below.
+  String? _answered;
+  bool? _answering;
+  Failed<Object?>? _trouble;
+
   /// True for yes, false for no, null while nobody waits.
-  bool? answering;
+  bool? get answering => _answering;
+  bool? answeringTo(CaptainMoneyHandover one) => _answered == one.id ? _answering : null;
 
   /// Why the answer did not arrive.
-  Failed<Object?>? trouble;
+  Failed<Object?>? troubleWith(CaptainMoneyHandover one) => _answered == one.id ? _trouble : null;
   final _intention = Intention();
+
+  /// An answer that left, and of which nobody knows yet whether it arrived.
+  ({CaptainMoneyHandover one, bool isPaid, String key})? _sent;
+
+  /// What the server answered about one of which the state of the work is silent, because a newer one came.
+  final _became = <String, String>{};
 
   /// To the question that stands on the screen, never to another that came in its place meanwhile.
   Future<void> answer(CaptainMoneyHandover one, {required bool isPaid}) async {
     if (stateOf(one) != HandoverState.waiting || answering != null) return;
-    answering = isPaid;
-    trouble = null;
+    _answered = one.id;
+    _answering = isPaid;
+    _trouble = null;
     _session.tell();
     final key = _intention.keyFor('${one.id} $isPaid');
+    _sent = (one: one, isPaid: isPaid, key: key);
     final answer = _session.heard(await _session.api.answerHandover(one.id, isPaid: isPaid, key: key));
     if (_isOver) return;
-    answering = null;
+    _answering = null;
+    if (_outcome(answer, isPaid: isPaid) case final state?) {
+      _intention.end();
+      _sent = null;
+      _became[one.id] = state;
+    }
     switch (answer) {
       case Got(:final value):
-        _intention.end();
         take(value, now);
       case Refused(:final problem) when problem.code == 'handover_over':
-        _intention.end();
-        _endedAs(one, problem.reason ?? 'cancelled');
+        _endedAs(one, _became[one.id]!);
         unawaited(_session.askWork());
       case final Failed<CaptainMoney> failed:
-        trouble = failed;
+        _trouble = failed;
         // It may have arrived all the same. The state of the work says it.
         unawaited(_session.askWork());
     }
     _session.tell();
   }
 
-  /// How the question on the screen stands now. Only one waits at a time: when another one does, this one was taken
-  /// back, and whoever reads it learns that before the other rises.
-  CaptainMoneyHandover followed(CaptainMoneyHandover one) => switch (money?.handover) {
-    final last? when last.id == one.id => last,
-    final last? when stateOf(one) == HandoverState.waiting && last.createdAt.isAfter(one.createdAt) => _with(
-      one,
-      'cancelled',
-    ),
-    _ => one,
+  static String? _outcome(Answer<CaptainMoney> answer, {required bool isPaid}) => switch (answer) {
+    Got() => isPaid ? 'confirmed' : 'declined',
+    Refused(:final problem) when problem.code == 'handover_over' => problem.reason ?? 'cancelled',
+    _ => null,
   };
+
+  bool _isLearning = false;
+
+  /// The same answer once more, with the same key: the server says what became of it. It can post nothing new,
+  /// because a newer one is only written when this one has ended.
+  Future<void> _learn() async {
+    final sent = _sent;
+    if (_isLearning || sent == null) return;
+    _isLearning = true;
+    final (:one, :isPaid, :key) = sent;
+    final answer = _session.heard(await _session.api.answerHandover(one.id, isPaid: isPaid, key: key));
+    _isLearning = false;
+    if (_isOver) return;
+    if (_outcome(answer, isPaid: isPaid) case final state?) {
+      if (_sent?.one.id == one.id) _sent = null;
+      _became[one.id] = state;
+    }
+    _session.tell();
+  }
+
+  static bool _isNewer(CaptainMoneyHandover? last, CaptainMoneyHandover one) =>
+      last != null && last.id != one.id && last.createdAt.isAfter(one.createdAt);
+
+  /// How the question on the screen stands now. Only one waits at a time: when a newer one is there, this one has
+  /// ended, and whoever reads it learns how before the other rises.
+  CaptainMoneyHandover followed(CaptainMoneyHandover one) {
+    final last = money?.handover;
+    if (last?.id == one.id) return last!;
+    if (_said(one) != HandoverState.waiting) return one;
+    if (_became[one.id] case final state?) return _with(one, state);
+    // Without an answer of his it was taken back. With one, the server is being asked.
+    final isTakenBack = _isNewer(last, one) && _sent?.one.id != one.id;
+    return isTakenBack && stateOf(one) == HandoverState.waiting ? _with(one, 'cancelled') : one;
+  }
 
   CaptainMoneyHandover _with(CaptainMoneyHandover one, String state) => CaptainMoneyHandover.fromJson({
     ...one.toJson(),
@@ -236,7 +289,7 @@ class Purse {
         balanceTrouble = failed;
     }
     _session.tell();
-    if (_isBehind && balanceTrouble == null) unawaited(askBalance());
+    if (_isBehind) unawaited(askBalance());
   }
 
   Future<void> askOlder() async {

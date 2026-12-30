@@ -129,6 +129,36 @@ void main() {
       expect(app.money.balance, 298_00);
     });
 
+    testWidgets(
+      'AC-6 his yes counted, its answer was lost and the shop writes the next: he reads that it arrived',
+      (tester) async {
+        final app = await openMoney(tester);
+        await press(tester, 'ابدأ العمل');
+        app.money.topUp(1000_00);
+        await seen(tester, _question);
+        await settle(tester, 600);
+        app.money.losesAnswerTo = _confirm;
+        // Before the phone hears anything of the first, the second is there.
+        app.money.whenLost = () => app.money.topUp(50_00);
+        final read = <String>{};
+        await press(tester, _yes);
+        for (var count = 0; count < 40 && !shows('وصل الشحن').evaluate().isNotEmpty; count += 1) {
+          read.add(screen(tester));
+          await settle(tester, 100);
+        }
+        expect(shows('وصل الشحن'), findsOneWidget);
+        expect(read.where((one) => one.contains('ألغى الوكيل')), isEmpty);
+        expect(app.money.to(_confirm).map(app.money.keyOf).toSet(), hasLength(1));
+        expect(app.money.answers, ['confirm']);
+        await settle(tester, 600);
+        await press(tester, 'تمام');
+        await seen(tester, 'نعم، دفعت 50');
+        // Nothing of the first stands on the second.
+        expect(screen(tester), contains('أجب بعد أن تدفع'));
+        expect(app.money.balance, 1248_00);
+      },
+    );
+
     testWidgets('the end says how long it waited, whatever the owner has set', (tester) async {
       final app = await openMoney(tester);
       await press(tester, 'ابدأ العمل');

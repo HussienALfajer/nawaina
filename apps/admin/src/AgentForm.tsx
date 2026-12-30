@@ -11,6 +11,8 @@ import { useSend } from './use-send.ts';
 
 const FIRST_HOUR = 6;
 const LAST_HOUR = 24;
+/** Signs without a shape that come along with a copied Arabic text, and that the server refuses. */
+const plain = (text: string) => text.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
 const hours = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, at) => from + at);
 
 type Props = PageProps & {
@@ -48,7 +50,11 @@ export function AgentForm({ agents, agent, isOwner, onSaved, onEnded }: Props) {
   const isRateWrong = whose === 'own' && (share === undefined || share > agents.shareMost);
   const code = failure?.problem?.code;
   const phoneMistake =
-    code === 'number_taken' ? 'numberOfAgent' : code === 'validation_failed' ? 'numberWrong' : undefined;
+    code === 'number_taken'
+      ? 'numberOfAgent'
+      : code === 'validation_failed' && isOwner
+        ? 'numberWrong'
+        : undefined;
   const isWhole =
     about.shop.trim().length > 1 &&
     about.address.trim().length > 1 &&
@@ -116,7 +122,7 @@ export function AgentForm({ agents, agent, isOwner, onSaved, onEnded }: Props) {
         label={<Text id={isOffice ? 'officeName' : 'shopName'} />}
         example={textOf(isOffice ? 'officeNameExample' : 'shopNameExample')}
         value={about.shop}
-        onChange={(shop) => set({ shop: shop.slice(0, 40) })}
+        onChange={(shop) => set({ shop: plain(shop).slice(0, 40) })}
       />
       {isOwner && (
         <Field
@@ -132,7 +138,7 @@ export function AgentForm({ agents, agent, isOwner, onSaved, onEnded }: Props) {
         label={<Text id="shopAddress" />}
         example={textOf('shopAddressExample')}
         value={about.address}
-        onChange={(address) => set({ address: address.slice(0, 80) })}
+        onChange={(address) => set({ address: plain(address).slice(0, 80) })}
       />
       <div className="fields-in-pairs">
         <Hour

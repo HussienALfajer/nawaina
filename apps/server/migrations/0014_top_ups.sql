@@ -197,6 +197,11 @@ begin
     and new.answered_by is distinct from (case new.kind when 'top_up' then new.captain_id else new.agent_id end) then
     raise exception 'not_allowed' using errcode = 'NW001', detail = 'Only the other side answers';
   end if;
+  -- An office may have got another person since it was written.
+  if new.state = 'confirmed' and new.kind = 'settlement'
+    and exists (select from public.agents where id = new.agent_id and staff_id = new.written_by) then
+    raise exception 'not_allowed' using errcode = 'NW001', detail = 'Whoever wrote it does not confirm it';
+  end if;
   new.answered_at := case when new.state = 'expired' then old.ends_at else clock_timestamp() end;
   new.version := old.version + 1;
   return new;

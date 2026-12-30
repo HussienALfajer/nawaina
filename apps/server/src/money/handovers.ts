@@ -108,7 +108,8 @@ export async function writeTopUp(
     ...(['agentShare', 'topUpMax', 'unconfirmedTopUpsPerHour'] as const),
   );
   if (amount > topUpMax) throw new ProblemError(409, 'amount_not_allowed', 'More than one top-up may be');
-  // One question at a time may stand on the phone of a captain, so a shop could keep all others away with it.
+  // One question at a time may stand on the phone of a captain. Whoever says no again and again, or is asked and
+  // asked anew, is free for other shops after a few.
   const { unconfirmed } = await trx
     .selectFrom('cash_handovers')
     .select(sql<number>`count(*)::int`.as('unconfirmed'))
@@ -246,12 +247,24 @@ export async function cancel(
 }
 
 /** In the transaction that stops an agent, or closes top-ups for all of them. */
-export async function cancelWaitingTopUps(trx: Kysely<DB>, staffId: string, agentId?: string): Promise<void> {
+export const cancelWaitingTopUps = (trx: Kysely<DB>, staffId: string, agentId?: string) =>
+  cancelWaiting(trx, staffId, 'top_up', agentId);
+
+/** Another person confirms from now on, and this one was asked of the one before. */
+export const cancelWaitingSettlement = (trx: Kysely<DB>, staffId: string, agentId: string) =>
+  cancelWaiting(trx, staffId, 'settlement', agentId);
+
+async function cancelWaiting(
+  trx: Kysely<DB>,
+  staffId: string,
+  kind: 'top_up' | 'settlement',
+  agentId?: string,
+): Promise<void> {
   try {
     await trx
       .updateTable('cash_handovers')
       .set({ state: 'cancelled', answered_by: staffId })
-      .where('kind', '=', 'top_up')
+      .where('kind', '=', kind)
       .where('state', '=', 'waiting')
       .$if(agentId !== undefined, (query) => query.where('agent_id', '=', agentId as string))
       .execute();

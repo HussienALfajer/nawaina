@@ -18,7 +18,7 @@ import { may } from '../staff/roles.ts';
 import type { Person } from '../staff/sessions.ts';
 import { Cash, Page } from './agent.controller.ts';
 import { hasBegun } from './captain-money.ts';
-import { cancel, cancelWaitingTopUps, writeSettlement } from './handovers.ts';
+import { cancel, cancelWaitingSettlement, cancelWaitingTopUps, writeSettlement } from './handovers.ts';
 import {
   MoneyPage,
   MoneyQuery,
@@ -240,6 +240,9 @@ export class MoneyController {
         .where('id', '=', id)
         .execute();
       if (changed.includes('phone')) await this.#sessions.end(trx, { id, app: 'agent' });
+      if (changed.includes('phone') || changed.includes('office')) {
+        await cancelWaitingSettlement(trx, person.id, id);
+      }
       const before = {
         ...(changed.includes('share') && { ownShare: old.own_share }),
         ...(changed.includes('office') && { staffId: old.staff_id }),

@@ -290,7 +290,7 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
         key: const ValueKey('offline'),
         child: Notice(kind: NoticeKind.offline, text: texts.answerNeedsInternet),
       )
-    else if (purse.trouble case final trouble?)
+    else if (purse.troubleWith(one) case final trouble?)
       LineComes(
         key: const ValueKey('trouble'),
         child: Notice(kind: NoticeKind.error, text: failureText(texts, trouble)),
@@ -299,7 +299,7 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
       Say(texts.answerAfterPaying(amount(purse.money!.balance + one.amount))),
     Button(
       text: texts.yesPaid(digits(one.amount)),
-      busy: purse.answering ?? false,
+      busy: purse.answeringTo(one) ?? false,
       offline: isOffline,
       onPress: () => unawaited(purse.answer(one, isPaid: true)),
     ),
@@ -307,7 +307,7 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
       Button(
         text: texts.notThisAmount,
         kind: ButtonKind.quiet,
-        busy: purse.answering == false,
+        busy: purse.answeringTo(one) == false,
         onPress: () => unawaited(purse.answer(one, isPaid: false)),
       ),
     EverySecond(

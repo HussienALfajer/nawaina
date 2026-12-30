@@ -172,6 +172,25 @@ test('AC-5 an office of ours settles with somebody else than its own member of t
   expect(await codeOf(nawaina.query(copy, [id, accountant.id]))).not.toBe('nothing refused it');
 });
 
+test('MON-18 a settlement that waits ends when another person confirms from now on', async () => {
+  const { nawaina, owner, accountant } = world;
+  const about = aShop({ ownShare: 0, staffId: owner.id });
+  const agent = await newAgent(nawaina, owner, about);
+  await topUp(nawaina, agent, await newCaptain(nawaina), 500_00);
+  const { id } = await offerSettlement(nawaina, accountant, agent, 500_00);
+  const change = { ...about, staffId: accountant.id, version: agent.version };
+  good(await office(nawaina, owner, 'POST', `agents/${agent.id}`, change));
+  expect(await atShop(nawaina, agent, 'POST', `settlements/${id}/confirm`, {})).toMatchObject({
+    ...{ status: 409, body: { code: 'handover_over', reason: 'cancelled' } },
+  });
+  // Not even past the server.
+  await nawaina.query('update agents set staff_id = $2 where id = $1', [agent.id, owner.id]);
+  const second = await offerSettlement(nawaina, accountant, agent, 500_00);
+  await nawaina.query('update agents set staff_id = $2 where id = $1', [agent.id, accountant.id]);
+  const yes = `update cash_handovers set state = 'confirmed', answered_by = $2 where id = $1`;
+  expect(await codeOf(nawaina.query(yes, [second.id, agent.id]))).toBe('NW001');
+});
+
 test('a sign-in with the old number never outlives the change of the number', async () => {
   const { nawaina, owner } = world;
   for (let round = 0; round < ROUNDS; round += 1) {
@@ -184,7 +203,10 @@ test('a sign-in with the old number never outlives the change of the number', as
       office(nawaina, owner, 'POST', `agents/${id}`, changed),
     ]);
     good(saved);
-    if (entered.status !== 201) continue;
+    if (entered.status !== 201) {
+      expect({ round, ...((await entered.json()) as object) }).toMatchObject({ code: 'not_an_agent' });
+      continue;
+    }
     const home = await atShop(nawaina, { cookie: cookieOf(entered) }, 'GET', 'home');
     expect(home.status, `round ${round}`).toBe(401);
   }

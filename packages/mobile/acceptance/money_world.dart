@@ -65,12 +65,19 @@ class MoneyWorld extends CaptainWorld {
     Duration whole = const Duration(minutes: 15),
     bool isTold = true,
   }) {
+    if (handover case final old?) _ended[old['id'] as String] = old['state'] as String;
     handover = {
       ...{'id': id(_made++), 'state': 'waiting', 'amount': amount, 'shop': shop},
       ...{'createdAt': after(left - whole), 'endsAt': after(left), 'endedAt': null},
     };
     if (isTold) tell();
   }
+
+  /// What happens while the phone still waits for an answer that never comes.
+  void Function()? whenLost;
+
+  /// How the ones before the last ended, as only the server knows.
+  final _ended = <String, String>{};
 
   void end(String state, {bool isTold = true}) {
     handover = {...handover!, 'state': state, 'endedAt': this.now};
@@ -133,7 +140,7 @@ class MoneyWorld extends CaptainWorld {
       case 'POST captain/handovers/ID/confirm' || 'POST captain/handovers/ID/decline':
         return _answered.putIfAbsent(keyOf(request), () {
           final confirms = name.endsWith('confirm');
-          final state = handover!['state'];
+          final state = _ended[request.url.pathSegments[3]] ?? handover!['state'];
           if (state != 'waiting') {
             return _json(409, {
               ...{'type': 'about:blank', 'title': 'over', 'status': 409, 'requestId': requestId},
@@ -170,6 +177,7 @@ class _MoneyClient extends MockClient {
     if (world.slow[name] case final long?) await Future<void>.delayed(long);
     if (world.losesAnswerTo == name) {
       world.losesAnswerTo = null;
+      world.whenLost?.call();
       throw const SocketException('the answer is lost');
     }
     return http.StreamedResponse(Stream.value(answer.bodyBytes), answer.statusCode, headers: answer.headers);

@@ -239,7 +239,7 @@ function useReadEnds() {
 
 /** As long as the sheet of one question needs to go before that of the next rises. */
 const BETWEEN = 700;
-/** The question of the office rises by itself, once, and stays until its end was read. */
+/** The question of the office rises by itself, once. When a newer one comes, it leaves before that one rises. */
 function useSettlement(home: Home | undefined) {
   const [aside, setAside] = useState<string>();
   /** The last one that waited while this page was open. What ended before is no news. */

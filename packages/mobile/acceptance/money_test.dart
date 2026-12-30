@@ -196,7 +196,7 @@ void main() {
       app.money.topUp(1000_00);
       await seen(tester, _question);
       await settle(tester, 600);
-      await pressNamed(tester, 'إغلاق');
+      await pressNamed(tester, 'أغلق');
       expect(asks(), isFalse);
       expect(shows(_line), findsOneWidget);
       expect(screen(tester), contains('ينتظر تأكيدك، بقي 15 دقيقة'));
@@ -339,9 +339,9 @@ void main() {
       await toBalance(tester);
       expect((await keptOnThePhone()).toString(), contains(shop));
       await app.back();
-      await press(tester, 'اخرج');
+      await press(tester, 'تسجيل الخروج');
       await settle(tester, 600);
-      await press(tester, 'اخرج');
+      await press(tester, 'تسجيل الخروج');
       await settle(tester, 2000);
       expect((await keptOnThePhone()).toString(), isNot(contains(shop)));
     });
@@ -467,7 +467,7 @@ void main() {
       await seen(tester, _question);
       await settle(tester, 600);
       await look('the question');
-      await pressNamed(tester, 'إغلاق');
+      await pressNamed(tester, 'أغلق');
       await look('the yellow line at work');
       await press(tester, 'حسابي');
       await look('the yellow line on my account');
@@ -478,11 +478,11 @@ void main() {
       await tester.tap(shows('شحن من $shop').first);
       await settle(tester, 900);
       await look('one line');
-      await pressNamed(tester, 'إغلاق');
+      await pressNamed(tester, 'أغلق');
       await press(tester, 'كيف أشحن؟');
       await settle(tester, 600);
       await look('where to pay');
-      await pressNamed(tester, 'إغلاق');
+      await pressNamed(tester, 'أغلق');
       app.money.end('cancelled');
       await seen(tester, 'ألغى الوكيل الشحن');
       await settle(tester, 600);
@@ -502,7 +502,7 @@ void main() {
       app.money.cut();
       await seen(tester, 'نحتاج إلى الإنترنت');
       await look('the question without internet');
-      await pressNamed(tester, 'إغلاق');
+      await pressNamed(tester, 'أغلق');
       await look('my balance without internet');
     }
 

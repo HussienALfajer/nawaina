@@ -68,7 +68,7 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 **Tests.** Written before the code: `6bdda93` (server). `family.spec.ts`, `alarms.spec.ts` and `emergency_test.dart` came with their pages.
 
 - Corrected afterwards, none lets more through than the criterion:
-  - `alarm.test.ts`, AC-8 for a captain who presses and leaves: the ride that was left disappears from the captain's list as it always does, so the test compares all other rides and not that one. It looked at every ride before.
+  - `alarm.test.ts`, AC-10, a captain who leaves: the ride that was left disappears from the captain's list as it always does, so the test compares all other rides and not that one. It looked at every ride before.
   - `alarm.test.ts`, without a sign-in: a real press instead of an empty one, because an empty one is refused for its form first.
   - `alarm.test.ts`, AC-6 about a follower who is away: the server now waits 15 seconds for the panels after a start, and a test before this one restarts it. The first correction let the bell come up to 23 seconds late; `spec-reviewer` saw that «not yet» then proved nothing. Both tests now begin after those 15 seconds, with the 8 seconds from before.
   - `alarms.spec.ts`, AC-5 to AC-8: the sound waits for a real press. For the browser every look of Playwright at the page is a press, so when one came before the panel had opened its sound, the sound was allowed and the bar that asks for a press was rightly gone. Seen in the full check, and three times out of three with `--trace on`.
@@ -79,7 +79,7 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 
 - A press that waits on the phone names the car of the press by its plate, because another captain can have the ride when it arrives.
 - Every press has a key of its own, also while the first one waits. With the key of the first, an alarm that was closed unseen swallows the second call for help.
-- After a start the server judges no follower for 15 seconds, because no panel could report while it was away.
+- After a start, or when the database was out of reach, the server judges no follower for 15 seconds, because no panel could report while it was away.
 - What a failed look at the page has to say stands below «أنا أتابعها». Above it, it pushed the button away from under the finger, and the press was lost. The full check found it: a test that clicked while the notice came in failed once.
 - The panel names itself anew for every person who signs in, and its live connection says `byItself`, or a forgotten panel never signs out.
 
@@ -90,6 +90,8 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 - Phones: the strip of an alarm is as wide as the screen and stands on every page; the button of the police stays at the foot; after «أنا بخير» was heard the card is calm and green, and what is true of the team stands below it; with large text the button of emergencies stands still in a corner. The captain's page after «وصلت» has the button too.
 - Withdrawing: one press on a reason leaves the ride, as drawn. The sentence that the customer gets the next car at the same price is gone, as drawn.
 
-**Known limits.** An app without permission for the place sends an alarm that waits only while it is in front, and on the iPhone it gets no extra time behind the dialler. A captain who is off work sees no place in the sheet before the press. Nobody is asked for permission to show notifications in the middle of an emergency. A panel that is asleep or signed out counts as closed, so it rings at everybody. After a start of the server a follower who is really gone is noticed up to 15 seconds later.
+**Known limits.** An app without permission for the place sends an alarm that waits only while it is in front, and on the iPhone it gets no extra time behind the dialler. A captain who is off work sees no place in the sheet before the press. Nobody is asked for permission to show notifications in the middle of an emergency. A panel that is asleep or signed out counts as closed, so it rings at everybody. After a start of the server, or when it could not reach the database for more than 8 seconds, a follower who is really gone is noticed up to 15 seconds later.
 
-**Settings that are proposals and can be changed without code:** the owner writes `policePhone` on «الطوارئ» or «الإعدادات»; until then no phone has the button. The 60 seconds, the 15 seconds and `alarmDays` were approved with the spec.
+**Settings that are proposals and can be changed without code:** the owner writes `policePhone` on «الطوارئ» or «الإعدادات»; until then no phone has the button. `alarmEscalateSeconds` (60) and `alarmDays` were approved with the spec. The 15 seconds of an open panel and the 60 of a follower who is away stand in the code.
+
+**Two sentences of the spec say more than what was approved** and are named to the owner in the pull request: the 15 seconds in which no follower is judged after the server was away (Emergency 5), and the calm page after «أنا بخير» was heard (Emergency 7).

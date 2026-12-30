@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { inDevelopment } from '../environment.ts';
 
-export type App = 'customer' | 'captain';
+/** The two apps on phones. */
+export type PhoneApp = 'customer' | 'captain';
+/** And the page of the shops that top captains up (S-020). */
+export type App = PhoneApp | 'agent';
 
 /**
  * How a code reaches a phone. The real way is not chosen yet (Q-07); it becomes a third kind here.

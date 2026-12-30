@@ -4,6 +4,8 @@ import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
 import { CityPlace } from '../city/place.ts';
 import type { DB } from '../database/schema.generated.ts';
+import { captainMoneyOf } from '../money/captain-money.ts';
+import { CaptainMoney } from '../money/shapes.ts';
 import { VEHICLE_TYPES } from '../prices/price.ts';
 import type { Point, Turn } from '../routes/routes.ts';
 import type { Secrets } from '../staff/secrets.ts';
@@ -200,6 +202,11 @@ export const Work = z
       .describe('How the last one ended, for a minute.'),
     ride: CaptainRide.nullable().describe('The present one, or the last one for ten minutes after its end.'),
     ...Account,
+  })
+  .extend({
+    money: CaptainMoney.optional().describe(
+      'The balance, and cash that waits for a yes. Older servers send none.',
+    ),
   })
   .meta({ id: 'Work' });
 export type Work = z.infer<typeof Work>;
@@ -569,6 +576,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
   ]);
   // After the ride: when it ended in between, the news come with the next answer and not beside a ride that is on.
   const account = await accountOf(db, captainId);
+  const money = await captainMoneyOf(db, captainId);
   const isOnRide = ride !== undefined && !hasEnded(ride.state);
   return {
     ...{ ...account, ...(isOnRide && { suspension: null }) },
@@ -600,5 +608,6 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
         ? { id: offer.id, answer: ANSWER[offer.answer ?? 'missed'] ?? (offer.answer as 'taken') }
         : null,
     ride: ride ? forCaptain(ride) : null,
+    money,
   };
 }

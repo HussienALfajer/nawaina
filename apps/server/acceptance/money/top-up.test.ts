@@ -107,7 +107,7 @@ test('AC-3 a captain hears of the question on the open connection, and the shop 
   try {
     const { id } = await offerTopUp(nawaina, agent, captain, 200_00);
     // Long before the server looks again by itself, every 15 seconds.
-    await until('the question', async () => JSON.stringify(phone.messages.at(-1)?.data).includes(id), 5_000);
+    await until('the question', async () => JSON.stringify(phone.messages).includes(id), 5_000);
     good(await say(nawaina, captain, id, 'confirm'));
     await until('the answer', async () => heard.includes('"confirmed"'), 5_000);
   } finally {

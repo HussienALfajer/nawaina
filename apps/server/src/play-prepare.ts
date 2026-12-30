@@ -7,6 +7,7 @@ import { type DocumentKind, JOINING_CONSENT, picturesOf } from './captains/paper
 import { cleanPart, type Holder, storePart } from './captains/storing.ts';
 import type { DB } from './database/schema.generated.ts';
 import { inDevelopment } from './environment.ts';
+import { answer, lookUp, writeSettlement, writeTopUp } from './money/handovers.ts';
 import { PhoneSessions } from './phone/sessions.ts';
 import { AreaController } from './prices/areas.ts';
 import type { Rates } from './prices/fare.ts';
@@ -45,6 +46,21 @@ const WATCHED = [
   { number: '+963944990304', name: 'حسام بركات', shows: 'car' },
 ] as const;
 const OFFICE = 'شارع مخترع 1، اعزاز';
+/** What each took from the invented captains, by their place in the list. */
+const SHOPS = [
+  {
+    ...{ number: '+963944990401', shop: 'مكتبة الأمل', address: 'قرب المدرسة المخترعة' },
+    ...{ closed_day: 5, own_share: null, isOurs: false, took: [500_00, 250_00, 1_000_00], brought: 400_00 },
+  },
+  {
+    ...{ number: '+963944990402', shop: 'صرافة السلام', address: 'شارع مخترع 7' },
+    ...{ closed_day: null, own_share: 30, isOurs: false, took: [300_00], brought: 0 },
+  },
+  {
+    ...{ number: '+963944990403', shop: 'مكتب نوينا', address: OFFICE },
+    ...{ closed_day: 5, own_share: 0, isOurs: true, took: [], brought: 0 },
+  },
+] as const;
 
 const square = ([west, south]: [number, number], [east, north]: [number, number]) =>
   (
@@ -109,7 +125,7 @@ await run(async ({ database, secrets }) => {
   }
 
   const sessions = new PhoneSessions(database, secrets);
-  const enter = (id: string, app: 'customer' | 'captain') =>
+  const enter = (id: string, app: 'customer' | 'captain' | 'agent') =>
     database.transaction().execute((trx) => sessions.open(trx, { id, app }, randomUUID()));
   const captains = [];
   for (const { number, name, type, ...car } of CAPTAINS) {
@@ -141,6 +157,9 @@ await run(async ({ database, secrets }) => {
     await changeSetting(database, { name: 'officeAddress', value: OFFICE, madeBy: owner.id, reason: 'مثال' });
   }
   await openTheDoor(database, owner.id);
+  const agents = [];
+  for (const shop of SHOPS)
+    agents.push({ name: shop.shop, token: await enter(await addShop(database, shop, owner.id), 'agent') });
   await openAnApplication(database, owner.id);
   for (const captain of WATCHED) await addWatched(database, secrets, captain, owner.id);
   // Also the ones that nobody has looked at yet: here they only name where a ride goes.
@@ -155,7 +174,12 @@ await run(async ({ database, secrets }) => {
     .limit(60)
     .execute();
   console.log(
-    JSON.stringify({ captains, customers, places: places.map(({ name, place }) => ({ name, ...place })) }),
+    JSON.stringify({
+      captains,
+      customers,
+      agents,
+      places: places.map(({ name, place }) => ({ name, ...place })),
+    }),
   );
 });
 
@@ -163,6 +187,7 @@ await run(async ({ database, secrets }) => {
 async function openTheDoor(database: Kysely<DB>, madeBy: string): Promise<void> {
   for (const [name, value] of [
     ['joiningOpen', true],
+    ['topUpsOpen', true],
     ['officeHours', 'من 9:00 إلى 17:00'],
   ] as const) {
     const { count } = await database
@@ -172,6 +197,40 @@ async function openTheDoor(database: Kysely<DB>, madeBy: string): Promise<void> 
       .executeTakeFirstOrThrow();
     if (Number(count) === 1) await changeSetting(database, { name, value, madeBy, reason: 'مثال' });
   }
+}
+
+/** Whom captains bring cash to. What they took is posted like any other, and only once. */
+function addShop(
+  database: Kysely<DB>,
+  { isOurs, took, brought, ...shop }: (typeof SHOPS)[number],
+  staffId: string,
+): Promise<string> {
+  return database.transaction().execute(async (trx) => {
+    const there = await trx
+      .selectFrom('agents')
+      .select('id')
+      .where('number', '=', shop.number)
+      .executeTakeFirst();
+    if (there) return there.id;
+    const { id: agentId } = await trx
+      .insertInto('agents')
+      .values({ ...shop, opens_at: 9, closes_at: 21, staff_id: isOurs ? staffId : null })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    // Nobody pays anything in while the owner has closed it.
+    if (!(await settingAt(trx, 'topUpsOpen'))) return agentId;
+    for (const [index, amount] of took.entries()) {
+      const { captainId } = await lookUp(trx, agentId, CAPTAINS[index]?.number ?? '');
+      if (!captainId) continue;
+      const id = await writeTopUp(trx, agentId, { captainId, amount });
+      await answer(trx, id, { captainId }, 'confirm');
+    }
+    if (brought > 0) {
+      const id = await writeSettlement(trx, { agentId, amount: brought, staffId });
+      await answer(trx, id, { agentId, kind: 'settlement' }, 'confirm');
+    }
+    return agentId;
+  });
 }
 
 /** Somebody who came to the office, with no paper photographed yet. Only once, whatever became of it. */

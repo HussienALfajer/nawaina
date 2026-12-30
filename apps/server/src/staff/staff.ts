@@ -173,7 +173,7 @@ export class StaffController {
 }
 
 const Named = z.object({ id: z.uuid(), name: z.string() });
-const LogKind = z.enum(['access', 'settings', 'city', 'people', 'team']);
+const LogKind = z.enum(['access', 'settings', 'city', 'people', 'team', 'money']);
 const LogQuery = z.object({
   kind: LogKind.optional(),
   who: z.uuid().optional(),
@@ -212,6 +212,7 @@ const LogPage = z
         reason: z.string().optional(),
         ride: z.string().optional().describe('With number_shown: N-1041.'),
         whose: z.string().optional().describe('With number_shown: customer or captain.'),
+        amount: z.int().optional().describe('With a settlement: in minor units.'),
       }),
     ),
     next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
@@ -233,6 +234,14 @@ function teamOf({ action, subject, old, new: now }: Row) {
     return { permission: subject ?? '', role: after?.role ?? '', isOn: after?.isOn ?? false };
   }
   return { ...(before?.role && { oldText: before.role }), ...(after?.role && { newText: after.role }) };
+}
+/** Which agent, by the name that their shop has now. */
+function moneyOf({ subject, agent, shop, new: now }: Row) {
+  const { amount } = (now ?? {}) as { amount?: number };
+  return {
+    ...(agent && { about: `A-${agent}`, subject: { id: subject ?? '', name: shop ?? '' } }),
+    ...(amount !== undefined && { amount }),
+  };
 }
 /** An erased applicant has only the number of the application left. */
 function applicantOf({ subject, application, captain, person, new: now }: Row) {
@@ -297,6 +306,7 @@ export class LogController {
       ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
       ...(row.kind === 'city' && valuesOf(row.new)),
       ...(row.kind === 'team' && teamOf(row)),
+      ...(row.kind === 'money' && moneyOf(row)),
       ...(row.action === 'number_shown' && shownNumberOf(row.new)),
       ...(row.kind === 'people' && row.action !== 'number_shown' && applicantOf(row)),
     }));

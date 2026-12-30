@@ -41,6 +41,14 @@ const STATUS: Record<RefusalCode, number> = {
   suspended: 409,
   appeal_with_owner: 403,
   joining_closed: 403,
+  not_an_agent: 403,
+  agent_stopped: 403,
+  top_ups_closed: 409,
+  lookups_used_up: 429,
+  handover_waiting: 409,
+  handover_over: 409,
+  amount_not_allowed: 409,
+  more_than_owed: 409,
 };
 
 /**
@@ -60,6 +68,15 @@ export function asProblem(error: unknown): unknown {
   // Two captains share this car, and the other one is at work (CAP-8).
   if (error.constraint === 'captain_work_one_per_car') {
     return new ProblemError(409, 'car_busy', 'Another captain is at work with this car');
+  }
+  if (
+    error.constraint === 'cash_handovers_one_per_captain' ||
+    error.constraint === 'cash_handovers_one_settlement'
+  ) {
+    return new ProblemError(409, 'handover_waiting', 'Another hand-over still waits for an answer');
+  }
+  if (error.constraint === 'agents_number_key') {
+    return new ProblemError(409, 'number_taken', 'Another agent has this number');
   }
   // 22 is a value that does not fit its type, 23 a constraint.
   if (/^2[23]/.test(error.code ?? '')) {

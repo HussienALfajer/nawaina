@@ -4,7 +4,7 @@ import { type Joining, joiningOf } from '../captains/joining-shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { hashOf } from '../staff/secrets.ts';
-import type { App } from './channel.ts';
+import type { PhoneApp } from './channel.ts';
 import { Codes, openApplicationOf } from './codes.ts';
 import { type PhonePerson, PhoneSessions, signedOut } from './sessions.ts';
 
@@ -35,7 +35,7 @@ export class Customers {
   }
 
   /** With the right code somebody we know comes in. Who is new says who they are, or applies as a captain. */
-  enter(typed: { number: string; app: App; code: string }, key: string): Promise<Entered> {
+  enter(typed: { number: string; app: PhoneApp; code: string }, key: string): Promise<Entered> {
     return this.#codes.take(typed, key, async (db, { codeId, signUpToken }) => {
       // Held before the captains are looked at, so that an activation at this moment is not missed.
       const application = typed.app === 'captain' && (await openApplicationOf(db, typed.number, true));
@@ -78,7 +78,11 @@ export class Customers {
   }
 }
 
-export async function findPerson(db: Kysely<DB>, number: string, app: App): Promise<PhonePerson | undefined> {
+export async function findPerson(
+  db: Kysely<DB>,
+  number: string,
+  app: PhoneApp,
+): Promise<PhonePerson | undefined> {
   const row = await db
     .selectFrom(app === 'customer' ? 'customers' : 'captains')
     .select(['id', 'first_name', 'last_name'])

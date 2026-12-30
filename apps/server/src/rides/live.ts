@@ -14,6 +14,9 @@ import pg from 'pg';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
 import { ProblemError } from '../http/problem.ts';
+import { agentTokenIn } from '../money/agent-cookie.ts';
+import { agentHomeOf } from '../money/agent-home.ts';
+import type { AgentHome } from '../money/shapes.ts';
 import { notACaptain, PhoneSessions } from '../phone/sessions.ts';
 import { bearerOf } from '../phone/sign-in.ts';
 import { Secrets } from '../staff/secrets.ts';
@@ -27,6 +30,8 @@ const CONNECT_AGAIN_MS = 1_000;
 const SMALL = { flush: constants.Z_SYNC_FLUSH, windowBits: 14, memLevel: 7 };
 
 type Phone = {
+  /** Whose page or app it is: the page of an agent has its secret in a cookie. */
+  door: 'app' | 'shop';
   token: string;
   response: Response;
   out: Response | Gzip;
@@ -38,7 +43,9 @@ type Phone = {
 };
 
 /** The way that both follow, and for a captain its turns and prices, apart from the rest of the state. */
-function apart(state: CurrentRide | Work): { way: string; rest: CurrentRide | Work } {
+type State = CurrentRide | Work | AgentHome;
+function apart(state: State): { way: string; rest: State } {
+  if (!('ride' in state)) return { way: '', rest: state };
   const { ride } = state;
   if (!ride) return { way: '', rest: state };
   if ('priceAlong' in ride) {
@@ -93,6 +100,20 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
     const token = bearerOf(request);
     const { id, app } = await this.#sessions.use(token);
     if (app === 'applicant') throw notACaptain('This application is not decided');
+    this.#hold({ id, token, door: 'app' }, request, response);
+  }
+
+  /** The same for the page of an agent. */
+  async openForAgent(request: Request, response: Response): Promise<void> {
+    const token = agentTokenIn(request);
+    this.#hold({ id: await this.#sessions.useAgent(token), token, door: 'shop' }, request, response);
+  }
+
+  #hold(
+    { id, token, door }: { id: string; token: string | undefined; door: Phone['door'] },
+    request: Request,
+    response: Response,
+  ): void {
     // It may have gone away meanwhile, and then nobody would hear of its end.
     if (response.destroyed) return;
     if (this.#isOver) throw new ProblemError(503, 'database_unavailable', 'This server is about to stop');
@@ -109,6 +130,7 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
     // An error of it means that the phone has gone.
     if (out !== response) out.on('error', () => {}).pipe(response);
     const phone: Phone = {
+      door,
       token: token ?? '',
       response,
       out,
@@ -153,18 +175,25 @@ export class Live implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
+  async #stateFor({ door, token }: Phone): Promise<{ state: State; isCaptain: boolean }> {
+    if (door === 'shop') {
+      const id = await this.#sessions.useAgent(token);
+      return { state: await agentHomeOf(this.#database, id), isCaptain: false };
+    }
+    const { id, app } = await this.#sessions.use(token);
+    return app === 'customer'
+      ? { state: await currentRide(this.#database, this.#secrets, id), isCaptain: false }
+      : { state: await workOf(this.#database, id), isCaptain: true };
+  }
+
   async #send(phone: Phone): Promise<void> {
     // Before each message, because this connection may outlive the session.
-    const { id, app } = await this.#sessions.use(phone.token);
-    const isCustomer = app === 'customer';
-    const state = isCustomer
-      ? await currentRide(this.#database, this.#secrets, id)
-      : await workOf(this.#database, id);
+    const { state, isCaptain } = await this.#stateFor(phone);
     const { response, out } = phone;
     if (out.writableEnded || out.destroyed || response.writableEnded || response.destroyed) return;
     // Nothing new but the clock, or for a captain the version that their own car has raised.
     const last = JSON.stringify(state, (key, value) =>
-      key === 'now' || (key === 'version' && !isCustomer) ? undefined : value,
+      key === 'now' || (key === 'version' && isCaptain) ? undefined : value,
     );
     const isNew = last !== phone.last;
     const { way, rest } = apart(state);

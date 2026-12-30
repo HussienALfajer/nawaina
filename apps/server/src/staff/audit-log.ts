@@ -25,7 +25,8 @@ export type LogLine =
   /** Which ride, whose and the ID of that person, never the number itself. */
   | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string; person: string } } & By)
   | TeamLine
-  | PersonLine;
+  | PersonLine
+  | MoneyLine;
 
 /** The subject is the ID of whom it is about. No e-mail and no name. */
 type TeamLine =
@@ -67,12 +68,24 @@ type PersonLine =
     } & By)
   | ({ action: 'face_matched' | 'car_checked'; subject: string; new: { isDone: boolean } } & By);
 
+/** The subject is the ID of the agent. What the shop is called and its number stay where they can be changed. */
+type MoneyLine =
+  | ({ action: 'agent_added' | 'agent_stopped' | 'agent_returned'; subject: string } & By)
+  | ({ action: 'agent_changed'; subject: string; new: { changed: string[] } } & By)
+  | ({
+      action: 'settlement_written' | 'settlement_cancelled';
+      subject: string;
+      new: { handover: string; amount: number };
+    } & By)
+  | ({ action: 'top_ups_opened' | 'top_ups_closed'; subject: 'topUpsOpen' } & By);
+
 type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: string };
 
 const kindOf = (action: LogLine['action']) => {
   if (/^(landmark|tariff|area)_/.test(action)) return 'city';
   if (action === 'setting_changed') return 'settings';
   if (/^(staff|permission)_/.test(action)) return 'team';
+  if (/^(agent|settlement|top_ups)_/.test(action)) return 'money';
   return /^(signed_|link_|refused)/.test(action) ? 'access' : 'people';
 };
 
@@ -122,7 +135,11 @@ export async function readLog(
           on.or([on(sql`k.id::text`, '=', sql.ref('l.subject')), on('k.id', '=', on.ref('a.captain_id'))]),
         ),
     )
+    .leftJoin('agents as g', (join) =>
+      join.on('l.kind', '=', 'money').on(sql`g.id::text`, '=', sql.ref('l.subject')),
+    )
     .select(['a.short_number as application', 'k.short_number as captain'])
+    .select(['g.short_number as agent', 'g.shop'])
     .select(
       sql<string | null>`coalesce(k.first_name || ' ' || k.last_name, a.first_name || ' ' || a.last_name)`.as(
         'person',

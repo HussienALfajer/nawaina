@@ -69,6 +69,16 @@ export type Numbers = {
   sentKeptDays: number;
   /** After this long without an answer an appeal belongs to the owner alone (CAP-20, CAP-24). */
   appealHours: number;
+  /** What an agent keeps of each top-up, in tenths of a percent (MON-17). */
+  agentShare: number;
+  /** The most that one top-up may be, in minor units. */
+  topUpMax: number;
+  /** How long the other side may confirm cash (MON-18). */
+  handoverMinutes: number;
+  /** After this many days with our money an agent is late (D-032). */
+  settlementDays: number;
+  /** How many numbers an agent may look at in a Syrian day. */
+  agentLookupsPerDay: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -83,6 +93,8 @@ export type Settings = Numbers & {
   officeHours: string | null;
   /** Whether somebody new may apply to become a captain on their phone. */
   joiningOpen: boolean;
+  /** Whether agents may top captains up. Only the owner switches it, in the panel (L-04). */
+  topUpsOpen: boolean;
   /** So many days before the end of a paper the app warns: three numbers, each smaller than the last (CAP-6). */
   documentWarningDays: [number, number, number];
 };
@@ -127,6 +139,11 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   draftKeptDays: [1, 90],
   sentKeptDays: [30, 365],
   appealHours: [1, 48],
+  agentShare: [0, 100],
+  topUpMax: [10_00, 100_000_00],
+  handoverMinutes: [5, 60],
+  settlementDays: [1, 60],
+  agentLookupsPerDay: [10, 1_000],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */

@@ -11,6 +11,9 @@ import { type ProblemDetails, ProblemError, type RefusalCode } from '../http/pro
 export type Outcome = {
   rideId?: string;
   quoteId?: string;
+  /** S-020: which cash it was about, and whom an agent found, or null for nobody. */
+  handoverId?: string;
+  captainId?: string | null;
   /** A refusal that has cost something, such as a wrong try. All others are looked at again. */
   refused?: { status: number; code: RefusalCode; title: string; details: ProblemDetails };
   /** An order that the customer gave up before it arrived. */

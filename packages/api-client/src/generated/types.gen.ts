@@ -174,7 +174,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney'>;
 };
 
 export type StaffLink = {
@@ -278,6 +278,10 @@ export type LogPage = {
          * With number_shown: customer or captain.
          */
         whose?: string;
+        /**
+         * With a settlement: in minor units.
+         */
+        amount?: number;
     }>;
     /**
      * For `before`, to read on. Null at the end.
@@ -338,7 +342,7 @@ export type PermissionTable = {
 
 export type PermissionSwitch = {
     role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
-    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces';
+    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney';
     isOn: boolean;
     /**
      * Send back the one that you saw.
@@ -1063,6 +1067,10 @@ export type Work = {
      * Rises with everything about papers, car and suspension. Ask for `about` again.
      */
     account: number;
+    /**
+     * The balance, and cash that waits for a yes. Older servers send none.
+     */
+    money?: CaptainMoney;
 };
 
 export type AsksIfHere = {
@@ -1239,6 +1247,41 @@ export type PaperWarning = {
      * Why the newer one was sent back.
      */
     reason: string | null;
+};
+
+export type CaptainMoney = {
+    /**
+     * Below zero the captain owes.
+     */
+    balance: number;
+    topUpsOpen: boolean;
+    /**
+     * Whether anybody was ever topped up. Before that closed means "not yet".
+     */
+    hasBegun: boolean;
+    /**
+     * The last one, as long as it waits and for an hour after its end.
+     */
+    handover: CaptainHandover | null;
+};
+
+export type CaptainHandover = {
+    id: string;
+    /**
+     * Only `confirmed` moved money. `expired`: nobody answered in time.
+     */
+    state: 'waiting' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    createdAt: string;
+    /**
+     * Until then the other side may answer.
+     */
+    endsAt: string;
+    endedAt: string | null;
+    shop: string;
 };
 
 export type SetWork = {
@@ -2219,6 +2262,544 @@ export type NewAppeal = {
     picture: string | null;
 };
 
+export type NewAgentCode = {
+    /**
+     * In its clean form, such as +963944000123.
+     */
+    number: string;
+};
+
+export type AgentCode = {
+    number: string;
+    expiresAt: string;
+};
+
+export type NewAgentSession = {
+    /**
+     * In its clean form, such as +963944000123.
+     */
+    number: string;
+    code: string;
+};
+
+export type AgentHome = {
+    now: string;
+    agent: AgentAbout;
+    /**
+     * Below zero we owe them.
+     */
+    owes: number;
+    /**
+     * Since the last settlement: what was left then, what they took and what they keep of it.
+     */
+    since: AgentSince;
+    /**
+     * Null while less than the smallest note is owed.
+     */
+    settleBy: string | null;
+    isLate: boolean;
+    settlementDays: number;
+    lastSettledAt: string | null;
+    /**
+     * In minor units.
+     */
+    topUpMax: number;
+    topUpsOpen: boolean;
+    hasBegun: boolean;
+    handoverMinutes: number;
+    supportPhone: string | null;
+    /**
+     * Those that wait or ended within the hour, the newest first.
+     */
+    topUps: Array<AgentTopUp>;
+    /**
+     * The last one, as long as it waits and for an hour after its end.
+     */
+    settlement: AgentSettlement | null;
+};
+
+export type AgentAbout = {
+    id: string;
+    number: string;
+    shop: string;
+    address: string;
+    phone: string;
+    /**
+     * A whole hour in Syria.
+     */
+    opensAt: number;
+    /**
+     * Up to 24, which is midnight.
+     */
+    closesAt: number;
+    /**
+     * 0 is Sunday. Null: open on every day.
+     */
+    closedDay: number | null;
+    /**
+     * What the next top-up leaves them, in tenths of a percent.
+     */
+    share: number;
+    isActive: boolean;
+};
+
+export type AgentSince = {
+    /**
+     * In minor units.
+     */
+    before: number;
+    /**
+     * In minor units.
+     */
+    took: number;
+    /**
+     * In minor units.
+     */
+    share: number;
+};
+
+export type AgentTopUp = {
+    id: string;
+    /**
+     * Only `confirmed` moved money. `expired`: nobody answered in time.
+     */
+    state: 'waiting' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    createdAt: string;
+    /**
+     * Until then the other side may answer.
+     */
+    endsAt: string;
+    endedAt: string | null;
+    captain: FoundCaptain;
+    /**
+     * In minor units.
+     */
+    share: number;
+    shareRate: number;
+};
+
+export type FoundCaptain = {
+    id: string;
+    firstName: string;
+    lastName: string;
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
+};
+
+export type AgentSettlement = {
+    id: string;
+    /**
+     * Only `confirmed` moved money. `expired`: nobody answered in time.
+     */
+    state: 'waiting' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    createdAt: string;
+    /**
+     * Until then the other side may answer.
+     */
+    endsAt: string;
+    endedAt: string | null;
+    /**
+     * Who of the team wrote it.
+     */
+    by: string;
+};
+
+export type AgentStatement = {
+    now: string;
+    /**
+     * What the agent owes. Below zero we owe them.
+     */
+    balance: number;
+    /**
+     * The newest first.
+     */
+    lines: Array<AgentLine>;
+    /**
+     * What was taken on each Syrian day of these lines, the whole day.
+     */
+    days: Array<AgentDay>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+};
+
+export type AgentLine = {
+    id: string;
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction';
+    /**
+     * The whole cash of a top-up or a settlement. For anything else, by how much more the agent owes.
+     */
+    amount: number;
+    /**
+     * In minor units.
+     */
+    balanceAfter: number;
+    at: string;
+    /**
+     * Who paid a top-up.
+     */
+    captain: string | null;
+    /**
+     * What the agent keeps of a top-up.
+     */
+    share: number | null;
+    /**
+     * In tenths of a percent.
+     */
+    shareRate: number | null;
+    /**
+     * Who of the team received a settlement.
+     */
+    by: string | null;
+};
+
+export type AgentDay = {
+    day: string;
+    /**
+     * In minor units.
+     */
+    took: number;
+    /**
+     * In minor units.
+     */
+    share: number;
+};
+
+export type AskedNumber = {
+    /**
+     * In its clean form, such as +963944000123.
+     */
+    number: string;
+};
+
+export type CaptainSearch = {
+    /**
+     * Null when no captain has this number.
+     */
+    captain: FoundCaptain | null;
+};
+
+export type NewTopUp = {
+    captainId: string;
+    /**
+     * In minor units, a multiple of 10 SYP.
+     */
+    amount: number;
+};
+
+export type Balance = {
+    now: string;
+    /**
+     * In minor units.
+     */
+    balance: number;
+    /**
+     * The newest first.
+     */
+    lines: Array<BalanceLine>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+};
+
+export type BalanceLine = {
+    id: string;
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    /**
+     * In minor units.
+     */
+    balanceAfter: number;
+    at: string;
+    /**
+     * Who took the cash of a top-up.
+     */
+    shop: string | null;
+};
+
+export type Shops = {
+    now: string;
+    /**
+     * Whoever tops up at the moment, as somebody named them. The phone knows who is open.
+     */
+    agents: Array<Shop>;
+};
+
+export type Shop = {
+    id: string;
+    shop: string;
+    address: string;
+    /**
+     * A whole hour in Syria.
+     */
+    opensAt: number;
+    /**
+     * Up to 24, which is midnight.
+     */
+    closesAt: number;
+    /**
+     * 0 is Sunday. Null: open on every day.
+     */
+    closedDay: number | null;
+    phone: string;
+};
+
+export type MoneyPage = {
+    sums: MoneySums;
+    /**
+     * The last comparison of every balance with its lines (MON-7).
+     */
+    check: BooksCheck | null;
+    /**
+     * Whoever owes most stands first.
+     */
+    captains: Array<CaptainBalance>;
+    counts: BalanceCounts;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+};
+
+export type MoneySums = {
+    /**
+     * What captains have with us. It is theirs.
+     */
+    captains: number;
+    /**
+     * What agents still hand over.
+     */
+    agents: number;
+    lateAgents: number;
+    /**
+     * On the Syrian day.
+     */
+    commissionToday: number;
+    /**
+     * In minor units.
+     */
+    commissionYesterday: number;
+};
+
+export type BooksCheck = {
+    at: string;
+    isRight: boolean;
+};
+
+export type CaptainBalance = {
+    id: string;
+    number: string;
+    name: string;
+    model: string;
+    plate: string;
+    /**
+     * In minor units.
+     */
+    balance: number;
+    lastTopUpAt: string | null;
+};
+
+export type BalanceCounts = {
+    all: number;
+    belowZero: number;
+};
+
+export type Agents = {
+    /**
+     * Whoever is late stands first.
+     */
+    agents: Array<PanelAgent>;
+    /**
+     * Who may take cash in an office of ours.
+     */
+    staff: Array<OfficeMember>;
+    /**
+     * What everybody without a share of their own gets.
+     */
+    share: number;
+};
+
+export type PanelAgent = {
+    id: string;
+    number: string;
+    shop: string;
+    phone: string;
+    address: string;
+    /**
+     * A whole hour in Syria.
+     */
+    opensAt: number;
+    /**
+     * Up to 24, which is midnight.
+     */
+    closesAt: number;
+    /**
+     * 0 is Sunday. Null: open on every day.
+     */
+    closedDay: number | null;
+    /**
+     * What counts for them now, in tenths of a percent.
+     */
+    share: number;
+    /**
+     * Null: they get what everybody gets.
+     */
+    ownShare: number | null;
+    /**
+     * Whoever takes the cash there, when it is an office of ours.
+     */
+    staff: AgentOffice | null;
+    isActive: boolean;
+    version: number;
+    /**
+     * In minor units.
+     */
+    owes: number;
+    settleBy: string | null;
+    isLate: boolean;
+    lastSettledAt: string | null;
+    settlement: AgentSettlement | null;
+};
+
+export type AgentOffice = {
+    id: string;
+    name: string;
+};
+
+export type OfficeMember = {
+    id: string;
+    name: string;
+};
+
+export type AgentFile = {
+    agent: PanelAgent;
+    now: string;
+    /**
+     * What the agent owes. Below zero we owe them.
+     */
+    balance: number;
+    /**
+     * The newest first.
+     */
+    lines: Array<AgentLine>;
+    /**
+     * What was taken on each Syrian day of these lines, the whole day.
+     */
+    days: Array<AgentDay>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+};
+
+export type OfficeCash = {
+    day: string;
+    /**
+     * What must be in the box from this Syrian day.
+     */
+    total: number;
+    settlements: Array<CashFromAgent>;
+};
+
+export type CashFromAgent = {
+    id: string;
+    agentId: string;
+    shop: string;
+    /**
+     * In minor units.
+     */
+    amount: number;
+    by: string;
+    at: string;
+};
+
+export type NewAgent = {
+    shop: string;
+    /**
+     * With it the agent signs in, and captains call it.
+     */
+    phone: string;
+    address: string;
+    opensAt: number;
+    closesAt: number;
+    closedDay: number | null;
+    ownShare: number | null;
+    /**
+     * Whoever takes the cash there, when it is an office of ours.
+     */
+    staffId: string | null;
+};
+
+export type OneAgent = {
+    agent: PanelAgent;
+};
+
+export type ChangedAgent = {
+    shop: string;
+    /**
+     * With it the agent signs in, and captains call it.
+     */
+    phone: string;
+    address: string;
+    opensAt: number;
+    closesAt: number;
+    closedDay: number | null;
+    ownShare: number | null;
+    /**
+     * Whoever takes the cash there, when it is an office of ours.
+     */
+    staffId: string | null;
+    /**
+     * The one that was on the page.
+     */
+    version: number;
+};
+
+export type SeenAgent = {
+    /**
+     * The one that was on the page.
+     */
+    version: number;
+};
+
+export type NewSettlement = {
+    /**
+     * In minor units, a multiple of 10 SYP.
+     */
+    amount: number;
+};
+
+export type AgentSettings = {
+    share: SettingValue;
+    topUpMax: SettingValue;
+    topUpsOpen: boolean;
+    hasBegun: boolean;
+};
+
+/**
+ * Only what changes. It counts from the next top-up on.
+ */
+export type AgentSettingsChange = {
+    share?: number;
+    topUpMax?: number;
+    topUpsOpen?: boolean;
+};
+
 export type CreateSignInCodeData = {
     body: NewSignInCode;
     headers: {
@@ -2546,7 +3127,7 @@ export type ReadLogData = {
     body?: never;
     path?: never;
     query?: {
-        kind?: 'access' | 'settings' | 'city' | 'people' | 'team';
+        kind?: 'access' | 'settings' | 'city' | 'people' | 'team' | 'money';
         who?: string;
         /**
          * `next` of the page before
@@ -5717,3 +6298,831 @@ export type AppealResponses = {
 };
 
 export type AppealResponse = AppealResponses[keyof AppealResponses];
+
+export type CreateAgentCodeData = {
+    body: NewAgentCode;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent/sign-in/codes';
+};
+
+export type CreateAgentCodeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CreateAgentCodeError = CreateAgentCodeErrors[keyof CreateAgentCodeErrors];
+
+export type CreateAgentCodeResponses = {
+    /**
+     * A code is on its way
+     */
+    201: AgentCode;
+};
+
+export type CreateAgentCodeResponse = CreateAgentCodeResponses[keyof CreateAgentCodeResponses];
+
+export type CreateAgentSessionData = {
+    body: NewAgentSession;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent/sign-in/sessions';
+};
+
+export type CreateAgentSessionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CreateAgentSessionError = CreateAgentSessionErrors[keyof CreateAgentSessionErrors];
+
+export type CreateAgentSessionResponses = {
+    /**
+     * Inside. The secret is in the cookie
+     */
+    201: AgentHome;
+};
+
+export type CreateAgentSessionResponse = CreateAgentSessionResponses[keyof CreateAgentSessionResponses];
+
+export type EndAgentSessionData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent/sign-in/sessions/current';
+};
+
+export type EndAgentSessionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndAgentSessionError = EndAgentSessionErrors[keyof EndAgentSessionErrors];
+
+export type EndAgentSessionResponses = {
+    /**
+     * Outside, also when nobody was inside
+     */
+    204: void;
+};
+
+export type EndAgentSessionResponse = EndAgentSessionResponses[keyof EndAgentSessionResponses];
+
+export type ReadAgentHomeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/agent/home';
+};
+
+export type ReadAgentHomeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAgentHomeError = ReadAgentHomeErrors[keyof ReadAgentHomeErrors];
+
+export type ReadAgentHomeResponses = {
+    /**
+     * What `GET /v1/agent/live` sends too
+     */
+    200: AgentHome;
+};
+
+export type ReadAgentHomeResponse = ReadAgentHomeResponses[keyof ReadAgentHomeResponses];
+
+export type ReadAgentStatementData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+    };
+    url: '/v1/agent/statement';
+};
+
+export type ReadAgentStatementErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAgentStatementError = ReadAgentStatementErrors[keyof ReadAgentStatementErrors];
+
+export type ReadAgentStatementResponses = {
+    /**
+     * The newest first
+     */
+    200: AgentStatement;
+};
+
+export type ReadAgentStatementResponse = ReadAgentStatementResponses[keyof ReadAgentStatementResponses];
+
+export type FindCaptainData = {
+    body: AskedNumber;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent/captains';
+};
+
+export type FindCaptainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type FindCaptainError = FindCaptainErrors[keyof FindCaptainErrors];
+
+export type FindCaptainResponses = {
+    /**
+     * Whose number it is. Written down
+     */
+    200: CaptainSearch;
+};
+
+export type FindCaptainResponse = FindCaptainResponses[keyof FindCaptainResponses];
+
+export type WriteTopUpData = {
+    body: NewTopUp;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/agent/top-ups';
+};
+
+export type WriteTopUpErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WriteTopUpError = WriteTopUpErrors[keyof WriteTopUpErrors];
+
+export type WriteTopUpResponses = {
+    /**
+     * It waits for the captain
+     */
+    201: AgentHome;
+};
+
+export type WriteTopUpResponse = WriteTopUpResponses[keyof WriteTopUpResponses];
+
+export type CancelTopUpData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent/top-ups/{id}/cancel';
+};
+
+export type CancelTopUpErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CancelTopUpError = CancelTopUpErrors[keyof CancelTopUpErrors];
+
+export type CancelTopUpResponses = {
+    /**
+     * Nothing was posted
+     */
+    200: AgentHome;
+};
+
+export type CancelTopUpResponse = CancelTopUpResponses[keyof CancelTopUpResponses];
+
+export type ConfirmSettlementData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent/settlements/{id}/confirm';
+};
+
+export type ConfirmSettlementErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ConfirmSettlementError = ConfirmSettlementErrors[keyof ConfirmSettlementErrors];
+
+export type ConfirmSettlementResponses = {
+    /**
+     * The agent owes less by it now
+     */
+    200: AgentHome;
+};
+
+export type ConfirmSettlementResponse = ConfirmSettlementResponses[keyof ConfirmSettlementResponses];
+
+export type DeclineSettlementData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/agent/settlements/{id}/decline';
+};
+
+export type DeclineSettlementErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DeclineSettlementError = DeclineSettlementErrors[keyof DeclineSettlementErrors];
+
+export type DeclineSettlementResponses = {
+    /**
+     * Nothing was posted
+     */
+    200: AgentHome;
+};
+
+export type DeclineSettlementResponse = DeclineSettlementResponses[keyof DeclineSettlementResponses];
+
+export type ReadBalanceData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+    };
+    url: '/v1/captain/balance';
+};
+
+export type ReadBalanceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadBalanceError = ReadBalanceErrors[keyof ReadBalanceErrors];
+
+export type ReadBalanceResponses = {
+    /**
+     * Everything that came in and went out
+     */
+    200: Balance;
+};
+
+export type ReadBalanceResponse = ReadBalanceResponses[keyof ReadBalanceResponses];
+
+export type ReadShopsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/captain/agents';
+};
+
+export type ReadShopsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadShopsError = ReadShopsErrors[keyof ReadShopsErrors];
+
+export type ReadShopsResponses = {
+    /**
+     * Where a captain pays cash in
+     */
+    200: Shops;
+};
+
+export type ReadShopsResponse = ReadShopsResponses[keyof ReadShopsResponses];
+
+export type ConfirmHandoverData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/handovers/{id}/confirm';
+};
+
+export type ConfirmHandoverErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ConfirmHandoverError = ConfirmHandoverErrors[keyof ConfirmHandoverErrors];
+
+export type ConfirmHandoverResponses = {
+    /**
+     * The balance has it
+     */
+    200: CaptainMoney;
+};
+
+export type ConfirmHandoverResponse = ConfirmHandoverResponses[keyof ConfirmHandoverResponses];
+
+export type DeclineHandoverData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/handovers/{id}/decline';
+};
+
+export type DeclineHandoverErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DeclineHandoverError = DeclineHandoverErrors[keyof DeclineHandoverErrors];
+
+export type DeclineHandoverResponses = {
+    /**
+     * Nothing was posted
+     */
+    200: CaptainMoney;
+};
+
+export type DeclineHandoverResponse = DeclineHandoverResponses[keyof DeclineHandoverResponses];
+
+export type ReadMoneyData = {
+    body?: never;
+    path?: never;
+    query?: {
+        find?: string;
+        show?: 'belowZero';
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+    };
+    url: '/v1/admin/money';
+};
+
+export type ReadMoneyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadMoneyError = ReadMoneyErrors[keyof ReadMoneyErrors];
+
+export type ReadMoneyResponses = {
+    /**
+     * What captains and agents have of ours
+     */
+    200: MoneyPage;
+};
+
+export type ReadMoneyResponse = ReadMoneyResponses[keyof ReadMoneyResponses];
+
+export type ReadCaptainBalanceData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+    };
+    url: '/v1/admin/captains/{id}/balance';
+};
+
+export type ReadCaptainBalanceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCaptainBalanceError = ReadCaptainBalanceErrors[keyof ReadCaptainBalanceErrors];
+
+export type ReadCaptainBalanceResponses = {
+    /**
+     * What the captain reads too
+     */
+    200: Balance;
+};
+
+export type ReadCaptainBalanceResponse = ReadCaptainBalanceResponses[keyof ReadCaptainBalanceResponses];
+
+export type ReadAgentsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/agents';
+};
+
+export type ReadAgentsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAgentsError = ReadAgentsErrors[keyof ReadAgentsErrors];
+
+export type ReadAgentsResponses = {
+    /**
+     * Who tops captains up
+     */
+    200: Agents;
+};
+
+export type ReadAgentsResponse = ReadAgentsResponses[keyof ReadAgentsResponses];
+
+export type AddAgentData = {
+    body: NewAgent;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/agents';
+};
+
+export type AddAgentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AddAgentError = AddAgentErrors[keyof AddAgentErrors];
+
+export type AddAgentResponses = {
+    /**
+     * The number can sign in now
+     */
+    201: OneAgent;
+};
+
+export type AddAgentResponse = AddAgentResponses[keyof AddAgentResponses];
+
+export type ReadAgentData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+    };
+    url: '/v1/admin/agents/{id}';
+};
+
+export type ReadAgentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAgentError = ReadAgentErrors[keyof ReadAgentErrors];
+
+export type ReadAgentResponses = {
+    /**
+     * With what the agent took and brought
+     */
+    200: AgentFile;
+};
+
+export type ReadAgentResponse = ReadAgentResponses[keyof ReadAgentResponses];
+
+export type ChangeAgentData = {
+    body: ChangedAgent;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/agents/{id}';
+};
+
+export type ChangeAgentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeAgentError = ChangeAgentErrors[keyof ChangeAgentErrors];
+
+export type ChangeAgentResponses = {
+    /**
+     * A new number signs the old phone out
+     */
+    200: OneAgent;
+};
+
+export type ChangeAgentResponse = ChangeAgentResponses[keyof ChangeAgentResponses];
+
+export type ReadOfficeCashData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/office-cash';
+};
+
+export type ReadOfficeCashErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadOfficeCashError = ReadOfficeCashErrors[keyof ReadOfficeCashErrors];
+
+export type ReadOfficeCashResponses = {
+    /**
+     * What agents brought today
+     */
+    200: OfficeCash;
+};
+
+export type ReadOfficeCashResponse = ReadOfficeCashResponses[keyof ReadOfficeCashResponses];
+
+export type StopAgentData = {
+    body: SeenAgent;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/agents/{id}/stop';
+};
+
+export type StopAgentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type StopAgentError = StopAgentErrors[keyof StopAgentErrors];
+
+export type StopAgentResponses = {
+    /**
+     * What waited for captains is cancelled
+     */
+    200: OneAgent;
+};
+
+export type StopAgentResponse = StopAgentResponses[keyof StopAgentResponses];
+
+export type ReturnAgentData = {
+    body: SeenAgent;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/agents/{id}/return';
+};
+
+export type ReturnAgentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReturnAgentError = ReturnAgentErrors[keyof ReturnAgentErrors];
+
+export type ReturnAgentResponses = {
+    /**
+     * Tops up again
+     */
+    200: OneAgent;
+};
+
+export type ReturnAgentResponse = ReturnAgentResponses[keyof ReturnAgentResponses];
+
+export type WriteSettlementData = {
+    body: NewSettlement;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/agents/{id}/settlements';
+};
+
+export type WriteSettlementErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WriteSettlementError = WriteSettlementErrors[keyof WriteSettlementErrors];
+
+export type WriteSettlementResponses = {
+    /**
+     * It waits for the agent
+     */
+    201: OneAgent;
+};
+
+export type WriteSettlementResponse = WriteSettlementResponses[keyof WriteSettlementResponses];
+
+export type CancelSettlementData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/settlements/{id}/cancel';
+};
+
+export type CancelSettlementErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CancelSettlementError = CancelSettlementErrors[keyof CancelSettlementErrors];
+
+export type CancelSettlementResponses = {
+    /**
+     * Nothing was posted
+     */
+    200: OneAgent;
+};
+
+export type CancelSettlementResponse = CancelSettlementResponses[keyof CancelSettlementResponses];
+
+export type ReadAgentSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/agent-settings';
+};
+
+export type ReadAgentSettingsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAgentSettingsError = ReadAgentSettingsErrors[keyof ReadAgentSettingsErrors];
+
+export type ReadAgentSettingsResponses = {
+    /**
+     * The values of now
+     */
+    200: AgentSettings;
+};
+
+export type ReadAgentSettingsResponse = ReadAgentSettingsResponses[keyof ReadAgentSettingsResponses];
+
+export type ChangeAgentSettingsData = {
+    body: AgentSettingsChange;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/agent-settings';
+};
+
+export type ChangeAgentSettingsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ChangeAgentSettingsError = ChangeAgentSettingsErrors[keyof ChangeAgentSettingsErrors];
+
+export type ChangeAgentSettingsResponses = {
+    /**
+     * Closing cancels what waits
+     */
+    200: AgentSettings;
+};
+
+export type ChangeAgentSettingsResponse = ChangeAgentSettingsResponses[keyof ChangeAgentSettingsResponses];

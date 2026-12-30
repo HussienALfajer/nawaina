@@ -51,6 +51,9 @@ class LogPageLinesItem {
 
     /// With number_shown: customer or captain.
     this.whose,
+
+    /// With a settlement: in minor units.
+    this.amount,
     this.additionalProperties = const {},
   });
 
@@ -93,6 +96,7 @@ class LogPageLinesItem {
       reason: json.containsKey("reason") ? json["reason"] as String : null,
       ride: json.containsKey("ride") ? json["ride"] as String : null,
       whose: json.containsKey("whose") ? json["whose"] as String : null,
+      amount: json.containsKey("amount") ? json["amount"] as int : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -156,6 +160,9 @@ class LogPageLinesItem {
   /// With number_shown: customer or captain.
   final String? whose;
 
+  /// With a settlement: in minor units.
+  final int? amount;
+
   static const _knownKeys = <String>{
     "id",
     "at",
@@ -179,6 +186,7 @@ class LogPageLinesItem {
     "reason",
     "ride",
     "whose",
+    "amount",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -209,5 +217,6 @@ class LogPageLinesItem {
     if (this.reason != null) "reason": this.reason,
     if (this.ride != null) "ride": this.ride,
     if (this.whose != null) "whose": this.whose,
+    if (this.amount != null) "amount": this.amount,
   };
 }

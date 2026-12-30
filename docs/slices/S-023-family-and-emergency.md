@@ -1,6 +1,6 @@
 # S-023: The family follows a ride, and the emergency button reaches somebody
 
-- **Status:** building
+- **Status:** merged
 - **Milestone:** M1.4
 - **Features:** F009, F010, F046, F075
 - **Rules:** RIDE-24, RIDE-26, RIDE-27, RIDE-34, RIDE-39, INV-9, INV-11, INV-12
@@ -14,22 +14,22 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 
 ## Acceptance criteria
 
-- [ ] AC-1: Given a shared ride, the page in a browser without the app shows first names, car, plate, place and arrival. The answer of the server holds no number, start code, price or full name.
-- [ ] AC-2: Given the arrival, the next answer has no map, captain or plate. Two hours later, after «أوقف المشاركة» and for a guessed link the answers are the same.
-- [ ] AC-3: Given a ride that ends on the way, the page says so and when, and never «وصل». Given a captain who withdraws, the page looks for another car and shows the new one without a new link.
-- [ ] AC-4: Given a phone without internet, «اتصل بالشرطة» opens the dialler with the number at once. The alarm arrives by itself after the connection is back, once, also when the app was closed in between.
-- [ ] AC-5: Given a person on duty with an open panel, it rings there, and after 60 seconds at everybody who may follow and the owner; given nobody on duty, or only panels that are closed or without sound, at everybody from the first second; given a panel that closes 10 seconds later, at everybody then. A server that restarts in between changes nothing.
-- [ ] AC-6: Given two who press «أنا أتابعها» at the same moment, one follows and the other reads who. A follower whose panel is away for 60 seconds gives the alarm back to everybody.
-- [ ] AC-7: Given «أنا بخير», the alarm stays open. Closing without a reason or without a follower is refused, also by a request from outside the page.
-- [ ] AC-8: Given an alarm of one side, nothing on the phone of the other side or in any answer to it changes.
-- [ ] AC-9: Given somebody suspended, the button works. Given a phone that does not allow its place, or an app behind the dialler, the team sees no place with the reason, or a place that goes on moving.
-- [ ] AC-10: Given a captain who withdraws with «المنطقة خطرة», no count about them changes and the ride goes back to the search. The team sees the reason on the ride.
-- [ ] AC-11: Given a week of duty with a night across midnight and hours without anybody, the page counts them rightly in Syrian time, and only the owner changes it.
-- [ ] AC-12: «الآن» shows running rides, free captains at work and alarms, and no captain who is off work. Without `policePhone` no phone shows the button, and the panel says why.
-- [ ] AC-13: Given an alarm on a ride, the phone shows the nearest known place by name, the car with its colour and the plate, before the dialler opens and when the person returns. Without internet, or with no place within 500 m, it names start and destination. Outside a ride neither phone nor panel names a car or a captain.
-- [ ] AC-14: Given an alarm that somebody follows, a second press opens its page and the follower stays. «أرسل مكاني إلى أهلي» hands the phone's own list a message with place, car, plate and link.
-- [ ] AC-15: Given a car without news for 60 seconds, the family and the customer both see it grey with the time of the last place.
-- [ ] AC-16: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too.
+- [x] AC-1: Given a shared ride, the page in a browser without the app shows first names, car, plate, place and arrival. The answer of the server holds no number, start code, price or full name. *`family.test.ts`, `family.spec.ts`, and seen in the running page.*
+- [x] AC-2: Given the arrival, the next answer has no map, captain or plate. Two hours later, after «أوقف المشاركة» and for a guessed link the answers are the same. *`family.test.ts` (the three answers are the same), `family.spec.ts`.*
+- [x] AC-3: Given a ride that ends on the way, the page says so and when, and never «وصل». Given a captain who withdraws, the page looks for another car and shows the new one without a new link. *`family.test.ts`, `family.spec.ts`.*
+- [ ] AC-4: Given a phone without internet, «اتصل بالشرطة» opens the dialler with the number at once. The alarm arrives by itself after the connection is back, once, also when the app was closed in between. *Tested: `alarm.test.ts`, `emergency_test.dart` (pressed without internet, the app closed and opened). Open: the real dialler, in the walk.*
+- [x] AC-5: Given a person on duty with an open panel, it rings there, and after 60 seconds at everybody who may follow and the owner; given nobody on duty, or only panels that are closed or without sound, at everybody from the first second; given a panel that closes 10 seconds later, at everybody then. A server that restarts in between changes nothing. *`alarm.test.ts` (the server stopped in between too), `alarms.spec.ts` (counts what the loudspeaker is given).*
+- [x] AC-6: Given two who press «أنا أتابعها» at the same moment, one follows and the other reads who. A follower whose panel is away for 60 seconds gives the alarm back to everybody. *`alarm.test.ts` (both requests at the same moment), `alarms.spec.ts`, `emergency_test.dart`.*
+- [x] AC-7: Given «أنا بخير», the alarm stays open. Closing without a reason or without a follower is refused, also by a request from outside the page. *`alarm.test.ts` (the database refuses it too), `alarms.spec.ts`, `emergency_test.dart`.*
+- [x] AC-8: Given an alarm of one side, nothing on the phone of the other side or in any answer to it changes. *`alarm.test.ts` (every answer to the other side before and after).*
+- [ ] AC-9: Given somebody suspended, the button works. Given a phone that does not allow its place, or an app behind the dialler, the team sees no place with the reason, or a place that goes on moving. *Tested: `alarm.test.ts`, `alarms.spec.ts`, `emergency_test.dart`. Open: a real phone that moves behind the dialler, in the walk.*
+- [x] AC-10: Given a captain who withdraws with «المنطقة خطرة», no count about them changes and the ride goes back to the search. The team sees the reason on the ride. *`alarm.test.ts`, `alarms.spec.ts`, `emergency_test.dart`.*
+- [x] AC-11: Given a week of duty with a night across midnight and hours without anybody, the page counts them rightly in Syrian time, and only the owner changes it. *`duty.test.ts`, `alarms.spec.ts`.*
+- [x] AC-12: «الآن» shows running rides, free captains at work and alarms, and no captain who is off work. Without `policePhone` no phone shows the button, and the panel says why. *`duty.test.ts`, `alarms.spec.ts`, `emergency_test.dart`.*
+- [x] AC-13: Given an alarm on a ride, the phone shows the nearest known place by name, the car with its colour and the plate, before the dialler opens and when the person returns. Without internet, or with no place within 500 m, it names start and destination. Outside a ride neither phone nor panel names a car or a captain. *`alarm.test.ts`, `alarms.spec.ts`, `emergency_test.dart`.*
+- [x] AC-14: Given an alarm that somebody follows, a second press opens its page and the follower stays. «أرسل مكاني إلى أهلي» hands the phone's own list a message with place, car, plate and link. *`alarm.test.ts`, `emergency_test.dart`. That the phone's own list opens is seen in the walk.*
+- [x] AC-15: Given a car without news for 60 seconds, the family and the customer both see it grey with the time of the last place. *`family.test.ts`, `family.spec.ts`, `emergency_test.dart`.*
+- [ ] AC-16: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too. *Tested: `alarms.spec.ts`, `family.spec.ts`, `emergency_test.dart`; every picture was looked at, by day, by night and with the largest text. Open: a real phone, in the walk.*
 
 ## Out of scope
 
@@ -58,3 +58,36 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 **Privacy risks.** The link shows a place to whoever has it: the server decides what each state holds and the page only draws it. An alarm must never reach the other side: it lives in tables of its own, changes no row of the ride and tells only the panels and the phone that pressed. Places of an alarm are erased by `alarmDays`.
 
 **Undo.** Reverting the merge hides everything; the tables stay and nothing else reads them. `policePhone` empty hides the button without a new version.
+
+### What the next session should know
+
+- **AC-4, AC-9 and AC-16 are open until the walk on the owner's phone** (D-061). It has to show, in both apps: the button on home, on the ride and at work; the sheet with place, car and plate; «اتصل بالشرطة» opens the dialler with the invented number, which reaches nobody; the phone moves behind the dialler and the mark in the panel moves with it; the notification of a running alarm; back in the app its page says what is true; the same without internet and then with it; an app that was closed in between; «أرسل مكاني إلى أهلي» and «شارك رحلتك» open the phone's own list; the link opens in a browser. `pnpm try alarm --device … [--app customer] [--offline]` is written for it and **has never run**, because no phone was at hand.
+- Seen in the running server, panel and family page on 2026-12-30: a shared ride, the page without a line and back, an alarm in the bar of the panel in less than a second, three impatient presses that became one request, a place that moved, a panel without a line that came back by itself, «أنا بخير», the end with a reason, and the arrival without a plate. The database held one alarm with its five events; the token of the link lies there only as a hash and encrypted.
+- Not compiled anywhere yet: the iPhone part (`Whereabouts.swift`). The virtual iPhone on `main` does it (D-056). The Android part was built here.
+
+**Tests.** Written before the code: `6bdda93` (server). `family.spec.ts`, `alarms.spec.ts` and `emergency_test.dart` came with their pages.
+
+- Corrected afterwards, none lets more through than the criterion:
+  - `alarm.test.ts`, AC-8 for a captain who presses and leaves: the ride that was left disappears from the captain's list as it always does, so the test compares all other rides and not that one. It looked at every ride before.
+  - `alarm.test.ts`, without a sign-in: a real press instead of an empty one, because an empty one is refused for its form first.
+  - `alarm.test.ts`, AC-6 about a follower who is away: the server now waits 15 seconds for the panels after a start, and a test before this one restarts it. The first correction let the bell come up to 23 seconds late; `spec-reviewer` saw that «not yet» then proved nothing. Both tests now begin after those 15 seconds, with the 8 seconds from before.
+  - `emergency_test.dart`, AC-7: «وصلنا أنك بخير» stands in the large card, without a full stop.
+- **Tests that are on `main` and changed here; the owner's yes is asked for in the pull request (D-040):** `frame.spec.ts` (the menu has «الطوارئ» and «الآن», so the lists of support and accountant are longer), `borders.spec.ts` and `prices.spec.ts` (the menu has an entry «الآن» too, so the choice «الآن» is looked for on the page itself), `entering.spec.ts` (the test of the 12 hours keeps the signs of life of the panel away, which are no use), `settings.test.ts` (one setting more, `policePhone`), `captain_test.dart` (withdrawing asks for a reason and ends on «تركت الرحلة» instead of the line «اعتذرت عن الرحلة.»). None lets more through.
+
+**Reviews.** `/code-review` found ten things and `spec-reviewer` four more in the repairs; all were repaired with a test where one is possible, `/security-review` found nothing. The ones worth remembering:
+
+- A press that waits on the phone names the car of the press by its plate, because another captain can have the ride when it arrives.
+- Every press has a key of its own, also while the first one waits. With the key of the first, an alarm that was closed unseen swallows the second call for help.
+- After a start the server judges no follower for 15 seconds, because no panel could report while it was away.
+- The panel names itself anew for every person who signs in, and its live connection says `byItself`, or a forgotten panel never signs out.
+
+**Different from the drawing:**
+
+- Words about the team fit women and men. The toast of a new duty does not say that the news arrived, because nobody is told before M1.6.
+- The panel says more: nobody is on duty, no panel can hear, and who hears it now, below the map and the calls. On a phone the calls come before the map, and the hours of the week are a list. A closed alarm stays open on its page.
+- Phones: the strip of an alarm is as wide as the screen and stands on every page; the button of the police stays at the foot; after «أنا بخير» was heard the card is calm and green, and what is true of the team stands below it; with large text the button of emergencies stands still in a corner. The captain's page after «وصلت» has the button too.
+- Withdrawing: one press on a reason leaves the ride, as drawn. The sentence that the customer gets the next car at the same price is gone, as drawn.
+
+**Known limits.** An app without permission for the place sends an alarm that waits only while it is in front, and on the iPhone it gets no extra time behind the dialler. A captain who is off work sees no place in the sheet before the press. Nobody is asked for permission to show notifications in the middle of an emergency. A panel that is asleep or signed out counts as closed, so it rings at everybody. After a start of the server a follower who is really gone is noticed up to 15 seconds later.
+
+**Settings that are proposals and can be changed without code:** the owner writes `policePhone` on «الطوارئ» or «الإعدادات»; until then no phone has the button. The 60 seconds, the 15 seconds and `alarmDays` were approved with the spec.

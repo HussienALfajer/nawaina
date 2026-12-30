@@ -29,7 +29,7 @@ Whoever paid 200 instead of 150 complains with a number and a deadline, and pays
 
 ## Merged tests that change
 
-Proposed on 2026-12-31, not approved yet.
+Approved by the owner on 2026-12-31.
 
 - `apps/admin/acceptance/frame.spec.ts`, «AC-5 support»: one entry more in the menu, «الشكاوى», straight after «المحادثات» as in the drawing (`decideComplaints`). Accountant and captain reviewer stay as they are. It lets nothing more through.
 

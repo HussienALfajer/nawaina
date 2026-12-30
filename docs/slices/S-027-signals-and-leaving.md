@@ -34,7 +34,7 @@ The team sees patterns of fraud with their evidence and decides, and can suspend
 
 ## Merged tests that change
 
-Proposed on 2026-12-31, not approved yet.
+Approved by the owner on 2026-12-31.
 
 - `apps/admin/acceptance/frame.spec.ts`, «AC-5 support» and «AC-5 captainReviewer»: one entry more in both menus, «الإشارات» (`readSignals`). The reviewer sees «الكباتن» alone today. The accountant stays as is. It lets nothing more through.
 

@@ -29,7 +29,7 @@ Customer and captain settle where they meet without knowing each other's number,
 
 ## Merged tests that change
 
-Proposed on 2026-12-31, not approved yet. The build asks for it at its start when it is still open.
+Approved by the owner on 2026-12-31.
 
 - `apps/admin/acceptance/frame.spec.ts`, «AC-5 support»: the menu of support holds «الطوارئ», «الآن», «الرحلات», «الكباتن», «المال». It gets one entry more, «المحادثات», straight after «الطوارئ» as in the drawing (D-054), because support answers people (`answerPeople`). Accountant and captain reviewer stay as they are. It lets nothing more through.
 

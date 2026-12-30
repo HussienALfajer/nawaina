@@ -99,8 +99,8 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | رصيد الكابتن | captain balance | `captainBalance` | Prepaid amount that commissions are deducted from |
 | العمولة | commission | `commission` | Nawaina's share |
 | الفترة المجانية | free period | `isWaived` | The time from the launch in which no commission is taken (CAP-11) |
-| السقف | cap | `commissionCap` | The most a captain pays per ride, day or month |
-| الهامش | credit margin | `creditMargin` | How far below zero a captain may go before new cash rides pause |
+| السقف | cap | `commissionCap` | The most a captain pays per ride, day or month. On the screens: «أعلى خصم» |
+| الهامش | credit margin | `creditMargin` | How far below zero a captain may go before new cash rides pause. On the screens: «ينزل رصيده تحت الصفر حتى» |
 | الصندوق | till | `till` | The cash an employee is responsible for |
 | الوردية | shift | `shift` | The period between opening and closing a till |
 | الوصل | receipt | `receipt` | Proof of one payment |

@@ -65,7 +65,8 @@ export type RefusalCode =
   | 'handover_waiting'
   | 'handover_over'
   | 'amount_not_allowed'
-  | 'more_than_owed';
+  | 'more_than_owed'
+  | 'terms_too_early';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

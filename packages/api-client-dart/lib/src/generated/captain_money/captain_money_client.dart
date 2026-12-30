@@ -9,6 +9,8 @@ import '../http_request_options.dart';
 import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'captain_money_client_results.dart';
 import 'models/balance.dart' as models show Balance;
+import 'models/earnings.dart' as models show Earnings;
+import 'models/read_earnings_period.dart' as models show ReadEarningsPeriod;
 import 'models/shops.dart' as models show Shops;
 
 export 'captain_money_client_results.dart';
@@ -104,6 +106,71 @@ class CaptainMoneyClient {
         }),
       ),
       final int status => ReadBalanceDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  Future<ReadEarningsResult> readEarnings({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+    required models.ReadEarningsPeriod period,
+
+    /// Any day of the period. Left out, it is the present one.
+    String? at,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/v1/captain/earnings"));
+    final _query = _httpQuery(<String, Object?>{
+      "period": period.toJson(),
+      if (at != null) "at": at,
+    });
+    if (_query.isNotEmpty) {
+      _url = _url.replace(
+        query: [_url.query, _query].where((s) => s.isNotEmpty).join('&'),
+      );
+    }
+    final request = http.AbortableRequest(
+      "GET",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => ReadEarnings200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Earnings.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => ReadEarningsDefault(
         status,
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);

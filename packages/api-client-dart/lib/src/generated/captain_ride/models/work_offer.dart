@@ -3,6 +3,7 @@
 import '../../about/models/ride_place.dart';
 import '../../home/models/city_place.dart';
 import 'ride_customer.dart';
+import 'work_offer_commission.dart';
 import 'work_offer_payment.dart';
 import 'work_offer_vehicle_type.dart';
 
@@ -29,6 +30,9 @@ class WorkOffer {
     /// The way of the ride.
     required this.line,
     required this.customer,
+
+    /// What is taken when the price stays. It is a promise.
+    this.commission,
     this.additionalProperties = const {},
   });
 
@@ -54,6 +58,13 @@ class WorkOffer {
           .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
           .toList(),
       customer: RideCustomer.fromJson(json["customer"] as Map<String, Object?>),
+      commission: json.containsKey("commission")
+          ? json["commission"] == null
+                ? null
+                : WorkOfferCommission.fromJson(
+                    json["commission"] as Map<String, Object?>,
+                  )
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -94,6 +105,9 @@ class WorkOffer {
 
   final RideCustomer customer;
 
+  /// What is taken when the price stays. It is a promise.
+  final WorkOfferCommission? commission;
+
   static const _knownKeys = <String>{
     "id",
     "sentAt",
@@ -110,6 +124,7 @@ class WorkOffer {
     "minutesToPickup",
     "line",
     "customer",
+    "commission",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -132,5 +147,6 @@ class WorkOffer {
     "minutesToPickup": this.minutesToPickup,
     "line": this.line.map((item) => item.toJson()).toList(),
     "customer": this.customer.toJson(),
+    if (this.commission != null) "commission": this.commission?.toJson(),
   };
 }

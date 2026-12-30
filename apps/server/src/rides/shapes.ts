@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { CityPlace } from '../city/place.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { captainMoneyOf } from '../money/captain-money.ts';
-import { CaptainMoney } from '../money/shapes.ts';
+import { CaptainMoney, RideCommission } from '../money/shapes.ts';
 import { VEHICLE_TYPES } from '../prices/price.ts';
 import type { Point, Turn } from '../routes/routes.ts';
 import type { Secrets } from '../staff/secrets.ts';
@@ -159,6 +159,9 @@ export const CaptainRide = z
         'The code typed without internet was wrong: the customer is asked, or has answered (RIDE-28).',
       ),
     noShowAt: Moment.nullable().describe('From when «لم يأتِ» is possible, after the arrival.'),
+    commission: RideCommission.nullish().describe(
+      'At the present price. Null when the ride ended in another way than completed.',
+    ),
   })
   .meta({ id: 'CaptainRide' });
 export type CaptainRide = z.infer<typeof CaptainRide>;
@@ -180,6 +183,7 @@ export const Offer = z
     minutesToPickup: z.int(),
     line: z.array(CityPlace).describe('The way of the ride.'),
     customer: RideCustomer,
+    commission: RideCommission.nullish().describe('What is taken when the price stays. It is a promise.'),
   })
   .meta({ id: 'Offer' });
 export const Work = z
@@ -334,6 +338,11 @@ const rideRows = (db: Kysely<DB>) =>
       sql<{ state: State; at: string }[]>`(
         select json_agg(json_build_object('state', to_state, 'at', happened_at) order by id)
         from ride_events where ride_id = r.id and to_state is not null)`.as('steps'),
+      sql<RideCommission | null>`(
+        select commission_shown(p.price, m.terms_id, m.room_day, m.room_month) from ride_commissions m
+        where m.ride_id = r.id and r.state in ('accepted', 'arrived', 'in_progress', 'completed'))`.as(
+        'commission',
+      ),
     ]);
 type Row = Awaited<ReturnType<ReturnType<typeof rideRows>['executeTakeFirstOrThrow']>>;
 
@@ -423,6 +432,7 @@ const forCaptain = (row: Row): CaptainRide => ({
           (row.waiting_since ?? row.state_since).getTime() + row.no_show_minutes * 60_000,
         ).toISOString()
       : null,
+  commission: row.commission,
 });
 
 export async function rideForCustomer(db: Kysely<DB>, secrets: Secrets, id: string, customerId: string) {
@@ -556,6 +566,10 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
       sql<boolean>`coalesce(o.answered_at, o.ends_at) > clock_timestamp() - interval '1 minute'`.as(
         'is_recent',
       ),
+      sql<RideCommission | null>`(select commission_shown(
+          (select price from ride_prices where ride_id = r.id order by id desc limit 1),
+          t.terms_id, o.room_day, o.room_month)
+        from ride_quotes t where t.id = r.quote_id and o.day is not null)`.as('commission'),
     ])
     .where('o.captain_id', '=', captainId)
     .orderBy('o.sent_at', 'desc')
@@ -600,6 +614,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           minutesToPickup: minutesOf(offer.seconds),
           line: lineIn(offer.line),
           customer: { firstName: offer.first_name, rides: offer.customer_rides },
+          commission: offer.commission,
         }
       : null,
     lastOffer:

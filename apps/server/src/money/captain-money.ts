@@ -2,7 +2,7 @@ import { type Kysely, sql } from 'kysely';
 import type { DB } from '../database/schema.generated.ts';
 import { toAmount } from '../ledger/ledger.ts';
 import type { State } from './handovers.ts';
-import type { CaptainMoney, Shops } from './shapes.ts';
+import type { CaptainMoney, Shops, Standing } from './shapes.ts';
 
 /** How long both sides still see how a hand-over ended. */
 export const TOLD_FOR = sql`interval '1 hour'`;
@@ -10,26 +10,39 @@ export const TOLD_FOR = sql`interval '1 hour'`;
 export const hasBegun = sql<boolean>`exists (
   select from cash_handovers where kind = 'top_up' and state = 'confirmed')`;
 
+export type StandingRow = {
+  standing: Standing['state'];
+  covers: number | null;
+  margin: string;
+  free_until: Date | null;
+};
+/** Of the captain whose ID is in the column `id` of the alias `me`. */
+export const standingColumns = sql`s.state as standing, s.covers, t.margin::text as margin, free_until() as free_until`;
+export const standingTables = sql`cross join lateral standing_of(me.id) s cross join terms_at() t`;
+export const standingIn = (row: StandingRow): Standing => ({
+  ...{ state: row.standing, covers: row.covers, margin: toAmount(row.margin) },
+  freeUntil: row.free_until?.toISOString() ?? null,
+});
+
 /** In one statement, so that a confirmed hand-over never stands beside the balance from before it. */
 export async function captainMoneyOf(db: Kysely<DB>, captainId: string): Promise<CaptainMoney> {
-  const { rows } = await sql<{
-    balance: string;
-    is_open: boolean;
-    has_begun: boolean;
-    id: string | null;
-    state: State;
-    amount: string;
-    created_at: Date;
-    ends_at: Date;
-    ended_at: Date | null;
-    shop: string;
-  }>`
-    select coalesce((
-        select -b.amount from ledger_accounts a join ledger_balances b on b.account_id = a.id
-        where a.kind = 'captain_balance' and a.owner_id = me.id
-      ), 0)::text as balance,
+  const { rows } = await sql<
+    StandingRow & {
+      balance: string;
+      is_open: boolean;
+      has_begun: boolean;
+      id: string | null;
+      state: State;
+      amount: string;
+      created_at: Date;
+      ends_at: Date;
+      ended_at: Date | null;
+      shop: string;
+    }
+  >`
+    select s.balance::text as balance, ${standingColumns},
       setting_at('topUpsOpen')::text::boolean as is_open, ${hasBegun} as has_begun, h.*
-    from (select ${captainId}::uuid as id) as me
+    from (select ${captainId}::uuid as id) as me ${standingTables}
     left join lateral (
       select h.id, handover_state(h.state, h.ends_at) as state, h.amount::text as amount, h.created_at, h.ends_at,
         case when h.answered_at is null and h.ends_at <= clock_timestamp() then h.ends_at else h.answered_at end
@@ -52,6 +65,7 @@ export async function captainMoneyOf(db: Kysely<DB>, captainId: string): Promise
           endedAt: row.ended_at?.toISOString() ?? null,
         }
       : null,
+    standing: standingIn(row),
   };
 }
 

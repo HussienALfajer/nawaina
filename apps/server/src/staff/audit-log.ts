@@ -1,5 +1,6 @@
 import { type Kysely, sql } from 'kysely';
 import type { DB } from '../database/schema.generated.ts';
+import type { TermsPage } from '../money/terms.ts';
 import type { GivenRole, Permission, Role, Switched } from './roles.ts';
 
 type Channel = 'panel' | 'command';
@@ -83,7 +84,15 @@ type MoneyLine =
       subject: string;
       new: { handover: string; amount: number };
     } & By)
-  | ({ action: 'top_ups_opened' | 'top_ups_closed'; subject: 'topUpsOpen' } & By);
+  | ({ action: 'top_ups_opened' | 'top_ups_closed'; subject: 'topUpsOpen' } & By)
+  | ({
+      action: 'terms_announced' | 'terms_taken_back';
+      subject: 'commissionTerms';
+      old: LoggedTerms;
+      new: LoggedTerms;
+    } & By);
+/** What counts and what comes, as the page of the panel says it. */
+type LoggedTerms = Pick<TermsPage, 'terms' | 'isFree' | 'freeUntil' | 'announced'>;
 
 export type AgentPart = 'phone' | 'shop' | 'address' | 'hours' | 'share' | 'office';
 /** What decides about money, before and after. A share of null is what everybody gets. */
@@ -95,7 +104,7 @@ const kindOf = (action: LogLine['action']) => {
   if (/^(landmark|tariff|area)_/.test(action)) return 'city';
   if (action === 'setting_changed') return 'settings';
   if (/^(staff|permission)_/.test(action)) return 'team';
-  if (/^(agent|settlement|top_ups)_/.test(action)) return 'money';
+  if (/^(agent|settlement|top_ups|terms)_/.test(action)) return 'money';
   return /^(signed_|link_|refused)/.test(action) ? 'access' : 'people';
 };
 

@@ -8,6 +8,7 @@ import { onceForPhone } from '../rides/once.ts';
 import { Bearer, ForPhones, personIn } from '../rides/person.ts';
 import { Page } from './agent.controller.ts';
 import { captainMoneyOf, shopsOf } from './captain-money.ts';
+import { Earnings, EarningsQuery, earningsOf } from './commission.ts';
 import { type Answer, answer } from './handovers.ts';
 import { Balance, CaptainMoney, Shops } from './shapes.ts';
 import { balanceStatement } from './statement.ts';
@@ -33,6 +34,23 @@ export class CaptainMoneyController {
   @ApiResponse({ status: 200, description: 'Everything that came in and went out', standardSchema: Balance })
   async balance(@Bearer() token: Token, @Query({ schema: Page }) { before }: Page): Promise<Balance> {
     return balanceStatement(this.#database, await personIn(this.#sessions, token, 'captain'), before);
+  }
+
+  @Get('earnings')
+  @ForPhones()
+  @ApiOperation({ operationId: 'readEarnings' })
+  @ApiQuery({ name: 'period', enum: ['day', 'week', 'month'] })
+  @ApiQuery({ name: 'at', required: false, schema: { type: 'string', format: 'date' } })
+  @ApiResponse({
+    status: 200,
+    description: 'What rides brought, and what of it stayed',
+    standardSchema: Earnings,
+  })
+  async earnings(
+    @Bearer() token: Token,
+    @Query({ schema: EarningsQuery }) query: EarningsQuery,
+  ): Promise<Earnings> {
+    return earningsOf(this.#database, await personIn(this.#sessions, token, 'captain'), query);
   }
 
   @Get('agents')

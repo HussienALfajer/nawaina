@@ -8,6 +8,7 @@ import 'models/agents.dart' as models show Agents;
 import 'models/money_page.dart' as models show MoneyPage;
 import 'models/office_cash.dart' as models show OfficeCash;
 import 'models/one_agent.dart' as models show OneAgent;
+import 'models/terms_page.dart' as models show TermsPage;
 
 sealed class ReadMoneyResult {}
 
@@ -211,6 +212,71 @@ final class ChangeAgentSettings200 implements ChangeAgentSettingsResult {
 
 final class ChangeAgentSettingsDefault implements ChangeAgentSettingsResult {
   const ChangeAgentSettingsDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}
+
+sealed class ReadCommissionTermsResult {}
+
+final class ReadCommissionTerms200 implements ReadCommissionTermsResult {
+  const ReadCommissionTerms200(this.value);
+
+  final models.TermsPage value;
+}
+
+final class ReadCommissionTermsDefault implements ReadCommissionTermsResult {
+  const ReadCommissionTermsDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}
+
+sealed class ChangeCommissionTermsResult {}
+
+final class ChangeCommissionTerms200 implements ChangeCommissionTermsResult {
+  const ChangeCommissionTerms200(this.value);
+
+  final models.TermsPage value;
+}
+
+final class ChangeCommissionTermsDefault
+    implements ChangeCommissionTermsResult {
+  const ChangeCommissionTermsDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}
+
+sealed class EndFreePeriodResult {}
+
+final class EndFreePeriod200 implements EndFreePeriodResult {
+  const EndFreePeriod200(this.value);
+
+  final models.TermsPage value;
+}
+
+final class EndFreePeriodDefault implements EndFreePeriodResult {
+  const EndFreePeriodDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}
+
+sealed class TakeTermsBackResult {}
+
+final class TakeTermsBack200 implements TakeTermsBackResult {
+  const TakeTermsBack200(this.value);
+
+  final models.TermsPage value;
+}
+
+final class TakeTermsBackDefault implements TakeTermsBackResult {
+  const TakeTermsBackDefault(this.statusCode, this.value);
 
   final int statusCode;
 

@@ -3,13 +3,19 @@
 class BalanceCounts {
   const BalanceCounts({
     required this.all,
+    required this.paused,
+
+    /// And not paused.
     required this.belowZero,
+    required this.low,
     this.additionalProperties = const {},
   });
 
   factory BalanceCounts.fromJson(Map<String, Object?> json) => BalanceCounts(
     all: json["all"] as int,
+    paused: json["paused"] as int,
     belowZero: json["belowZero"] as int,
+    low: json["low"] as int,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -18,9 +24,14 @@ class BalanceCounts {
 
   final int all;
 
+  final int paused;
+
+  /// And not paused.
   final int belowZero;
 
-  static const _knownKeys = <String>{"all", "belowZero"};
+  final int low;
+
+  static const _knownKeys = <String>{"all", "paused", "belowZero", "low"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -28,6 +39,8 @@ class BalanceCounts {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "all": this.all,
+    "paused": this.paused,
     "belowZero": this.belowZero,
+    "low": this.low,
   };
 }

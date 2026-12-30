@@ -4,6 +4,7 @@ import 'balance_counts.dart';
 import 'captain_balance.dart';
 import 'money_page_check.dart';
 import 'money_sums.dart';
+import 'money_terms.dart';
 
 class MoneyPage {
   const MoneyPage({
@@ -12,9 +13,12 @@ class MoneyPage {
     /// The last comparison of every balance with its lines (MON-14).
     required this.check,
 
-    /// Whoever owes most stands first.
+    /// Whoever is paused stands first, then below zero, then low. Among them whoever owes most.
     required this.captains,
     required this.counts,
+
+    /// Whether anything is taken now, and from when on if not.
+    required this.terms,
 
     /// For `before`, to read on. Null at the end.
     required this.next,
@@ -37,6 +41,7 @@ class MoneyPage {
           .map((item) => CaptainBalance.fromJson(item as Map<String, Object?>))
           .toList(),
       counts: BalanceCounts.fromJson(json["counts"] as Map<String, Object?>),
+      terms: MoneyTerms.fromJson(json["terms"] as Map<String, Object?>),
       next: json["next"] as String?,
       additionalProperties: {
         for (final entry in json.entries)
@@ -50,10 +55,13 @@ class MoneyPage {
   /// The last comparison of every balance with its lines (MON-14).
   final MoneyPageCheck? check;
 
-  /// Whoever owes most stands first.
+  /// Whoever is paused stands first, then below zero, then low. Among them whoever owes most.
   final List<CaptainBalance> captains;
 
   final BalanceCounts counts;
+
+  /// Whether anything is taken now, and from when on if not.
+  final MoneyTerms terms;
 
   /// For `before`, to read on. Null at the end.
   final String? next;
@@ -63,6 +71,7 @@ class MoneyPage {
     "check",
     "captains",
     "counts",
+    "terms",
     "next",
   };
 
@@ -75,6 +84,7 @@ class MoneyPage {
     "check": this.check?.toJson(),
     "captains": this.captains.map((item) => item.toJson()).toList(),
     "counts": this.counts.toJson(),
+    "terms": this.terms.toJson(),
     "next": this.next,
   };
 }

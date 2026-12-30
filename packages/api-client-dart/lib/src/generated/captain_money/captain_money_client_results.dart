@@ -3,6 +3,7 @@
 import '../captain_ride/models/captain_money.dart' as models show CaptainMoney;
 import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'models/balance.dart' as models show Balance;
+import 'models/earnings.dart' as models show Earnings;
 import 'models/shops.dart' as models show Shops;
 
 sealed class ReadBalanceResult {}
@@ -15,6 +16,22 @@ final class ReadBalance200 implements ReadBalanceResult {
 
 final class ReadBalanceDefault implements ReadBalanceResult {
   const ReadBalanceDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}
+
+sealed class ReadEarningsResult {}
+
+final class ReadEarnings200 implements ReadEarningsResult {
+  const ReadEarnings200(this.value);
+
+  final models.Earnings value;
+}
+
+final class ReadEarningsDefault implements ReadEarningsResult {
+  const ReadEarningsDefault(this.statusCode, this.value);
 
   final int statusCode;
 

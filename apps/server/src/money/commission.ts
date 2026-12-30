@@ -1,0 +1,157 @@
+// What rides cost a captain (F012, F043, CAP-11 to CAP-14). The database works a deduction out and keeps it with the
+// ride (migration 0015). Here it is posted, and here a captain reads what was earned.
+import { type Kysely, sql, type Transaction } from 'kysely';
+import { z } from 'zod';
+import type { DB } from '../database/schema.generated.ts';
+import { postCommission, toAmount } from '../ledger/ledger.ts';
+import { Moment, Money } from './shapes.ts';
+
+/**
+ * The entry of a ride that has just been completed, in the same transaction. The ride is the key, so the ledger itself
+ * takes no second one. A deferred trigger compares it with what the ride says.
+ */
+export async function postCommissionOf(
+  trx: Transaction<DB>,
+  rideId: string,
+  occurredAt: Date,
+): Promise<void> {
+  const row = await trx
+    .selectFrom('ride_commissions as c')
+    .innerJoin('commission_terms as t', 't.id', 'c.terms_id')
+    .select(['c.captain_id', 'c.price', 'c.room_day', 'c.room_month', 't.rate', 't.cap_ride', 't.is_waived'])
+    .where('c.ride_id', '=', rideId)
+    .executeTakeFirst();
+  // From before the migration, or free.
+  if (!row || row.is_waived) return;
+  if (row.price === null) throw new Error('A completed ride has the price that its commission follows');
+  await postCommission(
+    trx,
+    { key: rideId },
+    {
+      source: { type: 'ride', id: rideId },
+      payer: { kind: 'captain_balance', ownerId: row.captain_id },
+      ...{ price: toAmount(row.price), rate: row.rate, occurredAt },
+      limits: {
+        capRide: toAmount(row.cap_ride),
+        roomDay: toAmount(row.room_day),
+        roomMonth: toAmount(row.room_month),
+      },
+    },
+  );
+}
+
+const Day = z.iso.date();
+export const EarningsQuery = z.object({
+  period: z.enum(['day', 'week', 'month']),
+  at: Day.optional().describe('Any day of the period. Left out, it is the present one.'),
+});
+export type EarningsQuery = z.infer<typeof EarningsQuery>;
+export const Earnings = z
+  .object({
+    now: Moment,
+    period: EarningsQuery.shape.period,
+    from: Day.describe('A Syrian day, like all of them here. A week begins on Saturday.'),
+    to: Day.describe('The last day of it.'),
+    earlier: Day.nullable().describe('For `at`: a day of the period before, down to the first ride.'),
+    later: Day.nullable().describe('For `at`: a day of the period after, up to the present one.'),
+    first: Day.nullable().describe('The day of the first ride of all.'),
+    received: Money.describe('What the captain entered. Petrol is not counted.'),
+    commission: Money.describe('What the ledger took, less what was given back.'),
+    kept: Money,
+    rides: z.int(),
+    isFree: z.boolean().describe('Every ride of it was free.'),
+    parts: z
+      .array(
+        z
+          .object({
+            from: Day,
+            to: Day,
+            rideId: z.uuid().nullable().describe('Of a day: one ride each. Otherwise null.'),
+            destination: z.string().nullable(),
+            at: Moment.nullable().describe('When the ride ended.'),
+            received: Money,
+            commission: Money,
+            isFree: z.boolean(),
+            rides: z.int(),
+          })
+          .meta({ id: 'EarningsPart' }),
+      )
+      .describe('Ride by ride, day by day or week by week, the newest first. Nothing without a ride.'),
+  })
+  .meta({ id: 'Earnings' });
+export type Earnings = z.infer<typeof Earnings>;
+
+/** The first day of the week or month around a day. A week begins on Saturday, which is two days before Monday. */
+const beginOf = (period: EarningsQuery['period'], day: ReturnType<typeof sql>) =>
+  ({
+    day: sql`(${day})::date`,
+    week: sql`(date_trunc('week', (${day})::date + 2)::date - 2)`,
+    month: sql`date_trunc('month', (${day})::date)::date`,
+  })[period];
+const PART = { day: 'day', week: 'day', month: 'week' } as const;
+
+/** Everything in one statement, so that the sums and the rides belong together. */
+export async function earningsOf(
+  db: Kysely<DB>,
+  captainId: string,
+  { period, at }: EarningsQuery,
+): Promise<Earnings> {
+  const part = PART[period];
+  const length = { day: sql`1`, week: sql`7`, month: sql`interval '1 month'` };
+  const { rows } = await sql<{
+    now: Date;
+    start: string;
+    until: string;
+    earlier: string | null;
+    later: string | null;
+    first: string | null;
+    parts: (Omit<Earnings['parts'][number], 'at'> & { at: string | null })[];
+  }>`
+    with mine as (
+      select r.id, r.to_name, r.received, r.state_since,
+        -- A ride from before the commission belongs to the day on which it was ordered.
+        coalesce(c.day, (r.created_at at time zone 'Asia/Damascus')::date) as day,
+        coalesce(t.is_waived, true) as is_free,
+        case when t.is_waived is distinct from false or exists (
+          select from ledger_entries e join ledger_entries b on b.reverses_entry_id = e.id
+          where e.source_id = r.id and e.kind = 'commission') then 0 else c.amount end as commission
+      from rides r left join ride_commissions c on c.ride_id = r.id left join commission_terms t on t.id = c.terms_id
+      where r.captain_id = ${captainId} and r.state = 'completed'
+    ), asked as (
+      select clock_timestamp() as now, (clock_timestamp() at time zone 'Asia/Damascus')::date as today,
+        ${beginOf(period, sql`coalesce(${at ?? null}::date, (clock_timestamp() at time zone 'Asia/Damascus')::date)`)}
+          as start
+    ), span as (
+      select a.*, (a.start + ${length[period]})::date - 1 as until, (select min(day) from mine) as first from asked a
+    ), parts as (
+      select greatest(${beginOf(part, sql`m.day`)}, s.start) as begins,
+        case when ${period} = 'day' then m.id end as ride,
+        max(m.to_name) as destination, max(m.state_since) as at, sum(m.received) as received,
+        sum(m.commission) as commission, bool_and(m.is_free) as is_free, count(*)::int as rides,
+        max(${beginOf(part, sql`m.day`)}) as whole
+      from mine m join span s on m.day between s.start and s.until
+      group by 1, 2
+    )
+    select s.now, s.start::text as start, s.until::text as until, s.first::text as first,
+      case when s.first < s.start then (s.start - 1)::text end as earlier,
+      case when s.until < s.today and s.first is not null then (s.until + 1)::text end as later,
+      coalesce((select json_agg(json_build_object(
+          'from', p.begins, 'to', case when ${part} = 'week' then least(p.whole + 6, s.until) else p.begins end,
+          'rideId', p.ride, 'destination', case when p.ride is not null then p.destination end,
+          'at', case when p.ride is not null then p.at end, 'received', p.received, 'commission', p.commission,
+          'isFree', p.is_free, 'rides', p.rides
+        ) order by p.begins desc, p.at desc) from parts p), '[]') as parts
+    from span s`.execute(db);
+  const [row] = rows;
+  if (!row) throw new Error('One row always comes back');
+  const parts = row.parts.map((one) => ({ ...one, at: one.at && new Date(one.at).toISOString() }));
+  const sum = (of: 'received' | 'commission' | 'rides') => parts.reduce((all, one) => all + one[of], 0);
+  const [received, commission] = [sum('received'), sum('commission')];
+  return {
+    ...{ now: row.now.toISOString(), period, from: row.start, to: row.until },
+    ...{ earlier: row.earlier, later: row.later, first: row.first },
+    ...{ received, commission, kept: received - commission, rides: sum('rides') },
+    isFree: parts.length > 0 && parts.every(({ isFree }) => isFree),
+    parts,
+  };
+}

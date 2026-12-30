@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { type Kysely, sql } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 import { idIn } from '../captains/shapes.ts';
 import { Database } from '../database/database.ts';
@@ -30,6 +30,16 @@ import {
 } from './office.ts';
 import { AgentStatement, Balance, PanelAgent } from './shapes.ts';
 import { agentStatement, balanceStatement } from './statement.ts';
+import {
+  changeTerms,
+  endTheFreePeriod,
+  FreeUntil,
+  NewTerms,
+  SeenTerms,
+  TermsPage,
+  takeTermsBack,
+  termsPage,
+} from './terms.ts';
 
 const Shop = z
   .strictObject({
@@ -109,7 +119,7 @@ export class MoneyController {
   @StaffOnly('readMoney')
   @ApiOperation({ operationId: 'readMoney' })
   @ApiQuery({ name: 'find', required: false, type: String })
-  @ApiQuery({ name: 'show', required: false, enum: ['belowZero'] })
+  @ApiQuery({ name: 'show', required: false, enum: ['paused', 'belowZero', 'low'] })
   @Before()
   @ApiResponse({
     status: 200,
@@ -389,6 +399,90 @@ export class MoneyController {
         await writeLog(trx, { action, subject: 'topUpsOpen', ...by_ });
       }
       return agentSettings(trx);
+    });
+  }
+
+  @Get('commission-terms')
+  @StaffOnly('changeSettings')
+  @ApiOperation({ operationId: 'readCommissionTerms' })
+  @ApiResponse({ status: 200, description: 'What we take, now and next', standardSchema: TermsPage })
+  @Failure()
+  terms(): Promise<TermsPage> {
+    return termsPage(this.#database);
+  }
+
+  @Post('commission-terms')
+  @HttpCode(200)
+  @StaffOnly('changeSettings')
+  @ApiOperation({ operationId: 'changeCommissionTerms' })
+  @ApiResponse({ status: 200, description: 'At once, or after seven days', standardSchema: TermsPage })
+  @Failure()
+  changeTerms(
+    @IdempotencyKey() key: string,
+    @Staff() person: Person,
+    @Body({ schema: NewTerms }) asked: NewTerms,
+  ): Promise<TermsPage> {
+    return this.#terms(key, person, { commissionTerms: asked }, 'terms_announced', (trx) =>
+      changeTerms(trx, person.id, asked),
+    );
+  }
+
+  @Post('commission-terms/free-until')
+  @HttpCode(200)
+  @StaffOnly('changeSettings')
+  @ApiOperation({ operationId: 'endFreePeriod' })
+  @ApiResponse({ status: 200, description: 'Every captain reads it', standardSchema: TermsPage })
+  @Failure()
+  freeUntil(
+    @IdempotencyKey() key: string,
+    @Staff() person: Person,
+    @Body({ schema: FreeUntil }) asked: FreeUntil,
+  ): Promise<TermsPage> {
+    return this.#terms(key, person, { freeUntil: asked }, 'terms_announced', (trx) =>
+      endTheFreePeriod(trx, person.id, asked),
+    );
+  }
+
+  @Post('commission-terms/take-back')
+  @HttpCode(200)
+  @StaffOnly('changeSettings')
+  @ApiOperation({ operationId: 'takeTermsBack' })
+  @ApiResponse({ status: 200, description: 'Everything stays as it is', standardSchema: TermsPage })
+  @Failure()
+  takeTermsBack(
+    @IdempotencyKey() key: string,
+    @Staff() person: Person,
+    @Body({ schema: SeenTerms }) asked: SeenTerms,
+  ): Promise<TermsPage> {
+    return this.#terms(key, person, { takeTermsBack: asked }, 'terms_taken_back', (trx) =>
+      takeTermsBack(trx, person.id, asked),
+    );
+  }
+
+  #terms(
+    key: string,
+    person: Person,
+    asked: object,
+    action: 'terms_announced' | 'terms_taken_back',
+    work: (trx: Transaction<DB>) => Promise<void>,
+  ): Promise<TermsPage> {
+    const logged = ({ terms, isFree, freeUntil, announced }: TermsPage) => ({
+      ...{ terms, isFree, freeUntil, announced },
+    });
+    return once(this.#database, { key, staffId: person.id, asked }, async (trx) => {
+      const before = await termsPage(trx);
+      await work(trx);
+      const after = await termsPage(trx);
+      if (after.seen !== before.seen) {
+        const written = {
+          action,
+          subject: 'commissionTerms',
+          old: logged(before),
+          new: logged(after),
+        } as const;
+        await writeLog(trx, { ...written, ...by(person) });
+      }
+      return after;
     });
   }
 

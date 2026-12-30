@@ -12,14 +12,18 @@ import 'models/agent_settings.dart' as models show AgentSettings;
 import 'models/agent_settings_change.dart' as models show AgentSettingsChange;
 import 'models/agents.dart' as models show Agents;
 import 'models/changed_agent.dart' as models show ChangedAgent;
+import 'models/free_until.dart' as models show FreeUntil;
 import 'models/money_page.dart' as models show MoneyPage;
 import 'models/new_agent.dart' as models show NewAgent;
+import 'models/new_commission_terms.dart' as models show NewCommissionTerms;
 import 'models/new_settlement.dart' as models show NewSettlement;
 import 'models/office_cash.dart' as models show OfficeCash;
 import 'models/one_agent.dart' as models show OneAgent;
 import 'models/read_agent_by_itself.dart' as models show ReadAgentByItself;
 import 'models/read_money_show.dart' as models show ReadMoneyShow;
 import 'models/seen_agent.dart' as models show SeenAgent;
+import 'models/seen_terms.dart' as models show SeenTerms;
+import 'models/terms_page.dart' as models show TermsPage;
 import 'money_client_results.dart';
 
 export 'money_client_results.dart';
@@ -762,6 +766,207 @@ class MoneyClient {
         }),
       ),
       final int status => ChangeAgentSettingsDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  Future<ReadCommissionTermsResult> readCommissionTerms({
+    Map<String, Object?> extra = const {},
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/v1/admin/commission-terms"));
+    final request = http.AbortableRequest(
+      "GET",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => ReadCommissionTerms200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.TermsPage.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => ReadCommissionTermsDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  Future<ChangeCommissionTermsResult> changeCommissionTerms({
+    Map<String, Object?> extra = const {},
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+
+    /// Made once per intention of the user and reused for every retry of it
+    required String idempotencyKey,
+    required models.NewCommissionTerms body,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/v1/admin/commission-terms"));
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+        "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => ChangeCommissionTerms200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.TermsPage.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => ChangeCommissionTermsDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  Future<EndFreePeriodResult> endFreePeriod({
+    Map<String, Object?> extra = const {},
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+
+    /// Made once per intention of the user and reused for every retry of it
+    required String idempotencyKey,
+    required models.FreeUntil body,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/v1/admin/commission-terms/free-until"));
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+        "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => EndFreePeriod200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.TermsPage.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => EndFreePeriodDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  Future<TakeTermsBackResult> takeTermsBack({
+    Map<String, Object?> extra = const {},
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+
+    /// Made once per intention of the user and reused for every retry of it
+    required String idempotencyKey,
+    required models.SeenTerms body,
+  }) async {
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(_base + ("/v1/admin/commission-terms/take-back"));
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+        "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => TakeTermsBack200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.TermsPage.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => TakeTermsBackDefault(
         status,
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);

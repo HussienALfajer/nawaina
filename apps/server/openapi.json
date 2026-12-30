@@ -6638,6 +6638,67 @@
         ]
       }
     },
+    "/v1/captain/earnings": {
+      "get": {
+        "operationId": "readEarnings",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "at",
+            "required": false,
+            "in": "query",
+            "description": "Any day of the period. Left out, it is the present one.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What rides brought, and what of it stayed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Earnings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CaptainMoney"
+        ]
+      }
+    },
     "/v1/captain/agents": {
       "get": {
         "operationId": "readShops",
@@ -6809,7 +6870,9 @@
             "in": "query",
             "schema": {
               "enum": [
-                "belowZero"
+                "paused",
+                "belowZero",
+                "low"
               ],
               "type": "string"
             }
@@ -6820,7 +6883,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "pattern": "^-?\\d{1,15}_\\d{1,15}$"
+              "pattern": "^\\d_-?\\d{1,15}_\\d{1,15}$"
             },
             "description": "`next` of the page before"
           }
@@ -7444,6 +7507,195 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/v1/admin/commission-terms": {
+      "get": {
+        "operationId": "readCommissionTerms",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "What we take, now and next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Money"
+        ]
+      },
+      "post": {
+        "operationId": "changeCommissionTerms",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCommissionTerms"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "At once, or after seven days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/v1/admin/commission-terms/free-until": {
+      "post": {
+        "operationId": "endFreePeriod",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreeUntil"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every captain reads it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Money"
+        ]
+      }
+    },
+    "/v1/admin/commission-terms/take-back": {
+      "post": {
+        "operationId": "takeTermsBack",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenTerms"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everything stays as it is",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TermsPage"
                 }
               }
             }
@@ -10807,6 +11059,16 @@
           },
           "customer": {
             "$ref": "#/components/schemas/RideCustomer"
+          },
+          "commission": {
+            "type": "object",
+            "description": "What is taken when the price stays. It is a promise.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCommission"
+              }
+            ]
           }
         },
         "required": [
@@ -10843,6 +11105,66 @@
         "required": [
           "firstName",
           "rides"
+        ]
+      },
+      "RideCommission": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is taken. Nothing while it is free."
+          },
+          "wouldBe": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same, also while it is free, under the same caps (CAP-12)."
+          },
+          "isFree": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In hundredths of a percent: 10% is 1000."
+          },
+          "limit": {
+            "nullable": true,
+            "description": "The cap that made it less than the rate says, if one did.",
+            "type": "string",
+            "enum": [
+              "ride",
+              "day",
+              "month",
+              null
+            ]
+          },
+          "cap": {
+            "nullable": true,
+            "description": "That cap.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "left": {
+            "nullable": true,
+            "description": "What was left until the cap of the day or the month before this ride.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "amount",
+          "wouldBe",
+          "isFree",
+          "rate",
+          "limit",
+          "cap",
+          "left"
         ]
       },
       "LastOffer": {
@@ -11031,6 +11353,16 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "commission": {
+            "type": "object",
+            "description": "At the present price. Null when the ride ended in another way than completed.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCommission"
+              }
+            ]
           }
         },
         "required": [
@@ -11313,6 +11645,14 @@
                 "$ref": "#/components/schemas/CaptainHandover"
               }
             ]
+          },
+          "standing": {
+            "description": "Older servers send none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalanceStanding"
+              }
+            ]
           }
         },
         "required": [
@@ -11376,6 +11716,48 @@
           "endsAt",
           "endedAt",
           "shop"
+        ]
+      },
+      "BalanceStanding": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "free",
+              "enough",
+              "low",
+              "belowZero",
+              "paused"
+            ],
+            "description": "`free`: nothing is taken at the moment. `paused`: no requests until something is paid in (CAP-17)."
+          },
+          "covers": {
+            "nullable": true,
+            "description": "How many rides like the last ones it still pays. Null when a ride costs nothing.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "margin": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How far below zero requests still come."
+          },
+          "freeUntil": {
+            "nullable": true,
+            "description": "The first moment at which something is taken again, if it is set.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "state",
+          "covers",
+          "margin",
+          "freeUntil"
         ]
       },
       "SetWork": {
@@ -14912,6 +15294,46 @@
             "nullable": true,
             "description": "For `before`, to read on. Null at the end.",
             "type": "string"
+          },
+          "standing": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BalanceStanding"
+              }
+            ]
+          },
+          "terms": {
+            "description": "What counts now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommissionTerms"
+              }
+            ]
+          },
+          "announced": {
+            "description": "What comes, the soonest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncedTerms"
+            }
+          },
+          "caps": {
+            "description": "Of the present Syrian day and month, under the terms of now.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CapsSoFar"
+              }
+            ]
+          },
+          "free": {
+            "type": "object",
+            "description": "This month, while it is free: the rides, and what they would have cost.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FreeMonth"
+              }
+            ]
           }
         },
         "required": [
@@ -14957,6 +15379,16 @@
             "nullable": true,
             "description": "Who took the cash of a top-up.",
             "type": "string"
+          },
+          "ride": {
+            "type": "object",
+            "description": "What a commission comes from, so that it can be worked out by hand (CAP-14).",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineRide"
+              }
+            ]
           }
         },
         "required": [
@@ -14966,6 +15398,367 @@
           "balanceAfter",
           "at",
           "shop"
+        ]
+      },
+      "LineRide": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What is taken. Nothing while it is free."
+          },
+          "wouldBe": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same, also while it is free, under the same caps (CAP-12)."
+          },
+          "isFree": {
+            "type": "boolean"
+          },
+          "rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In hundredths of a percent: 10% is 1000."
+          },
+          "limit": {
+            "nullable": true,
+            "description": "The cap that made it less than the rate says, if one did.",
+            "type": "string",
+            "enum": [
+              "ride",
+              "day",
+              "month",
+              null
+            ]
+          },
+          "cap": {
+            "nullable": true,
+            "description": "That cap.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "left": {
+            "nullable": true,
+            "description": "What was left until the cap of the day or the month before this ride.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "to": {
+            "nullable": true,
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "amount",
+          "wouldBe",
+          "isFree",
+          "rate",
+          "limit",
+          "cap",
+          "left",
+          "id",
+          "to",
+          "price"
+        ]
+      },
+      "CommissionTerms": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In hundredths of a percent: 10% is 1000."
+          },
+          "capRide": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "capDay": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "capMonth": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "margin": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "rate",
+          "capRide",
+          "capDay",
+          "capMonth",
+          "margin"
+        ]
+      },
+      "AnnouncedTerms": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isFree": {
+            "type": "boolean"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/CommissionTerms"
+          }
+        },
+        "required": [
+          "from",
+          "isFree",
+          "terms"
+        ]
+      },
+      "CapsSoFar": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/CapSoFar"
+          },
+          "month": {
+            "$ref": "#/components/schemas/CapSoFar"
+          }
+        },
+        "required": [
+          "day",
+          "month"
+        ]
+      },
+      "CapSoFar": {
+        "type": "object",
+        "properties": {
+          "taken": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "cap": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "taken",
+          "cap"
+        ]
+      },
+      "FreeMonth": {
+        "type": "object",
+        "properties": {
+          "rides": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "wouldBe": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "rides",
+          "wouldBe"
+        ]
+      },
+      "Earnings": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "A Syrian day, like all of them here. A week begins on Saturday."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "The last day of it."
+          },
+          "earlier": {
+            "nullable": true,
+            "description": "For `at`: a day of the period before, down to the first ride.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "later": {
+            "nullable": true,
+            "description": "For `at`: a day of the period after, up to the present one.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "first": {
+            "nullable": true,
+            "description": "The day of the first ride of all.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "received": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the captain entered. Petrol is not counted."
+          },
+          "commission": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the ledger took, less what was given back."
+          },
+          "kept": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "rides": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "isFree": {
+            "type": "boolean",
+            "description": "Every ride of it was free."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarningsPart"
+            },
+            "description": "Ride by ride, day by day or week by week, the newest first. Nothing without a ride."
+          }
+        },
+        "required": [
+          "now",
+          "period",
+          "from",
+          "to",
+          "earlier",
+          "later",
+          "first",
+          "received",
+          "commission",
+          "kept",
+          "rides",
+          "isFree",
+          "parts"
+        ]
+      },
+      "EarningsPart": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "rideId": {
+            "nullable": true,
+            "description": "Of a day: one ride each. Otherwise null.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "destination": {
+            "nullable": true,
+            "type": "string"
+          },
+          "at": {
+            "nullable": true,
+            "description": "When the ride ended.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "received": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "commission": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "isFree": {
+            "type": "boolean"
+          },
+          "rides": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "rideId",
+          "destination",
+          "at",
+          "received",
+          "commission",
+          "isFree",
+          "rides"
         ]
       },
       "Shops": {
@@ -15057,10 +15850,18 @@
             "items": {
               "$ref": "#/components/schemas/CaptainBalance"
             },
-            "description": "Whoever owes most stands first."
+            "description": "Whoever is paused stands first, then below zero, then low. Among them whoever owes most."
           },
           "counts": {
             "$ref": "#/components/schemas/BalanceCounts"
+          },
+          "terms": {
+            "description": "Whether anything is taken now, and from when on if not.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MoneyTerms"
+              }
+            ]
           },
           "next": {
             "nullable": true,
@@ -15073,6 +15874,7 @@
           "check",
           "captains",
           "counts",
+          "terms",
           "next"
         ]
       },
@@ -15107,6 +15909,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "In minor units."
+          },
+          "wouldBeToday": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of the rides of today that were free, what they would have cost."
           }
         },
         "required": [
@@ -15114,7 +15922,8 @@
           "agents",
           "lateAgents",
           "commissionToday",
-          "commissionYesterday"
+          "commissionYesterday",
+          "wouldBeToday"
         ]
       },
       "BooksCheck": {
@@ -15165,6 +15974,22 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "free",
+              "enough",
+              "low",
+              "belowZero",
+              "paused"
+            ]
+          },
+          "commissionToday": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
           }
         },
         "required": [
@@ -15174,7 +15999,9 @@
           "model",
           "plate",
           "balance",
-          "lastTopUpAt"
+          "lastTopUpAt",
+          "state",
+          "commissionToday"
         ]
       },
       "BalanceCounts": {
@@ -15185,7 +16012,18 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
+          "paused": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "belowZero": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "And not paused."
+          },
+          "low": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -15193,7 +16031,27 @@
         },
         "required": [
           "all",
-          "belowZero"
+          "paused",
+          "belowZero",
+          "low"
+        ]
+      },
+      "MoneyTerms": {
+        "type": "object",
+        "properties": {
+          "isFree": {
+            "type": "boolean"
+          },
+          "freeUntil": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "isFree",
+          "freeUntil"
         ]
       },
       "Agents": {
@@ -15713,6 +16571,166 @@
           }
         },
         "description": "Only what changes. It counts from the next top-up on."
+      },
+      "TermsPage": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/CommissionTerms"
+          },
+          "isFree": {
+            "type": "boolean"
+          },
+          "freeUntil": {
+            "nullable": true,
+            "description": "The first moment after the free period, if it is set.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "earliestLastDay": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "The first day that may be chosen as the last free one."
+          },
+          "nextStart": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When terms that cost more would start, if they were announced now."
+          },
+          "announced": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnnouncedTerms"
+            },
+            "description": "The soonest first."
+          },
+          "seen": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "As it was on the page. Refused when somebody changed something since."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TermsLimits"
+          }
+        },
+        "required": [
+          "now",
+          "terms",
+          "isFree",
+          "freeUntil",
+          "earliestLastDay",
+          "nextStart",
+          "announced",
+          "seen",
+          "limits"
+        ]
+      },
+      "TermsLimits": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "rate",
+          "amount"
+        ]
+      },
+      "NewCommissionTerms": {
+        "type": "object",
+        "properties": {
+          "rate": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3000
+          },
+          "capRide": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "capDay": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "capMonth": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "margin": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "seen": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "As it was on the page. Refused when somebody changed something since."
+          }
+        },
+        "required": [
+          "rate",
+          "capRide",
+          "capDay",
+          "capMonth",
+          "margin",
+          "seen"
+        ]
+      },
+      "FreeUntil": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "The last free day, in Syria."
+          },
+          "seen": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "As it was on the page. Refused when somebody changed something since."
+          }
+        },
+        "required": [
+          "day",
+          "seen"
+        ]
+      },
+      "SeenTerms": {
+        "type": "object",
+        "properties": {
+          "seen": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "As it was on the page. Refused when somebody changed something since."
+          }
+        },
+        "required": [
+          "seen"
+        ]
       }
     }
   }

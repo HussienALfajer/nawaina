@@ -2,7 +2,9 @@
 import { type Kysely, sql } from 'kysely';
 import type { DB } from '../database/schema.generated.ts';
 import { type EntryKind, isCreditAccount, toAmount } from '../ledger/ledger.ts';
+import { type StandingRow, standingColumns, standingIn, standingTables } from './captain-money.ts';
 import type { AgentLine, AgentStatement, Balance, BalanceLine } from './shapes.ts';
+import { announcedIn, type TermsRow, termsIn } from './terms.ts';
 
 const PAGE = 30;
 /** Line numbers, as they come back in `next`. */
@@ -30,6 +32,7 @@ async function linesOf(
     shop: string | null;
     captain: string | null;
     by: string | null;
+    ride: BalanceLine['ride'];
     now: Date;
     total: string;
   }>`
@@ -44,7 +47,12 @@ async function linesOf(
       from mine group by idempotency_key, source_id
     )
     select coalesce(t.number, 0) as number, t.amount, t.balance, t.kind, t.at, h.amount as handed, h.share_rate,
-      g.shop, k.first_name || ' ' || k.last_name as captain, s.name as by, clock_timestamp() as now,
+      g.shop, k.first_name || ' ' || k.last_name as captain, s.name as by,
+      case when t.kind = 'commission' then (
+        select commission_shown(c.price, c.terms_id, c.room_day, c.room_month)
+          || jsonb_build_object('id', r.id, 'to', r.to_name, 'price', c.price)
+        from ride_commissions c join rides r on r.id = c.ride_id where c.ride_id = t.source_id
+      ) end as ride, clock_timestamp() as now,
       coalesce((select sum(amount) from mine), 0) as total
     from (select) as always
     left join (
@@ -73,21 +81,64 @@ async function linesOf(
         balanceAfter: shown(row.balance),
       },
       ...{ at: row.at.toISOString(), handed: row.handed === null ? null : toAmount(row.handed) },
-      ...{ shareRate: row.share_rate, shop: row.shop, captain: row.captain, by: row.by },
+      ...{ shareRate: row.share_rate, shop: row.shop, captain: row.captain, by: row.by, ride: row.ride },
     })),
   };
 }
 
 export async function balanceStatement(db: Kysely<DB>, captainId: string, before?: string): Promise<Balance> {
   const account = { kind: 'captain_balance', ownerId: captainId } as const;
-  const { rows, ...rest } = await linesOf(db, account, before);
+  const [{ rows, ...rest }, about] = await Promise.all([
+    linesOf(db, account, before),
+    aboutBalance(db, captainId),
+  ]);
   return {
     ...rest,
+    ...about,
     lines: rows.map(
-      ({ id, kind, amount, balanceAfter, at, shop }): BalanceLine => ({
-        ...{ id, kind, amount, balanceAfter, at, shop },
+      ({ id, kind, amount, balanceAfter, at, shop, ride }): BalanceLine => ({
+        ...{ id, kind, amount, balanceAfter, at, shop, ride },
       }),
     ),
+  };
+}
+
+/** What counts now, what comes, and how much of the caps is used. */
+async function aboutBalance(
+  db: Kysely<DB>,
+  captainId: string,
+): Promise<Required<Pick<Balance, 'standing' | 'terms' | 'announced' | 'caps' | 'free'>>> {
+  const today = sql`(clock_timestamp() at time zone 'Asia/Damascus')::date`;
+  const month = sql`date_trunc('month', ${today})::date`;
+  const { rows } = await sql<
+    StandingRow & {
+      now_terms: TermsRow;
+      announced: TermsRow[];
+      today: string;
+      month: string;
+      free_rides: number;
+      would_be: string;
+    }
+  >`
+    select ${standingColumns}, to_jsonb(t) as now_terms,
+      (select coalesce(jsonb_agg(a order by a.starts_at), '[]') from announced_terms() a) as announced,
+      commissions_between(me.id, ${today}, ${today}, false)::text as today,
+      commissions_between(me.id, ${month}, ${today}, false)::text as month,
+      commissions_between(me.id, ${month}, ${today}, true)::text as would_be,
+      (select count(*)::int from ride_commissions c join commission_terms w on w.id = c.terms_id
+        where c.captain_id = me.id and w.is_waived and c.amount is not null and c.day between ${month} and ${today})
+        as free_rides
+    from (select ${captainId}::uuid as id) as me ${standingTables}`.execute(db);
+  const [row] = rows;
+  if (!row) throw new Error('One row always comes back');
+  const terms = termsIn(row.now_terms);
+  return {
+    ...{ standing: standingIn(row), terms, announced: row.announced.map(announcedIn) },
+    caps: {
+      day: { taken: toAmount(row.today), cap: terms.capDay },
+      month: { taken: toAmount(row.month), cap: terms.capMonth },
+    },
+    free: row.now_terms.is_waived ? { rides: row.free_rides, wouldBe: toAmount(row.would_be) } : null,
   };
 }
 
@@ -98,7 +149,7 @@ export async function agentStatement(
 ): Promise<AgentStatement> {
   const account = { kind: 'top_up_agent', ownerId: agentId } as const;
   const { rows, ...rest } = await linesOf(db, account, before);
-  const lines = rows.map(({ handed, shareRate, shop: _, ...line }): AgentLine => {
+  const lines = rows.map(({ handed, shareRate, shop: _, ride: __, ...line }): AgentLine => {
     const isTopUp = line.kind === 'topUp' && handed !== null && shareRate !== null;
     return {
       ...line,

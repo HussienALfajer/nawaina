@@ -6,6 +6,7 @@ import '../../home/models/city_place.dart';
 import 'price_here.dart';
 import 'ride_customer.dart';
 import 'ride_turn.dart';
+import 'work_ride_commission.dart';
 import 'work_ride_ended_by.dart';
 import 'work_ride_payment.dart';
 import 'work_ride_receipt.dart';
@@ -63,6 +64,9 @@ class CaptainRide {
 
     /// From when «لم يأتِ» is possible, after the arrival.
     required this.noShowAt,
+
+    /// At the present price. Null when the ride ended in another way than completed.
+    this.commission,
     this.additionalProperties = const {},
   });
 
@@ -139,6 +143,13 @@ class CaptainRide {
       noShowAt: json["noShowAt"] == null
           ? null
           : DateTime.parse(json["noShowAt"] as String).toUtc(),
+      commission: json.containsKey("commission")
+          ? json["commission"] == null
+                ? null
+                : WorkRideCommission.fromJson(
+                    json["commission"] as Map<String, Object?>,
+                  )
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -205,6 +216,9 @@ class CaptainRide {
   /// From when «لم يأتِ» is possible, after the arrival.
   final DateTime? noShowAt;
 
+  /// At the present price. Null when the ride ended in another way than completed.
+  final WorkRideCommission? commission;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -230,6 +244,7 @@ class CaptainRide {
     "toPickup",
     "wrongCode",
     "noShowAt",
+    "commission",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -264,5 +279,6 @@ class CaptainRide {
     "toPickup": this.toPickup?.toJson(),
     "wrongCode": this.wrongCode?.toJson(),
     "noShowAt": this.noShowAt?.toUtc().toIso8601String(),
+    if (this.commission != null) "commission": this.commission?.toJson(),
   };
 }

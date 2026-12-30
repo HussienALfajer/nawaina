@@ -17,6 +17,53 @@ const Handover = {
   endedAt: Moment.nullable(),
 };
 
+export const RideCommission = z
+  .object({
+    amount: Money.describe('What is taken. Nothing while it is free.'),
+    wouldBe: Money.describe('The same, also while it is free, under the same caps (CAP-12).'),
+    isFree: z.boolean(),
+    rate: z.int().describe('In hundredths of a percent: 10% is 1000.'),
+    limit: z
+      .enum(['ride', 'day', 'month'])
+      .nullable()
+      .describe('The cap that made it less than the rate says, if one did.'),
+    cap: Money.nullable().describe('That cap.'),
+    left: Money.nullable().describe('What was left until the cap of the day or the month before this ride.'),
+  })
+  .meta({ id: 'RideCommission' });
+export type RideCommission = z.infer<typeof RideCommission>;
+export const StandingState = z.enum(['free', 'enough', 'low', 'belowZero', 'paused']);
+export const Standing = z
+  .object({
+    state: StandingState.describe(
+      '`free`: nothing is taken at the moment. `paused`: no requests until something is paid in (CAP-17).',
+    ),
+    covers: z
+      .int()
+      .nullable()
+      .describe('How many rides like the last ones it still pays. Null when a ride costs nothing.'),
+    margin: Money.describe('How far below zero requests still come.'),
+    freeUntil: Moment.nullable().describe(
+      'The first moment at which something is taken again, if it is set.',
+    ),
+  })
+  .meta({ id: 'BalanceStanding' });
+export type Standing = z.infer<typeof Standing>;
+export const CommissionTerms = z
+  .object({
+    rate: z.int().describe('In hundredths of a percent: 10% is 1000.'),
+    capRide: Money,
+    capDay: Money,
+    capMonth: Money,
+    margin: Money,
+  })
+  .meta({ id: 'CommissionTerms' });
+export type CommissionTerms = z.infer<typeof CommissionTerms>;
+export const AnnouncedTerms = z
+  .object({ from: Moment, isFree: z.boolean(), terms: CommissionTerms })
+  .meta({ id: 'AnnouncedTerms' });
+export type AnnouncedTerms = z.infer<typeof AnnouncedTerms>;
+
 export const CaptainMoney = z
   .object({
     balance: Money.describe('Below zero the captain owes.'),
@@ -27,6 +74,7 @@ export const CaptainMoney = z
       .meta({ id: 'CaptainHandover' })
       .nullable()
       .describe('The last one, as long as it waits and for an hour after its end.'),
+    standing: Standing.optional().describe('Older servers send none.'),
   })
   .meta({ id: 'CaptainMoney' });
 export type CaptainMoney = z.infer<typeof CaptainMoney>;
@@ -40,12 +88,42 @@ const line = {
   at: Moment,
 };
 const next = z.string().nullable().describe('For `before`, to read on. Null at the end.');
+const CapSoFar = z.object({ taken: Money, cap: Money }).meta({ id: 'CapSoFar' });
 export const BalanceLine = z
-  .object({ ...line, shop: z.string().nullable().describe('Who took the cash of a top-up.') })
+  .object({
+    ...line,
+    shop: z.string().nullable().describe('Who took the cash of a top-up.'),
+    ride: RideCommission.extend({
+      id: z.uuid(),
+      to: z.string().nullable(),
+      price: Money,
+    })
+      .meta({ id: 'LineRide' })
+      .nullish()
+      .describe('What a commission comes from, so that it can be worked out by hand (CAP-14).'),
+  })
   .meta({ id: 'BalanceLine' });
 export type BalanceLine = z.infer<typeof BalanceLine>;
 export const Balance = z
-  .object({ now: Moment, balance: Money, lines: z.array(BalanceLine).describe('The newest first.'), next })
+  .object({
+    now: Moment,
+    balance: Money,
+    lines: z.array(BalanceLine).describe('The newest first.'),
+    next,
+    standing: Standing.optional(),
+    terms: CommissionTerms.optional().describe('What counts now.'),
+    announced: z.array(AnnouncedTerms).optional().describe('What comes, the soonest first.'),
+    caps: z
+      .object({ day: CapSoFar, month: CapSoFar })
+      .meta({ id: 'CapsSoFar' })
+      .optional()
+      .describe('Of the present Syrian day and month, under the terms of now.'),
+    free: z
+      .object({ rides: z.int(), wouldBe: Money })
+      .meta({ id: 'FreeMonth' })
+      .nullish()
+      .describe('This month, while it is free: the rides, and what they would have cost.'),
+  })
   .meta({ id: 'Balance' });
 export type Balance = z.infer<typeof Balance>;
 

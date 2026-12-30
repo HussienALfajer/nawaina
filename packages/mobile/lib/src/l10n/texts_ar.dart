@@ -3222,4 +3222,229 @@ class TextsAr extends Texts {
 
   @override
   String get correctCar => 'صحّح بيانات السيارة';
+
+  @override
+  String get myBalance => 'رصيدي';
+
+  @override
+  String balanceIs(String amount) {
+    return 'رصيدك $amount';
+  }
+
+  @override
+  String get everyInAndOut => 'كل ما دخل وخرج';
+
+  @override
+  String get balanceNow => 'رصيدك الآن';
+
+  @override
+  String get howToTopUp => 'كيف أشحن؟';
+
+  @override
+  String get nothingInBalance => 'لا شيء بعد. أول شحن أو خصم يظهر هنا.';
+
+  @override
+  String get olderDays => 'الأيام السابقة';
+
+  @override
+  String topUpFrom(String shop) {
+    return 'شحن من $shop';
+  }
+
+  @override
+  String get commissionOfRide => 'عمولة رحلة';
+
+  @override
+  String get correctionOfBalance => 'تصحيح';
+
+  @override
+  String get youPaidCash => 'دفعت نقدًا';
+
+  @override
+  String get theAmount => 'المبلغ';
+
+  @override
+  String get whoTookIt => 'استلمها';
+
+  @override
+  String get whoConfirmed => 'أكّدها';
+
+  @override
+  String get youYourself => 'أنت';
+
+  @override
+  String get balanceAfterIt => 'رصيدك بعدها';
+
+  @override
+  String get balanceFailed => 'لم نستطع فتح رصيدك. رصيدك محفوظ كما هو.';
+
+  @override
+  String lastArrived(String time) {
+    return 'هذا آخر ما وصل إلى هاتفك، $time.';
+  }
+
+  @override
+  String get payStep1 => 'اذهب إلى وكيل، أو إلى مكتبنا.';
+
+  @override
+  String get payStep2 => 'أعطه رقم هاتفك والمبلغ نقدًا.';
+
+  @override
+  String get payStep3 => 'يظهر المبلغ على هاتفك. أكّده قبل أن تخرج.';
+
+  @override
+  String openUntil(String time) {
+    return 'مفتوح حتى $time';
+  }
+
+  @override
+  String get openAllDay => 'مفتوح طوال اليوم';
+
+  @override
+  String get openUntilMidnight => 'مفتوح حتى منتصف الليل';
+
+  @override
+  String closedOpensAt(String time) {
+    return 'مغلق الآن، يفتح $time';
+  }
+
+  @override
+  String opensTomorrow(String time) {
+    return 'يفتح غدًا $time';
+  }
+
+  @override
+  String opensOn(String day, String time) {
+    return 'يفتح $day $time';
+  }
+
+  @override
+  String closedTodayAnd(String opens) {
+    return 'مغلق اليوم، $opens';
+  }
+
+  @override
+  String closedNowAnd(String opens) {
+    return 'مغلق الآن، $opens';
+  }
+
+  @override
+  String get callIt => 'اتصل';
+
+  @override
+  String callShop(String shop) {
+    return 'اتصل بـ $shop';
+  }
+
+  @override
+  String get topUpsStopped => 'الشحن متوقف الآن. رصيدك محفوظ، ونخبرك هنا حين يعود.';
+
+  @override
+  String get topUpsNotBegun => 'لم يبدأ الشحن بعد. نخبرك هنا حين يبدأ.';
+
+  @override
+  String get noShops => 'لا وكلاء في القائمة الآن. نخبرك هنا حين يبدأ أولهم.';
+
+  @override
+  String get shopsFailed => 'لم نستطع فتح قائمة الوكلاء.';
+
+  @override
+  String get shopsOfLastTime => 'قائمة الوكلاء من آخر مرة. ستحتاج إلى الإنترنت عند الوكيل لتؤكد المبلغ.';
+
+  @override
+  String get didYouPay => 'هل دفعت المبلغ؟';
+
+  @override
+  String get topUpArrived => 'وصل الشحن';
+
+  @override
+  String get timeIsOver => 'انتهى الوقت';
+
+  @override
+  String get shopTookItBack => 'ألغى الوكيل الشحن';
+
+  @override
+  String get balanceUnchanged => 'لم يتغير رصيدك';
+
+  @override
+  String inCashTo(String shop) {
+    return 'نقدًا إلى $shop';
+  }
+
+  @override
+  String answerAfterPaying(String amount) {
+    return 'أجب بعد أن تدفع. يصير رصيدك $amount حين تؤكد.';
+  }
+
+  @override
+  String get answerNeedsInternet => 'نحتاج إلى الإنترنت لنسجل جوابك.';
+
+  @override
+  String yesPaid(String amount) {
+    return 'نعم، دفعت $amount';
+  }
+
+  @override
+  String get notThisAmount => 'لا، ليس هذا المبلغ';
+
+  @override
+  String leftToAnswer(String time) {
+    return 'بقي $time للجواب';
+  }
+
+  @override
+  String grewBy(String amount, String shop) {
+    return 'زاد $amount من $shop';
+  }
+
+  @override
+  String tookItBackWhat(String amount) {
+    return 'لم ندخل شيئًا في رصيدك. إن دفعت $amount، فاستعدها منه قبل أن تخرج.';
+  }
+
+  @override
+  String get timeIsOverWhat =>
+      'مرّت 15 دقيقة بلا جواب، فلم نسجل شيئًا. إن دفعت، فاطلب من الوكيل إعادة المال أو كتابة المبلغ من جديد.';
+
+  @override
+  String get declinedWhat => 'لم نضف شيئًا. اطلب من الوكيل كتابة المبلغ الصحيح، أو إعادة المال.';
+
+  @override
+  String didYouPayAmount(String amount) {
+    return 'هل دفعت $amount؟';
+  }
+
+  @override
+  String waitsForYou(String time) {
+    return 'ينتظر تأكيدك، بقي $time';
+  }
+
+  @override
+  String minutesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقيقة',
+      many: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String secondsOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ثانية',
+      many: '$count ثانية',
+      few: '$count ثوانٍ',
+      two: 'ثانيتان',
+      one: 'ثانية واحدة',
+      zero: 'لحظة',
+    );
+    return '$_temp0';
+  }
 }

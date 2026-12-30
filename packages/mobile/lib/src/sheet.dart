@@ -16,6 +16,9 @@ Future<T?> showSheet<T>(
   BuildContext context, {
   required String title,
   required List<Widget> Function(BuildContext context) children,
+
+  /// What it tells changes while it is open, and with it the title.
+  ({Listenable by, String Function() title})? follows,
 }) {
   final colours = coloursOf(context);
   final isStill = MediaQuery.disableAnimationsOf(context);
@@ -49,11 +52,20 @@ Future<T?> showSheet<T>(
           padding: EdgeInsets.only(
             bottom: max(MediaQuery.viewPaddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom),
           ),
-          child: SheetPaper(
-            title: title,
-            onClose: () => Navigator.of(context).pop(),
-            children: children(context),
-          ),
+          child: follows == null
+              ? SheetPaper(
+                  title: title,
+                  onClose: () => Navigator.of(context).pop(),
+                  children: children(context),
+                )
+              : ListenableBuilder(
+                  listenable: follows.by,
+                  builder: (context, _) => SheetPaper(
+                    title: follows.title(),
+                    onClose: () => Navigator.of(context).pop(),
+                    children: children(context),
+                  ),
+                ),
         ),
       ),
     ),

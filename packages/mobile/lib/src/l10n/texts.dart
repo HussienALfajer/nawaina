@@ -5427,6 +5427,336 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'صحّح بيانات السيارة'**
   String get correctCar;
+
+  /// No description provided for @myBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدي'**
+  String get myBalance;
+
+  /// No description provided for @balanceIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدك {amount}'**
+  String balanceIs(String amount);
+
+  /// No description provided for @everyInAndOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل ما دخل وخرج'**
+  String get everyInAndOut;
+
+  /// No description provided for @balanceNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدك الآن'**
+  String get balanceNow;
+
+  /// No description provided for @howToTopUp.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف أشحن؟'**
+  String get howToTopUp;
+
+  /// No description provided for @nothingInBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا شيء بعد. أول شحن أو خصم يظهر هنا.'**
+  String get nothingInBalance;
+
+  /// No description provided for @olderDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأيام السابقة'**
+  String get olderDays;
+
+  /// No description provided for @topUpFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'شحن من {shop}'**
+  String topUpFrom(String shop);
+
+  /// No description provided for @commissionOfRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولة رحلة'**
+  String get commissionOfRide;
+
+  /// No description provided for @correctionOfBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'تصحيح'**
+  String get correctionOfBalance;
+
+  /// No description provided for @youPaidCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'دفعت نقدًا'**
+  String get youPaidCash;
+
+  /// No description provided for @theAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ'**
+  String get theAmount;
+
+  /// No description provided for @whoTookIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمها'**
+  String get whoTookIt;
+
+  /// No description provided for @whoConfirmed.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكّدها'**
+  String get whoConfirmed;
+
+  /// No description provided for @youYourself.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت'**
+  String get youYourself;
+
+  /// No description provided for @balanceAfterIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدك بعدها'**
+  String get balanceAfterIt;
+
+  /// No description provided for @balanceFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نستطع فتح رصيدك. رصيدك محفوظ كما هو.'**
+  String get balanceFailed;
+
+  /// No description provided for @lastArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا آخر ما وصل إلى هاتفك، {time}.'**
+  String lastArrived(String time);
+
+  /// No description provided for @payStep1.
+  ///
+  /// In ar, this message translates to:
+  /// **'اذهب إلى وكيل، أو إلى مكتبنا.'**
+  String get payStep1;
+
+  /// No description provided for @payStep2.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعطه رقم هاتفك والمبلغ نقدًا.'**
+  String get payStep2;
+
+  /// No description provided for @payStep3.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر المبلغ على هاتفك. أكّده قبل أن تخرج.'**
+  String get payStep3;
+
+  /// No description provided for @openUntil.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفتوح حتى {time}'**
+  String openUntil(String time);
+
+  /// No description provided for @openAllDay.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفتوح طوال اليوم'**
+  String get openAllDay;
+
+  /// No description provided for @openUntilMidnight.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفتوح حتى منتصف الليل'**
+  String get openUntilMidnight;
+
+  /// No description provided for @closedOpensAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغلق الآن، يفتح {time}'**
+  String closedOpensAt(String time);
+
+  /// No description provided for @opensTomorrow.
+  ///
+  /// In ar, this message translates to:
+  /// **'يفتح غدًا {time}'**
+  String opensTomorrow(String time);
+
+  /// No description provided for @opensOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'يفتح {day} {time}'**
+  String opensOn(String day, String time);
+
+  /// No description provided for @closedTodayAnd.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغلق اليوم، {opens}'**
+  String closedTodayAnd(String opens);
+
+  /// No description provided for @closedNowAnd.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغلق الآن، {opens}'**
+  String closedNowAnd(String opens);
+
+  /// No description provided for @callIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل'**
+  String get callIt;
+
+  /// No description provided for @callShop.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل بـ {shop}'**
+  String callShop(String shop);
+
+  /// No description provided for @topUpsStopped.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشحن متوقف الآن. رصيدك محفوظ، ونخبرك هنا حين يعود.'**
+  String get topUpsStopped;
+
+  /// No description provided for @topUpsNotBegun.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يبدأ الشحن بعد. نخبرك هنا حين يبدأ.'**
+  String get topUpsNotBegun;
+
+  /// No description provided for @noShops.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا وكلاء في القائمة الآن. نخبرك هنا حين يبدأ أولهم.'**
+  String get noShops;
+
+  /// No description provided for @shopsFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نستطع فتح قائمة الوكلاء.'**
+  String get shopsFailed;
+
+  /// No description provided for @shopsOfLastTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'قائمة الوكلاء من آخر مرة. ستحتاج إلى الإنترنت عند الوكيل لتؤكد المبلغ.'**
+  String get shopsOfLastTime;
+
+  /// No description provided for @didYouPay.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل دفعت المبلغ؟'**
+  String get didYouPay;
+
+  /// No description provided for @topUpArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل الشحن'**
+  String get topUpArrived;
+
+  /// No description provided for @timeIsOver.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى الوقت'**
+  String get timeIsOver;
+
+  /// No description provided for @shopTookItBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغى الوكيل الشحن'**
+  String get shopTookItBack;
+
+  /// No description provided for @balanceUnchanged.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتغير رصيدك'**
+  String get balanceUnchanged;
+
+  /// No description provided for @inCashTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'نقدًا إلى {shop}'**
+  String inCashTo(String shop);
+
+  /// No description provided for @answerAfterPaying.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجب بعد أن تدفع. يصير رصيدك {amount} حين تؤكد.'**
+  String answerAfterPaying(String amount);
+
+  /// No description provided for @answerNeedsInternet.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتاج إلى الإنترنت لنسجل جوابك.'**
+  String get answerNeedsInternet;
+
+  /// No description provided for @yesPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، دفعت {amount}'**
+  String yesPaid(String amount);
+
+  /// No description provided for @notThisAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، ليس هذا المبلغ'**
+  String get notThisAmount;
+
+  /// No description provided for @leftToAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي {time} للجواب'**
+  String leftToAnswer(String time);
+
+  /// No description provided for @grewBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'زاد {amount} من {shop}'**
+  String grewBy(String amount, String shop);
+
+  /// No description provided for @tookItBackWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم ندخل شيئًا في رصيدك. إن دفعت {amount}، فاستعدها منه قبل أن تخرج.'**
+  String tookItBackWhat(String amount);
+
+  /// No description provided for @timeIsOverWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرّت 15 دقيقة بلا جواب، فلم نسجل شيئًا. إن دفعت، فاطلب من الوكيل إعادة المال أو كتابة المبلغ من جديد.'**
+  String get timeIsOverWhat;
+
+  /// No description provided for @declinedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نضف شيئًا. اطلب من الوكيل كتابة المبلغ الصحيح، أو إعادة المال.'**
+  String get declinedWhat;
+
+  /// No description provided for @didYouPayAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل دفعت {amount}؟'**
+  String didYouPayAmount(String amount);
+
+  /// No description provided for @waitsForYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'ينتظر تأكيدك، بقي {time}'**
+  String waitsForYou(String time);
+
+  /// No description provided for @minutesLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{دقيقة واحدة} =2{دقيقتان} few{{count} دقائق} many{{count} دقيقة} other{{count} دقيقة}}'**
+  String minutesLeft(int count);
+
+  /// No description provided for @secondsOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =0{لحظة} =1{ثانية واحدة} =2{ثانيتان} few{{count} ثوانٍ} many{{count} ثانية} other{{count} ثانية}}'**
+  String secondsOnly(int count);
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

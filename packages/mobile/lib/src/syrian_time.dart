@@ -46,3 +46,9 @@ String syrianDate(Texts texts, DateTime moment) {
 
 /// A date without an hour, as it is printed on a paper.
 String printedDate(Texts texts, DateTime date) => '${date.day} ${texts.month('m${date.month}')} ${date.year}';
+
+/// The day of the week, from Monday as 1, and the hour as they are in Syria.
+({int weekday, int hour}) syrianHour(DateTime moment) {
+  final there = TZDateTime.from(moment, _syria);
+  return (weekday: there.weekday, hour: there.hour);
+}

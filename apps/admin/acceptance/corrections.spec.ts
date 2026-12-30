@@ -383,7 +383,7 @@ test('AC-6 the commission of a marked ride goes back from its page, and the line
     update rides set marks = array['reason_disputed'] where id = '${plainRide.rideId}'; commit;`);
   await go(page, balanceOf(plainRide.captain.id));
   await main(page)
-    .getByRole('button', { name: /مستشفى|الجامع|^إلى|15/ })
+    .getByRole('button', { name: /عمولة رحلة/ })
     .first()
     .click();
   await page.getByRole('dialog').getByRole('button', { name: 'افتح الرحلة' }).click();

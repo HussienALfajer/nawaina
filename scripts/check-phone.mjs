@@ -146,6 +146,7 @@ await new Promise((done) => {
 });
 const {
   phone,
+  faults,
   prepare: preparePhone,
   restore,
 } = iphone ? await virtualIphone(serial, pictures) : await androidPhone(serial, pictures);
@@ -227,6 +228,13 @@ try {
       const captain = apps.find(({ name }) => name === 'captain');
       if (await buildDevelopment(captain, await platformOf(serial)))
         await part('An order rings on the installed captain app', () => testInstalled([RINGS]));
+    }
+    // Android shows no window about it during this check, so a test could pass over one.
+    if (faults) {
+      await part('No app of ours crashed or stopped answering', async () => {
+        const found = await faults();
+        if (found.length > 0) throw new Error(found.join('\n'));
+      });
     }
   }
 } finally {

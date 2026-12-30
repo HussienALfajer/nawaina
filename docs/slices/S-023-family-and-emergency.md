@@ -16,13 +16,13 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 
 - [ ] AC-1: Given a shared ride, the page in a browser without the app shows first names, car, plate, place and arrival. The answer of the server holds no number, start code, price or full name.
 - [ ] AC-2: Given the arrival, the next answer has no map, captain or plate. Two hours later, after «أوقف المشاركة» and for a guessed link the answers are the same.
-- [ ] AC-3: Given a captain who withdraws, the page looks for another car and shows the new one without a new link.
+- [ ] AC-3: Given a ride that ends on the way, the page says so and when, and never «وصل». Given a captain who withdraws, the page looks for another car and shows the new one without a new link.
 - [ ] AC-4: Given a phone without internet, «اتصل بالشرطة» opens the dialler with the number at once. The alarm arrives by itself after the connection is back, once, also when the app was closed in between.
-- [ ] AC-5: Given a person on duty with an open panel, it rings there, and after 60 seconds at everybody who may follow and the owner; given nobody on duty, or only closed panels, at everybody from the first second. A server that restarts in between changes nothing.
+- [ ] AC-5: Given a person on duty with an open panel, it rings there, and after 60 seconds at everybody who may follow and the owner; given nobody on duty, or only panels that are closed or without sound, at everybody from the first second; given a panel that closes 10 seconds later, at everybody then. A server that restarts in between changes nothing.
 - [ ] AC-6: Given two who press «أنا أتابعها» at the same moment, one follows and the other reads who. A follower whose panel is away for 60 seconds gives the alarm back to everybody.
 - [ ] AC-7: Given «أنا بخير», the alarm stays open. Closing without a reason or without a follower is refused, also by a request from outside the page.
 - [ ] AC-8: Given an alarm of one side, nothing on the phone of the other side or in any answer to it changes.
-- [ ] AC-9: Given a phone that does not allow its place, or an app behind the dialler, the team sees no place with the reason, or a place that goes on moving.
+- [ ] AC-9: Given somebody suspended, the button works. Given a phone that does not allow its place, or an app behind the dialler, the team sees no place with the reason, or a place that goes on moving.
 - [ ] AC-10: Given a captain who withdraws with «المنطقة خطرة», no count about them changes and the ride goes back to the search. The team sees the reason on the ride.
 - [ ] AC-11: Given a week of duty with a night across midnight and hours without anybody, the page counts them rightly in Syrian time, and only the owner changes it.
 - [ ] AC-12: «الآن» shows running rides, free captains at work and alarms, and no captain who is off work. Without `policePhone` no phone shows the button, and the panel says why.

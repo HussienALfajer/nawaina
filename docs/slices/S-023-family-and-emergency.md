@@ -1,6 +1,6 @@
 # S-023: The family follows a ride, and the emergency button reaches somebody
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.4
 - **Features:** F009, F010, F046, F075
 - **Rules:** RIDE-24, RIDE-26, RIDE-27, RIDE-34, RIDE-39, INV-9, INV-11, INV-12

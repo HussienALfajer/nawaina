@@ -1,6 +1,6 @@
 # S-024: Customer, captain and team write to each other, and both sides rate
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.4
 - **Features:** F011, F016, F046
 - **Rules:** RIDE-20, RIDE-32, CAP-20, CAP-21, RIDE-35, RIDE-36, RIDE-40, INV-9, INV-11, INV-12

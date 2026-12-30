@@ -12,4 +12,4 @@ A spec refines the rules in [domain/](../domain/README.md); it does not repeat t
 | [M1.1 First ride](M1.1-first-ride.md) | F001 F002 F003 F004 F006 F007 F008 F012 F014 F017 F019 F038 F039 F040 F041 F077 | approved (D-055) |
 | [M1.2 Captains join](M1.2-captains-join.md) | F037 F047 F073 F082 | approved (D-065) |
 | [M1.3 Balance and commission](M1.3-balance-and-commission.md) | F043 F044 F045 F078 | approved (D-073) |
-| [M1.4 Safety and trust](M1.4-safety-and-trust.md) | F009 F010 F011 F016 F018 F046 F075 F079 F081 | draft |
+| [M1.4 Safety and trust](M1.4-safety-and-trust.md) | F009 F010 F011 F016 F018 F046 F075 F079 F081 | approved (D-082) |

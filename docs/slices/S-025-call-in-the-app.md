@@ -1,6 +1,6 @@
 # S-025: Customer and captain call each other inside the app
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.4
 - **Features:** F011
 - **Rules:** RIDE-35, RIDE-36, RIDE-40, INV-11, INV-12

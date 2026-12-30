@@ -1,6 +1,6 @@
 # S-027: The team sees who cheats, and whoever wants to leave deletes the account
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.4
 - **Features:** F018, F081
 - **Rules:** RIDE-41, CAP-22, CAP-25, MON-12, INV-4, INV-9, INV-10, INV-12, D-066, D-077, D-079, D-080

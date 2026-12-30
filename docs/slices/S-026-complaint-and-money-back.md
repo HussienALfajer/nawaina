@@ -1,6 +1,6 @@
 # S-026: A complaint is answered, and money taken wrongly comes back
 
-- **Status:** draft
+- **Status:** ready
 - **Milestone:** M1.4
 - **Features:** F016, F079
 - **Rules:** RIDE-33, RIDE-38, RIDE-40, MON-12, MON-13, MON-15, MON-19, MON-20, CAP-25, INV-3, INV-4

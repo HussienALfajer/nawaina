@@ -233,6 +233,23 @@ test('AC-5 stopped because the customer wanted out: the commission follows the l
   await setAtWork(nawaina, both.captain, false);
 });
 
+test('AC-5 without internet the lower price is one that the phone was given to show, and never less', async () => {
+  const both = await world.both();
+  await ratesAre(world.nawaina, world.owner, BY_KM);
+  const { id, price } = await rideIn(world.nawaina, 'in_progress', both, { to: FURTHER });
+  const { priceAlong } = good(await workOf(world.nawaina, both.captain)).ride as {
+    priceAlong: { price: number }[];
+  };
+  const least = Math.min(...priceAlong.map((point) => point.price));
+  expect(least).toBeGreaterThan(0);
+  expect(least).toBeLessThan(price);
+  await letTimePass(world.nawaina, id, 600);
+  const stop = { place: THERE, reason: 'customer_wants_out', shownPrice: 0, ago: 300 };
+  expect(good(await act(world.nawaina, both.captain, id, 'stop', stop)).price).toBe(least);
+  good(await act(world.nawaina, both.captain, id, 'finish', { place: THERE, received: least, ago: 280 }));
+  expect((await takenFor(world.nawaina, id)).amount).toBe(least / 10);
+});
+
 test('AC-5 the commission follows the price, whatever was received', async () => {
   const both = await world.both();
   await world.price(150_00);

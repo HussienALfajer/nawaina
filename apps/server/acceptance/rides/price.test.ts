@@ -210,13 +210,6 @@ test('AC-14 a stop without internet costs what the phone showed, from the table 
     }),
   );
   expect(Number((await theRide(other.id)).price)).toBeLessThanOrEqual(other.price);
-
-  // Nor less than the least of the table.
-  await clearStreets(nawaina);
-  const third = await rideIn(nawaina, 'in_progress', { customer, captain }, { to: FAR });
-  await letTimePass(nawaina, third.id, 600);
-  const claimed = { place: MIDWAY, reason: 'customer_wants_out', shownPrice: 0, ago: 300 };
-  expect(good(await act(nawaina, captain, third.id, 'stop', claimed)).price).toBe(MINIMUM);
 });
 
 test('AC-14 with internet the price is the one of the server, whatever the phone says that it showed', async () => {

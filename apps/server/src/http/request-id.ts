@@ -7,11 +7,13 @@ const logger = new Logger('Request');
 
 export const requestIdOf = (response: Response): string => String(response.getHeader(HEADER));
 
-/** Names every request and writes one line about it: no body, no query, no address of the caller. */
+/** Names every request and writes one line about it: no body, no query, no secret, no address of the caller. */
 export function requestId(request: Request, response: Response, next: NextFunction): void {
   const started = performance.now();
   const id = randomUUID();
-  const { method, path } = request;
+  const { method } = request;
+  // The secret of a shared ride stands in its address, and whoever reads the log must not open it.
+  const path = request.path.replace(/(\/shared-rides\/).*/i, '$1…');
   response.setHeader(HEADER, id);
   // No answer of ours is the same for the next person, or for the same one a minute later.
   response.setHeader('Cache-Control', 'no-store');

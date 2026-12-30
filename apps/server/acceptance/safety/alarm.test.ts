@@ -1,6 +1,5 @@
 // S-023, AC-4 to AC-10: the emergency button, and at whom it rings. Sentences 4 to 9 of what the owner approved.
 import { randomUUID } from 'node:crypto';
-import { suspend } from '@nawaina/test-environment/working';
 import { ask } from '@nawaina/test-environment/phones';
 import {
   act,
@@ -40,6 +39,7 @@ import {
   setPolicePhone,
 } from '@nawaina/test-environment/safety';
 import { openAccount, type Staff, send } from '@nawaina/test-environment/staff';
+import { suspend } from '@nawaina/test-environment/working';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { type Rides, startRides } from '../rides/world.ts';
 
@@ -305,7 +305,7 @@ test('AC-7 nobody touches the alarm of somebody else', async () => {
   ]) {
     expect(answer).toMatchObject({ status: 404, body: { code: 'not_found' } });
   }
-  expect((await ask(nawaina, 'POST', 'alarms', { body: {} })).status).toBe(401);
+  expect((await press(nawaina, { token: '' })).status).toBe(401);
 });
 
 test.each(['customer', 'captain'] as const)(
@@ -383,11 +383,11 @@ test('AC-10 a captain who withdraws because the area is dangerous loses nothing,
   const { nawaina } = world;
   const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
   const about = async () => {
-    const answers = await Promise.all(
-      ['captain/about', 'captain/rides'].map((path) => ask(nawaina, 'GET', path, { token: captain.token })),
-    );
+    const known = good(await ask(nawaina, 'GET', 'captain/about', { token: captain.token }));
+    // The one that is left is theirs no longer. All others stay as they are.
+    const { rides } = good(await ask(nawaina, 'GET', 'captain/rides', { token: captain.token }));
     const [row] = await nawaina.query('select * from captains where id = $1', [captain.id]);
-    return { answers, row };
+    return { known, rides: (rides as Json[]).filter((ride) => ride.id !== id), row };
   };
   const before = await about();
   const body = { reason: 'unsafe_area' };

@@ -1,6 +1,6 @@
 # S-023: The family follows a ride, and the emergency button reaches somebody
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.4
 - **Features:** F009, F010, F046, F075
 - **Rules:** RIDE-24, RIDE-26, RIDE-27, RIDE-34, RIDE-39, INV-9, INV-11, INV-12
@@ -40,3 +40,21 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 
 - With a walk on the owner's phone (D-061): press, go behind the dialler, without internet, back again.
 - `policePhone` in the invented data must be a number that cannot reach anybody.
+
+### Plan (T0)
+
+**Data and constraints.** Migration 0017: `share_links` (one living link per ride by a partial unique index; only a hash and an encrypted copy of the token), `alarms` (one open alarm per person by a partial unique index; steps, follower and reason by constraints and a trigger), `alarm_places` and `alarm_events` (fixed until they are erased by time), `staff_presence` (one row per open panel), `duty_hours` (nobody twice in the same hour, by an exclusion constraint).
+
+**Two ways to decide where an alarm rings**, the part that is hard to change later:
+
+| | Calculated by every reader from the times | Written once by whichever server looks (chosen) |
+| --- | --- | --- |
+| Restart, two servers | nothing to lose | the time is in the row; servers take rows with `skip locked`, as the search does |
+| A panel that comes back after everybody was called | the ringing would stop at the others again | stays at everybody until somebody follows |
+| What the team reads later | guessed again from times that are gone | one line per step in `alarm_events` |
+
+**Order.** Server and its tests; family page; panel; the two apps with their native parts; proof.
+
+**Privacy risks.** The link shows a place to whoever has it: the server decides what each state holds and the page only draws it. An alarm must never reach the other side: it lives in tables of its own, changes no row of the ride and tells only the panels and the phone that pressed. Places of an alarm are erased by `alarmDays`.
+
+**Undo.** Reverting the merge hides everything; the tables stay and nothing else reads them. `policePhone` empty hides the button without a new version.

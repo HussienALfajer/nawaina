@@ -37,6 +37,9 @@ import {
 
 type Request = { captainId: string; key: string };
 export type Sent = { place: Point | null; accuracy: number | null; happenedAt: string; sentAt: string };
+/** «لماذا لا تستطيع الوصول؟» (F046). */
+export const WHY_LEFT = ['unsafe_area', 'car_broken', 'road_closed', 'emergency'] as const;
+export type WhyLeft = (typeof WHY_LEFT)[number];
 export type Action =
   | { do: 'arrive' }
   | { do: 'start'; code: string }
@@ -223,8 +226,8 @@ export class CaptainRides {
   }
 
   /** RIDE-23: the search starts again at the same price, and never comes back to this captain. */
-  async withdraw({ captainId, key }: Request, rideId: string): Promise<void> {
-    const request = { key, personId: captainId, asked: ['withdraw', rideId] };
+  async withdraw({ captainId, key }: Request, rideId: string, reason?: WhyLeft): Promise<void> {
+    const request = { key, personId: captainId, asked: ['withdraw', rideId, ...(reason ? [reason] : [])] };
     await onceForPhone(this.#database, request, async (trx) => {
       const ride = await lockRide(trx, rideId, { captain: captainId });
       if (ride.state !== 'accepted' && ride.state !== 'arrived') throw refused('This ride has started');
@@ -240,6 +243,8 @@ export class CaptainRides {
       const now = await clockOf(trx);
       await move(trx, ride, 'searching', {
         ...{ kind: 'withdrew', by: 'captain', happenedAt: now },
+        // For the team alone (F046). It counts nowhere.
+        details: reason ? { reason } : {},
         set: {
           captain_id: null,
           ...{ search: ride.search + 1, round: 0, search_ends_at: later(now, searchSeconds) },

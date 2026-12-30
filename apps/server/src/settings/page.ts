@@ -42,21 +42,25 @@ const CitySettings = z
   .object({
     numbers: z.object(each(() => Value)),
     supportPhone: z.string().nullable(),
+    policePhone: z.string().nullable(),
     announcement: z.object({ text: z.string(), until: z.iso.datetime() }).nullable(),
     ordersPaused: z.object({ reason: z.enum(PAUSE_REASONS) }).nullable(),
   })
   .meta({ id: 'CitySettings' });
 type CitySettings = z.infer<typeof CitySettings>;
 
+/** With the spaces and signs that people write. */
+const TypedPhone = z
+  .string()
+  .max(40)
+  .transform((typed) => typed.replace(/[\s().-]/g, ''))
+  .pipe(z.string().regex(/^\+?\d{3,15}$/));
+
 const CitySettingsChange = z
   .strictObject({
     numbers: z.strictObject(each((name) => z.int().min(RANGES[name][0]).max(RANGES[name][1]))).partial(),
-    supportPhone: z
-      .string()
-      .max(40)
-      .transform((typed) => typed.replace(/[\s().-]/g, ''))
-      .pipe(z.string().regex(/^\+?\d{3,15}$/))
-      .nullable(),
+    supportPhone: TypedPhone.nullable(),
+    policePhone: TypedPhone.nullable().describe('Without it nobody sees the emergency button'),
     announcement: z.string().trim().min(1).max(90).nullable().describe('Until the next midnight in Syria'),
     ordersPaused: z.enum(PAUSE_REASONS).nullable(),
   })
@@ -75,6 +79,7 @@ async function settingsNow(db: Kysely<DB>): Promise<CitySettings> {
   return {
     numbers: each((name) => ({ value: values[name], least: RANGES[name][0], most: RANGES[name][1] })),
     supportPhone: await settingAt(db, 'supportPhone'),
+    policePhone: await settingAt(db, 'policePhone'),
     announcement: announcement && new Date(announcement.until) > now ? announcement : null,
     ordersPaused: await settingAt(db, 'ordersPaused'),
   };
@@ -109,11 +114,12 @@ export class SettingsController {
     @Body({ schema: CitySettingsChange }) asked: CitySettingsChange,
   ): Promise<CitySettings> {
     return once(this.#database, { key, staffId: person.id, asked: { settings: asked } }, async (trx) => {
-      const { numbers, supportPhone, announcement, ordersPaused } = asked;
+      const { numbers, supportPhone, policePhone, announcement, ordersPaused } = asked;
       const { startsAt: midnight } = await clockOf(trx, 'midnight');
       const wanted: Partial<Settings> = {
         ...numbers,
         ...(supportPhone !== undefined && { supportPhone }),
+        ...(policePhone !== undefined && { policePhone }),
         ...(announcement !== undefined && {
           announcement: announcement === null ? null : { text: announcement, until: midnight.toISOString() },
         }),

@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./look.css": "./src/look.css",
+    "./map": "./src/map/index.ts",
     "./vite": "./vite.ts",
     "./playwright": "./playwright.ts"
   },
@@ -14,7 +15,9 @@
   },
   "dependencies": {
     "@nawaina/api-client": "workspace:*",
-    "@nawaina/brand": "workspace:*"
+    "@nawaina/brand": "workspace:*",
+    "maplibre-gl": "6.23.1",
+    "pmtiles": "4.5.0"
   },
   "peerDependencies": {
     "react": "19.3.1"

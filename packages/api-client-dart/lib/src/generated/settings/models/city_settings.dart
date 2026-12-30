@@ -8,6 +8,7 @@ class CitySettings {
   const CitySettings({
     required this.numbers,
     required this.supportPhone,
+    required this.policePhone,
     required this.announcement,
     required this.ordersPaused,
     this.additionalProperties = const {},
@@ -16,6 +17,9 @@ class CitySettings {
   factory CitySettings.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("supportPhone")) {
       throw ArgumentError("Missing required property: supportPhone");
+    }
+    if (!json.containsKey("policePhone")) {
+      throw ArgumentError("Missing required property: policePhone");
     }
     if (!json.containsKey("announcement")) {
       throw ArgumentError("Missing required property: announcement");
@@ -28,6 +32,7 @@ class CitySettings {
         json["numbers"] as Map<String, Object?>,
       ),
       supportPhone: json["supportPhone"] as String?,
+      policePhone: json["policePhone"] as String?,
       announcement: json["announcement"] == null
           ? null
           : CitySettingsAnnouncement.fromJson(
@@ -49,6 +54,8 @@ class CitySettings {
 
   final String? supportPhone;
 
+  final String? policePhone;
+
   final CitySettingsAnnouncement? announcement;
 
   final CitySettingsOrdersPaused? ordersPaused;
@@ -56,6 +63,7 @@ class CitySettings {
   static const _knownKeys = <String>{
     "numbers",
     "supportPhone",
+    "policePhone",
     "announcement",
     "ordersPaused",
   };
@@ -67,6 +75,7 @@ class CitySettings {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "numbers": this.numbers.toJson(),
     "supportPhone": this.supportPhone,
+    "policePhone": this.policePhone,
     "announcement": this.announcement?.toJson(),
     "ordersPaused": this.ordersPaused?.toJson(),
   };

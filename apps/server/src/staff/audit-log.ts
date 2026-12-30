@@ -25,6 +25,9 @@ export type LogLine =
   | ({ action: 'area_approved'; subject: string; new: { kind: string; startsAt: string } } & By)
   /** Which ride, whose and the ID of that person, never the number itself. */
   | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string; person: string } } & By)
+  /** Of an alarm, which may have no ride. Never the number, and what happened stands with the alarm. */
+  | ({ action: 'alarm_number_shown'; subject: string; new: { whose: string; person: string } } & By)
+  | ({ action: 'alarm_closed'; subject: string } & By)
   | TeamLine
   | PersonLine
   | MoneyLine;
@@ -34,6 +37,7 @@ type TeamLine =
   | ({ action: 'staff_invited'; subject: string; new: { role: GivenRole } } & By)
   | ({ action: 'staff_role_changed'; subject: string; old: { role: Role }; new: { role: GivenRole } } & By)
   | ({ action: 'staff_new_phone' | 'staff_stopped' | 'staff_returned'; subject: string } & By)
+  | ({ action: 'duty_changed'; subject: string; new: { what: 'added' | 'changed' | 'removed' } } & By)
   | ({ action: 'permission_changed'; subject: Switched; old: Given; new: Given } & By);
 type Given = { role: GivenRole; isOn: boolean };
 
@@ -120,7 +124,7 @@ type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: 
 const kindOf = (action: LogLine['action']) => {
   if (/^(landmark|tariff|area)_/.test(action)) return 'city';
   if (action === 'setting_changed') return 'settings';
-  if (/^(staff|permission)_/.test(action)) return 'team';
+  if (/^(staff|permission|duty)_/.test(action)) return 'team';
   if (/^(agent|settlement|top_ups|terms|correction|report|payout)_/.test(action)) return 'money';
   return /^(signed_|link_|refused)/.test(action) ? 'access' : 'people';
 };

@@ -8,8 +8,8 @@ import {
   reviewLandmarks,
 } from '@nawaina/api-client';
 import { Button, digits, Notice, useOnline } from '@nawaina/web';
+import { CityMap, type NamedPoint, type Point } from '@nawaina/web/map';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CityMap, type NamedPoint, type Point } from './CityMap.tsx';
 import { useKept } from './kept.ts';
 import type { PageProps } from './pages.ts';
 import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';

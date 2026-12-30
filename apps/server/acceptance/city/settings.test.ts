@@ -42,7 +42,7 @@ test('AC-19 the settings start with the values of the spec', async () => {
   expect(Object.fromEntries(Object.entries(numbers).map(([name, { value }]) => [name, value]))).toEqual(
     START,
   );
-  expect(rest).toEqual({ supportPhone: null, announcement: null, ordersPaused: null });
+  expect(rest).toEqual({ supportPhone: null, policePhone: null, announcement: null, ordersPaused: null });
   const names = ['priceWarningPercent', 'roadWithinMetres'];
   const hidden = await world.nawaina.query(
     'select setting_at(name) as value from unnest($1::text[]) as name',
@@ -106,5 +106,5 @@ test('AC-19 the number for calls, the message until midnight and the stop of all
   expect((await change({ ordersPaused: 'storm' })).status).toBe(200);
   expect((await read()).ordersPaused).toEqual({ reason: 'storm' });
   expect((await change({ ordersPaused: null })).status).toBe(200);
-  expect(await read()).toMatchObject({ supportPhone: null, announcement: null, ordersPaused: null });
+  expect(await read()).toMatchObject({ supportPhone: null, policePhone: null, announcement: null, ordersPaused: null });
 });

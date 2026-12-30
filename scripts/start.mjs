@@ -71,6 +71,7 @@ const env = {
   NAWAINA_DEVELOPMENT: 'true',
   SECRETS_KEY: setting('SECRETS_KEY'),
   ADMIN_URL: address('ADMIN_PORT'),
+  CUSTOMER_WEB_URL: address('CUSTOMER_WEB_PORT'),
 };
 
 function run(name, args, cwd) {

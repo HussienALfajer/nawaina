@@ -18,6 +18,7 @@ export const Switched = z.enum([
   'readMoney',
   'changeMoney',
   'correctBalances',
+  'followAlarms',
 ]);
 export type Switched = z.infer<typeof Switched>;
 /** The owner's alone. The database has no place for giving them to anybody. */

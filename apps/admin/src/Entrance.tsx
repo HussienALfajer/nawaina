@@ -57,7 +57,7 @@ export const Entrance = ({ children }: { children: ReactNode }) => (
         </p>
       </div>
       <small dir="ltr">
-        <Text id="mapCredit" />
+        {sharedTextOf("mapCredit")}
       </small>
     </aside>
     <main>{children}</main>

@@ -4,6 +4,7 @@ import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
 import { CityPlace } from '../city/place.ts';
 import type { DB } from '../database/schema.generated.ts';
+import { requiredSetting } from '../environment.ts';
 import { captainMoneyOf } from '../money/captain-money.ts';
 import { CaptainMoney, RideCommission } from '../money/shapes.ts';
 import { VEHICLE_TYPES } from '../prices/price.ts';
@@ -109,6 +110,7 @@ export const Ride = z
       .enum(['in_his_car'])
       .nullable()
       .describe('What the customer is asked, also when the ride has ended before the answer.'),
+    shareUrl: z.string().nullish().describe('Where the family follows, while the ride is on and shared.'),
   })
   .meta({ id: 'Ride' });
 export type Ride = z.infer<typeof Ride>;
@@ -271,10 +273,10 @@ export type RideList = z.infer<typeof RideList>;
 const TOLD_FOR = sql`interval '10 minutes'`;
 const LIST = 50;
 
-const minutesOf = (seconds: number) => Math.ceil(seconds / 60);
+export const minutesOf = (seconds: number) => Math.ceil(seconds / 60);
 export const numberOf = (number: string | number) => `N-${number}`;
 const named = (place: Point, name: string | null) => ({ ...place, name });
-const lineIn = (geojson: { coordinates: [number, number][] }) =>
+export const lineIn = (geojson: { coordinates: [number, number][] }) =>
   geojson.coordinates.map(([longitude, latitude]) => ({ longitude, latitude }));
 
 export const quoteShape = (row: QuoteRow): Quote => ({
@@ -353,7 +355,10 @@ const rideRows = (db: Kysely<DB>) =>
       'r.car_colour as colour',
       'r.car_plate as plate',
     ])
-    .select(['w.place_at', 'r.marks'])
+    .leftJoin('share_links as l', (join) =>
+      join.onRef('l.ride_id', '=', 'r.id').on('l.stopped_at', 'is', null).on('r.ended_by', 'is', null),
+    )
+    .select(['w.place_at', 'r.marks', 'l.token as share_token'])
     .select(
       sql<{ coordinates: [number, number][] } | null>`st_asgeojson(r.arrival_line)::json`.as('arrival_line'),
     )
@@ -414,6 +419,10 @@ function both(row: Row) {
 export const startCodeOf = (secrets: Secrets, { id, start_code }: Pick<Row, 'id' | 'start_code'>) =>
   start_code && secrets.decrypt(start_code, id, 'startCode').toString();
 
+/** The address of a shared ride: short enough for a message, and nobody guesses it. */
+export const shareUrlOf = (secrets: Secrets, rideId: string, token: Buffer): string =>
+  new URL(`/r/${secrets.decrypt(token, rideId, 'share')}`, requiredSetting('CUSTOMER_WEB_URL')).href;
+
 function forCustomer(row: Row, secrets: Secrets): Ride {
   const isOn = (DRIVEN as string[]).includes(row.state);
   return {
@@ -444,6 +453,7 @@ function forCustomer(row: Row, secrets: Secrets): Ride {
           },
     code: startCodeOf(secrets, row),
     question: row.question as Ride['question'],
+    shareUrl: row.share_token && shareUrlOf(secrets, row.id, row.share_token),
   };
 }
 

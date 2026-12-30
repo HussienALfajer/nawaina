@@ -10,6 +10,9 @@ class Home {
     required this.now,
     required this.supportPhone,
 
+    /// What the emergency button calls. Without it there is no button.
+    this.policePhone,
+
     /// Where somebody helps whoever wants to become a captain. Absent before the team has written it.
     this.office,
     required this.announcement,
@@ -48,6 +51,9 @@ class Home {
     return Home(
       now: DateTime.parse(json["now"] as String).toUtc(),
       supportPhone: json["supportPhone"] as String?,
+      policePhone: json.containsKey("policePhone")
+          ? json["policePhone"] as String?
+          : null,
       office: json.containsKey("office")
           ? HomeOffice.fromJson(json["office"] as Map<String, Object?>)
           : null,
@@ -82,6 +88,9 @@ class Home {
 
   final String? supportPhone;
 
+  /// What the emergency button calls. Without it there is no button.
+  final String? policePhone;
+
   /// Where somebody helps whoever wants to become a captain. Absent before the team has written it.
   final HomeOffice? office;
 
@@ -104,6 +113,7 @@ class Home {
   static const _knownKeys = <String>{
     "now",
     "supportPhone",
+    "policePhone",
     "office",
     "announcement",
     "ordersPaused",
@@ -120,6 +130,7 @@ class Home {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "now": this.now.toUtc().toIso8601String(),
     "supportPhone": this.supportPhone,
+    if (this.policePhone != null) "policePhone": this.policePhone,
     if (this.office != null) "office": this.office?.toJson(),
     "announcement": this.announcement?.toJson(),
     "ordersPaused": this.ordersPaused?.toJson(),

@@ -56,6 +56,49 @@ export interface Agents {
   version: Generated<number>;
 }
 
+export interface AlarmEvents {
+  alarm_id: string;
+  details: Generated<Json>;
+  happened_at: Generated<Timestamp>;
+  id: Generated<Int8>;
+  kind: string;
+  staff_id: string | null;
+}
+
+export interface AlarmPlaces {
+  accuracy: number | null;
+  alarm_id: string;
+  happened_at: Timestamp;
+  id: Generated<Int8>;
+  place: string;
+  received_at: Generated<Timestamp>;
+}
+
+export interface Alarms {
+  captain_id: string | null;
+  car_colour: string | null;
+  car_model: string | null;
+  car_plate: string | null;
+  car_type: string | null;
+  closed_at: Timestamp | null;
+  customer_id: string | null;
+  everybody_at: Timestamp | null;
+  everybody_why: string | null;
+  fine_at: Timestamp | null;
+  followed_at: Timestamp | null;
+  follower_id: string | null;
+  id: Generated<string>;
+  lost_follower_id: string | null;
+  no_place: string | null;
+  person_id: Generated<string>;
+  pressed_at: Timestamp;
+  reason: string | null;
+  received_at: Generated<Timestamp>;
+  ride_id: string | null;
+  side: string;
+  state: Generated<string>;
+}
+
 export interface Appeals {
   answer: string | null;
   answered_at: Timestamp | null;
@@ -289,6 +332,15 @@ export interface Documents {
   reason: string | null;
   state: string;
   version: Generated<number>;
+}
+
+export interface DutyHours {
+  end_hour: number;
+  first_hour: number;
+  id: Generated<string>;
+  shift: string;
+  staff_id: string;
+  weekday: number;
 }
 
 export interface Landmarks {
@@ -583,6 +635,15 @@ export interface SettingChanges {
   value: Json;
 }
 
+export interface ShareLinks {
+  id: Generated<string>;
+  made_at: Generated<Timestamp>;
+  ride_id: string;
+  stopped_at: Timestamp | null;
+  token: Buffer;
+  token_hash: Buffer;
+}
+
 export interface SignInCodes {
   app: string;
   code_hash: Buffer;
@@ -637,6 +698,15 @@ export interface StaffPaperCodes {
   code_hash: Buffer;
   staff_id: string;
   used_at: Timestamp | null;
+}
+
+export interface StaffPresence {
+  bell_at: Timestamp | null;
+  has_sound: boolean;
+  id: string;
+  left_at: Timestamp | null;
+  seen_at: Generated<Timestamp>;
+  staff_id: string;
 }
 
 export interface StaffSessions {
@@ -706,6 +776,9 @@ export interface DB {
   admin_requests: AdminRequests;
   agent_lookups: AgentLookups;
   agents: Agents;
+  alarm_events: AlarmEvents;
+  alarm_places: AlarmPlaces;
+  alarms: Alarms;
   appeals: Appeals;
   applications: Applications;
   audit_log: AuditLog;
@@ -724,6 +797,7 @@ export interface DB {
   document_pictures: DocumentPictures;
   document_reminders: DocumentReminders;
   documents: Documents;
+  duty_hours: DutyHours;
   landmarks: Landmarks;
   ledger_accounts: LedgerAccounts;
   ledger_balances: LedgerBalances;
@@ -747,11 +821,13 @@ export interface DB {
   seat_claims: SeatClaims;
   seat_requests: SeatRequests;
   setting_changes: SettingChanges;
+  share_links: ShareLinks;
   sign_in_codes: SignInCodes;
   sign_in_messages: SignInMessages;
   staff: Staff;
   staff_links: StaffLinks;
   staff_paper_codes: StaffPaperCodes;
+  staff_presence: StaffPresence;
   staff_sessions: StaffSessions;
   staff_tries: StaffTries;
   suspensions: Suspensions;

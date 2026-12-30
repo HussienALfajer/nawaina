@@ -1,6 +1,5 @@
 // The map library and our own map (ADR-0004). Loaded only when a page shows a map, because it is as
 // large as the rest of the panel.
-import { placeColour, timeOf } from '@nawaina/web';
 import {
   addProtocol,
   type ExpressionSpecification,
@@ -13,7 +12,9 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Protocol } from 'pmtiles';
-import { textOf } from './texts.ts';
+import { placeColour } from '../List.tsx';
+import { timeOf } from '../motion.ts';
+import { textOf } from '../Text.tsx';
 
 setWorkerUrl(workerUrl);
 

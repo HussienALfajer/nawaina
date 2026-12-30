@@ -7,6 +7,7 @@ import 'exports.dart'
     show
         AboutClient,
         AgentClient,
+        AlarmPanelClient,
         ApplicationClient,
         AreaClient,
         CaptainClient,
@@ -15,15 +16,18 @@ import 'exports.dart'
         CorrectionsClient,
         CustomerRideClient,
         DocumentClient,
+        DutyClient,
         HomeClient,
         JoiningClient,
         LandmarkClient,
         LandmarkReviewClient,
         LogClient,
         MoneyClient,
+        PhoneAlarmClient,
         PhoneSignInClient,
         RideAdminClient,
         SettingsClient,
+        SharingClient,
         StaffClient,
         TariffClient,
         TeamClient,
@@ -54,6 +58,11 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.AgentClient agent = clients.AgentClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.AlarmPanelClient alarmPanel = clients.AlarmPanelClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
@@ -100,6 +109,11 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.DutyClient duty = clients.DutyClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.HomeClient home = clients.HomeClient(
     _client,
     baseUrl: baseUrl,
@@ -131,6 +145,11 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.PhoneAlarmClient phoneAlarm = clients.PhoneAlarmClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.PhoneSignInClient phoneSignIn = clients.PhoneSignInClient(
     _client,
     baseUrl: baseUrl,
@@ -142,6 +161,11 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.SettingsClient settings = clients.SettingsClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.SharingClient sharing = clients.SharingClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

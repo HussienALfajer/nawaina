@@ -10,6 +10,7 @@ import {
   Sheet,
   textOf as sharedTextOf,
 } from '@nawaina/web';
+import { useDark } from '@nawaina/web/map';
 import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { goTo, useAddress } from './address.ts';
@@ -17,7 +18,6 @@ import { countOf, DecisionsProvider, useAskedDecisions } from './decisions.ts';
 import { type Page, pagesOf } from './pages.ts';
 import { Avatar, OfflineBar } from './parts.tsx';
 import { Text, textOf } from './texts.ts';
-import { useDark } from './use-dark.ts';
 
 /** As many as the bar of a phone has room for, beside «المزيد». */
 const IN_BAR = 3;

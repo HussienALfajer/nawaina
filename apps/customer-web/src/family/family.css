@@ -1,0 +1,184 @@
+/* The page of a shared ride. Colours, sizes of text and corners come from packages/brand. */
+
+/* A page that comes from the side makes nothing wider. */
+body {
+  overflow-x: clip;
+}
+
+.family {
+  display: flex;
+  flex-direction: column;
+  max-inline-size: 560px;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+}
+
+.family > header {
+  display: flex;
+  flex: none;
+  gap: var(--space-close);
+  align-items: center;
+  padding: var(--space-near);
+  font: var(--type-label);
+}
+
+.family > header svg {
+  flex: none;
+  block-size: 38px;
+  fill: currentcolor;
+}
+
+.family > .page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  background: var(--ground);
+}
+
+.family main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-near);
+  padding: 0 var(--space-edge) max(var(--space-edge), env(safe-area-inset-bottom));
+}
+
+.family h1 {
+  font: var(--type-page-title);
+}
+
+.family-middle {
+  display: grid;
+  flex: 1;
+  gap: var(--space-near);
+  align-content: safe center;
+  justify-items: center;
+  text-align: center;
+}
+
+.family-middle > p {
+  color: var(--soft);
+}
+
+.family main.family-arrived {
+  padding-block-start: var(--space-edge);
+  border-radius: var(--corner-sheet) var(--corner-sheet) 0 0;
+  text-align: center;
+}
+
+.family-arrived p {
+  color: inherit;
+}
+
+.family-arrived .symbol {
+  inline-size: 110px;
+  block-size: auto;
+}
+
+.family main.family-live {
+  gap: 0;
+  padding: 0;
+}
+
+.family-map {
+  flex: 1 0 auto;
+  display: grid;
+  min-block-size: min(38dvh, 360px);
+}
+
+.family-map > .city-map {
+  block-size: 100%;
+  min-block-size: 0;
+  border-radius: 0;
+}
+
+.city-map-coming {
+  background: var(--map-ground);
+}
+
+.family-words {
+  display: grid;
+  gap: var(--space-near);
+  padding: var(--space-edge) var(--space-edge) max(var(--space-edge), env(safe-area-inset-bottom));
+}
+
+.family-words p {
+  color: var(--soft);
+}
+
+.family-words .notice p {
+  color: inherit;
+}
+
+.family-fresh {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  font: var(--type-small);
+}
+
+.family-fresh i {
+  flex: none;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--corner-full);
+  background: var(--soft);
+}
+
+.family-fresh[data-has-place="true"] i {
+  background: var(--good);
+}
+
+.family-car {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-near) var(--space-close);
+  align-items: center;
+  padding: var(--space-near);
+  border-radius: var(--corner-card);
+  background: var(--card);
+}
+
+.family-face {
+  display: grid;
+  place-items: center;
+  inline-size: var(--size-avatar);
+  block-size: var(--size-avatar);
+  border-radius: var(--corner-full);
+  color: var(--on-brand);
+  background: var(--brand);
+  font: var(--type-strong);
+}
+
+.family-car > div {
+  display: grid;
+}
+
+.family-car > div > b {
+  font: var(--type-strong);
+}
+
+.family-car > div > span {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.family-plate {
+  padding: var(--space-tight) var(--space-close);
+  border: 2px solid var(--ink);
+  border-radius: var(--corner-plate);
+  font: var(--type-plate);
+  white-space: nowrap;
+}
+
+.family-car > p {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-tight) var(--space-near);
+  justify-content: space-between;
+}
+
+.family-car > p > b {
+  color: var(--ink);
+}

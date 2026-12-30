@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { colours } from '@nawaina/brand/look';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin, type UserConfig } from 'vite';
+import { type Connect, defineConfig, type Plugin, type UserConfig } from 'vite';
 
 const texts = (): Record<string, string> =>
   JSON.parse(readFileSync(resolve(import.meta.dirname, 'src/texts.ar.json'), 'utf8'));
@@ -145,8 +145,36 @@ const piecesPage = (): Plugin => ({
   },
 });
 
+/** For an application that shows the map (`@nawaina/web/map`). */
+const LICENCES_OF_MAP = [
+  fileURLToPath(new URL('LICENSE.txt', import.meta.resolve('maplibre-gl/package.json'))),
+  // Its package has no licence file, so this one is from its repository.
+  resolve(import.meta.dirname, 'licences/pmtiles.txt'),
+];
+
+/** A page of its own, below one address: `/r/anything` opens `r/index.html`. */
+const pageBelow = (folder: string): Plugin => {
+  const rewrite = (server: { middlewares: { use: (work: Connect.NextHandleFunction) => void } }) => {
+    server.middlewares.use((request, _, next) => {
+      const [path = '', query] = (request.url ?? '').split('?');
+      if (path.startsWith(`/${folder}/`)) request.url = `/${folder}/index.html${query ? `?${query}` : ''}`;
+      next();
+    });
+  };
+  return { name: `nawaina-page-${folder}`, configureServer: rewrite, configurePreviewServer: rewrite };
+};
+
+type Options = {
+  hasMap?: boolean;
+  /** Folders with an index.html of their own, such as the one for a shared ride. */
+  pages?: string[];
+};
 /** The configuration of a web application. `portSetting` is its name in .env. */
-export function webApplication(portSetting: string, licencesOfMap: string[] = []): UserConfig {
+export function webApplication(
+  portSetting: string,
+  { hasMap = false, pages = [] }: Options = {},
+): UserConfig {
+  const licencesOfMap = hasMap ? LICENCES_OF_MAP : [];
   // The page and the API share one address, so no other website may call the API from a browser.
   const address = {
     // Only this computer. There is no sign-in yet (docs/specs/M0.2-skeleton.md).
@@ -157,13 +185,23 @@ export function webApplication(portSetting: string, licencesOfMap: string[] = []
   };
   const { BUILD_FOLDER } = process.env;
   return defineConfig({
-    plugins: [react(), textsInPage(), colourOfBrowser(), licences(licencesOfMap), piecesPage()],
+    plugins: [
+      react(),
+      textsInPage(),
+      colourOfBrowser(),
+      licences(licencesOfMap),
+      piecesPage(),
+      ...pages.map(pageBelow),
+    ],
     server: address,
     preview: address,
     // Each run of the check has a folder of its own (scripts/run.mjs).
-    ...(BUILD_FOLDER && {
-      build: { outDir: `${BUILD_FOLDER}/web` },
-      cacheDir: `${BUILD_FOLDER}/vite`,
-    }),
+    build: {
+      ...(BUILD_FOLDER && { outDir: `${BUILD_FOLDER}/web` }),
+      ...(pages.length > 0 && {
+        rollupOptions: { input: ['index.html', ...pages.map((folder) => `${folder}/index.html`)] },
+      }),
+    },
+    ...(BUILD_FOLDER && { cacheDir: `${BUILD_FOLDER}/vite` }),
   });
 }

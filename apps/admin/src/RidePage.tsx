@@ -12,9 +12,9 @@ import {
   syrianTime,
   useOnline,
 } from '@nawaina/web';
+import { CityMap, type NamedPoint, type Point } from '@nawaina/web/map';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { goTo } from './address.ts';
-import { CityMap, type NamedPoint, type Point } from './CityMap.tsx';
 import { GiveCommissionBack } from './correcting.tsx';
 import type { OnePageProps } from './pages.ts';
 import {

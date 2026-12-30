@@ -859,6 +859,8 @@ void main() {
       await press(tester, 'واضحة، أرسلها');
       await until(tester, 'it arrives', () => world.arrived.isNotEmpty);
       await laterOn(tester, 'صوّرت 1 من 9');
+      // Until then the row cannot be pressed, and a busy computer needs longer.
+      await until(tester, 'the phone knows that it arrived', () => shows('نرسلها').evaluate().isEmpty);
       await look('one paper');
       await press(tester, 'صورتك الشخصية');
       await look('take it again');

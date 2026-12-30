@@ -17,6 +17,7 @@
     "./commission": "./acceptance/commission.ts",
     "./corrections": "./acceptance/corrections.ts",
     "./safety": "./acceptance/safety.ts",
+    "./writing": "./acceptance/writing.ts",
     "./web-application": "./acceptance/web-application.ts"
   },
   "scripts": {

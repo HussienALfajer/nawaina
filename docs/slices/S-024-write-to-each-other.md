@@ -1,6 +1,6 @@
 # S-024: Customer, captain and team write to each other, and both sides rate
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.4
 - **Features:** F011, F016, F046
 - **Rules:** RIDE-20, RIDE-32, CAP-20, CAP-21, RIDE-35, RIDE-36, RIDE-40, INV-9, INV-11, INV-12
@@ -49,3 +49,21 @@ Compared with the drawing and staying true: «12 رحلة معنا» on the offe
 
 - It merges without a phone (D-083). What only a phone can show goes into the list in [S-025](S-025-call-in-the-app.md), where the walks of S-022 and S-023 wait too.
 - The drawing of the permanent conversation is the first one (D-052, D-054).
+
+### Plan (T0)
+
+**Data and constraints.** Migration 0018: `conversations` (one per ride and captain, one per person with the team, by unique indexes; opened and closed by a trigger on the ride, so that no step of a ride can forget it), `messages` (numbered by the database without a gap, key of the phone unique per writer, 1 to 500 characters, none into a closed conversation, never changed, deleted only after their time), `ratings` (one per ride and side, only of a completed ride and within `ratingDays`, fixed), `rating_averages` (written by one function of the database, which the server may only call).
+
+**Two ways to number the messages**, the part that is hard to change later:
+
+| | By the time of arrival | A counter in the row of the conversation (chosen) |
+| --- | --- | --- |
+| A phone that asks «what is new after 7» | two messages of one moment can commit in the other order, and the later one is never read | the row is locked, so 8 is there before 9 exists |
+| Message and end of the ride at once | the close has to be looked at apart | the same locked row says whether it is closed |
+| Cost | none | one message at a time per conversation, which two people never notice |
+
+**Order.** Server and its tests; panel; what both apps share (conversation, stars); customer app; captain app; pictures and films; proof.
+
+**Privacy risks.** The next captain reads what was written to the last one: a conversation belongs to ride **and** captain, and a phone names the conversation that it writes into, so a message that waited without internet never reaches somebody else. The team reads out of curiosity: only one address gives the chat of a ride, it needs an alarm, and it writes the log first. Who rated: nothing about a rating of the other side is in any answer, and the number of ratings, the average and the tags all stand still until midnight. Words of a message never enter a log, an error or the table of requests.
+
+**Undo.** Reverting the merge hides everything; the tables stay, and the trigger on the ride keeps opening and closing conversations that nobody sees. The migration is only added to, never taken back.

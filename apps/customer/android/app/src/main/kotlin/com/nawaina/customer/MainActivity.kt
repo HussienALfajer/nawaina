@@ -1,6 +1,7 @@
 package com.nawaina.customer
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import io.flutter.embedding.android.FlutterActivity
@@ -10,14 +11,27 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val whereabouts by lazy { Whereabouts(this) }
 
+    /** The one that went on with a call for help, when there is one. Otherwise Flutter makes one for this activity. */
+    override fun provideFlutterEngine(context: Context): FlutterEngine? = Following.engine
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
-        MethodChannel(messenger, "nawaina/location").setMethodCallHandler { call, result ->
+        val location = MethodChannel(messenger, "nawaina/location")
+        Following.attach(flutterEngine, location, applicationContext)
+        location.setMethodCallHandler { call, result ->
             when (call.method) {
                 "find" -> whereabouts.find(result)
                 "openSettings" -> {
                     whereabouts.openSettings()
+                    result.success(null)
+                }
+                "follow" -> {
+                    Following.start(call.argument<String>("title")!!, call.argument<String>("text")!!)
+                    result.success(null)
+                }
+                "unfollow" -> {
+                    Following.stop()
                     result.success(null)
                 }
                 else -> result.notImplemented()
@@ -32,6 +46,16 @@ class MainActivity : FlutterActivity() {
                 } catch (_: ActivityNotFoundException) {
                     result.error("no_phone", null, null)
                 }
+                // The person chooses who gets it, in the list of the phone.
+                "share" -> try {
+                    val message = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, call.arguments as String)
+                    startActivity(Intent.createChooser(message, null))
+                    result.success(null)
+                } catch (_: ActivityNotFoundException) {
+                    result.error("nobody", null, null)
+                }
                 "version" -> result.success(packageManager.getPackageInfo(packageName, 0).versionName)
                 else -> result.notImplemented()
             }
@@ -43,8 +67,12 @@ class MainActivity : FlutterActivity() {
         if (requestCode == Whereabouts.QUESTION) whereabouts.onAnswer()
     }
 
+    /** Whoever called for help goes on being found when the app is swiped away. */
+    override fun shouldDestroyEngineWithHost() = !Following.isOn
+
     override fun onDestroy() {
         whereabouts.stop()
+        if (shouldDestroyEngineWithHost()) Following.letGo()
         super.onDestroy()
     }
 }

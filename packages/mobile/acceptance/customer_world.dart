@@ -15,6 +15,8 @@ import 'package:http/testing.dart';
 import 'package:nawaina_mobile/nawaina_mobile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'safety_world.dart';
+
 typedef Json = Map<String, dynamic>;
 
 const requestId = '01981111-2222-7333-8444-555555555555';
@@ -39,7 +41,7 @@ Json landmark(Json of, String type, [List<String> nicknames = const []]) => {
 String id(int number) => '01981111-2222-7333-8444-${'$number'.padLeft(12, '0')}';
 
 /// A Nawaina in this process.
-class World {
+class World with SafetyWorld {
   /// Nothing arrives and nothing comes back.
   bool isCut = false;
 
@@ -54,7 +56,7 @@ class World {
   Json about = {'gender': 'man', 'birthDate': null, 'photo': null, 'places': <Json>[]};
   Json home = {
     ...{'supportPhone': null, 'announcement': null, 'ordersPaused': null, 'pricesRiseAt': null},
-    ...{'resendOrderMinutes': 2, 'captainsPerRound': 3, 'serviceArea': null},
+    ...{'resendOrderMinutes': 2, 'captainsPerRound': 3, 'serviceArea': null, 'policePhone': policePhone},
   };
   List<Json> landmarks = [
     landmark(hospital, 'hospital', ['الوطني']),
@@ -116,6 +118,9 @@ class World {
 
   http.Response _of(String name, http.Request request) {
     if (refusals[name] case (final status, final more)?) return _problem(status, more);
+    if (ofSafety(name, request, now: _now) case (final status, final shown)?) {
+      return shown == null ? http.Response('', status) : _json(status, shown);
+    }
     final body = request.body.isEmpty || name == 'GET map.pmtiles' ? <String, dynamic>{} : bodyOf(request);
     switch (name) {
       case 'GET me':
@@ -193,7 +198,7 @@ class World {
       case 'GET rides/current':
         return _json(200, {
           'now': _now,
-          'ride': ride == null ? null : {...ride!, 'now': _now},
+          'ride': ride == null ? null : {...ride!, 'now': _now, 'shareUrl': isShared ? sharedUrl : null},
         });
       case 'GET rides':
         return _json(200, {'rides': request.url.queryParameters.containsKey('before') ? <Json>[] : rides});
@@ -408,7 +413,8 @@ Json at(double longitude, double latitude, {double accuracy = 12}) => {
 enum Location { on, refused, off }
 
 class Customer {
-  Customer(this.tester, this.world, this.map);
+  Customer(this.tester, this.world, this.map, this.phone);
+  final SafetyPhone phone;
   final WidgetTester tester;
   final World world;
   final TestMap map;
@@ -425,6 +431,7 @@ Future<Customer> open(
   bool still = false,
   bool again = false,
   FutureOr<Json> Function()? phoneSays,
+  SafetyPhone? phone,
 }) async {
   tester.view
     ..physicalSize = const Size(360, 640)
@@ -444,9 +451,11 @@ Future<Customer> open(
   }
   final map = TestMap();
   mapEngine = map.build;
+  final his = (phone ?? SafetyPhone(tester))..listen();
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('nawaina/location'), (
     call,
   ) async {
+    if (his.followed(call)) return null;
     if (phoneSays != null && call.method == 'find') return phoneSays();
     return switch ((location, call.method)) {
       (_, 'openSettings') => true,
@@ -465,7 +474,7 @@ Future<Customer> open(
   await tester.pumpWidget(await nawaina(MobileApp.customer, nawainaWorld.client));
   await wait(tester, 1500);
   addTearDown(() => tester.pumpWidget(const SizedBox()));
-  return Customer(tester, nawainaWorld, map);
+  return Customer(tester, nawainaWorld, map, his);
 }
 
 /// Closes the app. What it kept is still on the phone.

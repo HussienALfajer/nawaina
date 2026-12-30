@@ -20,7 +20,11 @@ for (const { role, pages, sees } of [
   // Since S-020 the accountant also sees the money (D-073), and since S-022 support what waits for a decision there.
   // Since S-023 the alarms and the live map stand first, and the accountant has no alarms (SAFE-2).
   // Nobody has ordered a ride or applied here.
-  { role: 'support', pages: ['الطوارئ', 'الآن', 'الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },
+  {
+    role: 'support',
+    pages: ['الطوارئ', 'الآن', 'الرحلات', 'الكباتن', 'المال'],
+    sees: 'لا رحلات بهذا الاختيار.',
+  },
   { role: 'accountant', pages: ['الآن', 'الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },
   { role: 'captainReviewer', pages: ['الكباتن'], sees: 'لا طلبات تنتظر.' },
 ] as const) {

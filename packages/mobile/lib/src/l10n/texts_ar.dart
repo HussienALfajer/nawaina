@@ -2213,9 +2213,6 @@ class TextsAr extends Texts {
   String get offerCancelled => 'ألغى الزبون الطلب. هذا لا يؤثر عليك.';
 
   @override
-  String get youWithdrew => 'اعتذرت عن الرحلة. نبحث للزبون عن كابتن آخر.';
-
-  @override
   String get newOrder => 'طلب جديد';
 
   @override
@@ -2337,12 +2334,7 @@ class TextsAr extends Texts {
   String get cannotReach => 'لا أستطيع الوصول';
 
   @override
-  String get cannotReachQuestion => 'لا تستطيع الوصول؟';
-
-  @override
-  String cannotReachWhat(String name) {
-    return 'نبحث ل$name عن كابتن آخر فورًا، بالسعر نفسه.';
-  }
+  String get cannotReachQuestion => 'لماذا لا تستطيع الوصول؟';
 
   @override
   String withdrawOffline(String name) {
@@ -2353,9 +2345,6 @@ class TextsAr extends Texts {
   String withdrawOfflineCall(String name) {
     return 'لا يصل اعتذارك الآن، و$name ما زال ينتظرك. إن استطعت فاتصل بنا.';
   }
-
-  @override
-  String get withdraw => 'أعتذر عن الرحلة';
 
   @override
   String get goOnDriving => 'أكمل الطريق';
@@ -3974,4 +3963,247 @@ class TextsAr extends Texts {
 
   @override
   String get commissionLineGone => 'أعدنا هذه العمولة بسطر جديد.';
+
+  @override
+  String get emergency => 'طوارئ';
+
+  @override
+  String get inDanger => 'هل أنت في خطر؟';
+
+  @override
+  String get callPolice => 'اتصل بالشرطة';
+
+  @override
+  String get weSendPlace => 'ونرسل مكانك إلى فريق نوينا فورًا.';
+
+  @override
+  String get weSendPlaceLater => 'المكالمة تعمل بلا إنترنت. ونرسل مكانك إلى فريق نوينا حين يعود.';
+
+  @override
+  String get tellPolice => 'قل للشرطة';
+
+  @override
+  String get iAmNear => 'أنا قرب';
+
+  @override
+  String get myWay => 'طريقي';
+
+  @override
+  String fromPlaceTo(String from, String to) {
+    return 'من $from إلى $to';
+  }
+
+  @override
+  String get itsPlate => 'اللوحة';
+
+  @override
+  String get callForHelp => 'طلب المساعدة';
+
+  @override
+  String get askedForHelp => 'طلبت المساعدة';
+
+  @override
+  String get openIt => 'افتح';
+
+  @override
+  String withYouNow(String name) {
+    return 'معك الآن $name';
+  }
+
+  @override
+  String get followedWhat => 'يرى الفريق مكانك على الخريطة، وستصلك مكالمة منه.';
+
+  @override
+  String get followedPlaceless => 'ستصلك مكالمة من الفريق. قل فيها أين أنت، فلا نعرف مكانك.';
+
+  @override
+  String get helpSending => 'نرسل مكانك';
+
+  @override
+  String get stayOnLine => 'ابقَ على الخط مع الشرطة.';
+
+  @override
+  String get helpRinging => 'وصل مكانك إلى فريق نوينا';
+
+  @override
+  String get helpRingingWhat => 'نرن الآن عند فريقنا. ابقَ على الخط مع الشرطة.';
+
+  @override
+  String get helpUnanswered => 'وصل مكانك، ولم يجب أحد بعد';
+
+  @override
+  String get helpUnansweredWhat => 'نرن الآن عند الفريق كله. لا تنتظرنا، اتصل بالشرطة.';
+
+  @override
+  String helpAbandoned(String name) {
+    return 'انقطع الاتصال مع $name، ونرن عند الجميع';
+  }
+
+  @override
+  String get helpAbandonedWhat => 'لا تنتظرنا، اتصل بالشرطة. مكانك ما زال يصلنا.';
+
+  @override
+  String get helpUnsent => 'لا إنترنت، فلم يصل مكانك بعد';
+
+  @override
+  String get helpUnsentWhat => 'اتصل بالشرطة، المكالمة تعمل بلا إنترنت. نرسل مكانك وحدنا حين يعود.';
+
+  @override
+  String get helpCut => 'انقطع الإنترنت بعد أن وصل نداؤك';
+
+  @override
+  String get helpPlaceless => 'وصل نداؤك، ولا نعرف مكانك';
+
+  @override
+  String get helpPlacelessRefused => 'قل للشرطة أين أنت. هاتفك لا يسمح لنا بمكانك.';
+
+  @override
+  String get helpPlacelessWhat => 'قل للشرطة أين أنت. هاتفك لا يجد مكانك بعد.';
+
+  @override
+  String get allowPlace => 'اسمح بمكاني';
+
+  @override
+  String get callTeam => 'اتصل بفريق نوينا';
+
+  @override
+  String get fineNow => 'أنا بخير الآن';
+
+  @override
+  String get fineHeard => 'وصلنا أنك بخير. يتصل بك الفريق ليتأكد منك، ثم يغلق النداء.';
+
+  @override
+  String get fineLater => 'نخبر الفريق أنك بخير حين يعود الإنترنت.';
+
+  @override
+  String pressedAt(String time) {
+    return 'ضغطت الزر $time.';
+  }
+
+  @override
+  String get captainNotTold => 'لا نخبر الكابتن بذلك.';
+
+  @override
+  String get customerNotTold => 'لا نخبر الزبون بذلك.';
+
+  @override
+  String get helpClosed => 'أُغلق النداء';
+
+  @override
+  String get helpClosedWhat => 'إن احتجت إلينا، الزر في مكانه.';
+
+  @override
+  String get backToTheRide => 'عد إلى الرحلة';
+
+  @override
+  String get goBack => 'ارجع';
+
+  @override
+  String get sendingPlaceText => 'نرسل مكانك إلى فريق نوينا.';
+
+  @override
+  String get sendPlaceToFamily => 'أرسل مكاني إلى أهلي';
+
+  @override
+  String get needHelp => 'أحتاج إلى مساعدة';
+
+  @override
+  String iAmNearPlace(String place) {
+    return 'أنا قرب $place.';
+  }
+
+  @override
+  String inThisCar(String car, String plate) {
+    return 'أنا في $car، لوحتها $plate.';
+  }
+
+  @override
+  String get followHere => 'تابعوني هنا:';
+
+  @override
+  String get shareRide => 'شارك رحلتك';
+
+  @override
+  String get familySees => 'أهلك يرون رحلتك';
+
+  @override
+  String shareComing(String name, String car, String plate) {
+    return 'يأتيني الكابتن $name، $car، لوحة $plate.';
+  }
+
+  @override
+  String shareRiding(String name, String car, String plate) {
+    return 'أنا مع الكابتن $name، $car، لوحة $plate.';
+  }
+
+  @override
+  String get shareGoes => 'نوينا الذهاب…';
+
+  @override
+  String get shareGoing => 'نوينا… وصرت في الطريق';
+
+  @override
+  String shareGoal(String place) {
+    return 'وجهتي $place.';
+  }
+
+  @override
+  String shareGoalIn(String place, String minutes) {
+    return 'وجهتي $place، وأصل خلال $minutes تقريبًا.';
+  }
+
+  @override
+  String get followTheCar => 'تابعوا السيارة على الخريطة:';
+
+  @override
+  String get shareNote => 'من يفتح الرابط يرى السيارة حتى تصل، ثم يرى أنك وصلت لساعتين فقط.';
+
+  @override
+  String get sendIt => 'أرسلها';
+
+  @override
+  String get sharedWhat => 'كل من عنده الرابط يرى السيارة على الخريطة، واسم الكابتن ولوحته.';
+
+  @override
+  String get sendToAnother => 'أرسل الرابط إلى شخص آخر';
+
+  @override
+  String get stopSharing => 'أوقف المشاركة';
+
+  @override
+  String get shareOffline => 'نحتاج إلى الإنترنت لنصنع الرابط.';
+
+  @override
+  String get stopShareOffline => 'الرابط ما زال يعمل. نحتاج إلى الإنترنت لنوقفه.';
+
+  @override
+  String positionLost(String minutes) {
+    return 'لم يصلنا مكان السيارة منذ $minutes. تتحرك وحدها حين تعود الشبكة.';
+  }
+
+  @override
+  String get areaUnsafe => 'المنطقة خطرة';
+
+  @override
+  String get neverCounts => 'لا يؤثر عليك أبدًا';
+
+  @override
+  String get carBrokeNow => 'السيارة تعطلت';
+
+  @override
+  String get roadClosed => 'الطريق مغلق';
+
+  @override
+  String get sudden => 'ظرف طارئ';
+
+  @override
+  String get youLeft => 'تركت الرحلة';
+
+  @override
+  String get safetyFirst => 'سلامتك أولًا. لا يؤثر هذا على تقييمك ولا على طلباتك.';
+
+  @override
+  String anotherCarFor(String name) {
+    return 'نبحث ل$name عن سيارة أخرى.';
+  }
 }

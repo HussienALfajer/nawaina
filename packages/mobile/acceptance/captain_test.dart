@@ -913,7 +913,7 @@ void main() {
       await wait(tester, 1500);
       expect(screen(tester), contains('ألغى خالد الرحلة'));
       expect(shows('أكمل العمل').hitTestable(), findsOneWidget);
-      expect(shows('أعتذر عن الرحلة'), findsNothing);
+      expect(shows('الطريق مغلق'), findsNothing);
       expect(screen(tester), contains('لا تكمل الطريق إليه'));
       await press(tester, 'أكمل العمل');
       expect(screen(tester), contains(_waiting));
@@ -982,13 +982,14 @@ void main() {
     testWidgets('AC-9 withdrawing says what happens to the customer', (tester) async {
       final CaptainApp(:world) = await onTheWay(tester);
       await press(tester, 'لا أستطيع الوصول');
-      expect(screen(tester), contains('نبحث لخالد عن كابتن آخر فورًا، بالسعر نفسه.'));
       expect(world.steps, isEmpty);
-      await press(tester, 'أعتذر عن الرحلة');
+      await press(tester, 'الطريق مغلق');
       await wait(tester, 1000);
       expect(world.steps, ['withdraw']);
+      expect(screen(tester), contains('نبحث لخالد عن سيارة أخرى.'));
+      expect(screen(tester), isNot(contains('سلامتك أولًا')));
+      await press(tester, 'تمام');
       expect(screen(tester), contains(_waiting));
-      expect(screen(tester), contains('اعتذرت عن الرحلة.'));
     });
 
     testWidgets('AC-9 withdrawing without internet is not kept for later', (tester) async {
@@ -997,7 +998,7 @@ void main() {
       await wait(tester, 20000);
       await press(tester, 'لا أستطيع الوصول');
       expect(screen(tester), contains('لا يصل اعتذارك الآن، وخالد ما زال ينتظرك.'));
-      expect(shows('أعتذر عن الرحلة'), findsNothing);
+      expect(shows('الطريق مغلق'), findsNothing);
       world.restore();
       await wait(tester, 8000);
       expect(world.steps, isEmpty);

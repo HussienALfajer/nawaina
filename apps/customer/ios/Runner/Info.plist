@@ -33,9 +33,13 @@
 	<key>NSCameraUsageDescription</key>
 	<string>لتلتقط صورة لحسابك.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>لنعرف أين يلتقيك الكابتن، ونريك أقرب الأماكن إليك.</string>
+	<string>لنعرف أين يلتقيك الكابتن، ونريك أقرب الأماكن إليك، ونرسل مكانك إلى فريقنا إن طلبت المساعدة.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>لتختار صورة لحسابك.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

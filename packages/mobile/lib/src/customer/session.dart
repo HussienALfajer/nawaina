@@ -2,11 +2,16 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:nawaina_api_client/nawaina_api_client.dart' hide Landmarks;
 import 'package:uuid/uuid.dart';
 
 import '../api.dart';
 import '../live_line.dart';
+import '../l10n/texts_ar.dart';
+import '../safety/alarm.dart';
+import '../safety/help.dart';
+import '../safety/share.dart';
 import 'customer_api.dart';
 import 'kept.dart';
 import 'location.dart';
@@ -17,11 +22,14 @@ import 'ride.dart';
 /// All that the pages of a customer show, kept on the phone and brought up to date behind them. The pages ask
 /// nothing by themselves about the ride: whoever is without internet sees what was last known, and everything
 /// goes on by itself afterwards (AC-6 and AC-7 of S-013).
-class CustomerSession extends ChangeNotifier {
+class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
   CustomerSession(this.api, this.kept);
 
   final CustomerApi api;
   final KeptCustomer kept;
+
+  @override
+  late final alarm = AlarmKeeper(api, kept.alarm, onChanged: _tell);
 
   /// With a ride or an order under way the phone asks this often when it has no open connection.
   static const _beat = Duration(seconds: 3);
@@ -33,6 +41,7 @@ class CustomerSession extends ChangeNotifier {
   bool _isAway = false;
 
   /// The network did not answer the last time.
+  @override
   bool isOffline = false;
 
   Whereabouts? whereabouts;
@@ -74,6 +83,7 @@ class CustomerSession extends ChangeNotifier {
   }
 
   PlaceList? _places;
+  @override
   PlaceList get places => _places ??= PlaceList(kept.landmarks);
 
   /// Whether the server was asked for the rides since the app opened, and whether it has older ones.
@@ -94,6 +104,8 @@ class CustomerSession extends ChangeNotifier {
   // --- opening, leaving and coming back
 
   void start() {
+    alarm.start();
+    _followAlarm();
     unawaited(refresh());
     _keepBeating();
   }
@@ -102,12 +114,101 @@ class CustomerSession extends ChangeNotifier {
   void dispose() {
     _isOver = true;
     _timer?.cancel();
+    alarm.end();
     _line.hangUp();
     super.dispose();
   }
 
   void _tell() {
-    if (!_isOver) notifyListeners();
+    if (_isOver) return;
+    _followAlarm();
+    notifyListeners();
+  }
+
+  /// The person signed out of this phone.
+  void leave() {
+    rest();
+    alarm.end();
+    if (_isFollowed) unawaited(PhoneLocation.unfollow());
+  }
+
+  // --- a call for help
+
+  static final _texts = TextsAr();
+  bool _isFollowed = false;
+
+  /// As long as an alarm is open the phone says where it is, also behind the dialler, and at no other time.
+  void _followAlarm() {
+    if (alarm.isOpen == _isFollowed) return;
+    _isFollowed = alarm.isOpen;
+    unawaited(_isFollowed ? _follow() : PhoneLocation.unfollow());
+  }
+
+  Future<void> _follow() => PhoneLocation.follow(
+    _texts.askedForHelp,
+    _texts.sendingPlaceText,
+    onFound: (spot, accuracy, age) {
+      if (_isOver) return;
+      _foundAt = clock.now().subtract(age);
+      whereabouts = Here(spot, accuracy: accuracy);
+      alarm.found(spot, accuracy, _foundAt!);
+      _tell();
+    },
+  );
+
+  @override
+  String? get policePhone => kept.home?.policePhone;
+  @override
+  String? get teamPhone => kept.home?.supportPhone;
+  @override
+  bool get isCustomer => true;
+  @override
+  Spot? get spot => switch (whereabouts) {
+    Here(:final spot) => spot,
+    _ => null,
+  };
+  @override
+  RideInDanger? get rideInDanger => switch (ride) {
+    CustomerRide(:final id, :final from, :final to, :final type, :final stage, captain: final captain?)
+        when stage.hasCaptain || id == alarm.rideId =>
+      (
+        id: id,
+        from: from,
+        to: to,
+        type: type,
+        model: captain.model,
+        colour: captain.colour,
+        plate: captain.plate,
+      ),
+    _ => null,
+  };
+  @override
+  Widget get family => SendPlaceToFamily(this);
+  @override
+  void allowPlace() => unawaited(PhoneLocation.openSettings());
+
+  // --- the family that follows the ride
+
+  /// The link, which the server makes the first time.
+  Future<Answer<String>> share({Duration within = giveUpAfter}) async {
+    final on = ride!;
+    final answer = _heard(await api.share(on.id, within: within));
+    if (answer case Got(:final value)) _setShared(on.id, value);
+    return answer;
+  }
+
+  Future<Answer<void>> stopSharing() async {
+    final on = ride!;
+    final answer = _heard(await api.stopSharing(on.id));
+    if (answer is Got) _setShared(on.id, null);
+    return answer;
+  }
+
+  void _setShared(String id, String? url) {
+    if (_isOver || ride?.id != id) return;
+    kept.ride = CustomerRide({...ride!.json, 'shareUrl': url});
+    unawaited(kept.keepRide());
+    _tell();
   }
 
   /// The app went out of sight. An open connection would only cost battery and data.
@@ -148,7 +249,14 @@ class CustomerSession extends ChangeNotifier {
       return;
     }
     final old = whereabouts;
-    if (found is Here) _foundAt = clock.now();
+    final wasRefused = alarm.isRefused;
+    alarm.isRefused = found is LocationRefused;
+    if (found is Here) {
+      // Somebody has allowed it in the settings meanwhile.
+      if (wasRefused && _isFollowed) unawaited(_follow());
+      _foundAt = clock.now();
+      alarm.found(found.spot, found.accuracy, _foundAt!);
+    }
     // A phone that lies still says every time something a little different. The prices of here stay.
     if (found is! Here ||
         old is! Here ||

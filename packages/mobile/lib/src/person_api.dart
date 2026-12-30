@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:nawaina_api_client/nawaina_api_client.dart';
+import 'package:uuid/uuid.dart';
 
 import 'api.dart';
 
@@ -49,6 +50,56 @@ abstract class PersonApi {
       return status == 200
           ? Got((places: Landmarks.fromJson(json).landmarks, mark: newMark))
           : Refused(Problem.fromJson(json));
+    },
+  );
+
+  // --- a call for help
+
+  Future<Answer<PhoneAlarm>> pressAlarm(Map<String, dynamic> alarm, {required String key}) => ask(
+    (givenUp) => api.server.phoneAlarm.pressAlarm(
+      idempotencyKey: key,
+      body: NewAlarm.fromJson(alarm),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      PressAlarm201(:final value) => Got(value),
+      PressAlarmDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// The open one, or one that was closed a moment ago.
+  Future<Answer<PhoneAlarm?>> currentAlarm() => ask(
+    (givenUp) => api.server.phoneAlarm.getCurrentAlarm(abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetCurrentAlarm200(:final value) => Got(
+        value.alarm == null ? null : PhoneAlarm.fromJson(value.alarm!.toJson()),
+      ),
+      GetCurrentAlarmDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<PhoneAlarm>> sendAlarmPlace(String id, Map<String, dynamic> place) => ask(
+    (givenUp) => api.server.phoneAlarm.sendAlarmPlace(
+      id: id,
+      // The next one is another place, so nothing is sent again.
+      idempotencyKey: const Uuid().v4(),
+      body: AlarmPlace.fromJson(place),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      SendAlarmPlace200(:final value) => Got(value),
+      SendAlarmPlaceDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<PhoneAlarm>> sayFine(String id, {required String key}) => ask(
+    (givenUp) =>
+        api.server.phoneAlarm.sayFine(id: id, idempotencyKey: key, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      SayFine200(:final value) => Got(value),
+      SayFineDefault(:final value) => Refused(value),
     },
   );
 

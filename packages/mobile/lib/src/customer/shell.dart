@@ -14,6 +14,7 @@ import '../l10n/texts.dart';
 import '../look_choice.dart';
 import '../noon.dart';
 import '../number.dart';
+import '../safety/help.dart';
 import '../signed_in.dart';
 import '../theme.dart';
 import 'account_page.dart';
@@ -140,6 +141,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   /// The customer left the page of the ride to look at something else.
   bool _isAway = false;
 
+  /// The page of the alarm lies over everything, as long as the person looks at it.
+  bool _showsHelp = false;
+
   /// Asks for the new destination on the map, while a ride is on.
   bool _asksOnMap = false;
 
@@ -180,7 +184,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (widget.isLeaving && !old.isLeaving) {
       _session
         ..removeListener(_onSession)
-        ..rest();
+        ..leave();
     }
   }
 
@@ -243,6 +247,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
           ..add(const _Order());
       }
     }
+    // Closed while nobody looked at its page: the red line goes away with it.
+    if (_session.alarm.isClosed && !_showsHelp) return _session.alarm.forget();
+    if (_showsHelp && !_session.alarm.isOpen && !_session.alarm.isClosed) _showsHelp = false;
     _tellPerson(_session.kept.about);
     _followPhone();
     setState(() {});
@@ -485,11 +492,23 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     });
   }
 
+  /// The button of emergencies. During an open alarm it only leads to its page (AC-14 of S-023).
+  Future<void> _help() async {
+    if (_session.alarm.isOpen) return setState(() => _showsHelp = true);
+    if (await askForHelp(context, _session) && mounted) setState(() => _showsHelp = true);
+  }
+
+  void _leaveHelp() {
+    setState(() => _showsHelp = false);
+    _session.alarm.forget();
+  }
+
   // --- which page stands there
 
   /// The page in front, by its name, and whether the bar belongs to it.
   (String, Widget, bool) _page(BuildContext context) {
     final texts = Texts.of(context);
+    if (_showsHelp) return ('sos', AlarmPage(who: _session, onBack: _leaveHelp), false);
     final ride = _session.ride;
     final sent = _session.waitingOrder;
     if (!_isAway || ride != null && !ride.stage.isOn && _stack.isEmpty) {
@@ -529,6 +548,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             onSaved: _openSaved,
             onGo: _go,
             onAccount: () => _choose(CustomerTab.account),
+            onHelp: () => unawaited(_help()),
           ),
           true,
         ),
@@ -685,6 +705,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         onBack: _leaveRide,
         onCancel: () => unawaited(showCancel(context, _session)),
         onDestination: () => unawaited(_newDestination()),
+        onHelp: () => unawaited(_help()),
       ),
       false,
     ),
@@ -708,6 +729,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final (a, b) = (kind(from), kind(to));
     const tabs = ['home:home', 'home:rides', 'home:help', 'home:account'];
     const ways = ['home', 'search', 'pin', 'order'];
+    if (from == 'sos' || to == 'sos') return from == 'sos' ? Turn.drop : Turn.rise;
     if (from == 'pin:ride' || to == 'pin:ride') return from == 'pin:ride' ? Turn.drop : Turn.rise;
     if (b == 'searching') return Turn.circle;
     if (b == 'ride' || b == 'done') return a == 'home' ? Turn.rise : Turn.circle;
@@ -756,7 +778,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       canPop: id == 'home:home' || widget.isLeaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (id == 'pin:ride') {
+        if (id == 'sos') {
+          _leaveHelp();
+        } else if (id == 'pin:ride') {
           setState(() => _asksOnMap = false);
         } else if (isOnRide) {
           _leaveRide();
@@ -775,7 +799,12 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         body: Stack(
           fit: StackFit.expand,
           children: [
-            Turning(at: id, turn: _turn, child: page),
+            UnderHelp(
+              strip: _session.alarm.isOpen && !_showsHelp
+                  ? HelpStrip(_session.alarm, onOpen: () => setState(() => _showsHelp = true))
+                  : null,
+              child: Turning(at: id, turn: _turn, child: page),
+            ),
             if (banner != null)
               PositionedDirectional(
                 start: 14,

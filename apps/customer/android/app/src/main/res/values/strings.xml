@@ -2,4 +2,6 @@
 <resources>
     <!-- Under the icon. The same as in packages/mobile/lib/src/l10n/app_ar.arb. -->
     <string name="app_name">نوينا</string>
+    <!-- What the settings of the phone call the sign that stands there while a call for help is open. -->
+    <string name="help">طلب المساعدة</string>
 </resources>

@@ -106,5 +106,10 @@ test('AC-19 the number for calls, the message until midnight and the stop of all
   expect((await change({ ordersPaused: 'storm' })).status).toBe(200);
   expect((await read()).ordersPaused).toEqual({ reason: 'storm' });
   expect((await change({ ordersPaused: null })).status).toBe(200);
-  expect(await read()).toMatchObject({ supportPhone: null, policePhone: null, announcement: null, ordersPaused: null });
+  expect(await read()).toMatchObject({
+    supportPhone: null,
+    policePhone: null,
+    announcement: null,
+    ordersPaused: null,
+  });
 });

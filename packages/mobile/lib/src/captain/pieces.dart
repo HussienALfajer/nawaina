@@ -15,6 +15,7 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../pressable.dart';
+import '../safety/help.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
 import 'guide.dart';
@@ -65,7 +66,6 @@ String? wordOf(Texts texts, LastWord? said) => switch (said) {
   LastWord.taken => texts.offerTaken,
   LastWord.expired => texts.offerExpired,
   LastWord.cancelled => texts.offerCancelled,
-  LastWord.withdrew => texts.youWithdrew,
   null => null,
 };
 
@@ -347,10 +347,17 @@ class RoundMark extends StatelessWidget {
 
 /// The way on the map: the street in front of the car, or all of it.
 class DriveMap extends StatefulWidget {
-  const DriveMap({required this.session, required this.ride, required this.line, super.key});
+  const DriveMap({
+    required this.session,
+    required this.ride,
+    required this.line,
+    required this.onHelp,
+    super.key,
+  });
   final CaptainSession session;
   final CaptainRide ride;
   final List<Spot> line;
+  final VoidCallback onHelp;
 
   /// So much of the page belongs to the map: the bar with the next turn, the buttons and some street between them stay
   /// free of the paper, also with the largest text.
@@ -461,10 +468,17 @@ class _DriveMapState extends State<DriveMap> {
           Positioned(
             top: 12 + MediaQuery.paddingOf(context).top,
             right: 12,
-            // The other corner stays free for the button of emergencies.
+            // The other corner belongs to the button of emergencies.
             left: hasLargeText(context) ? 12 : 76,
             child: TurnBar(told: told, ride: ride),
           ),
+        // With large text the bar needs the whole width, and the button stands on the other side of the lower edge.
+        PositionedDirectional(
+          top: hasLargeText(context) ? null : 14 + MediaQuery.paddingOf(context).top,
+          bottom: hasLargeText(context) ? 52 : null,
+          end: 16,
+          child: HelpButton(session, onPress: widget.onHelp),
+        ),
         PositionedDirectional(
           start: 12,
           bottom: 40,

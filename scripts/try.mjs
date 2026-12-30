@@ -28,6 +28,11 @@
 //   pnpm try correct --device emulator-5580    the captain app at work: a customer who paid less is reported and the team says
 //                                              yes, cash comes back and is taken back, and the lines of the balance. It
 //                                              begins with `terms 200` and a top-up of 300
+//   pnpm try alarm --device emulator-5580      the button of emergencies in the captain app, at work or on a ride: the
+//                                              dialler opens with a number that reaches nobody, the phone moves behind it,
+//                                              and the page stands there afterwards. The panel then shows a place that moved
+//   pnpm try alarm --device … --app customer   the same in the customer app, which has to be signed in already
+//   pnpm try alarm --device … --offline        the same without internet, and then with it
 //   pnpm try team yes | no | payout <pounds> | cancel   what the office does about the captain of --captain
 //   pnpm try sheet <name> <picture> ...        pictures side by side
 import { randomUUID } from 'node:crypto';
@@ -44,7 +49,7 @@ import { adb } from './mobile.mjs';
 import { buildServer, node, output, root, serverBuild } from './run.mjs';
 
 const HELP =
-  'Say what: `pnpm try borrow|return|enter|ride|lead|terms|commission|money|correct|phone|customer|shop|team|sheet`. The head of scripts/try.mjs explains each.';
+  'Say what: `pnpm try borrow|return|enter|ride|lead|terms|commission|money|correct|alarm|phone|customer|shop|team|sheet`. The head of scripts/try.mjs explains each.';
 const folder = resolve(root, 'build/try');
 const picture = (name) => join(folder, `${name}.png`);
 mkdirSync(folder, { recursive: true });
@@ -64,6 +69,7 @@ const { values, positionals } = parseArgs({
     captain: { type: 'string', default: CAPTAIN },
     offline: { type: 'boolean', default: false },
     asked: { type: 'boolean', default: false },
+    app: { type: 'string', default: 'captain' },
     minutes: { type: 'string' },
   },
 });
@@ -158,7 +164,7 @@ async function openPhone() {
  * A line to the server that can really be cut. Taking the way of `adb reverse` away leaves the connections that are
  * open, and the app has one open all the time.
  */
-async function openLine({ serial, borrowed, shell }) {
+async function openLine({ serial, borrowed, shell }, app = 'captain') {
   const open = new Set();
   let isCut = false;
   const line = createServer((phone) => {
@@ -184,9 +190,9 @@ async function openLine({ serial, borrowed, shell }) {
   await adb(serial, ['reverse', `tcp:${port}`, `tcp:${line.address().port}`]);
   // The connections from before go another way, and end with the app. At work it goes on where it was.
   await borrowed?.onlyOurs();
-  await shell('am', 'force-stop', 'com.nawaina.captain');
+  await shell('am', 'force-stop', `com.nawaina.${app}`);
   // Not `monkey`, which switches the turning of the screen on for good.
-  await shell('am', 'start', '-n', 'com.nawaina.captain/com.nawaina.captain.MainActivity');
+  await shell('am', 'start', '-n', `com.nawaina.${app}/com.nawaina.${app}.MainActivity`);
   const cut = () => {
     isCut = true;
     for (const one of open) one.destroy();
@@ -852,6 +858,60 @@ async function sheet(name, files) {
   console.log(`build/try/sheet-${name}.png`);
 }
 
+/** Somebody is in danger. Nobody is called: the dialler only opens, and the number of the invented data reaches nobody. */
+async function alarm() {
+  const { app } = values;
+  if (!['captain', 'customer'].includes(app)) stop('Say --app captain or --app customer.');
+  const opened = await openPhone();
+  const { phone, has, tap, shell, connect } = opened;
+  const [from, to] = await twoPlaces();
+  const taken = [];
+  const shot = async (name) => {
+    await sleep(1_200);
+    const file = `alarm-${app}-${String(taken.length + 1).padStart(2, '0')}-${name}`;
+    await phone.screenshot(file);
+    taken.push(picture(file));
+  };
+  await connect();
+  const line = values.offline ? await openLine(opened, app) : undefined;
+  try {
+    await phone.standAt(from);
+    await has(texts.emergency, 40);
+    if (line) {
+      line.cut();
+      // The customer app says it on some pages only.
+      if (app === 'captain') await has(texts.offline, 60);
+      else await sleep(8_000);
+    }
+    await tap(texts.emergency);
+    await has(texts.inDanger);
+    await shot('sheet');
+    await tap(texts.callPolice);
+    // The dialler stands in front of the app now, and nothing is pressed in it.
+    for (const part of [0.25, 0.5, 0.75, 1]) {
+      await sleep(6_000);
+      await phone.standAt({
+        longitude: from.longitude + (to.longitude - from.longitude) * part,
+        latitude: from.latitude + (to.latitude - from.latitude) * part,
+      });
+    }
+    await shell('am', 'start', '-n', `com.nawaina.${app}/com.nawaina.${app}.MainActivity`);
+    if (line) {
+      await has(texts.helpUnsent);
+      await shot('unsent');
+      line.mend();
+    }
+    await has([texts.helpRinging, texts.helpUnanswered], 40);
+    await shot('rings');
+    await sheet(`alarm-${app}`, taken);
+    console.log(
+      '✓ The team has the alarm. Look at the panel now: the place has to have moved along the way.',
+    );
+  } finally {
+    await line?.close();
+  }
+}
+
 async function phoneSteps(steps) {
   const { phone, input, look, has, tap, digits, connect, cut } = await openPhone();
   const doing = {
@@ -893,6 +953,7 @@ try {
   else if (what === 'commission') await commission();
   else if (what === 'money') await money();
   else if (what === 'correct') await correct();
+  else if (what === 'alarm') await alarm();
   else if (what === 'team') await team(rest);
   else if (what === 'phone' && rest.length > 0) await phoneSteps(rest);
   else if (what === 'customer') await customer(rest);

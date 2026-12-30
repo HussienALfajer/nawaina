@@ -10,6 +10,7 @@ import {
   isOurMistake,
   Loading,
   Logo,
+  minutesAfter,
   Nothing,
   Notice,
   type PageChange,
@@ -18,7 +19,6 @@ import {
   Text as SharedText,
   syrianTime,
   textsFrom,
-  minutesAfter,
   timeAgo,
   useOnline,
   Waiting,
@@ -314,7 +314,11 @@ function OnTheWay({ ride, at, person, online, call }: OnTheWayProps) {
               <Said
                 id={state === 'riding' ? 'arrivesIn' : ride.from?.name ? 'comesIn' : 'comesInNowhere'}
                 of={person}
-                values={{ minutes: minutesAfter(Math.max(1, minutes)), time: expected, from: ride.from?.name ?? '' }}
+                values={{
+                  minutes: minutesAfter(Math.max(1, minutes)),
+                  time: expected,
+                  from: ride.from?.name ?? '',
+                }}
               />
             ) : (
               state === 'coming' && <Said id="comes" of={person} />

@@ -12,6 +12,8 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
+import '../safety/help.dart';
+import '../safety/share.dart';
 import '../sheet.dart';
 import '../theme.dart';
 import '../ticket.dart';
@@ -212,6 +214,7 @@ class RidePage extends StatefulWidget {
     required this.onBack,
     required this.onCancel,
     required this.onDestination,
+    required this.onHelp,
     super.key,
   });
 
@@ -223,6 +226,7 @@ class RidePage extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onCancel;
   final VoidCallback onDestination;
+  final VoidCallback onHelp;
 
   @override
   State<RidePage> createState() => _RidePageState();
@@ -341,6 +345,8 @@ class _RidePageState extends State<RidePage> {
                                   ),
                                 ),
                               ),
+                              // The map, which has this button otherwise, gave its room to the code.
+                              if (needsRoom) HelpButton(session, onPress: widget.onHelp),
                               BackPress(widget.onBack),
                             ],
                           ),
@@ -364,7 +370,10 @@ class _RidePageState extends State<RidePage> {
                           else if (isOld)
                             LineComes(
                               key: const ValueKey('old'),
-                              child: Notice(kind: NoticeKind.information, text: where),
+                              child: Notice(
+                                kind: NoticeKind.warning,
+                                text: texts.positionLost(texts.minutes(age.inMinutes)),
+                              ),
                             ),
                           if (ride.asksWhetherInHisCar) InHisCar(session),
                           Expanded(child: _ticket(context, texts, captain, isOld: isOld)),
@@ -431,6 +440,29 @@ class _RidePageState extends State<RidePage> {
                                       isStale: isOld || session.isOffline,
                                       names: session.places.namesNear(goal),
                                     ),
+                                  ),
+                                ),
+                                PositionedDirectional(
+                                  top: 10,
+                                  start: 10,
+                                  end: 10,
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    spacing: LookSpace.tight,
+                                    children: [
+                                      Expanded(
+                                        child: Align(
+                                          alignment: AlignmentDirectional.centerStart,
+                                          child: captain == null
+                                              ? null
+                                              : SharePill(
+                                                  isShared: ride.shareUrl != null,
+                                                  onPress: () => unawaited(showShare(context, session)),
+                                                ),
+                                        ),
+                                      ),
+                                      HelpButton(session, onPress: widget.onHelp),
+                                    ],
                                   ),
                                 ),
                               ],

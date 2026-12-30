@@ -213,7 +213,10 @@ const LogPage = z
         startsAt: z.iso.datetime().optional().describe('From when the new prices, borders or terms count.'),
         reason: z.string().optional(),
         ride: z.string().optional().describe('With number_shown, and a commission given back: N-1041.'),
-        whose: z.string().optional().describe('With number_shown and alarm_number_shown: customer or captain.'),
+        whose: z
+          .string()
+          .optional()
+          .describe('With number_shown and alarm_number_shown: customer or captain.'),
         amount: z.int().optional().describe('With a settlement, a payout or a correction: in minor units.'),
         corrected: z
           .string()

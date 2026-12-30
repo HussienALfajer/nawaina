@@ -20,6 +20,7 @@ import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
 import '../pressable.dart';
+import '../safety/help.dart';
 import '../sign_in/city.dart';
 import '../theme.dart';
 import 'pieces.dart';
@@ -42,6 +43,7 @@ class OffPage extends StatefulWidget {
     required this.onReady,
     required this.onBalance,
     required this.onPhotograph,
+    required this.onHelp,
     super.key,
   });
   final CaptainSession session;
@@ -50,6 +52,8 @@ class OffPage extends StatefulWidget {
   final VoidCallback onCar;
   final VoidCallback onReady;
   final VoidCallback onBalance;
+
+  final VoidCallback onHelp;
 
   /// The newer one of a paper that ends.
   final ValueChanged<PaperKind> onPhotograph;
@@ -100,6 +104,13 @@ class _OffPageState extends State<OffPage> {
           enabled: false,
           child: City(app: MobileApp.captain, shape: shape, world: _world, inset: top),
         ),
+        onMap: [
+          PositionedDirectional(
+            top: 14 + top,
+            end: 16,
+            child: HelpButton(session, onPress: widget.onHelp),
+          ),
+        ],
         children: [
           one(
             Column(
@@ -236,9 +247,11 @@ class IdlePage extends StatelessWidget {
     required this.onRides,
     required this.onBalance,
     required this.onPhotograph,
+    required this.onHelp,
     super.key,
   });
   final CaptainSession session;
+  final VoidCallback onHelp;
   final VoidCallback onBalance;
   final VoidCallback onRides;
   final ValueChanged<PaperKind> onPhotograph;
@@ -287,7 +300,7 @@ class IdlePage extends StatelessWidget {
           PositionedDirectional(
             top: 14 + MediaQuery.paddingOf(context).top,
             start: 16,
-            end: 16,
+            end: 16 + HelpButton.room,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: LookSpace.tight,
@@ -305,6 +318,11 @@ class IdlePage extends StatelessWidget {
                 if (session.purse.money case final money?) BalancePill(money, onPress: onBalance),
               ],
             ),
+          ),
+          PositionedDirectional(
+            top: 14 + MediaQuery.paddingOf(context).top,
+            end: 16,
+            child: HelpButton(session, onPress: onHelp),
           ),
         ],
         children: [
@@ -402,11 +420,18 @@ class _Status extends StatelessWidget {
               border: isOn ? null : Border.all(color: LookColours.day.onDark, width: 2.5),
             ),
           ),
-          Text(
-            text,
-            style: LookType.label.copyWith(
-              color: LookColours.day.onDark,
-              fontWeight: LookType.strong.fontWeight,
+          // On one line, beside the button of emergencies, or the pill below would lie over what the map owes its makers.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                maxLines: 1,
+                style: LookType.label.copyWith(
+                  color: LookColours.day.onDark,
+                  fontWeight: LookType.strong.fontWeight,
+                ),
+              ),
             ),
           ),
         ],

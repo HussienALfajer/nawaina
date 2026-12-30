@@ -3868,12 +3868,6 @@ abstract class Texts {
   /// **'ألغى الزبون الطلب. هذا لا يؤثر عليك.'**
   String get offerCancelled;
 
-  /// No description provided for @youWithdrew.
-  ///
-  /// In ar, this message translates to:
-  /// **'اعتذرت عن الرحلة. نبحث للزبون عن كابتن آخر.'**
-  String get youWithdrew;
-
   /// No description provided for @newOrder.
   ///
   /// In ar, this message translates to:
@@ -4027,14 +4021,8 @@ abstract class Texts {
   /// No description provided for @cannotReachQuestion.
   ///
   /// In ar, this message translates to:
-  /// **'لا تستطيع الوصول؟'**
+  /// **'لماذا لا تستطيع الوصول؟'**
   String get cannotReachQuestion;
-
-  /// No description provided for @cannotReachWhat.
-  ///
-  /// In ar, this message translates to:
-  /// **'نبحث ل{name} عن كابتن آخر فورًا، بالسعر نفسه.'**
-  String cannotReachWhat(String name);
 
   /// No description provided for @withdrawOffline.
   ///
@@ -4047,12 +4035,6 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'لا يصل اعتذارك الآن، و{name} ما زال ينتظرك. إن استطعت فاتصل بنا.'**
   String withdrawOfflineCall(String name);
-
-  /// No description provided for @withdraw.
-  ///
-  /// In ar, this message translates to:
-  /// **'أعتذر عن الرحلة'**
-  String get withdraw;
 
   /// No description provided for @goOnDriving.
   ///
@@ -6615,6 +6597,444 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'أعدنا هذه العمولة بسطر جديد.'**
   String get commissionLineGone;
+
+  /// No description provided for @emergency.
+  ///
+  /// In ar, this message translates to:
+  /// **'طوارئ'**
+  String get emergency;
+
+  /// No description provided for @inDanger.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل أنت في خطر؟'**
+  String get inDanger;
+
+  /// No description provided for @callPolice.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل بالشرطة'**
+  String get callPolice;
+
+  /// No description provided for @weSendPlace.
+  ///
+  /// In ar, this message translates to:
+  /// **'ونرسل مكانك إلى فريق نوينا فورًا.'**
+  String get weSendPlace;
+
+  /// No description provided for @weSendPlaceLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'المكالمة تعمل بلا إنترنت. ونرسل مكانك إلى فريق نوينا حين يعود.'**
+  String get weSendPlaceLater;
+
+  /// No description provided for @tellPolice.
+  ///
+  /// In ar, this message translates to:
+  /// **'قل للشرطة'**
+  String get tellPolice;
+
+  /// No description provided for @iAmNear.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا قرب'**
+  String get iAmNear;
+
+  /// No description provided for @myWay.
+  ///
+  /// In ar, this message translates to:
+  /// **'طريقي'**
+  String get myWay;
+
+  /// No description provided for @fromPlaceTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {from} إلى {to}'**
+  String fromPlaceTo(String from, String to);
+
+  /// No description provided for @itsPlate.
+  ///
+  /// In ar, this message translates to:
+  /// **'اللوحة'**
+  String get itsPlate;
+
+  /// No description provided for @callForHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب المساعدة'**
+  String get callForHelp;
+
+  /// No description provided for @askedForHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبت المساعدة'**
+  String get askedForHelp;
+
+  /// No description provided for @openIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح'**
+  String get openIt;
+
+  /// No description provided for @withYouNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'معك الآن {name}'**
+  String withYouNow(String name);
+
+  /// No description provided for @followedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرى الفريق مكانك على الخريطة، وستصلك مكالمة منه.'**
+  String get followedWhat;
+
+  /// No description provided for @followedPlaceless.
+  ///
+  /// In ar, this message translates to:
+  /// **'ستصلك مكالمة من الفريق. قل فيها أين أنت، فلا نعرف مكانك.'**
+  String get followedPlaceless;
+
+  /// No description provided for @helpSending.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرسل مكانك'**
+  String get helpSending;
+
+  /// No description provided for @stayOnLine.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابقَ على الخط مع الشرطة.'**
+  String get stayOnLine;
+
+  /// No description provided for @helpRinging.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل مكانك إلى فريق نوينا'**
+  String get helpRinging;
+
+  /// No description provided for @helpRingingWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرن الآن عند فريقنا. ابقَ على الخط مع الشرطة.'**
+  String get helpRingingWhat;
+
+  /// No description provided for @helpUnanswered.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل مكانك، ولم يجب أحد بعد'**
+  String get helpUnanswered;
+
+  /// No description provided for @helpUnansweredWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرن الآن عند الفريق كله. لا تنتظرنا، اتصل بالشرطة.'**
+  String get helpUnansweredWhat;
+
+  /// No description provided for @helpAbandoned.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقطع الاتصال مع {name}، ونرن عند الجميع'**
+  String helpAbandoned(String name);
+
+  /// No description provided for @helpAbandonedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تنتظرنا، اتصل بالشرطة. مكانك ما زال يصلنا.'**
+  String get helpAbandonedWhat;
+
+  /// No description provided for @helpUnsent.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا إنترنت، فلم يصل مكانك بعد'**
+  String get helpUnsent;
+
+  /// No description provided for @helpUnsentWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل بالشرطة، المكالمة تعمل بلا إنترنت. نرسل مكانك وحدنا حين يعود.'**
+  String get helpUnsentWhat;
+
+  /// No description provided for @helpCut.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقطع الإنترنت بعد أن وصل نداؤك'**
+  String get helpCut;
+
+  /// No description provided for @helpPlaceless.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل نداؤك، ولا نعرف مكانك'**
+  String get helpPlaceless;
+
+  /// No description provided for @helpPlacelessRefused.
+  ///
+  /// In ar, this message translates to:
+  /// **'قل للشرطة أين أنت. هاتفك لا يسمح لنا بمكانك.'**
+  String get helpPlacelessRefused;
+
+  /// No description provided for @helpPlacelessWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'قل للشرطة أين أنت. هاتفك لا يجد مكانك بعد.'**
+  String get helpPlacelessWhat;
+
+  /// No description provided for @allowPlace.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح بمكاني'**
+  String get allowPlace;
+
+  /// No description provided for @callTeam.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل بفريق نوينا'**
+  String get callTeam;
+
+  /// No description provided for @fineNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا بخير الآن'**
+  String get fineNow;
+
+  /// No description provided for @fineHeard.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا أنك بخير. يتصل بك الفريق ليتأكد منك، ثم يغلق النداء.'**
+  String get fineHeard;
+
+  /// No description provided for @fineLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'نخبر الفريق أنك بخير حين يعود الإنترنت.'**
+  String get fineLater;
+
+  /// No description provided for @pressedAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضغطت الزر {time}.'**
+  String pressedAt(String time);
+
+  /// No description provided for @captainNotTold.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نخبر الكابتن بذلك.'**
+  String get captainNotTold;
+
+  /// No description provided for @customerNotTold.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نخبر الزبون بذلك.'**
+  String get customerNotTold;
+
+  /// No description provided for @helpClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُغلق النداء'**
+  String get helpClosed;
+
+  /// No description provided for @helpClosedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن احتجت إلينا، الزر في مكانه.'**
+  String get helpClosedWhat;
+
+  /// No description provided for @backToTheRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'عد إلى الرحلة'**
+  String get backToTheRide;
+
+  /// No description provided for @goBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ارجع'**
+  String get goBack;
+
+  /// No description provided for @sendingPlaceText.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرسل مكانك إلى فريق نوينا.'**
+  String get sendingPlaceText;
+
+  /// No description provided for @sendPlaceToFamily.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل مكاني إلى أهلي'**
+  String get sendPlaceToFamily;
+
+  /// No description provided for @needHelp.
+  ///
+  /// In ar, this message translates to:
+  /// **'أحتاج إلى مساعدة'**
+  String get needHelp;
+
+  /// No description provided for @iAmNearPlace.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا قرب {place}.'**
+  String iAmNearPlace(String place);
+
+  /// No description provided for @inThisCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا في {car}، لوحتها {plate}.'**
+  String inThisCar(String car, String plate);
+
+  /// No description provided for @followHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'تابعوني هنا:'**
+  String get followHere;
+
+  /// No description provided for @shareRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'شارك رحلتك'**
+  String get shareRide;
+
+  /// No description provided for @familySees.
+  ///
+  /// In ar, this message translates to:
+  /// **'أهلك يرون رحلتك'**
+  String get familySees;
+
+  /// No description provided for @shareComing.
+  ///
+  /// In ar, this message translates to:
+  /// **'يأتيني الكابتن {name}، {car}، لوحة {plate}.'**
+  String shareComing(String name, String car, String plate);
+
+  /// No description provided for @shareRiding.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا مع الكابتن {name}، {car}، لوحة {plate}.'**
+  String shareRiding(String name, String car, String plate);
+
+  /// No description provided for @shareGoes.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوينا الذهاب…'**
+  String get shareGoes;
+
+  /// No description provided for @shareGoing.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوينا… وصرت في الطريق'**
+  String get shareGoing;
+
+  /// No description provided for @shareGoal.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجهتي {place}.'**
+  String shareGoal(String place);
+
+  /// No description provided for @shareGoalIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجهتي {place}، وأصل خلال {minutes} تقريبًا.'**
+  String shareGoalIn(String place, String minutes);
+
+  /// No description provided for @followTheCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'تابعوا السيارة على الخريطة:'**
+  String get followTheCar;
+
+  /// No description provided for @shareNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'من يفتح الرابط يرى السيارة حتى تصل، ثم يرى أنك وصلت لساعتين فقط.'**
+  String get shareNote;
+
+  /// No description provided for @sendIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلها'**
+  String get sendIt;
+
+  /// No description provided for @sharedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'كل من عنده الرابط يرى السيارة على الخريطة، واسم الكابتن ولوحته.'**
+  String get sharedWhat;
+
+  /// No description provided for @sendToAnother.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل الرابط إلى شخص آخر'**
+  String get sendToAnother;
+
+  /// No description provided for @stopSharing.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقف المشاركة'**
+  String get stopSharing;
+
+  /// No description provided for @shareOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتاج إلى الإنترنت لنصنع الرابط.'**
+  String get shareOffline;
+
+  /// No description provided for @stopShareOffline.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرابط ما زال يعمل. نحتاج إلى الإنترنت لنوقفه.'**
+  String get stopShareOffline;
+
+  /// No description provided for @positionLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصلنا مكان السيارة منذ {minutes}. تتحرك وحدها حين تعود الشبكة.'**
+  String positionLost(String minutes);
+
+  /// No description provided for @areaUnsafe.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنطقة خطرة'**
+  String get areaUnsafe;
+
+  /// No description provided for @neverCounts.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يؤثر عليك أبدًا'**
+  String get neverCounts;
+
+  /// No description provided for @carBrokeNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'السيارة تعطلت'**
+  String get carBrokeNow;
+
+  /// No description provided for @roadClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطريق مغلق'**
+  String get roadClosed;
+
+  /// No description provided for @sudden.
+  ///
+  /// In ar, this message translates to:
+  /// **'ظرف طارئ'**
+  String get sudden;
+
+  /// No description provided for @youLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'تركت الرحلة'**
+  String get youLeft;
+
+  /// No description provided for @safetyFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'سلامتك أولًا. لا يؤثر هذا على تقييمك ولا على طلباتك.'**
+  String get safetyFirst;
+
+  /// No description provided for @anotherCarFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'نبحث ل{name} عن سيارة أخرى.'**
+  String anotherCarFor(String name);
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

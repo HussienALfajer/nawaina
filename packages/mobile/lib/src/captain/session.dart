@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:nawaina_api_client/nawaina_api_client.dart'
     show AboutCaptain, CaptainCar, CaptainMoney, RideSummary, WorkSuspension;
 import 'package:uuid/uuid.dart';
@@ -15,6 +16,8 @@ import '../customer/places.dart';
 import '../customer/ride.dart' show RideStage;
 import '../l10n/texts_ar.dart';
 import '../live_line.dart';
+import '../safety/alarm.dart';
+import '../safety/help.dart';
 import '../syrian_time.dart';
 import 'captain_api.dart';
 import 'kept.dart';
@@ -29,12 +32,12 @@ import 'work_phone.dart';
 import 'working/office.dart';
 
 /// How the last order ended, for the page that waits for the next one.
-enum LastWord { taken, expired, cancelled, withdrew }
+enum LastWord { taken, expired, cancelled }
 
 /// All that the pages of a captain show, kept on the phone and brought up to date behind them, also while the
 /// screen is dark. What the captain does counts at once: without internet it waits here and is sent in its order
 /// (AC-5 of S-014).
-class CaptainSession extends ChangeNotifier {
+class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
   CaptainSession(this.api, this.kept);
 
   /// Papers, car and suspension: what the captain sends to the office and hears from it.
@@ -47,6 +50,9 @@ class CaptainSession extends ChangeNotifier {
 
   final CaptainApi api;
   final KeptCaptain kept;
+
+  @override
+  late final alarm = AlarmKeeper(api, kept.alarm, onChanged: _tell);
 
   static final _texts = TextsAr();
 
@@ -87,6 +93,7 @@ class CaptainSession extends ChangeNotifier {
   int _beats = 0;
 
   /// The network did not answer the last time.
+  @override
   bool isOffline = false;
 
   /// What the phone allows. Until it has said it nothing stands in the way.
@@ -103,6 +110,7 @@ class CaptainSession extends ChangeNotifier {
 
   void start() {
     phone.listen();
+    alarm.start();
     _count();
     leading.follow(_shown, kept.way);
     unawaited(refresh());
@@ -116,6 +124,7 @@ class CaptainSession extends ChangeNotifier {
     for (final timer in [_timer, _patient, _offerEnds, _workEnds, _greenEnds]) {
       timer?.cancel();
     }
+    alarm.end();
     office.end();
     purse.end();
     income.end();
@@ -129,6 +138,7 @@ class CaptainSession extends ChangeNotifier {
   void leave() {
     _isOver = true;
     _timer?.cancel();
+    alarm.end();
     office.end();
     purse.end();
     income.end();
@@ -172,6 +182,7 @@ class CaptainSession extends ChangeNotifier {
   void _allow(Allowed now) {
     if (_isOver) return;
     allowed = now;
+    alarm.isRefused = !canWork;
     _tell();
   }
 
@@ -309,6 +320,7 @@ class CaptainSession extends ChangeNotifier {
   }
 
   PlaceList? _places;
+  @override
   PlaceList get places => _places ??= PlaceList(kept.landmarks);
 
   /// The type of a place that we know, for its icon.
@@ -400,6 +412,7 @@ class CaptainSession extends ChangeNotifier {
   void _onFound(Spot spot, double accuracy, Duration age) {
     if (_isOver) return;
     final at = clock.now().subtract(age);
+    alarm.found(spot, accuracy, at);
     leading.found(spot, accuracy, at);
     final before = _known;
     // A guess does not replace what the phone knew well a moment ago.
@@ -605,7 +618,8 @@ class CaptainSession extends ChangeNotifier {
   void _followPhone() {
     // Also while the location is switched off: the phone tells it when it is on again. And after the work until the
     // last step has arrived, but then without looking where the car is.
-    final follows = _isWatching && allowed.location != 'refused';
+    // And as long as an alarm is open, whether at work or not.
+    final follows = (_isWatching || alarm.isOpen) && allowed.location != 'refused';
     final works = follows || kept.steps.isNotEmpty && allowed.location != 'refused';
     final ride = _shown;
     final minutes = ride?.stage == RideStage.accepted ? wayTo(ride!).minutes : null;
@@ -621,6 +635,7 @@ class CaptainSession extends ChangeNotifier {
         _texts.rideTo(placeText(_texts, ride!.to)),
         _texts.withAndPrice(ride.name, amount(ride.price)),
       ),
+      _ when !_isWatching && alarm.isOpen => (_texts.askedForHelp, _texts.sendingPlaceText),
       _ when !follows => (_texts.sendsLastRide, _texts.placeUnknownNow),
       _ => (_texts.atWorkLong, _texts.ringsWhenOrder),
     };
@@ -983,15 +998,17 @@ class CaptainSession extends ChangeNotifier {
   }
 
   /// Only with a connection: until then the customer would wait for somebody who does not come.
-  Future<Failed<Object?>?> withdraw(String key) async {
+  /// [reason] is one of the contract: a dangerous street counts for nothing, and the team reads all of them (AC-10 of
+  /// S-023).
+  Future<Failed<Object?>?> withdraw(String reason, String key) async {
     final ride = kept.ride;
     if (ride == null) return null;
-    final answer = _heard(await api.withdraw(ride.id, key: key));
+    final answer = _heard(await api.withdraw(ride.id, reason, key: key));
     if (_isOver) return null;
     switch (answer) {
       case Got(:final value):
         if (kept.ride?.id == ride.id) kept.ride = null;
-        said = LastWord.withdrew;
+        left = (name: ride.name, isUnsafe: reason == 'unsafe_area');
         _take(value);
         unawaited(kept.keepWork());
         return null;
@@ -1000,6 +1017,44 @@ class CaptainSession extends ChangeNotifier {
         return failed;
     }
   }
+
+  /// The ride that the captain has just left, until they have read what follows from it.
+  ({String name, bool isUnsafe})? left;
+
+  void readLeft() {
+    left = null;
+    _tell();
+  }
+
+  // --- a call for help
+
+  @override
+  String? get policePhone => kept.home?.policePhone;
+  @override
+  String? get teamPhone => kept.home?.supportPhone;
+  @override
+  bool get isCustomer => false;
+  @override
+  Spot? get spot => here;
+  @override
+  Widget? get family => null;
+  @override
+  RideInDanger? get rideInDanger {
+    final (ride, car) = (_shown, this.car);
+    if (ride == null || car == null || !ride.stage.isOn && ride.id != alarm.rideId) return null;
+    return (
+      id: ride.id,
+      from: ride.from,
+      to: ride.to,
+      type: ride.type,
+      model: car.model,
+      colour: car.colour,
+      plate: car.plate,
+    );
+  }
+
+  @override
+  void allowPlace() => unawaited(allow('location'));
 
   void readDestination() {
     hasNewDestination = false;

@@ -34,7 +34,7 @@ If building shows that the spec is wrong, change the spec in the same branch and
 
 Run the tests for what you changed. Then start the app and use the flow as the person in the spec would, with a slow or lost connection and a mistake included. The project's `verify` skill says how far to go, how to start and how to drive it with `pnpm try`.
 
-For screens, look at screenshots of every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. One round; a second only when the first found something important. Where the screen has to differ from the drawing, show the owner both.
+For screens, look at every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. For a mobile app `pnpm pictures` draws them, and `pnpm pictures films` every movement; draw them while you build, because one group in one look takes about 15 seconds. One round; a second only when the first found something important. Where the screen has to differ from the drawing, show the owner both.
 
 ## Review
 

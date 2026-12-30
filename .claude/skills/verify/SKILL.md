@@ -34,6 +34,16 @@ How far to go on a phone depends on what the change touches (D-059):
 
 Send the screenshots with the file tool. They stay in the scratchpad or in `build/`, which Git ignores; never elsewhere in the project.
 
+## Pictures and films of the mobile apps, without a phone
+
+`pnpm pictures <group>` draws every state that the widget tests walk through, by day and by night, with the text once and twice as large, in seconds and also in the cloud. `pnpm pictures films` draws every movement frame beside frame. Without a word it names the groups; the head of `scripts/pictures.mjs` explains the rest.
+
+- Look at the sheets in `build/pictures/<group>` yourself, all of them for a page that is new or changed, before you show one.
+- A new page appears there by itself when its test walks through `complete` of its file. A state apart gets `await picture(tester, '<name>')`. The four looks have `text × 1` and `text × 2` in the names of their tests; keep that, because the command chooses by it.
+- They are the real pages with an invented Nawaina. The map is drawn, and what only a phone has is not there: its keyboard and camera, a sound, the dialler, how fast it is. So they say nothing about the last lines of the table above.
+
+On Windows the owner can try both apps with the mouse: `pnpm window` opens them in the same invented Nawaina, with buttons for what somebody else would do. It needs no phone and no server, and shows a change of the code about a second later. It is for the owner's own tries and proves nothing.
+
 ## Your own copy of everything
 
 The owner may have the project running, and their data must be the same afterwards. So start a second one beside it, with these variables in every command (`pnpm start`, `pnpm phone`, `docker compose`); they win over `.env`:

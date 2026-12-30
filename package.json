@@ -13,6 +13,7 @@
     "phone": "node scripts/phone.mjs",
     "try": "node scripts/try.mjs",
     "pictures": "node scripts/pictures.mjs",
+    "window": "node scripts/window.mjs",
     "check": "node scripts/check-all.mjs",
     "check:phone": "node scripts/check-phone.mjs",
     "ledger:check": "node scripts/ledger-check.mjs",

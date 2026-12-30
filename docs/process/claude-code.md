@@ -24,7 +24,7 @@ Advice changed during 2026: less effort in the wording of prompts, more in the s
 | Part | Purpose | Enforced? |
 | --- | --- | --- |
 | `settings.json` | Opus as the project's model; secrets cannot be read by the file tools; approved features and research cannot be edited; the guards themselves need the owner's yes to change | Yes |
-| `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request directly instead of through auto-merge; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database | Yes, by the text of the command |
+| `hooks/guard-command.mjs` | Refuses commands that lose work or skip the pull request: forced push; push, commit or merge on `main`; merging a pull request directly instead of through auto-merge; hard reset and overwriting files; deleting the documents or history; deleting Docker volumes; dropping a database. Also a command that could wait longer than 30 seconds in front of the session (`waits.mjs`): a loop with `sleep`, `gh run watch`, `adb logcat`. In the background it may wait as long as it likes | Yes, by the text of the command |
 | `hooks/guard-edit.mjs` | Refuses edits to merged migrations; asks before an acceptance test that has merged changes | Yes |
 | `rules/` | Reminders that load only when a matching file is opened: documents, money and seats, screens | No |
 | `skills/` | `/next`, `/spec`, `/build-slice`, `/build-milestone`, `/verify`, `/record-decision`, `/motion` | No |
@@ -73,7 +73,7 @@ The cloud is the default (D-041). A [cloud session](https://code.claude.com/docs
 | `/spec`, with the interview and the drawing of the screens on a private page | `pnpm check:phone`, where the slice changed that part itself |
 | Server, database, money and seats: code, tests, property tests | Small follow-ups to what the walk showed |
 | Admin panel, office system, customer web version: code, browser tests, `/verify`, screenshots | The owner trying the applications and sending small changes one after another |
-| The mobile apps: code, logic, screens, widget tests and their pictures by day, by night and with the largest text | `/polish` and `/sync`, which are in the owner's user folder |
+| The mobile apps: code, logic, screens, widget tests, and with `pnpm pictures` every state by day, by night and with the largest text, and every movement as a film | Both apps in a window, `pnpm window`, for the owner's own tries (Windows). `/polish` and `/sync`, which are in the owner's user folder |
 | Reviews: `/code-review`, `/security-review`, `spec-reviewer`, `critic` on pictures of web pages and of the widget tests | What needs a file, a program, a sign-in or a key of that computer: its own Chrome, `ssh` to a server, and later the key that signs the apps |
 | `pnpm check` in all its parts, `pnpm generate` | A branch that was not pushed, and Claude's memory of earlier sessions |
 | Tasks on a schedule | |

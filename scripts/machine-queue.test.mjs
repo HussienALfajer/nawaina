@@ -5,7 +5,7 @@ import { tmpdir, uptime } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { waitForTurn } from './machine-queue.mjs';
+import { endTurn, waitForTurn } from './machine-queue.mjs';
 
 const module = pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), './machine-queue.mjs')).href;
 const queueFile = () => join(mkdtempSync(join(tmpdir(), 'heavy-check-')), 'lock');
@@ -48,6 +48,18 @@ describe('one heavy check at a time on this computer', () => {
       if (i > 0) assert.ok(run.from >= runs[i - 1].to, JSON.stringify(runs));
     }
     assert.deepEqual(readdirSync(dirname(file)), []);
+  });
+
+  it('gives the turn back while the process goes on, and only its own', async () => {
+    const file = queueFile();
+    const env = {};
+    assert.equal(await waitForTurn('mine', options(file, { env })), 'turn');
+    endTurn();
+    assert.deepEqual([existsSync(file), env], [false, {}]);
+    const other = lock(process.pid);
+    writeFileSync(file, other);
+    endTurn();
+    assert.equal(readFileSync(file, 'utf8'), other);
   });
 
   it('says once who holds it, and gives up after the limit without touching it', async () => {

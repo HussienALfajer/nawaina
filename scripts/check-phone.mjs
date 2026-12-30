@@ -12,6 +12,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { androidPhone } from './android-phone.mjs';
 import { chooseIphone, flutterOnIphone, virtualIphone } from './iphone.mjs';
+import { takeTurn } from './machine-queue.mjs';
 import {
   androidSdk,
   buildApp,
@@ -117,6 +118,7 @@ const buildBoth = (app, platform) =>
 // Docker first: without it nothing below makes sense.
 const problem = await dockerProblem();
 if (problem) stop(problem);
+await takeTurn(`pnpm check:phone ${process.argv.slice(2).join(' ')}`);
 const { serial } = iphone ? await chooseIphone(wanted).catch(({ message }) => stop(message)) : await choose();
 
 const testInstalled = (files) =>

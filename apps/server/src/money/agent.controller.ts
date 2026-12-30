@@ -123,6 +123,8 @@ export class AgentController {
           .selectFrom('agents')
           .select('id')
           .where('number', '=', number)
+          // Whoever changes the number at this moment is waited for, and then it is another one.
+          .forShare()
           .executeTakeFirst();
         if (!agent) throw notAnAgent();
         return { id: agent.id, token: await this.#sessions.open(db, { id: agent.id, app: 'agent' }, codeId) };

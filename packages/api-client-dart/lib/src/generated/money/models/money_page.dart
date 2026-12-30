@@ -9,7 +9,7 @@ class MoneyPage {
   const MoneyPage({
     required this.sums,
 
-    /// The last comparison of every balance with its lines (MON-7).
+    /// The last comparison of every balance with its lines (MON-14).
     required this.check,
 
     /// Whoever owes most stands first.
@@ -47,7 +47,7 @@ class MoneyPage {
 
   final MoneySums sums;
 
-  /// The last comparison of every balance with its lines (MON-7).
+  /// The last comparison of every balance with its lines (MON-14).
   final MoneyPageCheck? check;
 
   /// Whoever owes most stands first.

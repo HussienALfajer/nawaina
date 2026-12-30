@@ -237,19 +237,28 @@ List<Widget> handoverSheet(
       key: ValueKey((one.id, state)),
       child: Semantics(
         liveRegion: true,
-        child: switch (state) {
-          HandoverState.confirmed => BalanceHead(
-            session.purse.money!.balance,
-            from: session.purse.money!.balance - one.amount,
-            text: texts.grewBy(digits(one.amount), one.shop),
-          ),
-          HandoverState.cancelled => Say(texts.tookItBackWhat(sum)),
-          HandoverState.expired => Say(texts.timeIsOverWhat),
-          _ => Say(texts.declinedWhat),
-        },
+        // The button comes with the words: the finger that said «نعم» is still there.
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: LookSpace.close,
+          children: [
+            switch (state) {
+              HandoverState.confirmed => BalanceHead(
+                session.purse.money!.balance,
+                from: session.purse.money!.balance - one.amount,
+                text: texts.grewBy(digits(one.amount), one.shop),
+              ),
+              HandoverState.cancelled => Say(texts.tookItBackWhat(sum)),
+              HandoverState.expired => Say(
+                texts.timeIsOverWhat(texts.minutesLeft(one.endsAt.difference(one.createdAt).inMinutes)),
+              ),
+              _ => Say(texts.declinedWhat),
+            },
+            Button(text: texts.done, kind: ButtonKind.secondary, onPress: onDone),
+          ],
+        ),
       ),
     ),
-    Button(text: texts.done, kind: ButtonKind.secondary, onPress: onDone),
   ];
 }
 
@@ -292,14 +301,14 @@ List<Widget> _question(BuildContext context, CaptainSession session, CaptainMone
       text: texts.yesPaid(digits(one.amount)),
       busy: purse.answering ?? false,
       offline: isOffline,
-      onPress: () => unawaited(purse.answer(isPaid: true)),
+      onPress: () => unawaited(purse.answer(one, isPaid: true)),
     ),
     if (!isOffline)
       Button(
         text: texts.notThisAmount,
         kind: ButtonKind.quiet,
         busy: purse.answering == false,
-        onPress: () => unawaited(purse.answer(isPaid: false)),
+        onPress: () => unawaited(purse.answer(one, isPaid: false)),
       ),
     EverySecond(
       builder: (context) => Text(

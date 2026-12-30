@@ -12,8 +12,9 @@ import { cleanNumber } from '../phone/number.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
 import { Words } from '../rides/shapes.ts';
 import { changeSetting, lockSetting, RANGES, settingAt } from '../settings/settings.ts';
-import { writeLog } from '../staff/audit-log.ts';
+import { type AgentPart, writeLog } from '../staff/audit-log.ts';
 import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
+import { may } from '../staff/roles.ts';
 import type { Person } from '../staff/sessions.ts';
 import { Cash, Page } from './agent.controller.ts';
 import { hasBegun } from './captain-money.ts';
@@ -186,8 +187,9 @@ export class MoneyController {
     return officeCash(this.#database);
   }
 
+  /** The owner's: whoever could invent a shop could also confirm for it. */
   @Post('agents')
-  @StaffOnly('changeMoney')
+  @StaffOnly('changeSettings')
   @ApiOperation({ operationId: 'addAgent' })
   @ApiResponse({ status: 201, description: 'The number can sign in now', standardSchema: OneAgent })
   @Failure()
@@ -202,7 +204,8 @@ export class MoneyController {
         .values(columnsOf(asked))
         .returning('id')
         .executeTakeFirstOrThrow();
-      await writeLog(trx, { action: 'agent_added', subject: id, ...by(person) });
+      const { ownShare, staffId } = asked;
+      await writeLog(trx, { action: 'agent_added', subject: id, new: { ownShare, staffId }, ...by(person) });
       return id;
     });
   }
@@ -214,26 +217,50 @@ export class MoneyController {
   @ApiOperation({ operationId: 'changeAgent' })
   @ApiResponse({ status: 200, description: 'A new number signs the old phone out', standardSchema: OneAgent })
   @Failure()
-  change(
+  async change(
     @IdempotencyKey() key: string,
     @Staff() person: Person,
     @Param('id') id: string,
     @Body({ schema: ChangedShop }) { version, ...asked }: ChangedShop,
   ): Promise<OneAgent> {
-    return this.#once(key, person, { changeAgent: id, version, ...asked }, async (trx) => {
+    const work = async (trx: Kysely<DB>) => {
       const old = await this.#held(trx, id, version);
       const now = columnsOf(asked);
-      const changed = (Object.keys(now) as (keyof typeof now)[]).filter((name) => old[name] !== now[name]);
+      const columns = (Object.keys(now) as (keyof typeof now)[]).filter((name) => old[name] !== now[name]);
+      const changed = [...new Set(columns.map((name) => PARTS[name]))];
       if (!changed.length) return id;
+      // Cash needs two people (MON-18). Whoever writes settlements chooses neither whose phone confirms them, nor
+      // who may not write them, nor how much of the cash stays there.
+      if (OWNERS_PARTS.some((part) => changed.includes(part)) && !(await may(trx, person.role, OWNERS))) {
+        throw new OwnersAlone();
+      }
       await trx
         .updateTable('agents')
         .set({ ...now, version: version + 1 })
         .where('id', '=', id)
         .execute();
-      if (changed.includes('number')) await this.#sessions.end(trx, { id, app: 'agent' });
-      await writeLog(trx, { action: 'agent_changed', subject: id, new: { changed }, ...by(person) });
+      if (changed.includes('phone')) await this.#sessions.end(trx, { id, app: 'agent' });
+      const before = {
+        ...(changed.includes('share') && { ownShare: old.own_share }),
+        ...(changed.includes('office') && { staffId: old.staff_id }),
+      };
+      const after = {
+        ...(changed.includes('share') && { ownShare: asked.ownShare }),
+        ...(changed.includes('office') && { staffId: asked.staffId }),
+      };
+      const written = { old: before, new: { changed, ...after }, ...by(person) };
+      await writeLog(trx, { action: 'agent_changed', subject: id, ...written });
       return id;
-    });
+    };
+    try {
+      return await this.#once(key, person, { changeAgent: id, version, ...asked }, work);
+    } catch (error) {
+      // Behind the transaction, which takes back all that it wrote.
+      if (error instanceof OwnersAlone) {
+        await writeLog(this.#database, { action: 'refused', permission: OWNERS, ...by(person) });
+      }
+      throw error;
+    }
   }
 
   @Post('agents/:id/stop')
@@ -406,6 +433,19 @@ export class MoneyController {
 }
 
 const by = ({ id }: Person) => ({ staffId: id, channel: 'panel' }) as const;
+
+/** What the owner alone changes on an agent (D-074). */
+const OWNERS = 'changeSettings';
+const OWNERS_PARTS: AgentPart[] = ['phone', 'share', 'office'];
+class OwnersAlone extends ProblemError {
+  constructor() {
+    super(403, 'not_allowed', 'Only the owner changes the number, the share and the office of an agent');
+  }
+}
+const PARTS = {
+  ...{ number: 'phone', shop: 'shop', address: 'address', own_share: 'share', staff_id: 'office' },
+  ...{ opens_at: 'hours', closes_at: 'hours', closed_day: 'hours' },
+} as const satisfies Record<keyof ReturnType<typeof columnsOf>, AgentPart>;
 function columnsOf(asked: Shop) {
   const { is, number } = cleanNumber(asked.phone, 'SY');
   // A landline may be what captains call, but no code reaches it, and with the number the agent signs in.

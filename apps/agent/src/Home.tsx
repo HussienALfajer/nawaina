@@ -43,18 +43,27 @@ type Props = {
   account: Account & { home: Home };
   onTopUp: () => void;
   onOpen: (topUp: AgentTopUp) => void;
+  /** Whether the agent has read how this one ended. */
+  isRead: (topUp: AgentTopUp) => boolean;
   /** The question of the office, which somebody has put aside. */
   settlement: AgentSettlement | undefined;
   onSettlement: () => void;
   onEnded: () => void;
 };
 
-export function HomePage({ account, onTopUp, onOpen, settlement, onSettlement, onEnded }: Props) {
+export function HomePage({ account, onTopUp, onOpen, isRead, settlement, onSettlement, onEnded }: Props) {
   const { home } = account;
   const { agent, owes } = home;
   const [isAccountOpen, setAccountOpen] = useState(false);
   const online = useOnline();
   const waiting = home.topUps.filter(({ state }) => state === 'waiting');
+  // The cash is still in the drawer. What came after it for the same captain says more.
+  const unread = home.topUps.filter(
+    (one, at) =>
+      !['waiting', 'confirmed'].includes(one.state) &&
+      !isRead(one) &&
+      !home.topUps.slice(0, at).some(({ captain }) => captain.id === one.captain.id),
+  );
   return (
     <>
       <header className="home-head">
@@ -113,6 +122,22 @@ export function HomePage({ account, onTopUp, onOpen, settlement, onSettlement, o
             onPress={() => onOpen(one)}
           />
         ))}
+        {unread.map((one) => (
+          <button type="button" className="asked" key={one.id} onClick={() => onOpen(one)}>
+            <span className="asked-mark">
+              <Icon name="information" />
+            </span>
+            <span className="words">
+              <b>
+                <Text id={ENDS[one.state as keyof typeof ENDS]} values={{ name: one.captain.firstName }} />
+              </b>
+              <small>
+                <Text id="nothingEntered" values={{ amount: amount(one.amount) }} />
+              </small>
+            </span>
+            <Chevron />
+          </button>
+        ))}
         {canTopUp(home) && (
           <Button offline={!online} onPress={onTopUp}>
             <Text id={waiting.length > 0 ? 'topUpAnother' : 'topUp'} />
@@ -129,6 +154,8 @@ export function HomePage({ account, onTopUp, onOpen, settlement, onSettlement, o
     </>
   );
 }
+
+const ENDS = { declined: 'declined', expired: 'endedLate', cancelled: 'endedByOffice' } as const;
 
 const daysOf = (count: number) =>
   howMany(count, { one: 'يوم واحد', two: 'يومين', few: '{count} أيام', many: '{count} يومًا' });
@@ -315,7 +342,7 @@ const titleOf = ({ kind, captain }: AgentLine) =>
     <Text id={kind === 'settlement' ? 'handedOver' : kind === 'commission' ? 'commission' : 'corrected'} />
   );
 const Signed = ({ of: { kind, amount: of } }: { of: AgentLine }) => (
-  <b className="end" dir="ltr">
+  <b className="end" dir="ltr" data-in={kind !== 'settlement' && of > 0}>
     {signed(kind === 'settlement' ? -of : of)}
   </b>
 );

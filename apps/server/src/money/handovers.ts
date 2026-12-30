@@ -103,8 +103,23 @@ export async function writeTopUp(
     .limit(1)
     .executeTakeFirst();
   if (!looked) throw notFound('This agent has not looked for such a captain');
-  const { agentShare, topUpMax } = await numbersNow(trx, 'agentShare', 'topUpMax');
+  const { agentShare, topUpMax, unconfirmedTopUpsPerHour } = await numbersNow(
+    trx,
+    ...(['agentShare', 'topUpMax', 'unconfirmedTopUpsPerHour'] as const),
+  );
   if (amount > topUpMax) throw new ProblemError(409, 'amount_not_allowed', 'More than one top-up may be');
+  // One question at a time may stand on the phone of a captain, so a shop could keep all others away with it.
+  const { unconfirmed } = await trx
+    .selectFrom('cash_handovers')
+    .select(sql<number>`count(*)::int`.as('unconfirmed'))
+    .where('captain_id', '=', captainId)
+    .where('agent_id', '=', agentId)
+    .where(sql<boolean>`created_at > clock_timestamp() - interval '1 hour'`)
+    .where(sql<boolean>`handover_state(state, ends_at) not in ('waiting', 'confirmed')`)
+    .executeTakeFirstOrThrow();
+  if (unconfirmed >= unconfirmedTopUpsPerHour) {
+    throw new ProblemError(429, 'too_many_top_ups', 'This captain did not confirm the last ones');
+  }
   const { id } = await trx
     .insertInto('cash_handovers')
     .values({

@@ -70,14 +70,24 @@ type PersonLine =
 
 /** The subject is the ID of the agent. What the shop is called and its number stay where they can be changed. */
 type MoneyLine =
-  | ({ action: 'agent_added' | 'agent_stopped' | 'agent_returned'; subject: string } & By)
-  | ({ action: 'agent_changed'; subject: string; new: { changed: string[] } } & By)
+  | ({ action: 'agent_stopped' | 'agent_returned'; subject: string } & By)
+  | ({ action: 'agent_added'; subject: string; new: AgentMoney } & By)
+  | ({
+      action: 'agent_changed';
+      subject: string;
+      old: AgentMoney;
+      new: AgentMoney & { changed: AgentPart[] };
+    } & By)
   | ({
       action: 'settlement_written' | 'settlement_cancelled';
       subject: string;
       new: { handover: string; amount: number };
     } & By)
   | ({ action: 'top_ups_opened' | 'top_ups_closed'; subject: 'topUpsOpen' } & By);
+
+export type AgentPart = 'phone' | 'shop' | 'address' | 'hours' | 'share' | 'office';
+/** What decides about money, before and after. A share of null is what everybody gets. */
+type AgentMoney = { ownShare?: number | null; staffId?: string | null };
 
 type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: string };
 

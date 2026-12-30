@@ -9,7 +9,7 @@ import 'kept_money.dart';
 
 enum HandoverState { waiting, confirmed, declined, cancelled, expired }
 
-/// The balance of the captain, the shops that take cash for it, and the question of such a shop (LED-7).
+/// The balance of the captain, the shops that take cash for it, and the question of such a shop (CAP-15).
 class Purse {
   Purse(this._session);
 
@@ -126,9 +126,9 @@ class Purse {
   Failed<Object?>? trouble;
   final _intention = Intention();
 
-  Future<void> answer({required bool isPaid}) async {
-    final one = waiting;
-    if (one == null || answering != null) return;
+  /// To the question that stands on the screen, never to another that came in its place meanwhile.
+  Future<void> answer(CaptainMoneyHandover one, {required bool isPaid}) async {
+    if (stateOf(one) != HandoverState.waiting || answering != null) return;
     answering = isPaid;
     trouble = null;
     _session.tell();
@@ -152,22 +152,36 @@ class Purse {
     _session.tell();
   }
 
+  /// How the question on the screen stands now. Only one waits at a time: when another one does, this one was taken
+  /// back, and whoever reads it learns that before the other rises.
+  CaptainMoneyHandover followed(CaptainMoneyHandover one) => switch (money?.handover) {
+    final last? when last.id == one.id => last,
+    final last? when stateOf(one) == HandoverState.waiting && last.createdAt.isAfter(one.createdAt) => _with(
+      one,
+      'cancelled',
+    ),
+    _ => one,
+  };
+
+  CaptainMoneyHandover _with(CaptainMoneyHandover one, String state) => CaptainMoneyHandover.fromJson({
+    ...one.toJson(),
+    'state': state,
+    'endedAt': now.toUtc().toIso8601String(),
+  });
+
   void _endedAs(CaptainMoneyHandover one, String state) {
     if (money?.handover?.id != one.id) return;
     final json = money!.toJson();
-    take(
-      CaptainMoney.fromJson({
-        ...json,
-        'handover': {...one.toJson(), 'state': state, 'endedAt': now.toUtc().toIso8601String()},
-      }),
-      now,
-    );
+    take(CaptainMoney.fromJson({...json, 'handover': _with(one, state).toJson()}), now);
   }
 
   // --- every line
 
   bool _isReading = false;
   bool isAskingBalance = false;
+
+  /// News came while an answer was on its way, which may be older than they are.
+  bool _isBehind = false;
   bool isAskingOlder = false;
   Failed<Object?>? balanceTrouble;
 
@@ -186,10 +200,15 @@ class Purse {
   /// The internet is back.
   void askAnew() {
     if (_isReading) unawaited(askBalance());
+    if (_showsShops) unawaited(askShops());
   }
 
   Future<void> askBalance() async {
-    if (isAskingBalance) return;
+    if (isAskingBalance) {
+      _isBehind = true;
+      return;
+    }
+    _isBehind = false;
     isAskingBalance = true;
     balanceTrouble = null;
     _session.tell();
@@ -217,6 +236,7 @@ class Purse {
         balanceTrouble = failed;
     }
     _session.tell();
+    if (_isBehind && balanceTrouble == null) unawaited(askBalance());
   }
 
   Future<void> askOlder() async {
@@ -248,6 +268,14 @@ class Purse {
   List<Shop>? get shops => kept.shops?.agents;
   bool isAskingShops = false;
   Failed<Object?>? shopsTrouble;
+  bool _showsShops = false;
+
+  void openShops() {
+    _showsShops = true;
+    unawaited(askShops());
+  }
+
+  void closeShops() => _showsShops = false;
 
   Future<void> askShops() async {
     if (isAskingShops) return;

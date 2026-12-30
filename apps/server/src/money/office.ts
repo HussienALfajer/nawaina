@@ -78,7 +78,7 @@ export const MoneyPage = z
       .object({ at: Moment, isRight: z.boolean() })
       .meta({ id: 'BooksCheck' })
       .nullable()
-      .describe('The last comparison of every balance with its lines (MON-7).'),
+      .describe('The last comparison of every balance with its lines (MON-14).'),
     captains: z
       .array(
         z

@@ -143,7 +143,9 @@ export function StatementOf<Of extends Line>(props: StatementProps<Of>) {
                       {below?.(line)}
                     </small>
                   </span>
-                  <b dir="ltr">{signed(movedBy(line))}</b>
+                  <b dir="ltr" data-in={movedBy(line) > 0}>
+                    {signed(movedBy(line))}
+                  </b>
                   <Icon name="onward" />
                 </button>
               ))}

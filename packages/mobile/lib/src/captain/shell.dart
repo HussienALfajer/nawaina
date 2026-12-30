@@ -378,7 +378,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
   bool _moneyWasClosed = false;
 
   /// The question of a shop, or what became of it, rises over whatever stands there. A ride is never disturbed: then
-  /// the question is a yellow line afterwards (LED-7).
+  /// the question is a yellow line afterwards (CAP-15).
   void _followMoney() {
     if (!mounted || widget.isLeaving) return;
     final purse = _session.purse;
@@ -401,11 +401,8 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     _moneyWasClosed = false;
     unawaited(HapticFeedback.heavyImpact());
     final texts = Texts.of(context);
-    CaptainMoneyHandover now() => shown = switch (purse.money?.handover) {
-      // The same one with its end, or a newer one in its place.
-      final last? when last.id == shown.id || last.id == purse.asked?.id => last,
-      _ => shown,
-    };
+    // A finger may already be on its way to «نعم», so another amount never takes the place of this one.
+    CaptainMoneyHandover now() => shown = purse.followed(shown);
     await showSheet<void>(
       context,
       title: '',

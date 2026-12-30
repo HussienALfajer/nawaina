@@ -147,6 +147,36 @@ test('AC-4 a refusal, a cancellation and 15 minutes each say what to do with the
   await expect(words(page, 'لا شيء عليك الآن.').or(words(page, 'هنا ترى ما عليك بعد كل شحن.'))).toBeVisible();
 });
 
+test('AC-4 an agent who went back to the home page reads there that it was refused, until it is read', async ({
+  page,
+  atShop,
+  nawaina,
+}) => {
+  await atShop();
+  const captain = await newCaptain(nawaina, { name: 'أحمد الحلبي' });
+  await lookUp(page, captain.number);
+  await send(page, 300, 'أحمد');
+  await expect(words(page, 'ننتظر أن يؤكد على هاتفه')).toBeVisible();
+  await button(page, 'رجوع').click();
+  await expect(button(page, /ننتظر تأكيد أحمد/)).toBeVisible();
+  const [row] = await nawaina.query<{ id: string }>(
+    `select id from cash_handovers where captain_id = $1 and state = 'waiting'`,
+    [captain.id],
+  );
+  good(await say(nawaina, captain, row?.id ?? '', 'decline'));
+  const ended = button(page, /قال أحمد: ليس هذا المبلغ/);
+  await expect(ended).toContainText(/300\sل\.س، لم يدخل شيء في رصيده/);
+  await page.reload();
+  await ended.click();
+  await expect(words(page, /عدّ المال معه/)).toBeVisible();
+  await button(page, 'أعدت له المال').click();
+  await expect(words(page, 'تسلّمه لنوينا')).toBeVisible();
+  await expect(ended).toHaveCount(0);
+  await page.reload();
+  await expect(words(page, 'تسلّمه لنوينا')).toBeVisible();
+  await expect(ended).toHaveCount(0);
+});
+
 test('AC-4 the page itself says when the time is over, and sends the same amount again', async ({
   page,
   atShop,

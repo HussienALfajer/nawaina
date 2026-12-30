@@ -79,6 +79,8 @@ export type Numbers = {
   settlementDays: number;
   /** How many numbers an agent may look at in a Syrian day. */
   agentLookupsPerDay: number;
+  /** After this many top-ups that one captain did not confirm, the agent waits an hour. **P**: proposed, not decided. */
+  unconfirmedTopUpsPerHour: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -144,6 +146,7 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   handoverMinutes: [5, 60],
   settlementDays: [1, 60],
   agentLookupsPerDay: [10, 1_000],
+  unconfirmedTopUpsPerHour: [3, 100],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */

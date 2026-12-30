@@ -174,7 +174,13 @@ export function AmountPage({ home, captain, start, onEnded, onBack, onSent }: Am
     </Notice>
   ) : failure ? (
     <Notice kind="error">
-      {failure.problem?.code === 'handover_waiting' ? <Text id="waitsAlreadyWhat" /> : failureText(failure)}
+      {failure.problem?.code === 'handover_waiting' ? (
+        <Text id="waitsAlreadyWhat" />
+      ) : failure.problem?.code === 'too_many_top_ups' ? (
+        <Text id="tooManyTopUps" />
+      ) : (
+        failureText(failure)
+      )}
     </Notice>
   ) : (
     <p className="quiet centred">
@@ -267,7 +273,7 @@ function StillWaiting({ account, topUp, onEnded, onNews }: WaitProps) {
     <>
       <div className="centre">
         <span className="quiet">
-          {captain.firstName} {captain.lastName}، {captain.model} <bdi>{captain.plate}</bdi>
+          {captain.firstName} {captain.lastName}، {captain.model}، <bdi>{captain.plate}</bdi>
         </span>
         <Big of={topUp.amount} />
       </div>

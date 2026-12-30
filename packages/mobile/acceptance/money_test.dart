@@ -109,6 +109,35 @@ void main() {
       expect(shows(_yes), findsNothing);
     });
 
+    testWidgets('MON-18 another amount never takes the place of the one that he reads', (tester) async {
+      final app = await openMoney(tester);
+      await press(tester, 'ابدأ العمل');
+      app.money.topUp(1000_00);
+      await seen(tester, _question);
+      await settle(tester, 600);
+      // The shop takes it back and writes another, and the phone hears only of the second.
+      app.money.end('cancelled', isTold: false);
+      app.money.topUp(50_00);
+      await seen(tester, 'ألغى الوكيل الشحن');
+      expect(screen(tester), contains('إن دفعت 1,000 ل.س، فاستعدها منه قبل أن تخرج.'));
+      expect(shows('نعم، دفعت 50'), findsNothing);
+      await press(tester, 'تمام');
+      await seen(tester, 'نعم، دفعت 50');
+      await settle(tester, 600);
+      await press(tester, 'نعم، دفعت 50');
+      await seen(tester, 'وصل الشحن');
+      expect(app.money.balance, 298_00);
+    });
+
+    testWidgets('the end says how long it waited, whatever the owner has set', (tester) async {
+      final app = await openMoney(tester);
+      await press(tester, 'ابدأ العمل');
+      app.money.topUp(1000_00, whole: const Duration(minutes: 30), left: const Duration(seconds: 6));
+      await seen(tester, _question);
+      await settle(tester, 7000);
+      expect(screen(tester), contains('مرّت 30 دقيقة بلا جواب، فلم نسجل شيئًا.'));
+    });
+
     testWidgets('AC-4 after 15 minutes the phone itself stops asking', (tester) async {
       final app = await openMoney(tester);
       await press(tester, 'ابدأ العمل');
@@ -288,6 +317,22 @@ void main() {
       expect(words, isNot(contains('حصة')));
     });
 
+    testWidgets('INV-4 a top-up that comes while the balance is read is in the list all the same', (
+      tester,
+    ) async {
+      final app = await openMoney(tester);
+      app.money.slow['GET captain/balance'] = const Duration(seconds: 3);
+      await press(tester, 'حسابي');
+      await press(tester, 'رصيدي');
+      app.money
+        ..balance = 1248_00
+        ..add(1000_00)
+        ..tell();
+      await settle(tester, 9000);
+      expect(says(tester, '1,248 ل.س'), isTrue);
+      expect(shows('شحن من $shop'), findsOneWidget);
+    });
+
     testWidgets('AC-3 nothing yet, and older days come when he asks for them', (tester) async {
       final app = await openMoney(tester, world: MoneyWorld(balance: 0));
       await toBalance(tester);
@@ -420,6 +465,30 @@ void main() {
         screen(tester),
         contains('قائمة الوكلاء من آخر مرة. ستحتاج إلى الإنترنت عند الوكيل لتؤكد المبلغ.'),
       );
+    });
+
+    testWidgets('AC-14 a list that could not be renewed says so, and is renewed when the internet returns', (
+      tester,
+    ) async {
+      final app = await openMoney(tester);
+      await toShops(tester);
+      await close(tester);
+      app.money.refusals['GET captain/agents'] = (500, {'code': 'internal_error'});
+      await openMoney(tester, again: app);
+      await toShops(tester);
+      expect(shows(shop), findsOneWidget);
+      expect(screen(tester), contains('هذه قائمة آخر مرة، ولم نستطع تحديثها.'));
+      await close(tester);
+      app.money.refusals.clear();
+      app.money.cut();
+      await openMoney(tester, again: app);
+      await toShops(tester);
+      expect(shows(shop), findsOneWidget);
+      app.money
+        ..shops = [MoneyWorld.aShop(3, 'محل السلام')]
+        ..restore();
+      await seen(tester, 'محل السلام');
+      expect(shows(shop), findsNothing);
     });
 
     testWidgets('AC-14 the list never arrived: he can ask again', (tester) async {

@@ -61,6 +61,7 @@ export type RefusalCode =
   | 'agent_stopped'
   | 'top_ups_closed'
   | 'lookups_used_up'
+  | 'too_many_top_ups'
   | 'handover_waiting'
   | 'handover_over'
   | 'amount_not_allowed'

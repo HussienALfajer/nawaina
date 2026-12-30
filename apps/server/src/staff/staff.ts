@@ -213,6 +213,14 @@ const LogPage = z
         ride: z.string().optional().describe('With number_shown: N-1041.'),
         whose: z.string().optional().describe('With number_shown: customer or captain.'),
         amount: z.int().optional().describe('With a settlement: in minor units.'),
+        changed: z
+          .array(z.string())
+          .optional()
+          .describe('With agent_changed: phone, shop, address, hours, share, office. More are added later.'),
+        share: z
+          .object({ old: z.int().nullable(), new: z.int().nullable() })
+          .optional()
+          .describe('With agent_changed, in tenths of a percent. Null is what everybody gets.'),
       }),
     ),
     next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
@@ -236,11 +244,16 @@ function teamOf({ action, subject, old, new: now }: Row) {
   return { ...(before?.role && { oldText: before.role }), ...(after?.role && { newText: after.role }) };
 }
 /** Which agent, by the name that their shop has now. */
-function moneyOf({ subject, agent, shop, new: now }: Row) {
-  const { amount } = (now ?? {}) as { amount?: number };
+function moneyOf({ subject, agent, shop, old, new: now }: Row) {
+  type Logged = { amount?: number; changed?: string[]; ownShare?: number | null };
+  const { amount, changed, ownShare } = (now ?? {}) as Logged;
   return {
     ...(agent && { about: `A-${agent}`, subject: { id: subject ?? '', name: shop ?? '' } }),
     ...(amount !== undefined && { amount }),
+    ...(changed && { changed }),
+    ...(changed?.includes('share') && {
+      share: { old: ((old ?? {}) as Logged).ownShare ?? null, new: ownShare ?? null },
+    }),
   };
 }
 /** An erased applicant has only the number of the application left. */

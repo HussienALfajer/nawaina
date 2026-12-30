@@ -251,6 +251,7 @@ export 'log/log_client.dart';
 export 'log/log_client_results.dart';
 export 'log/models/log_page.dart';
 export 'log/models/log_page_lines_item.dart';
+export 'log/models/log_page_lines_item_share.dart';
 export 'log/models/log_page_lines_item_subject.dart';
 export 'log/models/log_page_lines_item_who.dart';
 export 'log/models/log_page_people_item.dart';

@@ -17,10 +17,12 @@ type Props = PageProps & {
   agents: Pick<Agents, 'staff' | 'share' | 'shareMost'>;
   /** Without it a new one is added. */
   agent?: PanelAgent;
+  /** Whose phone confirms the cash, who may not write it down and what stays there: the owner's (D-074). */
+  isOwner: boolean;
   onSaved: (agent: PanelAgent) => void;
 };
 /** A shop that takes cash from captains, or an office of ours that does the same. */
-export function AgentForm({ agents, agent, onSaved, onEnded }: Props) {
+export function AgentForm({ agents, agent, isOwner, onSaved, onEnded }: Props) {
   const [kind, setKind] = useState<'shop' | 'office'>(agent?.staff ? 'office' : 'shop');
   const [about, setAbout] = useState({
     shop: agent?.shop ?? '',
@@ -83,18 +85,24 @@ export function AgentForm({ agents, agent, onSaved, onEnded }: Props) {
     : [...agents.staff, ...(agent?.staff ? [agent.staff] : [])];
   return (
     <>
-      <Labelled id="whoIsIt">
-        <Chips
-          label={textOf('whoIsIt')}
-          choices={[
-            { value: 'shop', words: <Text id="aShop" /> },
-            { value: 'office', words: <Text id="anOffice" /> },
-          ]}
-          chosen={kind}
-          onChoose={choose}
-        />
-      </Labelled>
-      {isOffice && (
+      {isOwner ? (
+        <Labelled id="whoIsIt">
+          <Chips
+            label={textOf('whoIsIt')}
+            choices={[
+              { value: 'shop', words: <Text id="aShop" /> },
+              { value: 'office', words: <Text id="anOffice" /> },
+            ]}
+            chosen={kind}
+            onChoose={choose}
+          />
+        </Labelled>
+      ) : (
+        <Notice kind="information">
+          <Text id="ownerChanges" />
+        </Notice>
+      )}
+      {isOwner && isOffice && (
         <Labelled id="whoTakesCash" below="whoTakesCashWhat">
           <Chips
             label={textOf('whoTakesCash')}
@@ -110,14 +118,16 @@ export function AgentForm({ agents, agent, onSaved, onEnded }: Props) {
         value={about.shop}
         onChange={(shop) => set({ shop: shop.slice(0, 40) })}
       />
-      <Field
-        kind="phone"
-        label={<Text id={isOffice ? 'officePhone' : 'shopPhone'} />}
-        example="0933 000 000"
-        value={about.phone}
-        onChange={(phone) => set({ phone: phone.slice(0, 20) })}
-        error={phoneMistake && <Text id={phoneMistake} />}
-      />
+      {isOwner && (
+        <Field
+          kind="phone"
+          label={<Text id={isOffice ? 'officePhone' : 'shopPhone'} />}
+          example="0933 000 000"
+          value={about.phone}
+          onChange={(phone) => set({ phone: phone.slice(0, 20) })}
+          error={phoneMistake && <Text id={phoneMistake} />}
+        />
+      )}
       <Field
         label={<Text id="shopAddress" />}
         example={textOf('shopAddressExample')}
@@ -150,41 +160,43 @@ export function AgentForm({ agents, agent, onSaved, onEnded }: Props) {
           onChoose={(day) => set({ closedDay: day === 'none' ? null : Number(day) })}
         />
       </Labelled>
-      <Labelled id="hisShareOfEach">
-        <Chips
-          label={textOf('hisShareOfEach')}
-          choices={[
-            {
-              value: 'everybody',
-              words: <Text id="likeEverybody" values={{ share: <Rate of={agents.share} /> }} />,
-            },
-            { value: 'own', words: <Text id="ownRate" /> },
-          ]}
-          chosen={whose}
-          onChoose={(next) => {
-            setWhose(next);
-            forgetFailure();
-          }}
-        />
-        {whose === 'own' && (
-          <AmountField
-            isShort
-            label="theRate"
-            unit="%"
-            value={rate}
-            isWrong={isRateWrong}
-            onChange={(typed) => {
-              setRate(decimalOf(typed, 3).replace(/(\.\d)\d$/, '$1'));
+      {isOwner && (
+        <Labelled id="hisShareOfEach">
+          <Chips
+            label={textOf('hisShareOfEach')}
+            choices={[
+              {
+                value: 'everybody',
+                words: <Text id="likeEverybody" values={{ share: <Rate of={agents.share} /> }} />,
+              },
+              { value: 'own', words: <Text id="ownRate" /> },
+            ]}
+            chosen={whose}
+            onChoose={(next) => {
+              setWhose(next);
               forgetFailure();
             }}
           />
-        )}
-        {isRateWrong && (
-          <p className="wrong" role="status">
-            <Text id="range" values={{ least: 0, most: agents.shareMost / 10 }} />
-          </p>
-        )}
-      </Labelled>
+          {whose === 'own' && (
+            <AmountField
+              isShort
+              label="theRate"
+              unit="%"
+              value={rate}
+              isWrong={isRateWrong}
+              onChange={(typed) => {
+                setRate(decimalOf(typed, 3).replace(/(\.\d)\d$/, '$1'));
+                forgetFailure();
+              }}
+            />
+          )}
+          {isRateWrong && (
+            <p className="wrong" role="status">
+              <Text id="range" values={{ least: 0, most: agents.shareMost / 10 }} />
+            </p>
+          )}
+        </Labelled>
+      )}
       {failure && !phoneMistake && (
         <Notice kind="error">
           {code === 'transition_refused' ? <Text id="agentChangedMeanwhile" /> : failureText(failure)}

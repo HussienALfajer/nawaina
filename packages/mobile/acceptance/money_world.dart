@@ -59,10 +59,15 @@ class MoneyWorld extends CaptainWorld {
   Json get work => {...super.work, 'money': money};
 
   /// The shop has written an amount, and the captain is asked.
-  void topUp(int amount, {Duration left = const Duration(minutes: 15), bool isTold = true}) {
+  void topUp(
+    int amount, {
+    Duration left = const Duration(minutes: 15),
+    Duration whole = const Duration(minutes: 15),
+    bool isTold = true,
+  }) {
     handover = {
       ...{'id': id(_made++), 'state': 'waiting', 'amount': amount, 'shop': shop},
-      ...{'createdAt': this.now, 'endsAt': after(left), 'endedAt': null},
+      ...{'createdAt': after(left - whole), 'endsAt': after(left), 'endedAt': null},
     };
     if (isTold) tell();
   }

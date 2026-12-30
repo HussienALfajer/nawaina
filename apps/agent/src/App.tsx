@@ -55,13 +55,15 @@ export function App() {
   const [cash, setCash] = useState('');
   const [topUpId, setTopUpId] = useState<string>();
   const topUp = useTopUp(home, topUpId);
+  const ends = useReadEnds();
   const settlement = useSettlement(home);
 
   const toHome = useCallback(() => {
+    if (step === 'wait' && topUp && topUp.state !== 'waiting') ends.read(topUp.id);
     setStep('home');
     setNumber('');
     setCash('');
-  }, []);
+  }, [step, topUp, ends.read]);
   /** What the server said, or a request to look again. */
   const news = useCallback((fresh?: Home) => (fresh ? take(fresh) : void again()), [take, again]);
   const signedOut = useCallback(() => {
@@ -153,6 +155,7 @@ export function App() {
         onNews={news}
         onHome={toHome}
         onAgain={(value) => {
+          ends.read(topUp.id);
           setCaptain(topUp.captain);
           setCash(value);
           setStep('amount');
@@ -168,7 +171,8 @@ export function App() {
           setTopUpId(id);
           setStep('wait');
         }}
-        settlement={settlement.now?.state === 'waiting' && !settlement.isOpen ? settlement.now : undefined}
+        isRead={ends.isRead}
+        settlement={settlement.waits}
         onSettlement={settlement.open}
         onEnded={signedOut}
       />
@@ -193,6 +197,7 @@ export function App() {
       </Pages>
       {home && settlement.now && (
         <Settlement
+          key={settlement.now.id}
           account={{ ...account, home }}
           settlement={settlement.now}
           isOpen={settlement.isOpen}
@@ -205,19 +210,60 @@ export function App() {
   );
 }
 
+const KEPT = 'nawaina.read-ends';
+/** What this browser remembers. Without it a line only comes back until its hour is over. */
+const keptEnds = (): string[] => {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(KEPT) ?? '[]');
+    return Array.isArray(kept) ? kept.map(String) : [];
+  } catch {
+    return [];
+  }
+};
+/** Which refused, late and cancelled top-ups the agent has read about, so that they leave the home page. */
+function useReadEnds() {
+  const [ids, setIds] = useState(keptEnds);
+  const read = useCallback((id: string) => {
+    setIds((before) => {
+      const next = [id, ...before.filter((one) => one !== id)].slice(0, 50);
+      try {
+        localStorage.setItem(KEPT, JSON.stringify(next));
+      } catch {
+        // A private window keeps nothing.
+      }
+      return next;
+    });
+  }, []);
+  return { read, isRead: ({ id }: { id: string }) => ids.includes(id) };
+}
+
+/** As long as the sheet of one question needs to go before that of the next rises. */
+const BETWEEN = 700;
 /** The question of the office rises by itself, once, and stays until its end was read. */
 function useSettlement(home: Home | undefined) {
   const [aside, setAside] = useState<string>();
   /** The last one that waited while this page was open. What ended before is no news. */
   const [asked, setAsked] = useState<string>();
   const now = home?.settlement ?? undefined;
-  if (now?.state === 'waiting' && asked !== now.id) setAsked(now.id);
+  const next = now?.state === 'waiting' && now.id !== asked ? now.id : undefined;
+  // A finger may already be on its way to «نعم», so another amount never takes the place of the one that was read.
+  useEffect(() => {
+    if (!next) return;
+    if (!asked) return setAsked(next);
+    const timer = setTimeout(() => setAsked(next), BETWEEN);
+    return () => clearTimeout(timer);
+  }, [next, asked]);
   const isNews = now !== undefined && now.id === asked;
+  // The sheet leaves with what it said.
+  const shown = useRef<typeof now>(undefined);
+  if (isNews) shown.current = now;
   // Put aside while it waited, it comes back with its end.
-  const key = now && (now.state === 'waiting' ? now.id : `${now.id} ended`);
+  const { current: last } = shown;
+  const key = last && (last.state === 'waiting' ? last.id : `${last.id} ended`);
   return {
-    now: isNews ? now : undefined,
+    now: last,
     isOpen: isNews && aside !== key,
+    waits: isNews && now.state === 'waiting' && aside === key ? now : undefined,
     open: () => setAside(undefined),
     close: () => setAside(key),
   };

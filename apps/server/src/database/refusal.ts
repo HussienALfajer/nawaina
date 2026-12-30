@@ -45,6 +45,7 @@ const STATUS: Record<RefusalCode, number> = {
   agent_stopped: 403,
   top_ups_closed: 409,
   lookups_used_up: 429,
+  too_many_top_ups: 429,
   handover_waiting: 409,
   handover_over: 409,
   amount_not_allowed: 409,

@@ -3,8 +3,11 @@
 import { good, office } from '@nawaina/test-environment/captains';
 import {
   addAgent,
+  agentCodeFor,
   aShop,
+  atShop,
   cancelTopUp,
+  enterShop,
   entriesOf,
   letHandoverAge,
   moneyOf,
@@ -17,8 +20,9 @@ import {
   writeSettlement,
   writeTopUp,
 } from '@nawaina/test-environment/money';
-import { codeFor, enter } from '@nawaina/test-environment/phones';
+import { codeFor, enter, inventedNumber } from '@nawaina/test-environment/phones';
 import { newCaptain } from '@nawaina/test-environment/rides';
+import { cookieOf } from '@nawaina/test-environment/staff';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { codeOf, type Money, startMoney } from './world.ts';
 
@@ -57,9 +61,10 @@ test('AC-5 fifty confirmations at once count once, with one key and with fifty',
 test('AC-5 of a confirmation and a cancellation at one moment one counts, and the other side reads what happened', async () => {
   const { nawaina, owner, expectBooks } = world;
   const agent = await newAgent(nawaina, owner);
-  const captain = await newCaptain(nawaina);
   let confirmed = 0;
   for (let round = 0; round < ROUNDS; round += 1) {
+    // Another one each time: a shop may not go on asking one who does not confirm.
+    const captain = await newCaptain(nawaina);
     const { id } = await offerTopUp(nawaina, agent, captain, 100_00);
     const both = [() => say(nawaina, captain, id, 'confirm'), () => cancelTopUp(nawaina, agent, id)] as const;
     const [yes, no] = round % 2 ? [both[0](), both[1]()] : [both[1](), both[0]()].reverse();
@@ -70,7 +75,7 @@ test('AC-5 of a confirmation and a cancellation at one moment one counts, and th
       ...{ code: 'handover_over', reason: won ? 'confirmed' : 'cancelled' },
     });
     if (won) confirmed += 1;
-    await expectBooks(captain, agent, { balance: confirmed * 100_00, owes: confirmed * 98_00 });
+    await expectBooks(captain, agent, { balance: won ? 100_00 : 0, owes: confirmed * 98_00 });
   }
 });
 
@@ -165,6 +170,39 @@ test('AC-5 an office of ours settles with somebody else than its own member of t
       'answered_at', null, 'answered_by', null, 'ends_at', clock_timestamp() + interval '15 minutes'))).*
     from cash_handovers h where h.id = $1`;
   expect(await codeOf(nawaina.query(copy, [id, accountant.id]))).not.toBe('nothing refused it');
+});
+
+test('a sign-in with the old number never outlives the change of the number', async () => {
+  const { nawaina, owner } = world;
+  for (let round = 0; round < ROUNDS; round += 1) {
+    const about = aShop();
+    const { id, version } = await addAgent(nawaina, owner, about);
+    const code = await agentCodeFor(nawaina, about.phone);
+    const changed = { ...about, phone: inventedNumber(), version };
+    const [entered, saved] = await Promise.all([
+      enterShop(nawaina, about.phone, code),
+      office(nawaina, owner, 'POST', `agents/${id}`, changed),
+    ]);
+    good(saved);
+    if (entered.status !== 201) continue;
+    const home = await atShop(nawaina, { cookie: cookieOf(entered) }, 'GET', 'home');
+    expect(home.status, `round ${round}`).toBe(401);
+  }
+});
+
+test('a shop that goes on asking a captain who does not confirm waits, and the captain is free for others', async () => {
+  const { nawaina, owner } = world;
+  const [agent, other] = [await newAgent(nawaina, owner), await newAgent(nawaina, owner)];
+  const captain = await newCaptain(nawaina);
+  for (let count = 0; count < 5; count += 1) {
+    const { id } = await offerTopUp(nawaina, agent, captain, 100_00);
+    good(count % 2 ? await cancelTopUp(nawaina, agent, id) : await say(nawaina, captain, id, 'decline'));
+  }
+  expect(await writeTopUp(nawaina, agent, captain, 100_00)).toMatchObject({
+    ...{ status: 429, body: { code: 'too_many_top_ups' } },
+  });
+  await topUp(nawaina, other, captain, 100_00);
+  await topUp(nawaina, agent, await newCaptain(nawaina), 100_00);
 });
 
 test('AC-4 an answer that arrives after a standstill of the server is refused when the time is over', async () => {

@@ -59,10 +59,8 @@ test('an agent whose session has ended is asked for the number again', async ({ 
     agent.id,
     'left',
   ]);
-  await button(page, 'اشحن لكابتن').click();
-  await page.getByLabel('رقم هاتف الكابتن').fill('0944000999');
-  await button(page, 'التالي').click();
-  await expect(page.getByLabel('رقم الهاتف', { exact: true })).toBeVisible();
+  // The page hears of it by itself, whatever stands there.
+  await expect(page.getByLabel('رقم الهاتف', { exact: true })).toBeVisible({ timeout: 15_000 });
 });
 
 /** Everything of a page can be reached: nothing is cut off at the side, and the last button by scrolling. */

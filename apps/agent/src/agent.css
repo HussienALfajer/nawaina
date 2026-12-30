@@ -107,6 +107,7 @@ p.centred,
 }
 
 .head h1 {
+  grid-area: 1 / 2;
   font: var(--type-strong);
 }
 
@@ -124,9 +125,13 @@ p.centred,
   cursor: pointer;
 }
 
-.head .back .icon {
-  /* Back lies on the right. */
-  transform: scaleX(-1);
+[data-in="true"] {
+  color: var(--good);
+}
+
+/* At the left, like in the two apps. */
+.head .back {
+  grid-area: 1 / 3;
 }
 
 .home-head {
@@ -661,7 +666,7 @@ button.line {
   border: 0;
   border-radius: var(--corner-tile);
   color: var(--ink);
-  background: none;
+  background: var(--card);
   font: var(--type-card-title);
   cursor: pointer;
   touch-action: manipulation;

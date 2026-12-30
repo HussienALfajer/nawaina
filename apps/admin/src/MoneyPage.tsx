@@ -298,7 +298,7 @@ function Shops({ person, onEnded }: PersonalPageProps) {
           <h2>
             <Text id="whoTopsUp" />
           </h2>
-          {person.permissions.includes('changeMoney') && (
+          {person.permissions.includes('changeSettings') && (
             <button type="button" className="small-button with-icon" onClick={() => setOpen(true)}>
               <Icon name="plus" />
               <Text id="addAgent" />
@@ -356,6 +356,7 @@ function Shops({ person, onEnded }: PersonalPageProps) {
       <Sheet isOpen={isOpen} title={<Text id="newAgent" />} onClose={() => setOpen(false)}>
         {isOpen && (
           <AgentForm
+            isOwner
             agents={data}
             onEnded={onEnded}
             onSaved={async () => {

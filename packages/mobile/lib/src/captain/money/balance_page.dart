@@ -148,7 +148,7 @@ class _BalancePageState extends State<BalancePage> {
             NameAndValue(isTopUp ? texts.youPaidCash : texts.theAmount, amount(line.amount)),
             if (isTopUp) ...[
               NameAndValue(texts.whoTookIt, line.shop!),
-              NameAndValue(texts.whoConfirmed, texts.youYourself),
+              NameAndValue(texts.youConfirmed, syrianTime(line.at)),
             ],
             Container(height: 1, color: coloursOf(context).line),
             NameAndValue(texts.balanceAfterIt, amount(line.balanceAfter)),
@@ -234,15 +234,16 @@ class _Line extends StatelessWidget {
 
 // --- where to pay
 
-Future<void> _showShops(BuildContext context, CaptainSession session) {
+Future<void> _showShops(BuildContext context, CaptainSession session) async {
   final texts = Texts.of(context);
-  unawaited(session.purse.askShops());
-  return showSheet<void>(
+  session.purse.openShops();
+  await showSheet<void>(
     context,
     title: texts.howToTopUp,
     follows: (by: session, title: () => texts.howToTopUp),
     children: (context) => _shops(context, session),
   );
+  session.purse.closeShops();
 }
 
 List<Widget> _shops(BuildContext context, CaptainSession session) {
@@ -293,7 +294,17 @@ List<Widget> _shops(BuildContext context, CaptainSession session) {
       ),
     if (shops != null && session.isOffline)
       LineComes(
+        key: const ValueKey('offline'),
         child: Notice(kind: NoticeKind.offline, text: texts.shopsOfLastTime),
+      )
+    else if (shops != null && purse.shopsTrouble != null)
+      LineComes(
+        key: const ValueKey('trouble'),
+        child: Notice(
+          kind: NoticeKind.warning,
+          text: texts.shopsNotRenewed,
+          action: (text: texts.retry, onPress: () => unawaited(purse.askShops())),
+        ),
       ),
   ];
 }

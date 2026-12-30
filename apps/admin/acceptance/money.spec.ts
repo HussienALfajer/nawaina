@@ -11,6 +11,7 @@ import {
   moneyOf,
   offerSettlement,
   offerTopUp,
+  type PanelAgent,
   setTopUps,
   settle,
   signInAtShop,
@@ -23,6 +24,11 @@ import { fits } from './city.ts';
 import { chip, dialog, row, test } from './money.ts';
 import { button, expect, PC, PHONE, title } from './panel.ts';
 
+const agentIn = async (
+  nawaina: Parameters<typeof office>[0],
+  staff: Parameters<typeof office>[1],
+  { id }: { id: string },
+) => good<{ agent: PanelAgent }>(await office(nawaina, staff, 'GET', `agents/${id}`)).agent;
 const main = (page: Page) => page.getByRole('main');
 const go = (page: Page, path: string) => page.goto(new URL(path, page.url()).href);
 const CASH = 'المبلغ بالليرة';
@@ -55,7 +61,7 @@ test('AC-1 a shop is added with its phone and hours, can sign in at once, and is
   boss,
 }) => {
   await setTopUps(nawaina, boss, true);
-  await inside('accountant', '/money?show=agents', 'دعاء');
+  await inside('owner', '/money?show=agents');
   await expect(title(page, 'المال')).toBeVisible();
   await button(page, 'أضف وكيلًا').click();
   const form = dialog(page, 'وكيل جديد');
@@ -88,6 +94,38 @@ test('AC-1 a shop is added with its phone and hours, can sign in at once, and is
   await change.getByRole('button', { name: 'احفظ', exact: true }).click();
   await expect(page.getByText('حُفظ.')).toBeVisible();
   await expect(main(page)).toContainText('2.5%، خاصة به');
+});
+
+test('MON-18 the accountant changes address and hours, and only the owner the number, the share and who takes cash', async ({
+  page,
+  nawaina,
+  inside,
+  shop,
+}) => {
+  const agent = await shop({ shop: 'مكتبة الريحان' });
+  await inside('accountant', '/money?show=agents');
+  await expect(row(page, 'مكتبة الريحان').first()).toBeVisible();
+  await expect(button(page, 'أضف وكيلًا')).toHaveCount(0);
+  await openShop(page, agent);
+  await button(page, 'عدّل').click();
+  const change = dialog(page, 'تعديل مكتبة الريحان');
+  await expect(change).toContainText('الرقم والحصة ومن يستلم المال يغيّرها المالك وحده.');
+  for (const name of ['هاتف الوكيل، يدخل به', 'النسبة']) await expect(change.getByLabel(name)).toHaveCount(0);
+  await expect(change.getByText('نسبة خاصة به', { exact: true })).toHaveCount(0);
+  await change.getByLabel('العنوان كما يقرؤه الكابتن').fill('مقابل حديقة مخترعة');
+  await change.getByRole('button', { name: 'احفظ', exact: true }).click();
+  await expect(page.getByText('حُفظ.')).toBeVisible();
+  await expect(main(page)).toContainText('مقابل حديقة مخترعة');
+
+  await page.context().clearCookies();
+  const owner = await inside('owner', '/log?kind=money');
+  await expect(main(page)).toContainText(/عدّل وكيلًا: مكتبة الريحان، A-\d+\. تغيّر العنوان\./);
+  const now = await agentIn(nawaina, owner, agent);
+  const { phone, address, opensAt, closesAt, closedDay, version } = now;
+  const body = { shop: now.shop, phone, address, opensAt, closesAt, closedDay, staffId: null, version };
+  good(await office(nawaina, owner, 'POST', `agents/${agent.id}`, { ...body, ownShare: 100 }));
+  await page.reload();
+  await expect(main(page)).toContainText('كانت الحصة مثل الجميع، وصارت 10%.');
 });
 
 test('AC-1 a number that another shop has is said in the form, and nothing typed is lost', async ({
@@ -326,7 +364,7 @@ test('AC-10 the accountant has no settings, support has no money at all, and the
   await page.context().clearCookies();
   await inside('owner', '/team');
   const sees = page.getByRole('checkbox', { name: 'يرى الأرصدة وحسابات الوكلاء: المحاسب' });
-  const changes = page.getByRole('checkbox', { name: 'يضيف الوكلاء ويسجّل التسليم: المحاسب' });
+  const changes = page.getByRole('checkbox', { name: 'يسجّل التسليم ويوقف الوكلاء: المحاسب' });
   await expect(sees).toBeChecked();
   await expect(changes).toBeChecked();
   await sees.click();
@@ -336,7 +374,7 @@ test('AC-10 the accountant has no settings, support has no money at all, and the
   await expect(changes).not.toBeChecked();
   await changes.click();
   await expect(changes).toBeChecked();
-  await expect(page.getByRole('checkbox', { name: 'يضيف الوكلاء ويسجّل التسليم: الدعم' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'يسجّل التسليم ويوقف الوكلاء: الدعم' })).toHaveCount(0);
   expect(await nawaina.query("select 1 from staff where role = 'accountant'")).not.toHaveLength(0);
 });
 
@@ -400,7 +438,9 @@ test('AC-11 cash that is older than 7 days is marked, and the sums above equal t
   await expect(stat('عند الوكلاء')).toContainText(await sum('top_up_agent'));
   await expect(stat('عند الوكلاء')).toContainText(/تأخر/);
   await expect(stat('عمولة اليوم')).toContainText('0');
-  await expect(stat('الدفتر')).toContainText(/مطابق|لم يُفحص بعد/);
+  // A test before this one may have run the check of the night or not.
+  await expect(stat('الدفتر').getByText(/^(مطابق|لم يُفحص بعد)$/)).toBeVisible();
+  await expect(main(page)).not.toContainText('غير مطابق');
 
   await chip(page, 'الوكلاء').check();
   const shops = main(page).getByRole('table').first().getByRole('row');
@@ -415,6 +455,28 @@ test('AC-11 cash that is older than 7 days is marked, and the sums above equal t
   await page.reload();
   await expect(main(page)).toContainText('يعمل');
   await expect(main(page)).not.toContainText('كان عليه أن يسلّم قبل');
+});
+
+test('AC-11 when the check of the night found a difference, the page says it before everything else', async ({
+  page,
+  nawaina,
+  inside,
+}) => {
+  await inside('accountant', '/money');
+  const check = (differences: string) =>
+    nawaina.query(
+      `insert into ledger_checks (started_at, ended_at, accounts, entries, differences)
+       values (clock_timestamp(), clock_timestamp(), 1, 1, $1)`,
+      [differences],
+    );
+  const books = main(page).getByRole('group', { name: 'الدفتر' });
+  await check('[{"what":"balance"}]');
+  await page.reload();
+  await expect(books.getByText('غير مطابق', { exact: true })).toBeVisible();
+  await expect(main(page)).toContainText('رصيد في الدفتر لا يساوي مجموع سطوره.');
+  await check('[]');
+  await page.reload();
+  await expect(books.getByText('مطابق', { exact: true })).toBeVisible();
 });
 
 test('AC-12 only here top-ups are opened and closed, and closing takes back what waits', async ({

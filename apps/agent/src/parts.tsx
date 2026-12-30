@@ -18,7 +18,7 @@ export const Big = ({ of }: { of: number }) => (
 export const Head = ({ title, onBack }: { title: ReactNode; onBack: () => void }) => (
   <header className="head">
     <button type="button" className="back" aria-label={textOf('back')} onClick={onBack}>
-      <Icon name="onward" />
+      <Icon name="forward" />
     </button>
     <h1>{title}</h1>
   </header>

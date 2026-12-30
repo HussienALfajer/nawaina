@@ -282,6 +282,17 @@ export type LogPage = {
          * With a settlement: in minor units.
          */
         amount?: number;
+        /**
+         * With agent_changed: phone, shop, address, hours, share, office. More are added later.
+         */
+        changed?: Array<string>;
+        /**
+         * With agent_changed, in tenths of a percent. Null is what everybody gets.
+         */
+        share?: {
+            old: number | null;
+            new: number | null;
+        };
     }>;
     /**
      * For `before`, to read on. Null at the end.
@@ -2562,7 +2573,7 @@ export type Shop = {
 export type MoneyPage = {
     sums: MoneySums;
     /**
-     * The last comparison of every balance with its lines (MON-7).
+     * The last comparison of every balance with its lines (MON-14).
      */
     check: BooksCheck | null;
     /**

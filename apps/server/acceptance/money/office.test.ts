@@ -300,10 +300,52 @@ test('AC-13 captains read who tops up, with hours, closed day and phone, and nev
   expect((await list()).agents.map(({ id }) => id)).toContain(agent.id);
 });
 
-test('the form of the panel refuses a number that is taken, wrong hours and an old version, and the log names nobody', async () => {
+test('MON-18 whoever writes settlements chooses neither whose phone confirms them nor what stays there', async () => {
   const { nawaina, owner, accountant } = world;
+  const about = aShop({ shop: 'مكتب نوينا', ownShare: 0, staffId: accountant.id });
+  const added = await addAgent(nawaina, owner, about);
+  const change = (staff: { cookie: string }, version: number, more: object) =>
+    office(nawaina, staff, 'POST', `agents/${added.id}`, { ...about, ...more, version });
+  const read = async () =>
+    good<{ agent: PanelAgent }>(await office(nawaina, owner, 'GET', `agents/${added.id}`)).agent;
+  const refused = { status: 403, body: { code: 'not_allowed' } };
+
+  expect(await office(nawaina, accountant, 'POST', 'agents', aShop())).toMatchObject(refused);
+  for (const more of [
+    { phone: inventedNumber() },
+    { ownShare: 100 },
+    { ownShare: null },
+    { staffId: null },
+  ]) {
+    expect(await change(accountant, added.version, more), JSON.stringify(more)).toMatchObject(refused);
+  }
+  expect(await read()).toMatchObject({ version: added.version, phone: about.phone, ownShare: 0 });
+  const tried = await nawaina.query(
+    `select 1 from audit_log where action = 'refused' and staff_id = $1 and subject = 'changeSettings'`,
+    [accountant.id],
+  );
+  expect(tried.length).toBeGreaterThanOrEqual(5);
+
+  // What captains read about the place is the daily work of the accountant.
+  good(await change(accountant, added.version, { address: 'شارع مخترع آخر', closesAt: 20 }));
+  const now = await read();
+  expect(now).toMatchObject({ address: 'شارع مخترع آخر', closesAt: 20, phone: about.phone });
+  good(await change(owner, now.version, { ownShare: 25, staffId: null }));
+
+  const { lines } = good<{ lines: { action: string; changed?: string[]; share?: object }[] }>(
+    await office(nawaina, owner, 'GET', 'log?kind=money'),
+  );
+  const [last, before] = lines.filter(({ action }) => action === 'agent_changed');
+  expect(last?.changed?.toSorted()).toEqual(['address', 'hours', 'office', 'share']);
+  expect(last?.share).toEqual({ old: 0, new: 25 });
+  expect(before?.changed?.toSorted()).toEqual(['address', 'hours']);
+  expect(before?.share).toBeUndefined();
+});
+
+test('the form of the panel refuses a number that is taken, wrong hours and an old version, and the log names nobody', async () => {
+  const { nawaina, owner } = world;
   const agent = await newAgent(nawaina, owner);
-  const make = (about: object) => office(nawaina, accountant, 'POST', 'agents', aShop({ ...about }));
+  const make = (about: object) => office(nawaina, owner, 'POST', 'agents', aShop({ ...about }));
   expect(await make({ phone: agent.phone })).toMatchObject({ status: 409, body: { code: 'number_taken' } });
   for (const wrong of [
     { opensAt: 21, closesAt: 9 },
@@ -317,11 +359,11 @@ test('the form of the panel refuses a number that is taken, wrong hours and an o
   ]) {
     expect((await make(wrong)).status, JSON.stringify(wrong)).toBe(400);
   }
-  const added = await addAgent(nawaina, accountant, { shop: 'محل جديد' });
+  const added = await addAgent(nawaina, owner, { shop: 'محل جديد' });
   const change = { ...aShop({ shop: 'محل آخر', phone: inventedNumber() }), version: added.version };
-  good(await office(nawaina, accountant, 'POST', `agents/${added.id}`, change));
+  good(await office(nawaina, owner, 'POST', `agents/${added.id}`, change));
   expect(
-    await office(nawaina, accountant, 'POST', `agents/${added.id}`, { ...change, shop: 'ثالث' }),
+    await office(nawaina, owner, 'POST', `agents/${added.id}`, { ...change, shop: 'ثالث' }),
   ).toMatchObject({
     ...{ status: 409, body: { code: 'transition_refused' } },
   });

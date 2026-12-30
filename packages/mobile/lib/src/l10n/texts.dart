@@ -5506,17 +5506,11 @@ abstract class Texts {
   /// **'استلمها'**
   String get whoTookIt;
 
-  /// No description provided for @whoConfirmed.
+  /// No description provided for @youConfirmed.
   ///
   /// In ar, this message translates to:
-  /// **'أكّدها'**
-  String get whoConfirmed;
-
-  /// No description provided for @youYourself.
-  ///
-  /// In ar, this message translates to:
-  /// **'أنت'**
-  String get youYourself;
+  /// **'أكّدتها أنت'**
+  String get youConfirmed;
 
   /// No description provided for @balanceAfterIt.
   ///
@@ -5644,6 +5638,12 @@ abstract class Texts {
   /// **'قائمة الوكلاء من آخر مرة. ستحتاج إلى الإنترنت عند الوكيل لتؤكد المبلغ.'**
   String get shopsOfLastTime;
 
+  /// No description provided for @shopsNotRenewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه قائمة آخر مرة، ولم نستطع تحديثها. اتصل بالوكيل قبل أن تذهب إليه.'**
+  String get shopsNotRenewed;
+
   /// No description provided for @didYouPay.
   ///
   /// In ar, this message translates to:
@@ -5725,8 +5725,8 @@ abstract class Texts {
   /// No description provided for @timeIsOverWhat.
   ///
   /// In ar, this message translates to:
-  /// **'مرّت 15 دقيقة بلا جواب، فلم نسجل شيئًا. إن دفعت، فاطلب من الوكيل إعادة المال أو كتابة المبلغ من جديد.'**
-  String get timeIsOverWhat;
+  /// **'مرّت {time} بلا جواب، فلم نسجل شيئًا. إن دفعت، فاطلب من الوكيل إعادة المال أو كتابة المبلغ من جديد.'**
+  String timeIsOverWhat(String time);
 
   /// No description provided for @declinedWhat.
   ///

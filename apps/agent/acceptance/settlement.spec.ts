@@ -90,6 +90,43 @@ test('AC-4 a refusal, a request that the office took back and 15 minutes each sa
   expect((await homeOf(nawaina, agent)).owes).toBe(490_00);
 });
 
+test('MON-18 a new question of the office never takes the place of the one under the finger', async ({
+  page,
+  atShop,
+  world: { nawaina, owner },
+}) => {
+  const agent = await atShop();
+  await topUp(nawaina, agent, await newCaptain(nawaina), 500_00);
+  const first = await offerSettlement(nawaina, owner, agent, 400_00);
+  await expect(button(page, 'نعم، سلّمت 400')).toBeVisible();
+  // Every sheet that says «نعم» and how many of them ever changed their amount in place.
+  await page.evaluate(() => {
+    const changed: string[] = [];
+    Object.assign(window, { changed });
+    const seen = new WeakMap<Element, string>();
+    const look = () => {
+      for (const one of document.querySelectorAll('dialog[open] button')) {
+        const text = one.textContent ?? '';
+        if (!text.startsWith('نعم')) continue;
+        const before = seen.get(one);
+        if (before && before !== text) changed.push(`${before} → ${text}`);
+        seen.set(one, text);
+      }
+    };
+    look();
+    new MutationObserver(look).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  good(await office(nawaina, owner, 'POST', `settlements/${first.id}/cancel`, {}));
+  await offerSettlement(nawaina, owner, agent, 100_00);
+  await button(page, 'نعم، سلّمت 100').click();
+  await expect(sheet(page, 'سُجّل التسليم')).toContainText('390');
+  expect(await page.evaluate(() => (window as unknown as { changed: string[] }).changed)).toEqual([]);
+});
+
 test('without internet the question waits, and says what it needs', async ({
   page,
   context,

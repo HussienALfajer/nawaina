@@ -82,6 +82,7 @@ alter table setting_changes add constraint setting_changes_of_the_agents check (
     when 'handoverMinutes' then is_whole_between(value, 5, 60)
     when 'settlementDays' then is_whole_between(value, 1, 60)
     when 'agentLookupsPerDay' then is_whole_between(value, 10, 1000)
+    when 'unconfirmedTopUpsPerHour' then is_whole_between(value, 3, 100)
     when 'topUpsOpen' then jsonb_typeof(value) = 'boolean'
     else true
   end
@@ -92,6 +93,7 @@ insert into setting_changes (name, value, effective_at, reason) values
   ('handoverMinutes', '15', '-infinity', 'Starting value: 15 minutes (D-068)'),
   ('settlementDays', '7', '-infinity', 'Starting value: 7 days (D-032)'),
   ('agentLookupsPerDay', '60', '-infinity', 'Starting value: 60 a day (spec of M1.3)'),
+  ('unconfirmedTopUpsPerHour', '5', '-infinity', 'Starting value: 5 in an hour (proposed, not decided)'),
   ('topUpsOpen', 'false', '-infinity', 'Starting value: closed, until the owner opens them (L-04)');
 
 -- Cash that two people confirm ----------------------------------------------------------------------------

@@ -8193,6 +8193,35 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "changed": {
+                  "description": "With agent_changed: phone, shop, address, hours, share, office. More are added later.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "share": {
+                  "description": "With agent_changed, in tenths of a percent. Null is what everybody gets.",
+                  "type": "object",
+                  "properties": {
+                    "old": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "new": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "old",
+                    "new"
+                  ]
                 }
               },
               "required": [
@@ -15016,7 +15045,7 @@
           "check": {
             "type": "object",
             "nullable": true,
-            "description": "The last comparison of every balance with its lines (MON-7).",
+            "description": "The last comparison of every balance with its lines (MON-14).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BooksCheck"

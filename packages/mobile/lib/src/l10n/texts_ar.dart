@@ -3267,10 +3267,7 @@ class TextsAr extends Texts {
   String get whoTookIt => 'استلمها';
 
   @override
-  String get whoConfirmed => 'أكّدها';
-
-  @override
-  String get youYourself => 'أنت';
+  String get youConfirmed => 'أكّدتها أنت';
 
   @override
   String get balanceAfterIt => 'رصيدك بعدها';
@@ -3352,6 +3349,9 @@ class TextsAr extends Texts {
   String get shopsOfLastTime => 'قائمة الوكلاء من آخر مرة. ستحتاج إلى الإنترنت عند الوكيل لتؤكد المبلغ.';
 
   @override
+  String get shopsNotRenewed => 'هذه قائمة آخر مرة، ولم نستطع تحديثها. اتصل بالوكيل قبل أن تذهب إليه.';
+
+  @override
   String get didYouPay => 'هل دفعت المبلغ؟';
 
   @override
@@ -3403,8 +3403,9 @@ class TextsAr extends Texts {
   }
 
   @override
-  String get timeIsOverWhat =>
-      'مرّت 15 دقيقة بلا جواب، فلم نسجل شيئًا. إن دفعت، فاطلب من الوكيل إعادة المال أو كتابة المبلغ من جديد.';
+  String timeIsOverWhat(String time) {
+    return 'مرّت $time بلا جواب، فلم نسجل شيئًا. إن دفعت، فاطلب من الوكيل إعادة المال أو كتابة المبلغ من جديد.';
+  }
 
   @override
   String get declinedWhat => 'لم نضف شيئًا. اطلب من الوكيل كتابة المبلغ الصحيح، أو إعادة المال.';

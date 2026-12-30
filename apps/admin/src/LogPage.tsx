@@ -166,6 +166,9 @@ function sentenceOf({ action, reason, whose, isOn }: Line): string {
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
   const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
+  const { changed, share } = line;
+  const shareWas = (value: number | null) =>
+    value === null ? <Text id="sameForAll" /> : <Rate of={value} />;
   const sentence = sentenceOf(line);
   return (
     <>
@@ -186,10 +189,20 @@ function What({ line }: { line: Line }) {
             area: named(area),
             ride,
             startsAt: startsAt && momentOf(startsAt),
+            parts: changed
+              ?.map((part) => `part_${part}`)
+              .map((id) => (isText(id) ? textOf(id) : id))
+              .join('، '),
           }}
         />
       ) : (
         action
+      )}
+      {share && (
+        <>
+          {' '}
+          <Text id="agentShareChanged" values={{ old: shareWas(share.old), new: shareWas(share.new) }} />
+        </>
       )}
       {who && channel === 'command' && (
         <small>

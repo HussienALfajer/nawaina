@@ -204,6 +204,7 @@ function Shop({ file, readAt, person, again, onEnded }: ShopProps) {
         ) : open === 'change' ? (
           <Change
             agent={agent}
+            isOwner={person.permissions.includes('changeSettings')}
             onEnded={onEnded}
             onSaved={async () => {
               close();
@@ -246,7 +247,7 @@ function Shop({ file, readAt, person, again, onEnded }: ShopProps) {
 
 const toAgents = (signal: AbortSignal) => readAgents({ signal });
 /** The form needs to know who works here and what everybody gets. */
-function Change(props: Pick<Parameters<typeof AgentForm>[0], 'onEnded' | 'onSaved'> & { agent: PanelAgent }) {
+function Change(props: Omit<Parameters<typeof AgentForm>[0], 'agents' | 'agent'> & { agent: PanelAgent }) {
   const { data, failure, again } = useLastAnswer<Agents>(toAgents, props.onEnded);
   // What somebody types is about the shop as it was when they began.
   const [agent] = useState(props.agent);
@@ -390,7 +391,12 @@ function Settle({ agent: { id, owes }, again, onSent, onEnded }: SettleProps) {
           <Text id="smallestNote" />
         </Notice>
       ) : (
-        <p className="quiet centred">{context}</p>
+        <p className="quiet centred">
+          {context}{' '}
+          {owes % NOTE > 0 && received === owes - (owes % NOTE) && (
+            <Text id="restStays" values={{ amount: amount(owes % NOTE) }} />
+          )}
+        </p>
       )}
       <p>
         <Text id="countFirst" />

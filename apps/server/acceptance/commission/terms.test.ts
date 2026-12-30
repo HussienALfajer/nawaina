@@ -270,5 +270,5 @@ test('AC-11 nobody but the owner changes terms, shares or the free period', asyn
     });
     expect(byPhone.status).toBe(401);
   }
-  expect(await page()).toEqual(before);
+  expect(await page()).toEqual({ ...before, now: expect.any(String) });
 });

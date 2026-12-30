@@ -1,6 +1,5 @@
 // S-021, AC-1, AC-2, AC-5 and AC-12: what a ride costs a captain, and that it is what the offer said. Sentences 10, 11
 // and 17 of what the owner approved.
-import { approveTariff, periods } from '@nawaina/test-environment/city';
 import {
   type Commission,
   commissionOf,
@@ -8,6 +7,7 @@ import {
   letItBeAnotherDay,
   letMidnightPass,
   offered,
+  ratesAre,
   takeAndStart,
   takenFor,
 } from '@nawaina/test-environment/commission';
@@ -18,6 +18,7 @@ import {
   answerOf,
   around,
   cancel,
+  clearStreets,
   FURTHER,
   good,
   letTimePass,
@@ -27,7 +28,7 @@ import {
   THERE,
   workOf,
 } from '@nawaina/test-environment/rides';
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { type CommissionWorld, startCommission } from './world.ts';
 
 let world: CommissionWorld;
@@ -35,7 +36,14 @@ beforeAll(async () => {
   world = await startCommission();
 }, 120_000);
 afterAll(() => world?.close());
-beforeEach(() => world.terms());
+/** So that a shorter and a longer way have other prices, and none reaches the cap of a ride. */
+const BY_KM = { opening: 50_00, kmInside: 300_00, kmOutside: 300_00, minute: 0, minimum: 10_00 };
+/** Whoever reaches the margin is paused (AC-8), and that is not what these tests are about. */
+const terms = (some: Parameters<CommissionWorld['terms']>[0] = {}) =>
+  world.terms({ margin: 100_000_00, ...some });
+beforeEach(() => terms());
+// An order that nobody took would ring for the captain of the next test.
+afterEach(() => clearStreets(world.nawaina));
 
 /** Whole ride at this price, and what the ledger took for it. */
 async function costOf(both: Awaited<ReturnType<CommissionWorld['both']>>, price: number) {
@@ -78,10 +86,10 @@ test('AC-1 after 192 on a day a ride of 150 costs 8, then nothing, and tomorrow 
 test('AC-1 the same at the cap of the month', async () => {
   const both = await world.both();
   // 3,742 on another day of this month, with one ride that was ordered under other caps of the ride and the day.
-  await world.terms({ capRide: 100_000_00, capDay: 100_000_00 });
+  await terms({ capRide: 100_000_00, capDay: 100_000_00 });
   expect((await costOf(both, 37_420_00)).amount).toBe(3_742_00);
   await letItBeAnotherDay(world.nawaina, both.captain);
-  await world.terms();
+  await terms();
   const last = await costOf(both, 150_00);
   expect(last.amount).toBe(8_00);
   expect(last.commission).toMatchObject({ limit: 'month', cap: 3_750_00, left: 8_00 });
@@ -92,7 +100,7 @@ test('AC-1 the same at the cap of the month', async () => {
 
 test('AC-1 a commission is rounded down to the minor unit', async () => {
   const both = await world.both();
-  await world.terms({ rate: 333 });
+  await terms({ rate: 333 });
   // 3.33% of 170 SYP are 5.661.
   expect((await costOf(both, 170_00)).amount).toBe(5_66);
 });
@@ -122,7 +130,7 @@ test('AC-2 midnight and other terms during the ride change nothing', async () =>
   await takeAndStart(world.nawaina, both, found);
   await letTimePass(world.nawaina, found.rideId, 3_600);
   await letMidnightPass(world.nawaina, both.captain);
-  await world.terms({ rate: 3_000, capRide: 5_00 });
+  await terms({ rate: 3_000, capRide: 5_00 });
   expect((await commissionOf(world.nawaina, both.captain)).amount).toBe(15_00);
   good(await act(world.nawaina, both.captain, found.rideId, 'finish', { place: THERE, received: 150_00 }));
   expect(await takenFor(world.nawaina, found.rideId)).toEqual({ entries: 1, amount: 15_00 });
@@ -140,7 +148,7 @@ test('AC-2 terms that change between the price and the order do not count for th
   const quote = good(
     await ask(nawaina, 'POST', 'quotes', { token, body: { from, to: THERE, vehicleType: 'taxi' } }),
   );
-  await world.terms({ rate: 2_000 });
+  await terms({ rate: 2_000 });
   good(await setAtWork(nawaina, both.captain));
   good(await ask(nawaina, 'POST', 'rides', { token, body: { quoteId: quote.id } }));
   const sent = new Date().toISOString();
@@ -163,8 +171,7 @@ test('AC-2 terms that change between the price and the order do not count for th
 test('AC-2 a new destination shows the new deduction with the new price, and that is taken', async () => {
   const { nawaina, owner } = world;
   const both = await world.both();
-  const [last] = await nawaina.query<{ id: string }>('select id from tariffs order by number desc limit 1');
-  await approveTariff(nawaina, owner, periods(), 'now', last?.id ?? null);
+  await ratesAre(nawaina, owner, BY_KM);
   const { id, price } = await rideIn(nawaina, 'accepted', both);
   const before = await commissionOf(nawaina, both.captain);
   expect(before.amount).toBe(Math.floor(price / 10));
@@ -193,9 +200,7 @@ test('AC-2 a new destination shows the new deduction with the new price, and tha
 test('AC-5 stopped because the customer wanted out: the commission follows the lower price', async () => {
   const { nawaina, owner } = world;
   const both = await world.both();
-  const [last] = await nawaina.query<{ id: string }>('select id from tariffs order by number desc limit 1');
-  const dear = { opening: 50_00, kmInside: 300_00, kmOutside: 300_00, minute: 0, minimum: 10_00 };
-  await approveTariff(nawaina, owner, periods(dear), 'now', last?.id ?? null);
+  await ratesAre(nawaina, owner, BY_KM);
   const { id, price } = await rideIn(nawaina, 'in_progress', both);
   const place = around(0);
   good(await act(nawaina, both.captain, id, 'stop', { reason: 'customer_wants_out', place }));
@@ -275,7 +280,7 @@ test('AC-12 a ride that ended without internet costs what its offer said, also a
   await takeAndStart(nawaina, both, found);
   await letTimePass(nawaina, found.rideId, 24 * 3_600);
   await letMidnightPass(nawaina, both.captain);
-  await world.terms({ rate: 3_000 });
+  await terms({ rate: 3_000 });
   good(
     await act(nawaina, both.captain, found.rideId, 'finish', {
       ...{ place: THERE, received: 150_00, ago: 20 * 3_600 },

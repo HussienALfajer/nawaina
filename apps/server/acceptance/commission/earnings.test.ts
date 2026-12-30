@@ -34,6 +34,8 @@ let both: Awaited<ReturnType<CommissionWorld['both']>>;
 const driven: Driven[] = [];
 beforeAll(async () => {
   world = await startCommission();
+  // Nobody is paused here (AC-8).
+  await world.terms({ margin: 100_000_00 });
   both = await world.both();
   // Prices and what was received, with so many midnights after each: over two months and at least five weeks.
   const days: [number, number, number][] = [

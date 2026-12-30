@@ -1,6 +1,9 @@
 // S-021, AC-8 and AC-9: when the balance runs out. Sentence 16 of what the owner approved.
+
+import { randomUUID } from 'node:crypto';
 import {
   drive,
+  letItBeAnotherDay,
   offered,
   type Standing,
   standingOf,
@@ -13,6 +16,7 @@ import {
   act,
   type Captain,
   type Customer,
+  cancel,
   clearStreets,
   good,
   HERE,
@@ -64,11 +68,13 @@ test('AC-8 at −199 offers come, at −200 none, and after a top-up of 10 they 
   const both = await world.both();
   await owes(both, 199_00);
   await world.price(150_00);
-  await orderBeside(both);
+  const order = await orderBeside(both);
   const { id } = await ring(nawaina, both.captain);
   expect(await standingOf(nawaina, both.captain)).toMatchObject({ state: 'belowZero', margin: 200_00 });
-  good(await setAtWork(nawaina, both.captain, false));
   expect(id).toBeTruthy();
+  good(await setAtWork(nawaina, both.captain, false));
+  // Or it would ring for the next one.
+  good(await cancel(nawaina, both.customer, order.id));
 
   const other = await world.both();
   await owes(other, 200_00);
@@ -94,6 +100,8 @@ test('AC-8 any top-up brings them back, also far below the margin, and the next 
   expect(await standingOf(nawaina, both.captain)).toMatchObject({ state: 'paused' });
   await topUp(nawaina, world.agent, both.captain, 10_00);
   expect(await standingOf(nawaina, both.captain)).toMatchObject({ state: 'belowZero' });
+  // Today is far beyond its cap, and a ride that costs nothing pauses nobody.
+  await letItBeAnotherDay(nawaina, both.captain);
   await world.price(150_00);
   await drive(nawaina, both);
   expect(await standingOf(nawaina, both.captain)).toMatchObject({ state: 'paused' });
@@ -103,6 +111,7 @@ test('AC-8 an open offer and a running ride are never stopped', async () => {
   const { nawaina } = world;
   const both = await world.both();
   await owes(both, 190_00);
+  await letItBeAnotherDay(nawaina, both.captain);
   await world.price(150_00);
   const found = await offered(nawaina, both);
   // Somebody takes 50 by hand while it rings. Then nothing new would come, and this one stays.
@@ -110,7 +119,7 @@ test('AC-8 an open offer and a running ride are never stopped', async () => {
   await nawaina.query('select post_ledger_entry($1::jsonb)', [
     JSON.stringify({
       ...{
-        idempotency_key: found.rideId,
+        idempotency_key: randomUUID(),
         position: 1,
         kind: 'manual_adjustment',
         source_type: 'support_case',

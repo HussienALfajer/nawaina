@@ -1,7 +1,7 @@
 // S-021: what the acceptance tests of the server, of the panel and of the captain app share: rides that cost a
 // commission, terms that began long ago, and days that pass. Amounts are minor units: 1_000_00 is 1,000 SYP.
 import type { TestEnvironment } from '../src/index.ts';
-import { approveTariff, periods } from './city.ts';
+import { approveTariff, periods, type Rates } from './city.ts';
 import {
   accept,
   act,
@@ -74,11 +74,16 @@ export async function setTerms(
 }
 
 /** Every ride costs exactly this from now on, wherever it goes. */
-export async function priceIs(nawaina: TestEnvironment, owner: Staff, price: number): Promise<void> {
-  const flat = { opening: price, kmInside: 0, kmOutside: 0, minute: 0, minimum: 10_00 };
+export const priceIs = (nawaina: TestEnvironment, owner: Staff, price: number): Promise<void> =>
+  ratesAre(nawaina, owner, { opening: price, kmInside: 0, kmOutside: 0, minute: 0, minimum: 10_00 });
+
+/** From now on, also when they are higher: people are told of that a day before, which no test waits for. */
+export async function ratesAre(nawaina: TestEnvironment, owner: Staff, rates: Rates): Promise<void> {
   const [last] = await nawaina.query<{ id: string }>('select id from tariffs order by number desc limit 1');
-  const answer = await approveTariff(nawaina, owner, periods(flat), 'now', last?.id ?? null);
+  const answer = await approveTariff(nawaina, owner, periods(rates), 'midnight', last?.id ?? null);
   if (answer.status !== 201) throw new Error(`${answer.status} ${await answer.text()}`);
+  await nawaina.query(`begin; set local session_replication_role = replica;
+    update tariffs set saved_at = now(), starts_at = now() where starts_at > now(); commit;`);
 }
 
 export type Offered = Json & { id: string; price: number; commission: Commission };

@@ -1,11 +1,11 @@
 // S-021, AC-4: what holds after any sequence of rides, withdrawals, midnights and changes of terms. Sentence 13 of what
 // the owner approved. Eighteen captains drive beside each other, each at a place and with a kind of car of their own.
 import { randomUUID } from 'node:crypto';
-import { approveTariff, periods } from '@nawaina/test-environment/city';
 import {
-  commissionOf,
+  type Commission,
   letMidnightPass,
   type Offered,
+  ratesAre,
   setTerms,
   takenFor,
 } from '@nawaina/test-environment/commission';
@@ -28,6 +28,7 @@ import {
   ring,
   sendPosition,
   THERE,
+  workOf,
   works,
 } from '@nawaina/test-environment/rides';
 import * as fc from 'fast-check';
@@ -96,7 +97,8 @@ const step = fc.oneof(
 );
 type Step = typeof step extends fc.Arbitrary<infer T> ? T : never;
 
-const seen = { completed: 0, none: 0, free: 0, limits: new Set<string | null>() };
+let prices = Promise.resolve();
+const seen = { completed: 0, receipts: 0, none: 0, free: 0, limits: new Set<string | null>() };
 
 async function perform(lane: Lane, what: Step): Promise<void> {
   const { nawaina, owner } = world;
@@ -111,12 +113,9 @@ async function perform(lane: Lane, what: Step): Promise<void> {
     case 'price': {
       const { opening, km } = what;
       const rates = { opening, kmInside: km, kmOutside: km, minute: 0, minimum: 10_00 };
-      const [last] = await nawaina.query<{ id: string }>(
-        'select id from tariffs order by number desc limit 1',
-      );
-      // Somebody else may have changed them at this moment. Then those count.
-      await approveTariff(nawaina, owner, periods(rates), 'now', last?.id ?? null);
-      return;
+      // One after the other, because each is based on the one before.
+      prices = prices.then(() => ratesAre(nawaina, owner, rates));
+      return prices;
     }
     case 'topUp':
       await nawaina.query('select post_ledger_entry($1::jsonb)', [
@@ -169,6 +168,15 @@ async function ride(lane: Lane, { ends, again, received }: Extract<Step, { do: '
   await check(lane, id, offer);
 }
 
+/** On the phone. A ride whose moments were put back is older there than the one before it, and is not shown. */
+async function receiptOf(captain: Captain, rideId: string): Promise<Commission | undefined> {
+  const ride = good(await workOf(world.nawaina, captain)).ride as {
+    id: string;
+    commission: Commission;
+  } | null;
+  return ride?.id === rideId ? ride.commission : undefined;
+}
+
 /** Worked out once more from the rows of the captain, by other means than those of the server. */
 async function check({ captain }: Lane, rideId: string, offer: Offered): Promise<void> {
   const { nawaina } = world;
@@ -219,23 +227,23 @@ async function check({ captain }: Lane, rideId: string, offer: Offered): Promise
   expect(costs(mine)).toBeGreaterThanOrEqual(0);
   if (mine.free) expect(Number(mine.taken)).toBe(0);
   expect((await takenFor(nawaina, rideId)).entries).toBe(Number(mine.taken) > 0 ? 1 : 0);
+  const said = { amount: Number(mine.taken), wouldBe: Number(mine.would), isFree: mine.free };
+  const receipt = await receiptOf(captain, rideId);
+  if (receipt) {
+    expect(receipt).toMatchObject(said);
+    seen.receipts += 1;
+    seen.limits.add(receipt.limit);
+  }
   // What the offer said, or less when the price fell.
-  const receipt = await commissionOf(nawaina, captain);
-  expect(receipt).toMatchObject({
-    amount: Number(mine.taken),
-    wouldBe: Number(mine.would),
-    isFree: mine.free,
-  });
   if (Number(mine.price) === offer.price) {
-    expect(offer.commission).toMatchObject({ amount: receipt.amount, wouldBe: receipt.wouldBe });
+    expect(offer.commission).toMatchObject(said);
   } else {
     expect(Number(mine.price)).toBeLessThan(offer.price);
-    expect(receipt.wouldBe).toBeLessThanOrEqual(offer.commission.wouldBe);
+    expect(said.wouldBe).toBeLessThanOrEqual(offer.commission.wouldBe);
   }
   seen.completed += 1;
   if (mine.free) seen.free += 1;
-  if (receipt.wouldBe === 0) seen.none += 1;
-  seen.limits.add(receipt.limit);
+  if (said.wouldBe === 0) seen.none += 1;
 }
 
 test('AC-4 thousands of random rides: no cap of a ride is passed, none is below zero, every balance equals its lines', async () => {
@@ -253,6 +261,7 @@ test('AC-4 thousands of random rides: no cap of a ride is passed, none is below 
   // They went everywhere, so that the sentence above says something.
   expect([...seen.limits].map(String).sort()).toEqual(['day', 'month', 'null', 'ride']);
   expect(seen.completed).toBeGreaterThan(1_000);
+  expect(seen.receipts).toBeGreaterThan(500);
   expect(seen.free).toBeGreaterThan(50);
   expect(seen.none).toBeGreaterThan(50);
 }, 900_000);

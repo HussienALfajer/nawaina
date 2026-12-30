@@ -19,13 +19,14 @@ import 'reports.dart';
 import 'session.dart';
 import 'written_amount.dart';
 
-String titleOfReport(Texts texts, Report report, Commission? its) => givenBack(its, report) > 0
+/// Who has no answer yet reads that it arrived, also when the commission came back before.
+String titleOfReport(Texts texts, Report report, Commission? its) => !report.isRefused && !report.isAccepted
+    ? texts.reportSent
+    : givenBack(its, report) > 0
     ? texts.reportYes
     : report.isRefused
     ? texts.reportNo
-    : report.isAccepted
-    ? texts.reportTrue
-    : texts.reportSent;
+    : texts.reportTrue;
 
 /// Beside our commission, once it came back.
 String commissionAfter(Texts texts, Commission its, Report? report) =>
@@ -44,7 +45,7 @@ class ReportCard extends StatelessWidget {
     final back = givenBack(its, report);
     final phone = session.kept.home?.supportPhone;
     final title = titleOfReport(texts, report, its);
-    final cut = its?.amount ?? 0;
+    final cut = its == null ? 0 : cutOf(its!, report);
     return LineComes(
       key: ValueKey(title),
       child: PaperCard(
@@ -58,10 +59,7 @@ class ReportCard extends StatelessWidget {
             ),
             Say(
               report.isRefused
-                  // Given back later for another reason, which stands with the line of the balance.
-                  ? back > 0
-                        ? texts.commissionBackAfterAll(amount(back))
-                        : report.words ?? ''
+                  ? report.words ?? ''
                   : report.isAccepted
                   ? back > 0
                         ? texts.reportYesWhat(amount(back))
@@ -70,6 +68,8 @@ class ReportCard extends StatelessWidget {
                   ? texts.reportSentWhat(amount(cut))
                   : texts.reportSentFree,
             ),
+            // Given back for another reason, which stands with the line of the balance.
+            if (report.isRefused && back > 0) Say(texts.commissionBackAfterAll(amount(back))),
             if (hasStayed(its, report) && phone != null)
               Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
           ],
@@ -107,7 +107,7 @@ class PaidLessCard extends StatelessWidget {
           spacing: LookSpace.tight,
           children: [
             Text(texts.notPaidInFull, style: LookType.strong.copyWith(color: coloursOf(context).ink)),
-            Say((its?.amount ?? 0) > 0 ? '$rest ${texts.weAskCustomer}' : rest),
+            Say(its != null && cutOf(its!, null) > 0 ? '$rest ${texts.weAskCustomer}' : rest),
             if (reports.troubleWith(rideId) case final trouble? when !session.isOffline) _Trouble(trouble),
             Button(
               text: texts.tellNawaina,

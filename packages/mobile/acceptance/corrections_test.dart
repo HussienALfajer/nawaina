@@ -229,9 +229,36 @@ void main() {
       await settle(tester, 600);
       expect(valueOf(tester, 'عمولتنا'), '0، أعدناها لك');
       expect(screen(tester), contains('أعدنا 16 ل.س إلى رصيدك. تجد السبب في «رصيدي».'));
+      expect(screen(tester), contains(refused));
       expect(screen(tester), isNot(contains('بقيت العمولة')));
       expect(screen(tester), isNot(contains('لم يدفع كاملًا. أعدنا')));
     });
+
+    testWidgets(
+      'AC-1 AC-6 the commission came back first: a report after it still waits, and its no is read',
+      (tester) async {
+        final world = CorrectionsWorld();
+        final ride = world.drove(1040, const Duration(hours: 26));
+        world.giveCommissionBack(ride);
+        world.reports[ride] = {'state': 'sent', 'amount': 100_00, 'returned': 0, 'words': null};
+        final app = await openOffice(tester, world: world);
+        await press(tester, 'رحلاتي');
+        await seen(tester, _arrived);
+        expect(shows(_came), findsNothing);
+        await press(tester, 'مستشفى الحكمة التخصصي');
+        await settle(tester, 600);
+        expect(screen(tester), contains('نسأل الزبون. تجد الجواب في «رحلاتي».'));
+        expect(screen(tester), isNot(contains('نعيد لك العمولة')));
+        world.answer(ride, isYes: false);
+        await app.back();
+        await press(tester, 'العمل');
+        await press(tester, 'رحلاتي');
+        await seen(tester, _came);
+        await press(tester, 'مستشفى الحكمة التخصصي');
+        await seen(tester, refused);
+        expect(valueOf(tester, 'عمولتنا'), '0، أعدناها لك');
+      },
+    );
 
     testWidgets('AC-1 the sums of a day count what was reported, until a no', (tester) async {
       final world = CorrectionsWorld();

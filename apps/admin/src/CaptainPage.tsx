@@ -40,7 +40,7 @@ import {
   standsOn,
   timeToAnswer,
 } from './captains.tsx';
-import { Adjust, TakeBack } from './correcting.tsx';
+import { Adjust, secondFor, TakeBack } from './correcting.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
 import { CountedCash, HandOver } from './hand-over.tsx';
 import {
@@ -496,7 +496,8 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
                   mayCorrect && (
                     <TakeBack
                       {...{ kind, handoverId, limit, onEnded, again }}
-                      second={line.needsSecond}
+                      // An older page was read before what somebody corrected since.
+                      second={line.needsSecond ?? secondFor(Math.abs(line.amount), data, 'captain')}
                       onDone={(words) => {
                         closeLine();
                         done(words);

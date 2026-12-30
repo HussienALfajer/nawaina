@@ -400,6 +400,37 @@ test('AC-6 the commission of a marked ride goes back from its page, and the line
   });
 });
 
+test('AC-3 an older line knows what the same person has corrected since it was read', async ({
+  page,
+  nawaina,
+  inside,
+  shop,
+}) => {
+  const [first, second, last] = [await shop(), await shop(), await shop()];
+  const captain = await newCaptain(nawaina, { name: 'باسل درويش' });
+  await topUp(nawaina, first, captain, 150_00);
+  await topUp(nawaina, second, captain, 100_00);
+  // One page holds 30 lines.
+  for (let many = 0; many < 30; many++) await topUp(nawaina, last, captain, 10_00);
+  await inside('accountant', balanceOf(captain.id), 'دعاء الشامي');
+  await button(page, 'اعرض الأقدم').click();
+  const open = async (from: string, pounds: number) => {
+    await main(page)
+      .getByRole('button', { name: new RegExp(`^شحن من ${from}.*\\+${pounds}$`) })
+      .click();
+    return dialog(page, `شحن من ${from}`);
+  };
+  const wrong = await open(first.shop, 150);
+  await wrong.getByText('كتب الوكيل مبلغًا أكبر', { exact: true }).click();
+  await wrong.getByRole('button', { name: 'ألغِ هذا الشحن', exact: true }).click();
+  await expect(page.getByText('أُلغي الشحن، ويراه الكابتن والوكيل.')).toBeVisible();
+  const another = await open(second.shop, 100);
+  await expect(another).toContainText('تجاوزت 200 ل.س لهذا الكابتن اليوم، فيحتاج إلى موافقة شخص ثانٍ.');
+  await another.getByText('كتب الوكيل مبلغًا أكبر', { exact: true }).click();
+  await expect(another.getByRole('button', { name: 'اطلب الإلغاء', exact: true })).toBeVisible();
+  await expect(another.getByRole('button', { name: 'ألغِ هذا الشحن', exact: true })).toHaveCount(0);
+});
+
 test('AC-8 support reads the balance and corrects it, returns no cash and takes no top-up back', async ({
   page,
   nawaina,

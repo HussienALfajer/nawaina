@@ -340,7 +340,7 @@ test('AC-9 the owner changes the share for everybody after reading what changes,
   good(await office(nawaina, boss, 'POST', 'agent-settings', { share: 20 }));
 });
 
-test('AC-10 the accountant has no settings, support has no money at all, and the owner switches both', async ({
+test('AC-10 the accountant has no settings, support has only the decisions, and the owner switches both', async ({
   page,
   nawaina,
   inside,
@@ -358,11 +358,21 @@ test('AC-10 the accountant has no settings, support has no money at all, and the
 
   await page.context().clearCookies();
   await inside('support', '/money');
-  await expect(title(page, 'الرحلات')).toBeVisible();
-  await expect(page.getByText('المال', { exact: true })).toHaveCount(0);
+  // Since S-022 support corrects (MON-15): what waits for a decision, and the balance of one captain.
+  await expect(title(page, 'المال')).toBeVisible();
+  await expect(main(page)).toContainText('تصحيحات تنتظر موافقة ثانية');
+  for (const sums of [
+    'أرصدة الكباتن',
+    'عند الوكلاء',
+    'الوكلاء',
+    'العمولة والحدود',
+    'النقد في المكتب اليوم',
+  ]) {
+    await expect(main(page).getByText(sums, { exact: true })).toHaveCount(0);
+  }
   await go(page, `/captains/${captain.id}`);
   await expect(main(page)).toContainText('أحمد الحلبي');
-  await expect(main(page)).not.toContainText('رصيده');
+  await expect(chip(page, 'رصيده')).toBeVisible();
 
   await page.context().clearCookies();
   await inside('owner', '/team');

@@ -8,7 +8,7 @@ Build the slice $ARGUMENTS and open its pull request. "Done" is defined in `docs
 
 ## Start
 
-Read the slice, its spec and the rules it cites. Check that what it depends on is merged, that no open question decides its outcome, that a slice with a new screen has a drawing the owner approved, linked in the spec (D-021), and for tier T0 that the spec holds the approved list of what the tests prove (D-038). If something is missing, say what and stop.
+Read the slice, its spec and the rules it cites. Check that what it depends on is merged, that no open question decides its outcome, that a slice with a new screen has a drawing the owner approved, linked in the spec (D-021), and for tier T0 that the spec holds the approved list of what the tests prove (D-038). Look for merged tests that the slice makes untrue and that its list does not name, and ask about them now, in one question. If something is missing, say what and stop.
 
 Tell the owner in two sentences what they will have at the end and how you will prove it. Set the slice to `building`.
 

@@ -33,6 +33,10 @@ Numbered, observable from outside, able to fail.
 
 Tier T0 only, in Arabic: one plain sentence per criterion, with its numbers. Approved with the spec (D-038).
 
+## Merged tests that change
+
+Acceptance tests on `main` that the feature makes untrue, in Arabic: file and test, what it says today, what it will say, and whether it lets anything through that it stopped before. The owner approves them with the spec, before the build. "None" after looking, not without.
+
 ## Attackers
 
 Tier T0 only: the rows of [SECURITY.md](../SECURITY.md) that this feature meets, and what stops each.

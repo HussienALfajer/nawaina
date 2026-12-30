@@ -18,6 +18,10 @@ Each one is observable from outside and can fail. Include at least one that is a
 
 - [ ] AC-1: Given …, when …, then …
 
+## Merged tests that change
+
+From the spec, for this slice: file and test, what it says today and what it will say. Approved on YYYY-MM-DD, or "none".
+
 ## Out of scope
 
 What a reader might expect here and will not find, and where it belongs.

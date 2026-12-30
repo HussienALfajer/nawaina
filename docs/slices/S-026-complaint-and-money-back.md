@@ -27,6 +27,14 @@ Whoever paid 200 instead of 150 complains with a number and a deadline, and pays
 - [ ] AC-11: Given a warning, it stays on top until «قرأته» and stops no request. The words are those that were sent.
 - [ ] AC-12: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too.
 
+## Merged tests that change
+
+Proposed on 2026-12-31, not approved yet.
+
+- `apps/admin/acceptance/frame.spec.ts`, «AC-5 support»: one entry more in the menu, «الشكاوى», straight after «المحادثات» as in the drawing (`decideComplaints`). Accountant and captain reviewer stay as they are. It lets nothing more through.
+
+The tests of money that a discount could touch are looked at when S-024 has merged.
+
 ## Out of scope
 
 - The automatic price guarantee (F128).

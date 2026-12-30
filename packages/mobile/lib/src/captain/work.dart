@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:nawaina_api_client/nawaina_api_client.dart' show PaperWarning, WorkSuspension;
+
 import '../customer/map_scene.dart';
 import '../customer/places.dart';
 import '../customer/ride.dart';
@@ -13,6 +15,37 @@ List<Spot> spotsIn(Object? points) => [
 ];
 
 DateTime? _moment(Object? text) => text is String ? DateTime.parse(text) : null;
+
+/// The part of `Work` about the account: whether it is open, and which papers end.
+class Account {
+  Account(this.json)
+    : number = json['account'] as int,
+      news = json['news'] as String?,
+      suspension = json['suspension'] == null
+          ? null
+          : WorkSuspension.fromJson(json['suspension'] as Map<String, dynamic>),
+      warnings = [
+        for (final one in json['warnings'] as List) PaperWarning.fromJson(one as Map<String, dynamic>),
+      ];
+
+  factory Account.ofWork(Map<String, dynamic> work) => Account({
+    for (final part in const ['account', 'news', 'suspension', 'warnings']) part: work[part],
+  });
+
+  static final none = Account(const {'account': 0, 'news': null, 'suspension': null, 'warnings': <Object>[]});
+
+  final Map<String, dynamic> json;
+
+  /// Rises with everything that the office or the captain changes.
+  final int number;
+
+  /// `back` after a suspension, or `car_busy`. Gone when the work begins.
+  final String? news;
+
+  /// Not during a ride: then the server says it afterwards.
+  final WorkSuspension? suspension;
+  final List<PaperWarning> warnings;
+}
 
 /// A ride of another customer that this phone is asked for.
 class Offer {

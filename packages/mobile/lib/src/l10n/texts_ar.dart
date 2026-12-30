@@ -447,7 +447,7 @@ class TextsAr extends Texts {
   String get insurance => 'تأمين السيارة';
 
   @override
-  String get insuranceHint => 'ساري اليوم';
+  String get insuranceHint => 'سارٍ اليوم';
 
   @override
   String get carPhotos => 'صور السيارة';
@@ -2918,4 +2918,308 @@ class TextsAr extends Texts {
 
   @override
   String get voiceTurnOff => 'أسكت صوت الطريق';
+
+  @override
+  String endsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'بعد $days يوم',
+      many: 'بعد $days يومًا',
+      few: 'بعد $days أيام',
+      two: 'بعد يومين',
+      one: 'غدًا',
+      zero: 'اليوم',
+    );
+    return 'تنتهي $_temp0';
+  }
+
+  @override
+  String endedBefore(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'قبل $days يوم',
+      many: 'قبل $days يومًا',
+      few: 'قبل $days أيام',
+      two: 'قبل يومين',
+      one: 'أمس',
+    );
+    return 'انتهت $_temp0';
+  }
+
+  @override
+  String endsOn(String date) {
+    return 'تنتهي في $date';
+  }
+
+  @override
+  String paperWarns(String paper, String when) {
+    return '$paper: $when.';
+  }
+
+  @override
+  String paperEnded(String paper, String when) {
+    return '$paper: $when. قد نوقف حسابك حتى تصل الجديدة.';
+  }
+
+  @override
+  String newerArrived(String paper) {
+    return 'وصلت الجديدة: $paper. نراجعها.';
+  }
+
+  @override
+  String newerSending(String paper) {
+    return '$paper: نرسل الجديدة.';
+  }
+
+  @override
+  String newerWaits(String paper) {
+    return '$paper: الجديدة محفوظة على هاتفك. نرسلها حين يعود الإنترنت.';
+  }
+
+  @override
+  String newerFailed(String paper) {
+    return '$paper: لم تصل الجديدة. هي محفوظة على هاتفك.';
+  }
+
+  @override
+  String newerSentBack(String paper, String why) {
+    return '$paper: نحتاج صورة أخرى. $why';
+  }
+
+  @override
+  String get photographNewer => 'صوّر الجديدة';
+
+  @override
+  String photographNewerOf(String paper) {
+    return 'صوّر الجديدة: $paper';
+  }
+
+  @override
+  String get newerIsHere => 'وصلت';
+
+  @override
+  String newerIsHereWhat(String paper) {
+    return 'نراجع $paper الجديدة، وتجد الجواب هنا.';
+  }
+
+  @override
+  String get fine => 'تمام';
+
+  @override
+  String get backAtWork => 'عدت إلى العمل. شكرًا لصبرك.';
+
+  @override
+  String get newCarBusy => 'سيارتك الجديدة في العمل مع كابتن آخر، فأوقفنا عملك الآن. ابدأ حين يخرج هو.';
+
+  @override
+  String get suspended => 'حسابك موقوف';
+
+  @override
+  String get suspendedWhat => 'لا تصلك طلبات الآن. رحلاتك وحسابك مفتوحة لك.';
+
+  @override
+  String reasonSince(String when, String why) {
+    return 'السبب، $when. $why';
+  }
+
+  @override
+  String get youWrote => 'كتبت لنا';
+
+  @override
+  String get withPicture => 'معه صورة';
+
+  @override
+  String answeredBefore(String date, String time) {
+    return 'يجيبك شخص من الفريق قبل $date، $time.';
+  }
+
+  @override
+  String get answerIsLate => 'تأخرنا عليك، ونعتذر. وصل اعتراضك إلى مدير نوينا نفسه، وهو من يجيبك.';
+
+  @override
+  String get ourAnswer => 'جوابنا على اعتراضك';
+
+  @override
+  String newerThenBack(String paper) {
+    return 'وصلت الجديدة من $paper. نراجعها ثم نعيدك إلى العمل.';
+  }
+
+  @override
+  String newerIsGood(String paper) {
+    return 'قبلنا الجديدة: $paper. بقي أن يقرر الفريق عودتك إلى العمل.';
+  }
+
+  @override
+  String needAnotherBecause(String why) {
+    return 'نحتاج صورة أخرى: $why';
+  }
+
+  @override
+  String get appeal => 'أعترض';
+
+  @override
+  String get appealAgain => 'عندي شيء جديد أقوله';
+
+  @override
+  String get yourAppeal => 'اعتراضك';
+
+  @override
+  String get whySuspended => 'سبب الإيقاف';
+
+  @override
+  String get whatHappened => 'ماذا حدث من جهتك؟';
+
+  @override
+  String get writeAsYouSpeak => 'اكتب كما تتكلم';
+
+  @override
+  String get whatHappenedFirst => 'اكتب ما حدث أولًا';
+
+  @override
+  String get sendAppeal => 'أرسل الاعتراض';
+
+  @override
+  String get addPicture => 'أضف صورة';
+
+  @override
+  String get addPictureWhy => 'إن كان عندك ما يثبت كلامك';
+
+  @override
+  String get onePicture => 'صورة واحدة';
+
+  @override
+  String get pressToRemove => 'اضغط لتزيلها';
+
+  @override
+  String get clearAdd => 'واضحة، أضفها';
+
+  @override
+  String get whatShowsIt => 'ما يثبت كلامك';
+
+  @override
+  String get tipProof => 'محادثة أو ورقة أو مكان، كلها تنفع.';
+
+  @override
+  String get officeChanged => 'تغيّر شيء قبل قليل. هذا حاله الآن.';
+
+  @override
+  String get myPapers => 'وثائقي';
+
+  @override
+  String get myPapersWhat => 'نذكّرك قبل أن تنتهي وثيقة. ولا تظهر صورها على الهاتف حفاظًا عليك.';
+
+  @override
+  String get allValid => 'كلها سارية';
+
+  @override
+  String get reviewingNewer => 'نراجع الجديدة';
+
+  @override
+  String get newerReviewed => 'وصلت الجديدة، ونراجعها';
+
+  @override
+  String get paperOnPhone => 'الجديدة محفوظة على هاتفك';
+
+  @override
+  String get noPapersHere => 'ليس عندنا الآن وثيقة لك لها تاريخ انتهاء.';
+
+  @override
+  String get paperNotThere => 'ليست عندنا بعد';
+
+  @override
+  String paperEndsSoon(String paper) {
+    return '$paper: تنتهي قريبًا';
+  }
+
+  @override
+  String paperHasEnded(String paper) {
+    return '$paper: انتهت';
+  }
+
+  @override
+  String get paperEndsAt => 'تنتهي في';
+
+  @override
+  String get reviewedBy => 'راجعها';
+
+  @override
+  String get teamOfNawaina => 'فريق نوينا';
+
+  @override
+  String get newerIfYouHave => 'إن صارت عندك وثيقة أحدث، فأرسل صورتها. تعمل بالقديمة حتى نراجعها.';
+
+  @override
+  String get sendNewer => 'أرسل الجديدة';
+
+  @override
+  String get aboutMeTitle => 'بياناتي';
+
+  @override
+  String get wholeName => 'الاسم';
+
+  @override
+  String get signInNumber => 'رقم الدخول';
+
+  @override
+  String get customerSeesYou => 'يرى الزبون اسمك الأول وصورتك، فلا يتغيران إلا بعد مراجعتنا.';
+
+  @override
+  String get sendNewPortrait => 'أرسل صورة جديدة';
+
+  @override
+  String get portraitReviewed => 'نراجع صورتك الجديدة. يرى الزبون القديمة حتى نوافق.';
+
+  @override
+  String get portraitOnPhone => 'صورتك الجديدة محفوظة على هاتفك. نرسلها حين يعود الإنترنت.';
+
+  @override
+  String portraitSentBack(String why) {
+    return 'نحتاج صورة أخرى لك. $why';
+  }
+
+  @override
+  String get changedMyCar => 'غيّرت سيارتي';
+
+  @override
+  String get reviewingNewCar => 'نراجع سيارتك الجديدة';
+
+  @override
+  String reviewingNewCarWhat(String model, String plate) {
+    return 'نراجع سيارتك الجديدة: $model، لوحة $plate. تعمل بهذه حتى نوافق ونفحص الجديدة في المكتب.';
+  }
+
+  @override
+  String newCarAfterRide(String model, String plate) {
+    return 'قبلنا سيارتك الجديدة: $model، لوحة $plate. تعمل بها بعد هذه الرحلة.';
+  }
+
+  @override
+  String newCarRefused(String why) {
+    return 'لم نقبل السيارة الجديدة. $why';
+  }
+
+  @override
+  String get goOnWithCarPapers => 'أكمل أوراق السيارة الجديدة';
+
+  @override
+  String get newCar => 'السيارة الجديدة';
+
+  @override
+  String get newCarWhat => 'تعمل بسيارتك الحالية حتى نوافق ونفحص الجديدة.';
+
+  @override
+  String get papersOfNewCar => 'أوراق السيارة الجديدة';
+
+  @override
+  String forTheCar(String model, String plate) {
+    return 'للسيارة $model، لوحة $plate.';
+  }
+
+  @override
+  String get sendForReview => 'أرسلها للمراجعة';
+
+  @override
+  String get correctCar => 'صحّح بيانات السيارة';
 }

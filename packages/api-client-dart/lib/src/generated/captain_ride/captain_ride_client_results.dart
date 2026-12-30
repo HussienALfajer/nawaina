@@ -2,26 +2,9 @@
 
 import '../customer_ride/models/ride_list.dart' as models show RideList;
 import '../phone_sign_in/models/problem.dart' as models show Problem;
-import 'models/about_captain.dart' as models show AboutCaptain;
 import 'models/captain_ride.dart' as models show CaptainRide;
 import 'models/captain_way.dart' as models show CaptainWay;
 import 'models/work.dart' as models show Work;
-
-sealed class GetAboutCaptainResult {}
-
-final class GetAboutCaptain200 implements GetAboutCaptainResult {
-  const GetAboutCaptain200(this.value);
-
-  final models.AboutCaptain value;
-}
-
-final class GetAboutCaptainDefault implements GetAboutCaptainResult {
-  const GetAboutCaptainDefault(this.statusCode, this.value);
-
-  final int statusCode;
-
-  final models.Problem value;
-}
 
 sealed class GetWorkResult {}
 

@@ -1028,25 +1028,6 @@ export type RideAnswer = {
     quoteId?: string;
 };
 
-export type AboutCaptain = {
-    car: CaptainCar;
-    /**
-     * How near a car has to be before the captain can say that it is there.
-     */
-    nearMetres: number;
-    /**
-     * How long a captain waits before «لم يأتِ».
-     */
-    noShowMinutes: number;
-};
-
-export type CaptainCar = {
-    vehicleType: 'taxi' | 'private';
-    model: string;
-    colour: string;
-    plate: string;
-};
-
 export type Work = {
     /**
      * The clock of the server, for the ring.
@@ -1066,6 +1047,22 @@ export type Work = {
      * The present one, or the last one for ten minutes after its end.
      */
     ride: CaptainRide | null;
+    /**
+     * Null during a ride: the captain reads it afterwards.
+     */
+    suspension: CaptainSuspension | null;
+    /**
+     * Papers that end soon or have ended, and those of which another picture is needed.
+     */
+    warnings: Array<PaperWarning>;
+    /**
+     * Until the work begins: the suspension is lifted, or the new car is at work with somebody else.
+     */
+    news: 'back' | 'car_busy' | null;
+    /**
+     * Rises with everything about papers, car and suspension. Ask for `about` again.
+     */
+    account: number;
 };
 
 export type AsksIfHere = {
@@ -1197,6 +1194,51 @@ export type PriceHere = {
 export type WayToPickup = {
     minutes: number;
     line: Array<CityPlace>;
+};
+
+export type CaptainSuspension = {
+    /**
+     * As somebody wrote it. No name of a colleague comes with it.
+     */
+    reason: string;
+    at: string;
+    /**
+     * The paper that ended, when it was for one.
+     */
+    paper: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard' | null;
+    /**
+     * The last one.
+     */
+    appeal: CaptainAppeal | null;
+};
+
+export type CaptainAppeal = {
+    words: string;
+    hasPicture: boolean;
+    at: string;
+    /**
+     * Until then somebody of the team answers, and afterwards only the owner.
+     */
+    answerBy: string;
+    isWithOwner: boolean;
+    /**
+     * Null as long as it waits.
+     */
+    answer: string | null;
+    answeredAt: string | null;
+};
+
+export type PaperWarning = {
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+    /**
+     * In Syrian days. Below zero it has ended.
+     */
+    daysLeft: number;
+    newer: 'arriving' | 'sent' | 'sentBack' | null;
+    /**
+     * Why the newer one was sent back.
+     */
+    reason: string | null;
 };
 
 export type SetWork = {
@@ -1770,9 +1812,9 @@ export type CaptainRow = {
     plate: string;
     vehicleType: 'taxi' | 'private';
     /**
-     * free: at work and without a ride.
+     * free: at work and without a ride. stopped: suspended, also while a ride still runs.
      */
-    state: 'free' | 'ride' | 'off';
+    state: 'free' | 'ride' | 'off' | 'stopped';
     /**
      * Completed ones.
      */
@@ -1788,9 +1830,9 @@ export type CaptainFile = {
     plate: string;
     vehicleType: 'taxi' | 'private';
     /**
-     * free: at work and without a ride.
+     * free: at work and without a ride. stopped: suspended, also while a ride still runs.
      */
-    state: 'free' | 'ride' | 'off';
+    state: 'free' | 'ride' | 'off' | 'stopped';
     /**
      * Completed ones.
      */
@@ -1806,11 +1848,70 @@ export type CaptainFile = {
 };
 
 export type CaptainHistory = {
+    /**
+     * In Syria.
+     */
+    today: string;
+    /**
+     * The open one.
+     */
+    suspension: Suspension | null;
     papers: Array<CaptainPaper>;
     /**
      * Newest first, the application included.
      */
     events: Array<CaptainEvent>;
+};
+
+export type Suspension = {
+    id: string;
+    /**
+     * Send back the one that you saw.
+     */
+    version: number;
+    captain: CaptainName;
+    /**
+     * As the captain reads it.
+     */
+    reason: string;
+    paper: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard' | null;
+    /**
+     * Null for one from before the suspensions had a name.
+     */
+    by: string | null;
+    at: string;
+    /**
+     * Only the owner may answer and lift it, whatever follows.
+     */
+    isWithOwner: boolean;
+    /**
+     * The last one.
+     */
+    appeal: Appeal | null;
+};
+
+export type CaptainName = {
+    id: string;
+    name: string;
+};
+
+export type Appeal = {
+    id: string;
+    at: string;
+    words: string;
+    hasPicture: boolean;
+    /**
+     * From then on only the owner answers (CAP-24).
+     */
+    answerBy: string;
+    /**
+     * It waited longer than that.
+     */
+    isLate: boolean;
+    answer: string | null;
+    outcome: 'kept' | 'lifted' | null;
+    answeredBy: string | null;
+    answeredAt: string | null;
 };
 
 export type CaptainPaper = {
@@ -1821,6 +1922,24 @@ export type CaptainPaper = {
     hasPicture: boolean;
     acceptedBy: string;
     acceptedAt: string;
+    /**
+     * In Syrian days, for one that ends.
+     */
+    daysLeft: number | null;
+    /**
+     * The app warns of it, or it has ended.
+     */
+    endsSoon: boolean;
+    newer: NewerToReview | null;
+};
+
+export type NewerToReview = {
+    id: string;
+    /**
+     * Send back the one that you saw.
+     */
+    version: number;
+    state: 'arriving' | 'sent' | 'sentBack';
 };
 
 export type CaptainEvent = {
@@ -1835,6 +1954,123 @@ export type CaptainEvent = {
      * Which paper, with those about one.
      */
     document: string | null;
+    /**
+     * Why, or what the captain or somebody of us wrote.
+     */
+    words: string | null;
+};
+
+export type SuspensionList = {
+    now: string;
+    suspensions: Array<Suspension>;
+};
+
+export type NewSuspension = {
+    /**
+     * The captain reads it as it is written, without a name.
+     */
+    reason: string;
+    /**
+     * Which one has ended, when it is for that.
+     */
+    paper: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard' | null;
+};
+
+export type OpenedAppeal = {
+    id: string;
+    words: string;
+    /**
+     * In Base64.
+     */
+    picture: string | null;
+};
+
+export type AppealAnswer = {
+    version: number;
+    words: string;
+};
+
+export type ExpiringList = {
+    papers: Array<ExpiringPaper>;
+    /**
+     * In Syria.
+     */
+    today: string;
+    /**
+     * So many days before the end the app warns, three falling numbers.
+     */
+    warnsBefore: Array<number>;
+};
+
+export type ExpiringPaper = {
+    captain: CaptainName;
+    isSuspended: boolean;
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+    /**
+     * When the one that counts ends.
+     */
+    date: string | null;
+    /**
+     * In Syrian days. Below zero it has ended.
+     */
+    daysLeft: number | null;
+    /**
+     * How often the app has shown a warning of it.
+     */
+    reminders: number;
+    /**
+     * What the captain has sent since.
+     */
+    newer: NewerToReview | null;
+};
+
+export type ChangeList = {
+    cars: Array<OtherCarToReview>;
+    portraits: Array<PortraitToReview>;
+    /**
+     * In Syria.
+     */
+    today: string;
+};
+
+export type OtherCarToReview = {
+    id: string;
+    /**
+     * Send back the one that you saw.
+     */
+    version: number;
+    captain: CaptainName;
+    sentAt: string;
+    car: ApplicantCar;
+    /**
+     * What the customers see until this one is accepted.
+     */
+    present: PresentCar;
+    /**
+     * Captains with the same plate and type (CAP-8).
+     */
+    sameCar: Array<OtherCaptain>;
+    papers: Array<ApplicationPaper>;
+};
+
+export type PresentCar = {
+    model: string;
+    plate: string;
+};
+
+export type PortraitToReview = {
+    captain: CaptainName;
+    sentAt: string;
+    /**
+     * The paper that customers see now.
+     */
+    presentId: string | null;
+    newer: NewerToReview;
+};
+
+export type DecidedPaper = {
+    captainId: string;
+    suspension: Suspension | null;
 };
 
 export type JoiningStart = {
@@ -1866,6 +2102,121 @@ export type JoiningPicture = {
      * JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64.
      */
     picture: string;
+};
+
+export type AboutCaptain = {
+    firstName: string;
+    lastName: string;
+    number: string;
+    car: CaptainCar;
+    /**
+     * Those that end.
+     */
+    papers: Array<OwnPaper>;
+    /**
+     * A new one. Customers see the present one until it is accepted.
+     */
+    portrait: NewerPaper | null;
+    change: CarChange | null;
+    /**
+     * Another car that is not finished is erased after so many days.
+     */
+    draftKeptDays: number;
+    /**
+     * How near a car has to be before the captain can say that it is there.
+     */
+    nearMetres: number;
+    /**
+     * How long a captain waits before «لم يأتِ».
+     */
+    noShowMinutes: number;
+    /**
+     * To which `account` of `captain/work` this belongs.
+     */
+    account: number;
+};
+
+export type CaptainCar = {
+    vehicleType: 'taxi' | 'private';
+    model: string;
+    colour: string;
+    plate: string;
+};
+
+export type OwnPaper = {
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+    /**
+     * How many belong to it.
+     */
+    pictures: number;
+    /**
+     * When the one that counts ends. Null as long as none counts.
+     */
+    date: string | null;
+    /**
+     * In Syrian days. Below zero it has ended.
+     */
+    daysLeft: number | null;
+    newer: NewerPaper | null;
+};
+
+export type NewerPaper = {
+    state: 'arriving' | 'sent' | 'sentBack';
+    /**
+     * The parts that are here, from 1.
+     */
+    arrived: Array<number>;
+    /**
+     * Why it was sent back, as somebody wrote it.
+     */
+    reason: string | null;
+};
+
+export type CarChange = {
+    /**
+     * accepted: the captain drives it when the ride has ended.
+     */
+    state: 'draft' | 'sent' | 'accepted' | 'rejected';
+    car: ApplicantCar;
+    /**
+     * In the order in which they are asked for.
+     */
+    papers: Array<CarChangePaper>;
+    /**
+     * Why it was rejected.
+     */
+    reason: string | null;
+};
+
+export type CarChangePaper = {
+    kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+    state: 'missing' | 'arriving' | 'sent' | 'accepted' | 'sentBack';
+    pictures: number;
+    arrived: Array<number>;
+    reason: string | null;
+};
+
+export type CaptainPicture = {
+    /**
+     * JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64.
+     */
+    picture: string;
+};
+
+export type OtherCar = {
+    car: ApplicantCar;
+};
+
+export type ShownReminder = {
+    kind: 'identityCard' | 'drivingLicence' | 'insurance' | 'transportPermit';
+};
+
+export type NewAppeal = {
+    words: string;
+    /**
+     * JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64.
+     */
+    picture: string | null;
 };
 
 export type CreateSignInCodeData = {
@@ -3384,31 +3735,6 @@ export type AnswerRideResponses = {
 
 export type AnswerRideResponse = AnswerRideResponses[keyof AnswerRideResponses];
 
-export type GetAboutCaptainData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/v1/captain/about';
-};
-
-export type GetAboutCaptainErrors = {
-    /**
-     * Refused or failed
-     */
-    default: Problem;
-};
-
-export type GetAboutCaptainError = GetAboutCaptainErrors[keyof GetAboutCaptainErrors];
-
-export type GetAboutCaptainResponses = {
-    /**
-     * What the app keeps
-     */
-    200: AboutCaptain;
-};
-
-export type GetAboutCaptainResponse = GetAboutCaptainResponses[keyof GetAboutCaptainResponses];
-
 export type GetWorkData = {
     body?: never;
     path?: never;
@@ -4597,6 +4923,339 @@ export type ReadCaptainHistoryResponses = {
 
 export type ReadCaptainHistoryResponse = ReadCaptainHistoryResponses[keyof ReadCaptainHistoryResponses];
 
+export type ReadSuspensionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/suspensions';
+};
+
+export type ReadSuspensionsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadSuspensionsError = ReadSuspensionsErrors[keyof ReadSuspensionsErrors];
+
+export type ReadSuspensionsResponses = {
+    /**
+     * The appeals that wait first
+     */
+    200: SuspensionList;
+};
+
+export type ReadSuspensionsResponse = ReadSuspensionsResponses[keyof ReadSuspensionsResponses];
+
+export type SuspendCaptainData = {
+    body: NewSuspension;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captains/{id}/suspend';
+};
+
+export type SuspendCaptainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SuspendCaptainError = SuspendCaptainErrors[keyof SuspendCaptainErrors];
+
+export type SuspendCaptainResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type SuspendCaptainResponse = SuspendCaptainResponses[keyof SuspendCaptainResponses];
+
+export type RestoreCaptainData = {
+    body: SeenVersion;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captains/{id}/restore';
+};
+
+export type RestoreCaptainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RestoreCaptainError = RestoreCaptainErrors[keyof RestoreCaptainErrors];
+
+export type RestoreCaptainResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type RestoreCaptainResponse = RestoreCaptainResponses[keyof RestoreCaptainResponses];
+
+export type OpenAppealData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/appeals/{id}';
+};
+
+export type OpenAppealErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type OpenAppealError = OpenAppealErrors[keyof OpenAppealErrors];
+
+export type OpenAppealResponses = {
+    /**
+     * With its picture
+     */
+    200: OpenedAppeal;
+};
+
+export type OpenAppealResponse = OpenAppealResponses[keyof OpenAppealResponses];
+
+export type KeepSuspensionData = {
+    body: AppealAnswer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/appeals/{id}/answer';
+};
+
+export type KeepSuspensionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type KeepSuspensionError = KeepSuspensionErrors[keyof KeepSuspensionErrors];
+
+export type KeepSuspensionResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type KeepSuspensionResponse = KeepSuspensionResponses[keyof KeepSuspensionResponses];
+
+export type ReadExpiringData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/expiring';
+};
+
+export type ReadExpiringErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadExpiringError = ReadExpiringErrors[keyof ReadExpiringErrors];
+
+export type ReadExpiringResponses = {
+    /**
+     * The first to end on top
+     */
+    200: ExpiringList;
+};
+
+export type ReadExpiringResponse = ReadExpiringResponses[keyof ReadExpiringResponses];
+
+export type ReadChangesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/changes';
+};
+
+export type ReadChangesErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadChangesError = ReadChangesErrors[keyof ReadChangesErrors];
+
+export type ReadChangesResponses = {
+    /**
+     * Other cars and portraits
+     */
+    200: ChangeList;
+};
+
+export type ReadChangesResponse = ReadChangesResponses[keyof ReadChangesResponses];
+
+export type AcceptOtherCarData = {
+    body: SeenVersion;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/changes/{id}/accept';
+};
+
+export type AcceptOtherCarErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AcceptOtherCarError = AcceptOtherCarErrors[keyof AcceptOtherCarErrors];
+
+export type AcceptOtherCarResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type AcceptOtherCarResponse = AcceptOtherCarResponses[keyof AcceptOtherCarResponses];
+
+export type RejectOtherCarData = {
+    body: RefusalReason;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/changes/{id}/reject';
+};
+
+export type RejectOtherCarErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RejectOtherCarError = RejectOtherCarErrors[keyof RejectOtherCarErrors];
+
+export type RejectOtherCarResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type RejectOtherCarResponse = RejectOtherCarResponses[keyof RejectOtherCarResponses];
+
+export type AcceptNewerPaperData = {
+    body: AcceptedPaper;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captain-papers/{id}/accept';
+};
+
+export type AcceptNewerPaperErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AcceptNewerPaperError = AcceptNewerPaperErrors[keyof AcceptNewerPaperErrors];
+
+export type AcceptNewerPaperResponses = {
+    /**
+     * Whose it is, and the suspension that was for this paper, once it is accepted
+     */
+    200: DecidedPaper;
+};
+
+export type AcceptNewerPaperResponse = AcceptNewerPaperResponses[keyof AcceptNewerPaperResponses];
+
+export type SendNewerPaperBackData = {
+    body: RefusalReason;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captain-papers/{id}/send-back';
+};
+
+export type SendNewerPaperBackErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendNewerPaperBackError = SendNewerPaperBackErrors[keyof SendNewerPaperBackErrors];
+
+export type SendNewerPaperBackResponses = {
+    /**
+     * Whose it is, and the suspension that was for this paper, once it is accepted
+     */
+    200: DecidedPaper;
+};
+
+export type SendNewerPaperBackResponse = SendNewerPaperBackResponses[keyof SendNewerPaperBackResponses];
+
 export type WithdrawJoiningData = {
     body?: never;
     headers: {
@@ -4841,3 +5500,220 @@ export type JoinAgainResponses = {
 };
 
 export type JoinAgainResponse = JoinAgainResponses[keyof JoinAgainResponses];
+
+export type GetAboutCaptainData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/captain/about';
+};
+
+export type GetAboutCaptainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetAboutCaptainError = GetAboutCaptainErrors[keyof GetAboutCaptainErrors];
+
+export type GetAboutCaptainResponses = {
+    /**
+     * What the app keeps, as it is now
+     */
+    200: AboutCaptain;
+};
+
+export type GetAboutCaptainResponse = GetAboutCaptainResponses[keyof GetAboutCaptainResponses];
+
+export type SendNewerPaperData = {
+    body: CaptainPicture;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        kind: 'portrait' | 'identityCard' | 'drivingLicence' | 'insurance' | 'transportPermit';
+        part: number;
+    };
+    query?: never;
+    url: '/v1/captain/documents/{kind}/pictures/{part}';
+};
+
+export type SendNewerPaperErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendNewerPaperError = SendNewerPaperErrors[keyof SendNewerPaperErrors];
+
+export type SendNewerPaperResponses = {
+    /**
+     * What the app keeps, as it is now
+     */
+    200: AboutCaptain;
+};
+
+export type SendNewerPaperResponse = SendNewerPaperResponses[keyof SendNewerPaperResponses];
+
+export type NameOtherCarData = {
+    body: OtherCar;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/captain/car-change';
+};
+
+export type NameOtherCarErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type NameOtherCarError = NameOtherCarErrors[keyof NameOtherCarErrors];
+
+export type NameOtherCarResponses = {
+    /**
+     * What the app keeps, as it is now
+     */
+    200: AboutCaptain;
+};
+
+export type NameOtherCarResponse = NameOtherCarResponses[keyof NameOtherCarResponses];
+
+export type SendOtherCarPaperData = {
+    body: CaptainPicture;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        kind: 'carPapers' | 'carPhotos' | 'insurance' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard';
+        part: number;
+    };
+    query?: never;
+    url: '/v1/captain/car-change/documents/{kind}/pictures/{part}';
+};
+
+export type SendOtherCarPaperErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendOtherCarPaperError = SendOtherCarPaperErrors[keyof SendOtherCarPaperErrors];
+
+export type SendOtherCarPaperResponses = {
+    /**
+     * What the app keeps, as it is now
+     */
+    200: AboutCaptain;
+};
+
+export type SendOtherCarPaperResponse = SendOtherCarPaperResponses[keyof SendOtherCarPaperResponses];
+
+export type SendOtherCarData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/captain/car-change/send';
+};
+
+export type SendOtherCarErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SendOtherCarError = SendOtherCarErrors[keyof SendOtherCarErrors];
+
+export type SendOtherCarResponses = {
+    /**
+     * What the app keeps, as it is now
+     */
+    200: AboutCaptain;
+};
+
+export type SendOtherCarResponse = SendOtherCarResponses[keyof SendOtherCarResponses];
+
+export type ShowedReminderData = {
+    body: ShownReminder;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/captain/reminders';
+};
+
+export type ShowedReminderErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowedReminderError = ShowedReminderErrors[keyof ShowedReminderErrors];
+
+export type ShowedReminderResponses = {
+    /**
+     * Counted, when a step was due
+     */
+    204: void;
+};
+
+export type ShowedReminderResponse = ShowedReminderResponses[keyof ShowedReminderResponses];
+
+export type AppealData = {
+    body: NewAppeal;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/captain/appeals';
+};
+
+export type AppealErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AppealError = AppealErrors[keyof AppealErrors];
+
+export type AppealResponses = {
+    /**
+     * Everything this app shows
+     */
+    200: Work;
+};
+
+export type AppealResponse = AppealResponses[keyof AppealResponses];

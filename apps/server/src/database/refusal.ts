@@ -38,6 +38,8 @@ const STATUS: Record<RefusalCode, number> = {
   picture_unreadable: 400,
   picture_too_large: 413,
   car_busy: 409,
+  suspended: 409,
+  appeal_with_owner: 403,
   joining_closed: 403,
 };
 

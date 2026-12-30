@@ -3,6 +3,7 @@ import { startTestEnvironment } from '@nawaina/test-environment';
 import { setWords } from '@nawaina/test-environment/captains';
 import { withoutSharedLimits } from '@nawaina/test-environment/phones';
 import { openAccount } from '@nawaina/test-environment/staff';
+import { startRides } from '../rides/world.ts';
 
 export async function startOffice() {
   const nawaina = await startTestEnvironment({ development: true });
@@ -22,4 +23,12 @@ export async function withoutLine(
   await query(`create trigger no_line before insert on audit_log for each row
     when (new.action = '${action}') execute function no_line()`);
   return () => query('drop function no_line cascade');
+}
+
+/** S-018: the same office in an Azaz with prices, for what happens to captains who drive already. */
+export async function startWorkingOffice() {
+  const rides = await startRides();
+  const reviewer = await openAccount(rides.nawaina, 'captainReviewer', 'جمال');
+  await setWords(rides.nawaina, 'officeAddress', 'شارع مخترع 1');
+  return { ...rides, reviewer };
 }

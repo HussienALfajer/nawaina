@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show Home, Landmark, RideSummary;
+import 'package:nawaina_api_client/nawaina_api_client.dart' show AboutCaptain, Home, Landmark, RideSummary;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../customer/map_scene.dart';
@@ -9,6 +9,7 @@ import '../personal_shelf.dart';
 import 'joining/kept_joining.dart';
 import 'way_voice.dart' show VoiceChoice;
 import 'work.dart';
+import 'working/kept_working.dart';
 
 /// What the phone of a captain still knows without internet, and after the system has closed the app: the ride with
 /// its way, and every step that has not arrived yet.
@@ -23,6 +24,9 @@ class KeptCaptain implements Kept {
 
   /// Of somebody who is no captain yet: their application, and the pictures that have not arrived.
   late final joining = KeptJoining(_shelf);
+
+  /// The papers that a captain sends while working, as long as they have not arrived.
+  late final working = KeptWorking(_shelf);
 
   /// The ride as the server said it last, without what has not arrived yet.
   CaptainRide? ride;
@@ -46,7 +50,10 @@ class KeptCaptain implements Kept {
 
   List<Step> steps = const [];
   List<RideSummary> rides = const [];
-  Map<String, dynamic>? about;
+  AboutCaptain? about;
+
+  /// Whether the account is open, and what the office waits for.
+  Account account = Account.none;
 
   Home? home;
   List<Landmark> landmarks = const [];
@@ -74,6 +81,7 @@ class KeptCaptain implements Kept {
   static const _steps = 'nawaina-steps';
   static const _rides = 'nawaina-rides';
   static const _about = 'nawaina-about';
+  static const _account = 'nawaina-account';
   static const _home = 'nawaina-home';
   static const _landmarks = 'nawaina-landmarks';
   static const _prepared = 'nawaina-prepared';
@@ -127,7 +135,9 @@ class KeptCaptain implements Kept {
           kept.rides = [for (final ride in json as List) RideSummary.fromJson(ride as Map<String, dynamic>)],
     );
     read(KeptJoining.name, mine[KeptJoining.name], kept.joining.read);
-    read(_about, mine[_about], (json) => kept.about = json as Map<String, dynamic>);
+    read(KeptWorking.name, mine[KeptWorking.name], kept.working.read);
+    read(_about, mine[_about], (json) => kept.about = AboutCaptain.fromJson(json as Map<String, dynamic>));
+    read(_account, mine[_account], (json) => kept.account = Account(json as Map<String, dynamic>));
     read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));
     read(_landmarks, open.getString(_landmarks), (json) {
       kept
@@ -160,7 +170,8 @@ class KeptCaptain implements Kept {
       _shelf.write(_steps, (steps = value).isEmpty ? null : [for (final step in value) step.json]);
   Future<void> keepRides(List<RideSummary> value) =>
       _shelf.write(_rides, [for (final ride in rides = value) ride.toJson()]);
-  Future<void> keepAbout(Map<String, dynamic> value) => _shelf.write(_about, about = value);
+  Future<void> keepAbout(AboutCaptain value) => _shelf.write(_about, (about = value).toJson());
+  Future<void> keepAccount(Account value) => _shelf.write(_account, (account = value).json);
 
   Future<void> keepHome(Home value) async => _open?.setString(_home, jsonEncode((home = value).toJson()));
   Future<void> keepLandmarks(List<Landmark> value, String? mark) async {
@@ -182,6 +193,7 @@ class KeptCaptain implements Kept {
   @override
   Future<void> end() {
     joining.end();
+    working.end();
     return _shelf.end();
   }
 }

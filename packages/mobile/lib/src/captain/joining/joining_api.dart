@@ -13,7 +13,7 @@ const joiningConsentVersion = '2026-12-29';
 const recordConsentVersion = '2026-12-29';
 
 /// A picture of a paper is heavy, and the network of many who apply is slow.
-const _pictureTakes = Duration(seconds: 90);
+const pictureTakes = Duration(seconds: 90);
 
 /// What an applicant asks our server. No answer has a picture in it.
 class JoiningApi extends PersonApi {
@@ -53,7 +53,7 @@ class JoiningApi extends PersonApi {
 
   Future<Answer<Joining>> photograph(PaperKind kind, int part, Uint8List picture, {required String key}) =>
       ask(
-        within: _pictureTakes,
+        within: pictureTakes,
         (givenUp) => _joining.sendPaperPicture(
           idempotencyKey: key,
           kind: SendPaperPictureKind.fromJson(kind.name),

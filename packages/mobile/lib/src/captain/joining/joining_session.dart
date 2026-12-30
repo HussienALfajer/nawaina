@@ -9,31 +9,9 @@ import '../../api.dart';
 import '../kept.dart';
 import 'joining_api.dart';
 import 'kept_joining.dart';
+import 'kept_pictures.dart';
+import 'paper_now.dart';
 import 'papers.dart';
-
-/// How a paper stands for the person: what the server has and what still waits on this phone, seen together.
-enum PaperLook { missing, begun, sending, waits, failed, arrived, accepted, sentBack, toBring }
-
-class PaperNow {
-  const PaperNow(this.kind, this.look, {required this.lacks, this.reason, this.isUnderway = false});
-  final PaperKind kind;
-  final PaperLook look;
-
-  /// The pictures that nobody has taken yet, from 1.
-  final List<int> lacks;
-
-  /// Why it was sent back.
-  final String? reason;
-
-  /// It was sent back, and all of the new pictures are on this phone.
-  final bool isUnderway;
-
-  /// Nobody has to do anything about it now.
-  bool get isReady => switch (look) {
-    PaperLook.missing || PaperLook.begun || PaperLook.failed || PaperLook.sentBack => false,
-    _ => true,
-  };
-}
 
 /// The application of the person on this phone. Pictures go out one after the other, by themselves, as soon as there
 /// is a network; everything else needs an answer at once.
@@ -183,13 +161,18 @@ class JoiningSession extends ChangeNotifier {
   /// Papers of another car, and those that the application does not ask for any more.
   Future<void> _dropWhatIsOfNoUse() async {
     final now = joining!;
-    final mark = carMark(now);
+    final mark = _markOf(now);
     final needed = {for (final paper in now.papers) paper.kind.toJson()};
     await kept.drop([
       for (final one in kept.waiting)
         if (!needed.contains(one.kind.name) || one.car != null && one.car != mark) one,
     ]);
   }
+
+  static String? _markOf(Joining? joining) => switch (joining?.car) {
+    null => null,
+    final car => carMark(type: car.type.toJson(), isOwn: car.isOwn, plate: car.plate),
+  };
 
   // --- the papers
 
@@ -208,46 +191,22 @@ class JoiningSession extends ChangeNotifier {
       for (final one in kept.waiting)
         if (one.kind == kind) one.part,
     };
-    final state = paper.state;
     if (kind == PaperKind.criminalRecord && here.isEmpty) {
       // The answer is on its way, and the person has already gone on.
       if (kept.consent case (isGiven: false, key: _)) {
         return const PaperNow(PaperKind.criminalRecord, PaperLook.toBring, lacks: []);
       }
     }
-    // A picture for a paper that was sent back, or that has ended, begins it anew.
-    final isOpen = state == JoiningPaperState.arriving || state == JoiningPaperState.sent;
-    final lacks = [
-      for (var part = 1; part <= paper.pictures; part += 1)
-        if (!here.contains(part) && !(isOpen && paper.arrived.contains(part))) part,
-    ];
-    if (here.isEmpty) {
-      return PaperNow(
-        kind,
-        switch (state) {
-          JoiningPaperState.sent => PaperLook.arrived,
-          JoiningPaperState.accepted => PaperLook.accepted,
-          JoiningPaperState.sentBack => PaperLook.sentBack,
-          JoiningPaperState.toBring => PaperLook.toBring,
-          JoiningPaperState.arriving => PaperLook.begun,
-          _ => PaperLook.missing,
-        },
-        lacks: state == JoiningPaperState.sent || state == JoiningPaperState.accepted ? const [] : lacks,
-        reason: paper.reason,
-      );
-    }
-    return PaperNow(
+    return PaperNow.of(
       kind,
-      _failed.contains(kind)
-          ? PaperLook.failed
-          : lacks.isNotEmpty && state != JoiningPaperState.sent
-          ? PaperLook.begun
-          : isOffline
-          ? PaperLook.waits
-          : PaperLook.sending,
-      lacks: lacks,
+      pictures: paper.pictures,
+      arrived: paper.arrived,
+      state: paper.state.toJson(),
       reason: paper.reason,
-      isUnderway: isSent && lacks.isEmpty,
+      here: here,
+      hasFailed: _failed.contains(kind),
+      isOffline: isOffline,
+      isSent: isSent,
     );
   }
 
@@ -271,7 +230,7 @@ class JoiningSession extends ChangeNotifier {
         kind: kind,
         part: part,
         key: const Uuid().v4(),
-        car: kind.isOfCar ? carMark(joining) : null,
+        car: kind.isOfCar ? _markOf(joining) : null,
       ),
       picture,
     );

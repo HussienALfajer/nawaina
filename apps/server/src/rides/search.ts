@@ -122,7 +122,6 @@ export class Search implements OnApplicationBootstrap, OnModuleDestroy {
       ])
       .where('r.id', '=', rideId)
       .where('r.state', '=', 'searching')
-      .where('k.is_active', '=', true)
       // The same number may be a customer and a captain. Nobody drives themselves.
       .whereRef('k.number', '<>', 'c.number')
       .where(isFree(positionFreshSeconds))

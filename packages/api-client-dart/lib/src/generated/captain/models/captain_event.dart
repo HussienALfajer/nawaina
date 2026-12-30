@@ -11,6 +11,9 @@ class CaptainEvent {
 
     /// Which paper, with those about one.
     required this.document,
+
+    /// Why, or what the captain or somebody of us wrote.
+    required this.words,
     this.additionalProperties = const {},
   });
 
@@ -18,12 +21,16 @@ class CaptainEvent {
     if (!json.containsKey("document")) {
       throw ArgumentError("Missing required property: document");
     }
+    if (!json.containsKey("words")) {
+      throw ArgumentError("Missing required property: words");
+    }
     return CaptainEvent(
       id: json["id"] as String,
       at: DateTime.parse(json["at"] as String).toUtc(),
       who: json["who"] as String,
       action: json["action"] as String,
       document: json["document"] as String?,
+      words: json["words"] as String?,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -43,7 +50,17 @@ class CaptainEvent {
   /// Which paper, with those about one.
   final String? document;
 
-  static const _knownKeys = <String>{"id", "at", "who", "action", "document"};
+  /// Why, or what the captain or somebody of us wrote.
+  final String? words;
+
+  static const _knownKeys = <String>{
+    "id",
+    "at",
+    "who",
+    "action",
+    "document",
+    "words",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -55,5 +72,6 @@ class CaptainEvent {
     "who": this.who,
     "action": this.action,
     "document": this.document,
+    "words": this.words,
   };
 }

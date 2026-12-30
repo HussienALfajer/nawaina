@@ -2511,43 +2511,6 @@
         ]
       }
     },
-    "/v1/captain/about": {
-      "get": {
-        "operationId": "getAboutCaptain",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "What the app keeps",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AboutCaptain"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Refused or failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "",
-        "tags": [
-          "CaptainRide"
-        ]
-      }
-    },
     "/v1/captain/work": {
       "get": {
         "description": "What `GET /v1/live` sends to a captain, for a phone that cannot hold a connection.",
@@ -4684,6 +4647,551 @@
         ]
       }
     },
+    "/v1/admin/suspensions": {
+      "get": {
+        "operationId": "readSuspensions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The appeals that wait first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuspensionList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/captains/{id}/suspend": {
+      "post": {
+        "description": "No offer reaches them from now on. A ride runs to its end.",
+        "operationId": "suspendCaptain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSuspension"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/captains/{id}/restore": {
+      "post": {
+        "description": "Answers an appeal that waits, and starts no work. After 48 hours only the owner.",
+        "operationId": "restoreCaptain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/appeals/{id}": {
+      "get": {
+        "description": "Writes a line in the log before it answers.",
+        "operationId": "openAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "With its picture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedAppeal"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/appeals/{id}/answer": {
+      "post": {
+        "description": "The suspension stays. After 48 hours only the owner (CAP-24).",
+        "operationId": "keepSuspension",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/expiring": {
+      "get": {
+        "operationId": "readExpiring",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The first to end on top",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiringList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/changes": {
+      "get": {
+        "operationId": "readChanges",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Other cars and portraits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/changes/{id}/accept": {
+      "post": {
+        "description": "Papers and car are good. During a ride it waits for the end.",
+        "operationId": "acceptOtherCar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/changes/{id}/reject": {
+      "post": {
+        "description": "Its papers go at once.",
+        "operationId": "rejectOtherCar",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefusalReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/captain-papers/{id}/accept": {
+      "post": {
+        "description": "It takes the place of the old one, which is erased.",
+        "operationId": "acceptNewerPaper",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptedPaper"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whose it is, and the suspension that was for this paper, once it is accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecidedPaper"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
+    "/v1/admin/captain-papers/{id}/send-back": {
+      "post": {
+        "description": "The old one counts on.",
+        "operationId": "sendNewerPaperBack",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefusalReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Whose it is, and the suspension that was for this paper, once it is accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecidedPaper"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Watch"
+        ]
+      }
+    },
     "/v1/joining": {
       "post": {
         "description": "With the token of a number without a captain. Agrees that we keep names and papers (INV-12).",
@@ -5126,6 +5634,429 @@
         "summary": "",
         "tags": [
           "Joining"
+        ]
+      }
+    },
+    "/v1/captain/about": {
+      "get": {
+        "operationId": "getAboutCaptain",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "What the app keeps, as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutCaptain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Working"
+        ]
+      }
+    },
+    "/v1/captain/documents/{kind}/pictures/{part}": {
+      "put": {
+        "description": "The same key with the same picture does its work once. The old paper counts until a person accepts.",
+        "operationId": "sendNewerPaper",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "portrait",
+                "identityCard",
+                "drivingLicence",
+                "insurance",
+                "transportPermit"
+              ]
+            }
+          },
+          {
+            "name": "part",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptainPicture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the app keeps, as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutCaptain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Working"
+        ]
+      }
+    },
+    "/v1/captain/car-change": {
+      "put": {
+        "description": "Another plate, type or owner erases the papers that were sent for it.",
+        "operationId": "nameOtherCar",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtherCar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the app keeps, as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutCaptain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Working"
+        ]
+      }
+    },
+    "/v1/captain/car-change/documents/{kind}/pictures/{part}": {
+      "put": {
+        "operationId": "sendOtherCarPaper",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "carPapers",
+                "carPhotos",
+                "insurance",
+                "transportPermit",
+                "ownerConsent",
+                "ownerIdentityCard"
+              ]
+            }
+          },
+          {
+            "name": "part",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptainPicture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What the app keeps, as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutCaptain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Working"
+        ]
+      }
+    },
+    "/v1/captain/car-change/send": {
+      "post": {
+        "operationId": "sendOtherCar",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the app keeps, as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutCaptain"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Working"
+        ]
+      }
+    },
+    "/v1/captain/reminders": {
+      "post": {
+        "description": "The app has shown that this paper ends.",
+        "operationId": "showedReminder",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShownReminder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Counted, when a step was due"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Working"
+        ]
+      }
+    },
+    "/v1/captain/appeals": {
+      "post": {
+        "description": "One waits at a time (CAP-20).",
+        "operationId": "appeal",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAppeal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Everything this app shows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Work"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Working"
         ]
       }
     }
@@ -8236,58 +9167,6 @@
           "answer"
         ]
       },
-      "AboutCaptain": {
-        "type": "object",
-        "properties": {
-          "car": {
-            "$ref": "#/components/schemas/CaptainCar"
-          },
-          "nearMetres": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "How near a car has to be before the captain can say that it is there."
-          },
-          "noShowMinutes": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991,
-            "description": "How long a captain waits before «لم يأتِ»."
-          }
-        },
-        "required": [
-          "car",
-          "nearMetres",
-          "noShowMinutes"
-        ]
-      },
-      "CaptainCar": {
-        "type": "object",
-        "properties": {
-          "vehicleType": {
-            "type": "string",
-            "enum": [
-              "taxi",
-              "private"
-            ]
-          },
-          "model": {
-            "type": "string"
-          },
-          "colour": {
-            "type": "string"
-          },
-          "plate": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "vehicleType",
-          "model",
-          "colour",
-          "plate"
-        ]
-      },
       "Work": {
         "type": "object",
         "properties": {
@@ -8338,6 +9217,39 @@
                 "$ref": "#/components/schemas/CaptainRide"
               }
             ]
+          },
+          "suspension": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null during a ride: the captain reads it afterwards.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptainSuspension"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaperWarning"
+            },
+            "description": "Papers that end soon or have ended, and those of which another picture is needed."
+          },
+          "news": {
+            "nullable": true,
+            "description": "Until the work begins: the suspension is lifted, or the new car is at work with somebody else.",
+            "type": "string",
+            "enum": [
+              "back",
+              "car_busy",
+              null
+            ]
+          },
+          "account": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Rises with everything about papers, car and suspension. Ask for `about` again."
           }
         },
         "required": [
@@ -8346,7 +9258,11 @@
           "asksIfHere",
           "offer",
           "lastOffer",
-          "ride"
+          "ride",
+          "suspension",
+          "warnings",
+          "news",
+          "account"
         ]
       },
       "AsksIfHere": {
@@ -8778,6 +9694,146 @@
         "required": [
           "minutes",
           "line"
+        ]
+      },
+      "CaptainSuspension": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "As somebody wrote it. No name of a colleague comes with it."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "paper": {
+            "nullable": true,
+            "description": "The paper that ended, when it was for one.",
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard",
+              null
+            ]
+          },
+          "appeal": {
+            "type": "object",
+            "nullable": true,
+            "description": "The last one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CaptainAppeal"
+              }
+            ]
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "paper",
+          "appeal"
+        ]
+      },
+      "CaptainAppeal": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string"
+          },
+          "hasPicture": {
+            "type": "boolean"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Until then somebody of the team answers, and afterwards only the owner."
+          },
+          "isWithOwner": {
+            "type": "boolean"
+          },
+          "answer": {
+            "nullable": true,
+            "description": "Null as long as it waits.",
+            "type": "string"
+          },
+          "answeredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "words",
+          "hasPicture",
+          "at",
+          "answerBy",
+          "isWithOwner",
+          "answer",
+          "answeredAt"
+        ]
+      },
+      "PaperWarning": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard"
+            ]
+          },
+          "daysLeft": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In Syrian days. Below zero it has ended."
+          },
+          "newer": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "arriving",
+              "sent",
+              "sentBack",
+              null
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why the newer one was sent back.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "daysLeft",
+          "newer",
+          "reason"
         ]
       },
       "SetWork": {
@@ -10461,9 +11517,10 @@
             "enum": [
               "free",
               "ride",
-              "off"
+              "off",
+              "stopped"
             ],
-            "description": "free: at work and without a ride."
+            "description": "free: at work and without a ride. stopped: suspended, also while a ride still runs."
           },
           "rides": {
             "type": "integer",
@@ -10521,9 +11578,10 @@
             "enum": [
               "free",
               "ride",
-              "off"
+              "off",
+              "stopped"
             ],
-            "description": "free: at work and without a ride."
+            "description": "free: at work and without a ride. stopped: suspended, also while a ride still runs."
           },
           "rides": {
             "type": "integer",
@@ -10573,6 +11631,22 @@
       "CaptainHistory": {
         "type": "object",
         "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "In Syria."
+          },
+          "suspension": {
+            "type": "object",
+            "nullable": true,
+            "description": "The open one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Suspension"
+              }
+            ]
+          },
           "papers": {
             "type": "array",
             "items": {
@@ -10588,8 +11662,168 @@
           }
         },
         "required": [
+          "today",
+          "suspension",
           "papers",
           "events"
+        ]
+      },
+      "Suspension": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Send back the one that you saw."
+          },
+          "captain": {
+            "$ref": "#/components/schemas/CaptainName"
+          },
+          "reason": {
+            "type": "string",
+            "description": "As the captain reads it."
+          },
+          "paper": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard",
+              null
+            ]
+          },
+          "by": {
+            "nullable": true,
+            "description": "Null for one from before the suspensions had a name.",
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isWithOwner": {
+            "type": "boolean",
+            "description": "Only the owner may answer and lift it, whatever follows."
+          },
+          "appeal": {
+            "type": "object",
+            "nullable": true,
+            "description": "The last one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Appeal"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "captain",
+          "reason",
+          "paper",
+          "by",
+          "at",
+          "isWithOwner",
+          "appeal"
+        ]
+      },
+      "CaptainName": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "Appeal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "words": {
+            "type": "string"
+          },
+          "hasPicture": {
+            "type": "boolean"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "From then on only the owner answers (CAP-24)."
+          },
+          "isLate": {
+            "type": "boolean",
+            "description": "It waited longer than that."
+          },
+          "answer": {
+            "nullable": true,
+            "type": "string"
+          },
+          "outcome": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "kept",
+              "lifted",
+              null
+            ]
+          },
+          "answeredBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "answeredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "words",
+          "hasPicture",
+          "answerBy",
+          "isLate",
+          "answer",
+          "outcome",
+          "answeredBy",
+          "answeredAt"
         ]
       },
       "CaptainPaper": {
@@ -10636,6 +11870,26 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "daysLeft": {
+            "nullable": true,
+            "description": "In Syrian days, for one that ends.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "endsSoon": {
+            "type": "boolean",
+            "description": "The app warns of it, or it has ended."
+          },
+          "newer": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewerToReview"
+              }
+            ]
           }
         },
         "required": [
@@ -10645,7 +11899,39 @@
           "isValid",
           "hasPicture",
           "acceptedBy",
-          "acceptedAt"
+          "acceptedAt",
+          "daysLeft",
+          "endsSoon",
+          "newer"
+        ]
+      },
+      "NewerToReview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Send back the one that you saw."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "arriving",
+              "sent",
+              "sentBack"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "state"
         ]
       },
       "CaptainEvent": {
@@ -10670,6 +11956,11 @@
             "nullable": true,
             "description": "Which paper, with those about one.",
             "type": "string"
+          },
+          "words": {
+            "nullable": true,
+            "description": "Why, or what the captain or somebody of us wrote.",
+            "type": "string"
           }
         },
         "required": [
@@ -10677,7 +11968,354 @@
           "at",
           "who",
           "action",
-          "document"
+          "document",
+          "words"
+        ]
+      },
+      "SuspensionList": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "suspensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Suspension"
+            }
+          }
+        },
+        "required": [
+          "now",
+          "suspensions"
+        ]
+      },
+      "NewSuspension": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$",
+            "description": "The captain reads it as it is written, without a name."
+          },
+          "paper": {
+            "nullable": true,
+            "description": "Which one has ended, when it is for that.",
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard",
+              null
+            ]
+          }
+        },
+        "required": [
+          "reason",
+          "paper"
+        ]
+      },
+      "OpenedAppeal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "words": {
+            "type": "string"
+          },
+          "picture": {
+            "nullable": true,
+            "description": "In Base64.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "words",
+          "picture"
+        ]
+      },
+      "AppealAnswer": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "^(?:\\n|[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069])*$"
+          }
+        },
+        "required": [
+          "version",
+          "words"
+        ]
+      },
+      "ExpiringList": {
+        "type": "object",
+        "properties": {
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpiringPaper"
+            }
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "In Syria."
+          },
+          "warnsBefore": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "So many days before the end the app warns, three falling numbers."
+          }
+        },
+        "required": [
+          "papers",
+          "today",
+          "warnsBefore"
+        ]
+      },
+      "ExpiringPaper": {
+        "type": "object",
+        "properties": {
+          "captain": {
+            "$ref": "#/components/schemas/CaptainName"
+          },
+          "isSuspended": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard"
+            ]
+          },
+          "date": {
+            "nullable": true,
+            "description": "When the one that counts ends.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "daysLeft": {
+            "nullable": true,
+            "description": "In Syrian days. Below zero it has ended.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reminders": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How often the app has shown a warning of it."
+          },
+          "newer": {
+            "type": "object",
+            "nullable": true,
+            "description": "What the captain has sent since.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewerToReview"
+              }
+            ]
+          }
+        },
+        "required": [
+          "captain",
+          "isSuspended",
+          "kind",
+          "date",
+          "daysLeft",
+          "reminders",
+          "newer"
+        ]
+      },
+      "ChangeList": {
+        "type": "object",
+        "properties": {
+          "cars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OtherCarToReview"
+            }
+          },
+          "portraits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortraitToReview"
+            }
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+            "description": "In Syria."
+          }
+        },
+        "required": [
+          "cars",
+          "portraits",
+          "today"
+        ]
+      },
+      "OtherCarToReview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Send back the one that you saw."
+          },
+          "captain": {
+            "$ref": "#/components/schemas/CaptainName"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "car": {
+            "$ref": "#/components/schemas/ApplicantCar"
+          },
+          "present": {
+            "description": "What the customers see until this one is accepted.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PresentCar"
+              }
+            ]
+          },
+          "sameCar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OtherCaptain"
+            },
+            "description": "Captains with the same plate and type (CAP-8)."
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationPaper"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "captain",
+          "sentAt",
+          "car",
+          "present",
+          "sameCar",
+          "papers"
+        ]
+      },
+      "PresentCar": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "plate"
+        ]
+      },
+      "PortraitToReview": {
+        "type": "object",
+        "properties": {
+          "captain": {
+            "$ref": "#/components/schemas/CaptainName"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "presentId": {
+            "nullable": true,
+            "description": "The paper that customers see now.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "newer": {
+            "$ref": "#/components/schemas/NewerToReview"
+          }
+        },
+        "required": [
+          "captain",
+          "sentAt",
+          "presentId",
+          "newer"
+        ]
+      },
+      "DecidedPaper": {
+        "type": "object",
+        "properties": {
+          "captainId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "suspension": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Suspension"
+              }
+            ]
+          }
+        },
+        "required": [
+          "captainId",
+          "suspension"
         ]
       },
       "JoiningStart": {
@@ -10753,6 +12391,359 @@
           }
         },
         "required": [
+          "picture"
+        ]
+      },
+      "AboutCaptain": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "car": {
+            "$ref": "#/components/schemas/CaptainCar"
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnPaper"
+            },
+            "description": "Those that end."
+          },
+          "portrait": {
+            "type": "object",
+            "nullable": true,
+            "description": "A new one. Customers see the present one until it is accepted.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewerPaper"
+              }
+            ]
+          },
+          "change": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CarChange"
+              }
+            ]
+          },
+          "draftKeptDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Another car that is not finished is erased after so many days."
+          },
+          "nearMetres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How near a car has to be before the captain can say that it is there."
+          },
+          "noShowMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How long a captain waits before «لم يأتِ»."
+          },
+          "account": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "To which `account` of `captain/work` this belongs."
+          }
+        },
+        "required": [
+          "firstName",
+          "lastName",
+          "number",
+          "car",
+          "papers",
+          "portrait",
+          "change",
+          "draftKeptDays",
+          "nearMetres",
+          "noShowMinutes",
+          "account"
+        ]
+      },
+      "CaptainCar": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "plate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicleType",
+          "model",
+          "colour",
+          "plate"
+        ]
+      },
+      "OwnPaper": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard"
+            ]
+          },
+          "pictures": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many belong to it."
+          },
+          "date": {
+            "nullable": true,
+            "description": "When the one that counts ends. Null as long as none counts.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "daysLeft": {
+            "nullable": true,
+            "description": "In Syrian days. Below zero it has ended.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "newer": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NewerPaper"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "pictures",
+          "date",
+          "daysLeft",
+          "newer"
+        ]
+      },
+      "NewerPaper": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "arriving",
+              "sent",
+              "sentBack"
+            ]
+          },
+          "arrived": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "The parts that are here, from 1."
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why it was sent back, as somebody wrote it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "arrived",
+          "reason"
+        ]
+      },
+      "CarChange": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "sent",
+              "accepted",
+              "rejected"
+            ],
+            "description": "accepted: the captain drives it when the ride has ended."
+          },
+          "car": {
+            "$ref": "#/components/schemas/ApplicantCar"
+          },
+          "papers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CarChangePaper"
+            },
+            "description": "In the order in which they are asked for."
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why it was rejected.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "car",
+          "papers",
+          "reason"
+        ]
+      },
+      "CarChangePaper": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "portrait",
+              "identityCard",
+              "drivingLicence",
+              "criminalRecord",
+              "carPapers",
+              "insurance",
+              "carPhotos",
+              "transportPermit",
+              "ownerConsent",
+              "ownerIdentityCard"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "missing",
+              "arriving",
+              "sent",
+              "accepted",
+              "sentBack"
+            ]
+          },
+          "pictures": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "arrived": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "pictures",
+          "arrived",
+          "reason"
+        ]
+      },
+      "CaptainPicture": {
+        "type": "object",
+        "properties": {
+          "picture": {
+            "type": "string",
+            "minLength": 1,
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+            "description": "JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64."
+          }
+        },
+        "required": [
+          "picture"
+        ]
+      },
+      "OtherCar": {
+        "type": "object",
+        "properties": {
+          "car": {
+            "$ref": "#/components/schemas/ApplicantCar"
+          }
+        },
+        "required": [
+          "car"
+        ]
+      },
+      "ShownReminder": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "identityCard",
+              "drivingLicence",
+              "insurance",
+              "transportPermit"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "NewAppeal": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 1000,
+            "pattern": "^(?:\\n|[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069])*$"
+          },
+          "picture": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "format": "base64",
+            "contentEncoding": "base64",
+            "pattern": "^$|^(?:[0-9a-zA-Z+/]{4})*(?:(?:[0-9a-zA-Z+/]{2}==)|(?:[0-9a-zA-Z+/]{3}=))?$",
+            "description": "JPEG or WebP of at most 600 KB, a portrait 200 KB, in Base64."
+          }
+        },
+        "required": [
+          "words",
           "picture"
         ]
       }

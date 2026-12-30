@@ -54,6 +54,8 @@ export type RefusalCode =
   | 'picture_unreadable'
   | 'picture_too_large'
   | 'car_busy'
+  | 'suspended'
+  | 'appeal_with_owner'
   | 'joining_closed';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 

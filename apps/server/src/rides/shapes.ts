@@ -7,8 +7,9 @@ import type { DB } from '../database/schema.generated.ts';
 import { VEHICLE_TYPES } from '../prices/price.ts';
 import type { Point, Turn } from '../routes/routes.ts';
 import type { Secrets } from '../staff/secrets.ts';
+import { Account, accountOf } from './account.ts';
 import type { QuoteRow } from './quotes.ts';
-import { DRIVEN, notFound, placeOf, STATES, type State, WAITING_SINCE } from './ride.ts';
+import { DRIVEN, hasEnded, notFound, placeOf, STATES, type State, WAITING_SINCE } from './ride.ts';
 
 export const VehicleType = z.enum(VEHICLE_TYPES);
 const Moment = z.iso.datetime();
@@ -198,6 +199,7 @@ export const Work = z
       .nullable()
       .describe('How the last one ended, for a minute.'),
     ride: CaptainRide.nullable().describe('The present one, or the last one for ten minutes after its end.'),
+    ...Account,
   })
   .meta({ id: 'Work' });
 export type Work = z.infer<typeof Work>;
@@ -300,10 +302,10 @@ const rideRows = (db: Kysely<DB>) =>
       'q.line',
       'k.first_name',
       'k.last_name',
-      'k.vehicle_type as car',
-      'k.model',
-      'k.colour',
-      'k.plate',
+      'r.car_type as car',
+      'r.car_model as model',
+      'r.car_colour as colour',
+      'r.car_plate as plate',
     ])
     .select(['w.place_at', 'r.marks'])
     .select(
@@ -565,7 +567,11 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
       .executeTakeFirstOrThrow(),
     latest(db, 'r.captain_id', captainId),
   ]);
+  // After the ride: when it ended in between, the news come with the next answer and not beside a ride that is on.
+  const account = await accountOf(db, captainId);
+  const isOnRide = ride !== undefined && !hasEnded(ride.state);
   return {
+    ...{ ...account, ...(isOnRide && { suspension: null }) },
     now: work.now.toISOString(),
     atWork: work.at_work_since !== null,
     asksIfHere: work.asked_until && { until: work.asked_until.toISOString() },
@@ -589,7 +595,8 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
         }
       : null,
     lastOffer:
-      offer && !offer.is_open && offer.is_recent
+      // One that we took back ends without a word: the page says why there is no work.
+      offer && !offer.is_open && offer.is_recent && offer.answer !== 'called_back'
         ? { id: offer.id, answer: ANSWER[offer.answer ?? 'missed'] ?? (offer.answer as 'taken') }
         : null,
     ride: ride ? forCaptain(ride) : null,

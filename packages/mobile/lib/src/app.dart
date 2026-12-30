@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
-import 'captain/joining/kept_joining.dart';
+import 'captain/joining/kept_pictures.dart';
 import 'captain/kept.dart';
 import 'customer/kept.dart';
 import 'encrypted_only.dart';
@@ -39,7 +39,7 @@ Future<Widget> nawaina(MobileApp app, http.Client client) async {
     },
   ).wait;
   // Nothing of somebody whose sign-in is gone.
-  if (person == null && app == MobileApp.captain) unawaited(KeptJoining.wipe());
+  if (person == null && app == MobileApp.captain) unawaited(KeptPictures.wipeAll());
   return NawainaApp(
     app: app,
     client: client,

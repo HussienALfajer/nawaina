@@ -31,6 +31,9 @@ import { StaffModule } from './staff/staff.ts';
 })
 class AppModule {}
 
+/** Where a captain who works sends pictures: newer papers, those of another car, and with an appeal. */
+const CAPTAIN_PICTURES = ['captain/documents', 'captain/car-change', 'captain/appeals'];
+
 export async function createApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     // Below, because one address takes more than the others.
@@ -43,8 +46,9 @@ export async function createApp(): Promise<NestExpressApplication> {
   app.set('trust proxy', 'loopback');
   app.use(requestId);
   // A picture of 600 KB, in Base64. Everybody else sends at most 100 KB.
-  app.use('/v1/admin/documents', json({ limit: '1mb' }));
-  app.use('/v1/joining/documents', json({ limit: '1mb' }));
+  for (const address of ['admin/documents', 'joining/documents', ...CAPTAIN_PICTURES]) {
+    app.use(`/v1/${address}`, json({ limit: '1mb' }));
+  }
   app.use(json({ limit: '100kb' }));
   app.useGlobalFilters(new ProblemFilter());
   app.useGlobalPipes(

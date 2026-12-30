@@ -385,6 +385,7 @@ class LineRow extends StatelessWidget {
     this.end,
     this.isYellow = false,
     this.isGood = false,
+    this.isBad = false,
     this.isAlone = false,
     this.isOn,
     super.key,
@@ -396,11 +397,16 @@ class LineRow extends StatelessWidget {
   final String title;
   final String? text;
   final Widget? end;
-  final VoidCallback onPress;
+
+  /// Null where nothing can be done now.
+  final VoidCallback? onPress;
   final bool isYellow;
 
   /// What it asks for is there.
   final bool isGood;
+
+  /// What stands below the title asks for something.
+  final bool isBad;
 
   /// Not in a group: it brings its own card.
   final bool isAlone;
@@ -448,7 +454,13 @@ class LineRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: LookType.strong.copyWith(color: colours.ink)),
-                  if (text case final text?) Text(text, style: _soft(context, LookType.small)),
+                  if (text case final text?)
+                    Text(
+                      text,
+                      style: isBad
+                          ? LookType.small.copyWith(color: colours.bad)
+                          : _soft(context, LookType.small),
+                    ),
                 ],
               ),
             ),

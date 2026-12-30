@@ -25,6 +25,10 @@ import '../signed_in.dart';
 import '../theme.dart';
 import 'captain_api.dart';
 import 'end_pages.dart';
+import 'joining/car_form.dart';
+import 'joining/paper_now.dart';
+import 'joining/papers.dart';
+import 'joining/shoot_page.dart';
 import 'kept.dart';
 import 'other_pages.dart';
 import 'pieces.dart';
@@ -32,6 +36,9 @@ import 'ready_page.dart';
 import 'ride_pages.dart';
 import 'session.dart';
 import 'work_pages.dart';
+import 'working/car_pages.dart';
+import 'working/own_papers_page.dart';
+import 'working/stop_page.dart';
 
 enum CaptainTab { home, rides, help, account }
 
@@ -48,6 +55,36 @@ class _Before extends _Page {
 
 class _Car extends _Page {
   const _Car() : super('sub:car');
+}
+
+class _OtherCar extends _Page {
+  const _OtherCar() : super('sub:car:other');
+}
+
+class _CarPapers extends _Page {
+  const _CarPapers() : super('sub:car:papers');
+}
+
+class _Papers extends _Page {
+  const _Papers() : super('sub:papers');
+}
+
+class _Appeal extends _Page {
+  const _Appeal() : super('appeal');
+}
+
+/// Whose picture is taken.
+enum _Of { captain, otherCar, appeal }
+
+/// The camera. Every opened one is a page of its own.
+class _Shoot extends _Page {
+  _Shoot(this.of, this.kind, this.parts) : super('shoot:${_count += 1}');
+  final _Of of;
+
+  /// Null for what an appeal shows.
+  final PaperKind? kind;
+  final List<int> parts;
+  static int _count = 0;
 }
 
 class _Voice extends _Page {
@@ -146,6 +183,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _session.dispose();
+    _car.dispose();
     super.dispose();
   }
 
@@ -179,14 +217,21 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       };
     }
     return _stack.lastOrNull?.id ??
-        (_tab == CaptainTab.home ? (_session.atWork ? 'idle' : 'off') : _tabs[_tab.index]);
+        (_tab != CaptainTab.home
+            ? _tabs[_tab.index]
+            : _session.suspension != null
+            ? 'stop'
+            : _session.atWork
+            ? 'idle'
+            : 'off');
   }
 
-  static const _ofBar = {'idle', 'off', 'rides', 'help', 'account'};
+  static const _ofBar = {'idle', 'off', 'stop', 'rides', 'help', 'account'};
   static const _ofRide = {'offer', 'lost', 'go', 'arrived', 'riding', 'cash', 'fin', 'end'};
 
   void _onSession() {
     if (!mounted) return;
+    _followOffice();
     final now = _pageId;
     if (now != _shown) {
       // Every sheet asked about something that is over.
@@ -213,6 +258,61 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     if (_session.asksUntil != null && !_isAsking && _session.offer == null) unawaited(_askIfHere());
     if (_session.asksUntil == null && _isAsking) _closeSheets();
     if (_session.carIsBusy != null && !_showsBusyCar) unawaited(_showBusyCar());
+    if (_awaited != null) _followAwaited();
+  }
+
+  late DateTime? _suspendedAt = _session.suspension?.at;
+
+  /// Suspended, or working again, comes to the front. Whoever holds a paper before the camera finishes that first.
+  void _followOffice() {
+    final at = _session.suspension?.at;
+    if (at != _suspendedAt) {
+      _suspendedAt = at;
+      _stack.removeWhere((page) => page is! _Shoot || page.of == _Of.appeal);
+      _tab = CaptainTab.home;
+      _isBack = false;
+    }
+    final state = _session.office.changeState;
+    _stack.removeWhere(
+      (page) => switch (page) {
+        _CarPapers() => state != 'draft',
+        _Shoot(of: _Of.otherCar) => state != 'draft' && state != 'sent',
+        _ => false,
+      },
+    );
+  }
+
+  /// The newer paper whose pictures were all taken a moment ago.
+  PaperKind? _awaited;
+
+  /// Says that it is there. Where it takes longer, its row and its notice say how far it is.
+  void _followAwaited() {
+    final kind = _awaited!;
+    switch (_session.office.newerOf(kind)?.look) {
+      case PaperLook.sending:
+        return;
+      case PaperLook.arrived when _ofRide.contains(_pageId):
+        _awaited = null;
+      case PaperLook.arrived:
+        _awaited = null;
+        final texts = Texts.of(context);
+        unawaited(
+          showSheet<void>(
+            context,
+            title: texts.newerIsHere,
+            children: (context) => [
+              Notice(kind: NoticeKind.success, text: texts.newerIsHereWhat(kind.title(texts))),
+              Button(
+                text: texts.fine,
+                kind: ButtonKind.secondary,
+                onPress: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        );
+      default:
+        _awaited = null;
+    }
   }
 
   bool _showsBusyCar = false;
@@ -319,11 +419,85 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     _shown = _pageId;
   });
 
-  void _back() => setState(() {
-    _isBack = true;
-    if (_stack.isNotEmpty) _stack.removeLast();
-    _shown = _pageId;
-  });
+  void _back() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _isBack = true;
+      if (_stack.isNotEmpty) _stack.removeLast();
+      _shown = _pageId;
+    });
+    if (_stack.lastOrNull case _Car() || _Papers()) unawaited(_session.askAbout());
+  }
+
+  // --- papers, car and appeal
+
+  /// Off work nobody tells the phone what the office has done meanwhile.
+  void _openOffice(_Page page) {
+    _session.office.forgetFailure();
+    unawaited(_session.askAbout());
+    _open(page);
+  }
+
+  void _photograph(PaperKind kind) => _shoot(_Of.captain, _session.office.newerOf(kind), kind);
+  void _photographOfCar(PaperKind kind) =>
+      _shoot(_Of.otherCar, _session.office.carPapers.where((one) => one.kind == kind).firstOrNull, kind);
+
+  void _shoot(_Of of, PaperNow? paper, PaperKind kind) {
+    final lacks = paper?.lacks ?? const <int>[];
+    final all = [for (var part = 1; part <= kind.parts(Texts.of(context)).length; part += 1) part];
+    _session.office.forgetFailure();
+    _open(_Shoot(of, kind, lacks.isEmpty ? all : lacks));
+  }
+
+  Future<void> _keep(_Shoot page, int part, Uint8List picture) async {
+    final office = _session.office;
+    if (page.of == _Of.appeal) return office.addPicture(picture);
+    await office.keepPicture(page.kind!, part, picture, isOfOtherCar: page.of == _Of.otherCar);
+  }
+
+  void _photographed(_Shoot page) {
+    if (_stack.lastOrNull == page) _back();
+    if (page.of != _Of.captain) return;
+    _awaited = page.kind;
+    _followAwaited();
+  }
+
+  final _car = CarForm();
+
+  void _nameCar({required bool isAnew}) {
+    if (isAnew) {
+      if (_session.office.changeState == 'rejected') _car.fill(null);
+    } else {
+      _car.fill(_session.office.change?.car);
+    }
+    _session.office.forgetFailure();
+    _open(const _OtherCar());
+  }
+
+  Future<void> _carNamed() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!await _session.office.nameCar(_car.toCar()) || !mounted || widget.isLeaving) return;
+    _car.fill(null);
+    // Whoever went back meanwhile finds the car on its page.
+    if (_stack.lastOrNull is! _OtherCar) return;
+    setState(() {
+      _isBack = _stack.any((page) => page is _CarPapers);
+      _stack
+        ..removeWhere((page) => page is _OtherCar || page is _CarPapers)
+        ..add(const _CarPapers());
+      _shown = _pageId;
+    });
+  }
+
+  Future<void> _aboutMe() async {
+    final texts = Texts.of(context);
+    final sends = await showSheet<bool>(
+      context,
+      title: texts.aboutMeTitle,
+      children: (context) => aboutMeSheet(context, _session, widget.person),
+    );
+    if ((sends ?? false) && mounted && !widget.isLeaving) _photograph(PaperKind.portrait);
+  }
 
   void _choose(CaptainTab tab) => setState(() {
     _after = Duration.zero;
@@ -348,7 +522,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
 
   Widget _page(String id) {
     final session = _session;
-    void openCar() => _open(const _Car());
+    void openCar() => _openOffice(const _Car());
     void openReady() => _open(const _Ready());
     void openRides() => _choose(CaptainTab.rides);
     return switch (id) {
@@ -371,13 +545,23 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         onGoOn: session.closeRide,
         onStop: _endAndStop,
       ),
-      'idle' => IdlePage(session: session, onRides: openRides),
+      'stop' => StopPage(
+        session: session,
+        suspension: session.suspension!,
+        onPhotograph: _photograph,
+        onAppeal: () {
+          session.office.forgetFailure();
+          _open(const _Appeal());
+        },
+      ),
+      'idle' => IdlePage(session: session, onRides: openRides, onPhotograph: _photograph),
       'off' => OffPage(
         session: session,
         after: _after,
         onRides: openRides,
         onCar: openCar,
         onReady: openReady,
+        onPhotograph: _photograph,
       ),
       'rides' => CaptainRidesPage(
         session: session,
@@ -389,7 +573,9 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         session: session,
         person: widget.person,
         look: widget.look,
+        onAboutMe: () => unawaited(_aboutMe()),
         onCar: openCar,
+        onPapers: () => _openOffice(const _Papers()),
         onReady: openReady,
         onVoice: () => _open(const _Voice()),
         onAboutApp: () => _open(const _AboutApp()),
@@ -397,7 +583,40 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       ),
       _ => switch (_stack.last) {
         _Before(:final ride) => RideOfCaptain(session: session, ride: ride, onBack: _back),
-        _Car() => CarPage(session: session, onBack: _back),
+        _Car() => CarPage(
+          session: session,
+          onBack: _back,
+          onOtherCar: () => _nameCar(isAnew: true),
+          onPapers: () => _open(const _CarPapers()),
+          onPhotograph: _photographOfCar,
+        ),
+        _OtherCar() => OtherCarPage(
+          form: _car,
+          office: session.office,
+          onBack: _back,
+          onNext: () => unawaited(_carNamed()),
+        ),
+        _CarPapers() => OtherCarPapersPage(
+          office: session.office,
+          onBack: _back,
+          onPhotograph: _photographOfCar,
+          onCorrect: () => _nameCar(isAnew: false),
+        ),
+        _Papers() => OwnPapersPage(session: session, onBack: _back, onPhotograph: _photograph),
+        _Appeal() => AppealPage(
+          office: session.office,
+          reason: session.suspension?.reason ?? '',
+          onBack: _back,
+          onPicture: () => _open(_Shoot(_Of.appeal, null, const [1])),
+          onSent: _back,
+        ),
+        final _Shoot page => ShootPage(
+          kind: page.kind,
+          parts: page.parts,
+          onPicture: (part, picture) => _keep(page, part, picture),
+          onDone: () => _photographed(page),
+          onClose: _back,
+        ),
         _Voice() => VoicePage(session: session, onBack: _back),
         _Ready() => ReadyPage(session: session, after: Duration.zero, onReady: null, onBack: _back),
         _AboutApp() => AboutAppPage(
@@ -426,10 +645,13 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       return b == 'off' && _tabs.contains(a) ? Turn.pop : Turn.drop;
     }
     if (a == 'off' && b == 'idle') return Turn.circle;
+    bool rises(String page) => page == 'appeal' || page.startsWith('shoot');
+    if (rises(b) && !(_isBack && rises(a))) return Turn.rise;
+    if (rises(a)) return Turn.drop;
     if (a.startsWith('sub') || b.startsWith('sub')) {
       return _isBack || !b.startsWith('sub') ? Turn.pop : Turn.push;
     }
-    int order(String page) => page == 'off' || page == 'idle' ? 0 : _tabs.indexOf(page);
+    int order(String page) => const {'off', 'idle', 'stop'}.contains(page) ? 0 : _tabs.indexOf(page);
     final (i, j) = (order(a), order(b));
     return i < 0 || j < 0 || i == j ? Turn.fade : (j > i ? Turn.push : Turn.pop);
   }
@@ -445,11 +667,18 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         ? null
         : switch (id) {
             'go' || 'riding' => texts.netStripRide,
-            'off' || 'help' || 'account' || 'end' => texts.retriesAlone,
+            'off' ||
+            'stop' ||
+            'help' ||
+            'account' ||
+            'end' ||
+            'appeal' ||
+            'sub:car:other' => texts.retriesAlone,
+            'sub:papers' || 'sub:car:papers' => texts.picturesWaitHere,
             _ => null,
           };
     return PopScope(
-      canPop: id == 'idle' || id == 'off' || id == 'prepare' || widget.isLeaving,
+      canPop: id == 'idle' || id == 'off' || id == 'stop' || id == 'prepare' || widget.isLeaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop || _ofRide.contains(id)) return;
         if (_stack.isNotEmpty) {

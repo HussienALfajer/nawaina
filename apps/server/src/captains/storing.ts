@@ -34,22 +34,27 @@ export async function mayKeepRecord(trx: Kysely<DB>, application: string): Promi
   return rows[0]?.has === true;
 }
 
-export const paperIn = (trx: Kysely<DB>, applicationId: string, kind: DocumentKind) =>
+/** Whose paper it is: of an application, of a captain who works, or of another car of theirs. */
+export type Holder = { application_id: string } | { captain_id: string } | { car_change_id: string };
+
+/** The one that is on its way. Of a captain that is never the one which counts already. */
+export const paperIn = (trx: Kysely<DB>, holder: Holder, kind: DocumentKind) =>
   trx
     .selectFrom('documents')
     .select(['id', 'state', 'version'])
-    .where('application_id', '=', applicationId)
+    .where((where) => where.and(holder))
     .where('kind', '=', kind)
+    .$if('captain_id' in holder, (query) => query.where('state', '!=', 'accepted'))
     .executeTakeFirst();
 
 /**
  * Puts one side of a paper into its place, encrypted and bound to its row. With `begins` the sides that were
- * there go first. Whoever calls holds the application. Returns the paper, and whether every side is there.
+ * there go first. Whoever calls holds the holder. Returns the paper, and whether every side is there.
  */
 export async function storePart(
   trx: Transaction<DB>,
   secrets: Secrets,
-  application: string,
+  holder: Holder,
   { kind, part, clean, by }: { kind: DocumentKind; part: number; clean: Buffer; by: string | null },
   document: Awaited<ReturnType<typeof paperIn>>,
   begins: boolean,
@@ -67,7 +72,7 @@ export async function storePart(
         .executeTakeFirstOrThrow()
     : await trx
         .insertInto('documents')
-        .values({ ...fresh, application_id: application, kind })
+        .values({ ...fresh, ...holder, kind })
         .returning('id')
         .executeTakeFirstOrThrow();
   if (begins) await trx.deleteFrom('document_pictures').where('document_id', '=', id).execute();
@@ -84,3 +89,12 @@ export async function storePart(
     .executeTakeFirstOrThrow();
   return { id, isWhole: Number(count) === picturesOf(kind) };
 }
+
+/** What a decision about a paper says of its date (CAP-1). */
+export async function needsDate(trx: Kysely<DB>, kind: string, date: string): Promise<void> {
+  const { rows } = await sql<{
+    good: boolean;
+  }>`select is_paper_valid(${kind}, ${date}::date) as good`.execute(trx);
+  if (!rows[0]?.good) throw dateNotValid('This date is not good any more, or not yet');
+}
+export const dateNotValid = (title: string) => new ProblemError(409, 'date_not_valid', title);

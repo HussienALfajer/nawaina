@@ -817,7 +817,7 @@ abstract class Texts {
   /// No description provided for @insuranceHint.
   ///
   /// In ar, this message translates to:
-  /// **'ساري اليوم'**
+  /// **'سارٍ اليوم'**
   String get insuranceHint;
 
   /// No description provided for @carPhotos.
@@ -4953,6 +4953,480 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'أسكت صوت الطريق'**
   String get voiceTurnOff;
+
+  /// No description provided for @endsIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنتهي {days, plural, =0{اليوم} =1{غدًا} =2{بعد يومين} few{بعد {days} أيام} many{بعد {days} يومًا} other{بعد {days} يوم}}'**
+  String endsIn(int days);
+
+  /// No description provided for @endedBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت {days, plural, =1{أمس} =2{قبل يومين} few{قبل {days} أيام} many{قبل {days} يومًا} other{قبل {days} يوم}}'**
+  String endedBefore(int days);
+
+  /// No description provided for @endsOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنتهي في {date}'**
+  String endsOn(String date);
+
+  /// No description provided for @paperWarns.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: {when}.'**
+  String paperWarns(String paper, String when);
+
+  /// No description provided for @paperEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: {when}. قد نوقف حسابك حتى تصل الجديدة.'**
+  String paperEnded(String paper, String when);
+
+  /// No description provided for @newerArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت الجديدة: {paper}. نراجعها.'**
+  String newerArrived(String paper);
+
+  /// No description provided for @newerSending.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: نرسل الجديدة.'**
+  String newerSending(String paper);
+
+  /// No description provided for @newerWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: الجديدة محفوظة على هاتفك. نرسلها حين يعود الإنترنت.'**
+  String newerWaits(String paper);
+
+  /// No description provided for @newerFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: لم تصل الجديدة. هي محفوظة على هاتفك.'**
+  String newerFailed(String paper);
+
+  /// No description provided for @newerSentBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: نحتاج صورة أخرى. {why}'**
+  String newerSentBack(String paper, String why);
+
+  /// No description provided for @photographNewer.
+  ///
+  /// In ar, this message translates to:
+  /// **'صوّر الجديدة'**
+  String get photographNewer;
+
+  /// No description provided for @photographNewerOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'صوّر الجديدة: {paper}'**
+  String photographNewerOf(String paper);
+
+  /// No description provided for @newerIsHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت'**
+  String get newerIsHere;
+
+  /// No description provided for @newerIsHereWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع {paper} الجديدة، وتجد الجواب هنا.'**
+  String newerIsHereWhat(String paper);
+
+  /// No description provided for @fine.
+  ///
+  /// In ar, this message translates to:
+  /// **'تمام'**
+  String get fine;
+
+  /// No description provided for @backAtWork.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدت إلى العمل. شكرًا لصبرك.'**
+  String get backAtWork;
+
+  /// No description provided for @newCarBusy.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيارتك الجديدة في العمل مع كابتن آخر، فأوقفنا عملك الآن. ابدأ حين يخرج هو.'**
+  String get newCarBusy;
+
+  /// No description provided for @suspended.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك موقوف'**
+  String get suspended;
+
+  /// No description provided for @suspendedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تصلك طلبات الآن. رحلاتك وحسابك مفتوحة لك.'**
+  String get suspendedWhat;
+
+  /// No description provided for @reasonSince.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب، {when}. {why}'**
+  String reasonSince(String when, String why);
+
+  /// No description provided for @youWrote.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتبت لنا'**
+  String get youWrote;
+
+  /// No description provided for @withPicture.
+  ///
+  /// In ar, this message translates to:
+  /// **'معه صورة'**
+  String get withPicture;
+
+  /// No description provided for @answeredBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'يجيبك شخص من الفريق قبل {date}، {time}.'**
+  String answeredBefore(String date, String time);
+
+  /// No description provided for @answerIsLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأخرنا عليك، ونعتذر. وصل اعتراضك إلى مدير نوينا نفسه، وهو من يجيبك.'**
+  String get answerIsLate;
+
+  /// No description provided for @ourAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'جوابنا على اعتراضك'**
+  String get ourAnswer;
+
+  /// No description provided for @newerThenBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت الجديدة من {paper}. نراجعها ثم نعيدك إلى العمل.'**
+  String newerThenBack(String paper);
+
+  /// No description provided for @newerIsGood.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبلنا الجديدة: {paper}. بقي أن يقرر الفريق عودتك إلى العمل.'**
+  String newerIsGood(String paper);
+
+  /// No description provided for @needAnotherBecause.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتاج صورة أخرى: {why}'**
+  String needAnotherBecause(String why);
+
+  /// No description provided for @appeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعترض'**
+  String get appeal;
+
+  /// No description provided for @appealAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندي شيء جديد أقوله'**
+  String get appealAgain;
+
+  /// No description provided for @yourAppeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'اعتراضك'**
+  String get yourAppeal;
+
+  /// No description provided for @whySuspended.
+  ///
+  /// In ar, this message translates to:
+  /// **'سبب الإيقاف'**
+  String get whySuspended;
+
+  /// No description provided for @whatHappened.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا حدث من جهتك؟'**
+  String get whatHappened;
+
+  /// No description provided for @writeAsYouSpeak.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب كما تتكلم'**
+  String get writeAsYouSpeak;
+
+  /// No description provided for @whatHappenedFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب ما حدث أولًا'**
+  String get whatHappenedFirst;
+
+  /// No description provided for @sendAppeal.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل الاعتراض'**
+  String get sendAppeal;
+
+  /// No description provided for @addPicture.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف صورة'**
+  String get addPicture;
+
+  /// No description provided for @addPictureWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن كان عندك ما يثبت كلامك'**
+  String get addPictureWhy;
+
+  /// No description provided for @onePicture.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورة واحدة'**
+  String get onePicture;
+
+  /// No description provided for @pressToRemove.
+  ///
+  /// In ar, this message translates to:
+  /// **'اضغط لتزيلها'**
+  String get pressToRemove;
+
+  /// No description provided for @clearAdd.
+  ///
+  /// In ar, this message translates to:
+  /// **'واضحة، أضفها'**
+  String get clearAdd;
+
+  /// No description provided for @whatShowsIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما يثبت كلامك'**
+  String get whatShowsIt;
+
+  /// No description provided for @tipProof.
+  ///
+  /// In ar, this message translates to:
+  /// **'محادثة أو ورقة أو مكان، كلها تنفع.'**
+  String get tipProof;
+
+  /// No description provided for @officeChanged.
+  ///
+  /// In ar, this message translates to:
+  /// **'تغيّر شيء قبل قليل. هذا حاله الآن.'**
+  String get officeChanged;
+
+  /// No description provided for @myPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'وثائقي'**
+  String get myPapers;
+
+  /// No description provided for @myPapersWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نذكّرك قبل أن تنتهي وثيقة. ولا تظهر صورها على الهاتف حفاظًا عليك.'**
+  String get myPapersWhat;
+
+  /// No description provided for @allValid.
+  ///
+  /// In ar, this message translates to:
+  /// **'كلها سارية'**
+  String get allValid;
+
+  /// No description provided for @reviewingNewer.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع الجديدة'**
+  String get reviewingNewer;
+
+  /// No description provided for @newerReviewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت الجديدة، ونراجعها'**
+  String get newerReviewed;
+
+  /// No description provided for @paperOnPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'الجديدة محفوظة على هاتفك'**
+  String get paperOnPhone;
+
+  /// No description provided for @noPapersHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليس عندنا الآن وثيقة لك لها تاريخ انتهاء.'**
+  String get noPapersHere;
+
+  /// No description provided for @paperNotThere.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليست عندنا بعد'**
+  String get paperNotThere;
+
+  /// No description provided for @paperEndsSoon.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: تنتهي قريبًا'**
+  String paperEndsSoon(String paper);
+
+  /// No description provided for @paperHasEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'{paper}: انتهت'**
+  String paperHasEnded(String paper);
+
+  /// No description provided for @paperEndsAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنتهي في'**
+  String get paperEndsAt;
+
+  /// No description provided for @reviewedBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'راجعها'**
+  String get reviewedBy;
+
+  /// No description provided for @teamOfNawaina.
+  ///
+  /// In ar, this message translates to:
+  /// **'فريق نوينا'**
+  String get teamOfNawaina;
+
+  /// No description provided for @newerIfYouHave.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن صارت عندك وثيقة أحدث، فأرسل صورتها. تعمل بالقديمة حتى نراجعها.'**
+  String get newerIfYouHave;
+
+  /// No description provided for @sendNewer.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل الجديدة'**
+  String get sendNewer;
+
+  /// No description provided for @aboutMeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'بياناتي'**
+  String get aboutMeTitle;
+
+  /// No description provided for @wholeName.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاسم'**
+  String get wholeName;
+
+  /// No description provided for @signInNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الدخول'**
+  String get signInNumber;
+
+  /// No description provided for @customerSeesYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرى الزبون اسمك الأول وصورتك، فلا يتغيران إلا بعد مراجعتنا.'**
+  String get customerSeesYou;
+
+  /// No description provided for @sendNewPortrait.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل صورة جديدة'**
+  String get sendNewPortrait;
+
+  /// No description provided for @portraitReviewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع صورتك الجديدة. يرى الزبون القديمة حتى نوافق.'**
+  String get portraitReviewed;
+
+  /// No description provided for @portraitOnPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'صورتك الجديدة محفوظة على هاتفك. نرسلها حين يعود الإنترنت.'**
+  String get portraitOnPhone;
+
+  /// No description provided for @portraitSentBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحتاج صورة أخرى لك. {why}'**
+  String portraitSentBack(String why);
+
+  /// No description provided for @changedMyCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'غيّرت سيارتي'**
+  String get changedMyCar;
+
+  /// No description provided for @reviewingNewCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع سيارتك الجديدة'**
+  String get reviewingNewCar;
+
+  /// No description provided for @reviewingNewCarWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع سيارتك الجديدة: {model}، لوحة {plate}. تعمل بهذه حتى نوافق ونفحص الجديدة في المكتب.'**
+  String reviewingNewCarWhat(String model, String plate);
+
+  /// No description provided for @newCarAfterRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبلنا سيارتك الجديدة: {model}، لوحة {plate}. تعمل بها بعد هذه الرحلة.'**
+  String newCarAfterRide(String model, String plate);
+
+  /// No description provided for @newCarRefused.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نقبل السيارة الجديدة. {why}'**
+  String newCarRefused(String why);
+
+  /// No description provided for @goOnWithCarPapers.
+  ///
+  /// In ar, this message translates to:
+  /// **'أكمل أوراق السيارة الجديدة'**
+  String get goOnWithCarPapers;
+
+  /// No description provided for @newCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'السيارة الجديدة'**
+  String get newCar;
+
+  /// No description provided for @newCarWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعمل بسيارتك الحالية حتى نوافق ونفحص الجديدة.'**
+  String get newCarWhat;
+
+  /// No description provided for @papersOfNewCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوراق السيارة الجديدة'**
+  String get papersOfNewCar;
+
+  /// No description provided for @forTheCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'للسيارة {model}، لوحة {plate}.'**
+  String forTheCar(String model, String plate);
+
+  /// No description provided for @sendForReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسلها للمراجعة'**
+  String get sendForReview;
+
+  /// No description provided for @correctCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'صحّح بيانات السيارة'**
+  String get correctCar;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

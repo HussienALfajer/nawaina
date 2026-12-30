@@ -1,11 +1,15 @@
 // What the pages of applications and of captains have in common.
-import type { ApplicationPaper, CaptainRow, OpenedPaper } from '@nawaina/api-client';
+import type { ApplicationPaper, CaptainRow, OpenedPaper, StaffPerson, Suspension } from '@nawaina/api-client';
 import { syrianDay, syrianTime } from '@nawaina/web';
 import { type Kind, Pill } from './parts.tsx';
 import { counted } from './rides.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
 
 export type PaperKind = OpenedPaper['kind'];
+/** «48 ساعة»: how long the reviewers had for this appeal, by the setting of the day it was written. */
+export const timeToAnswer = ({ at, answerBy }: { at: string; answerBy: string }): string =>
+  counted('hour', Math.round((Date.parse(answerBy) - Date.parse(at)) / 3_600_000));
+
 export const paperName = (kind: PaperKind): string => textOf(`paper_${kind}` satisfies TextId);
 /**
  * What the words on a paper are compared with: the car, or whose paper it is. On the identity card of the car's
@@ -46,6 +50,10 @@ export const shortMoment = (at: string): string => {
   return day === syrianDay(new Date(Date.now() - DAY)) ? textOf('yesterday') : day;
 };
 
+/** After 48 hours without an answer only the owner decides (CAP-24). */
+export const mayDecide = ({ isWithOwner }: Suspension, { role }: StaffPerson): boolean =>
+  !isWithOwner || role === 'owner';
+
 const DAY = 86_400_000;
 /** The number of its day in Syria, to count days between two moments. */
 const dayNumber = (moment: Date): number => {
@@ -65,7 +73,9 @@ export function since(at: string): string {
   return textOf('since', { time });
 }
 
-const STATES: Record<CaptainRow['state'], Kind> = { free: 'good', ride: 'info', off: 'quiet' };
+const STATES: Record<CaptainRow['state'], Kind> = {
+  ...{ free: 'good', ride: 'info', off: 'quiet', stopped: 'bad' },
+};
 export const CaptainState = ({ state }: { state: CaptainRow['state'] }) => (
   <Pill kind={STATES[state]}>
     <Text id={`captain_${state}`} />

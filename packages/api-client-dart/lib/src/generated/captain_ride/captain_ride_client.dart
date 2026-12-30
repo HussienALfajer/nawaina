@@ -8,7 +8,6 @@ import '../customer_ride/models/ride_list.dart' as models show RideList;
 import '../http_request_options.dart';
 import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'captain_ride_client_results.dart';
-import 'models/about_captain.dart' as models show AboutCaptain;
 import 'models/captain_ride.dart' as models show CaptainRide;
 import 'models/captain_step.dart' as models show CaptainStep;
 import 'models/captain_way.dart' as models show CaptainWay;
@@ -34,58 +33,6 @@ class CaptainRideClient {
   final Uri baseUrl;
 
   final void Function(http.BaseRequest, Map<String, Object?>)? prepareRequest;
-
-  Future<GetAboutCaptainResult> getAboutCaptain({
-    Map<String, Object?> extra = const {
-      "openapi.security": [
-        {"bearer": []},
-      ],
-      "openapi.securitySchemes": {
-        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
-      },
-    },
-    Future<void>? abortTrigger,
-    HttpRequestOptions? options,
-  }) async {
-    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
-    var _url = Uri.parse(_base + ("/v1/captain/about"));
-    final request = http.AbortableRequest(
-      "GET",
-      _url,
-      abortTrigger: abortTrigger,
-    );
-    request.headers.addAll(
-      <String, Object?>{
-        ...?options?.headers,
-        'Accept': "application/json",
-      }.map((key, value) => MapEntry(key, value.toString())),
-    );
-    if (options?.followRedirects case final value?)
-      request.followRedirects = value;
-    if (options?.maxRedirects case final value?) request.maxRedirects = value;
-    prepareRequest?.call(request, extra);
-    final response = await _transport.send(request);
-    final _status = response.statusCode;
-    if (!(_status >= 100 && _status < 600)) {
-      await response.stream.listen(null).cancel();
-      throw http.ClientException('HTTP $_status', _url);
-    }
-    return switch (response.statusCode) {
-      200 => GetAboutCaptain200(
-        await convert.utf8.decoder.bind(response.stream).join().then((text) {
-          final Object? value = convert.jsonDecode(text);
-          return models.AboutCaptain.fromJson(value as Map<String, Object?>);
-        }),
-      ),
-      final int status => GetAboutCaptainDefault(
-        status,
-        await convert.utf8.decoder.bind(response.stream).join().then((text) {
-          final Object? value = convert.jsonDecode(text);
-          return models.Problem.fromJson(value as Map<String, Object?>);
-        }),
-      ),
-    };
-  }
 
   /// What `GET /v1/live` sends to a captain, for a phone that cannot hold a connection.
   Future<GetWorkResult> getWork({

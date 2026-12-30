@@ -171,3 +171,83 @@ class _FieldState extends State<Field> {
     );
   }
 }
+
+/// Several lines for what somebody has to tell. Its name stands above it, and is said by the field itself.
+class LongField extends StatefulWidget {
+  const LongField({
+    required this.label,
+    required this.controller,
+    required this.example,
+    this.longest = 1000,
+    this.isLocked = false,
+    super.key,
+  });
+  final String label;
+  final TextEditingController controller;
+  final String example;
+
+  /// As many letters as the server takes.
+  final int longest;
+
+  /// What is written is on its way.
+  final bool isLocked;
+
+  @override
+  State<LongField> createState() => _LongFieldState();
+}
+
+class _LongFieldState extends State<LongField> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    return ListenableBuilder(
+      listenable: _focus,
+      builder: (context, _) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: LookSpace.near),
+        decoration: BoxDecoration(
+          color: colours.card,
+          borderRadius: const BorderRadius.all(LookCorner.field),
+          border: Border.all(
+            color: _focus.hasFocus ? colours.ink : colours.edge,
+            width: _focus.hasFocus ? 2.5 : 1.5,
+          ),
+        ),
+        child: MergeSemantics(
+          child: Semantics(
+            label: widget.label,
+            child: TextField(
+              controller: widget.controller,
+              focusNode: _focus,
+              readOnly: widget.isLocked,
+              minLines: 5,
+              maxLines: 8,
+              keyboardType: TextInputType.multiline,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: [
+                // The server counts as Dart does: a small picture among the letters is more than one.
+                TextInputFormatter.withFunction((old, now) => now.text.length <= widget.longest ? now : old),
+              ],
+              style: LookType.text.copyWith(color: colours.ink),
+              cursorColor: colours.ink,
+              decoration: InputDecoration(
+                isCollapsed: true,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: LookSpace.near),
+                hintText: widget.example,
+                hintStyle: LookType.text.copyWith(color: colours.soft),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

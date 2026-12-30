@@ -10,6 +10,8 @@ type Props = {
   text: ReactNode;
   /** Then a reason is asked for: one of these, or in own words. */
   reasons?: TextId[];
+  /** Before them, reasons that already stand in words. */
+  named?: string[];
   children?: ReactNode;
   go: TextId;
   isDanger?: boolean;
@@ -21,7 +23,7 @@ type Props = {
 
 /** One question in a sheet, with what it needs for an answer. */
 export function Question(props: Props) {
-  const { text, reasons, children, go, isDanger = false, missing, isBusy, failure, onGo } = props;
+  const { text, reasons, named = [], children, go, isDanger = false, missing, isBusy, failure, onGo } = props;
   const [reason, setReason] = useState('');
   const online = useOnline();
   const id = useId();
@@ -34,7 +36,10 @@ export function Question(props: Props) {
         <>
           <Chips
             label={textOf('reason')}
-            choices={reasons.map((one) => ({ value: textOf(one), words: textOf(one) }))}
+            choices={[...named, ...reasons.map((one) => textOf(one))].map((words) => ({
+              value: words,
+              words,
+            }))}
             chosen={reason}
             onChoose={setReason}
           />

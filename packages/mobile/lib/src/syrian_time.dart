@@ -43,3 +43,6 @@ String syrianDate(Texts texts, DateTime moment) {
   final there = TZDateTime.from(moment, _syria);
   return (month: there.month, year: there.year);
 }
+
+/// A date without an hour, as it is printed on a paper.
+String printedDate(Texts texts, DateTime date) => '${date.day} ${texts.month('m${date.month}')} ${date.year}';

@@ -7,15 +7,19 @@ import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { once } from '../http/once.ts';
 import { Problem } from '../http/problem.ts';
+import { daysLeft } from '../rides/account.ts';
 import { ShownNumber } from '../rides/admin.ts';
 import { VehicleType } from '../rides/shapes.ts';
 import { writeLog } from '../staff/audit-log.ts';
 import { Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
-import { DocumentKind } from './papers.ts';
+import { DocumentKind, dayOn } from './papers.ts';
 import { captainNumber, hidden, idIn, Moment, notFound, sameCar } from './shapes.ts';
+import { NewerInOffice, Suspension, suspensionsNow } from './watching.ts';
 
-const State = z.enum(['free', 'ride', 'off']).describe('free: at work and without a ride.');
+const State = z
+  .enum(['free', 'ride', 'off', 'stopped'])
+  .describe('free: at work and without a ride. stopped: suspended, also while a ride still runs.');
 const Row = {
   id: z.uuid(),
   number: z.string(),
@@ -57,6 +61,8 @@ const CaptainFile = z
 type CaptainFile = z.infer<typeof CaptainFile>;
 const CaptainHistory = z
   .object({
+    today: z.iso.date().describe('In Syria.'),
+    suspension: Suspension.nullable().describe('The open one.'),
     papers: z.array(
       z
         .object({
@@ -67,6 +73,9 @@ const CaptainHistory = z
           hasPicture: z.boolean(),
           acceptedBy: z.string(),
           acceptedAt: Moment,
+          daysLeft: z.int().nullable().describe('In Syrian days, for one that ends.'),
+          endsSoon: z.boolean().describe('The app warns of it, or it has ended.'),
+          newer: NewerInOffice.nullable(),
         })
         .meta({ id: 'CaptainPaper' }),
     ),
@@ -79,6 +88,7 @@ const CaptainHistory = z
             who: z.string(),
             action: z.string().describe('As in the log. Show an unknown one as it is.'),
             document: z.string().nullable().describe('Which paper, with those about one.'),
+            words: z.string().nullable().describe('Why, or what the captain or somebody of us wrote.'),
           })
           .meta({ id: 'CaptainEvent' }),
       )
@@ -93,6 +103,7 @@ const OneId = () => ApiParam({ name: 'id', schema: { type: 'string', format: 'uu
 
 const PAGE = 100;
 const EVENTS = 200;
+type Event = Omit<CaptainHistory['events'][number], 'at'> & { at: Date };
 
 const rows = (db: Kysely<DB>) =>
   db
@@ -102,6 +113,7 @@ const rows = (db: Kysely<DB>) =>
     .select(['k.created_at', 'k.number', 'k.colour'])
     .select([
       sql<z.infer<typeof State>>`case
+        when exists (select from suspensions s where s.captain_id = k.id and s.ended_at is null) then 'stopped'
         when exists (select from rides r where r.captain_id = k.id and r.ended_by is null) then 'ride'
         when w.at_work_since is not null then 'free' else 'off' end`.as('state'),
       sql<number>`(select count(*)::int from rides r where r.captain_id = k.id and r.state = 'completed')`.as(
@@ -238,35 +250,56 @@ export class CaptainController {
         sql<boolean>`d.kind = 'criminalRecord' or is_paper_valid(d.kind, d.printed_date)`.as('is_valid'),
         sql<boolean>`exists (select from document_pictures where document_id = d.id)`.as('has_picture'),
       ])
+      .leftJoin('documents as n', (join) =>
+        join
+          .onRef('n.captain_id', '=', 'd.captain_id')
+          .onRef('n.kind', '=', 'd.kind')
+          .on('n.state', 'in', ['sent', 'sentBack']),
+      )
+      .select(['n.id as newer_id', 'n.version as newer_version', 'n.state as newer_state'])
+      .select(daysLeft(sql.ref('d.printed_date')).as('days_left'))
+      .select(
+        sql<boolean>`coalesce(${daysLeft(sql.ref('d.printed_date'))}
+          <= (setting_at('documentWarningDays') ->> 0)::integer, false)`.as('ends_soon'),
+      )
       .where('d.captain_id', '=', id)
       .where('d.state', '=', 'accepted')
       .execute();
-    const events = await this.#database
-      .selectFrom('audit_log as l')
-      .innerJoin('staff as p', 'p.id', 'l.staff_id')
-      .select(['l.id', 'l.happened_at', 'l.action', 'p.name'])
-      .select(sql<string | null>`l.new ->> 'kind'`.as('document'))
-      .where('l.kind', '=', 'people')
-      .where(
-        sql<boolean>`l.subject = ${id}::text
-          or l.subject in (select a.id::text from applications a where a.captain_id = ${id}::uuid)`,
-      )
-      .orderBy('l.id', 'desc')
-      .limit(EVENTS)
-      .execute();
+    // What was written about a person stands in its own table and never in the log, which nobody can erase.
+    const { rows: events } = await sql<Event>`
+      select l.id::text as id, l.happened_at as at, p.name as who, l.action, l.new ->> 'kind' as document,
+        coalesce(s.reason, a.answer) as words
+      from audit_log l
+        join staff p on p.id = l.staff_id
+        left join suspensions s on l.action = 'captain_suspended' and s.id::text = l.new ->> 'suspension'
+        left join appeals a on l.action = 'appeal_answered' and a.id::text = l.new ->> 'appeal'
+      where l.kind = 'people' and (l.subject = ${id}::text
+        or l.subject in (select a.id::text from applications a where a.captain_id = ${id}::uuid))
+      union all
+      select a.id::text, a.created_at, k.first_name || ' ' || k.last_name, 'appealed', null, a.words
+      from appeals a join suspensions s on s.id = a.suspension_id join captains k on k.id = s.captain_id
+      where s.captain_id = ${id}::uuid
+      order by at desc limit ${EVENTS}`.execute(this.#database);
+    const { rows: days } = await sql<{ today: string }>`
+      select (clock_timestamp() at time zone 'Asia/Damascus')::date::text as today`.execute(this.#database);
     const order: string[] = DocumentKind.options;
     return {
+      today: days[0]?.today ?? '',
       papers: papers
         .sort((one, other) => order.indexOf(one.kind) - order.indexOf(other.kind))
         .map((row) => ({
           ...{ id: row.id, kind: row.kind as DocumentKind, date: row.date, isValid: row.is_valid },
           ...{ hasPicture: row.has_picture, acceptedBy: row.name },
           acceptedAt: (row.decided_at as Date).toISOString(),
+          ...(dayOn(row.kind as DocumentKind) === 'ends'
+            ? { daysLeft: row.days_left, endsSoon: row.ends_soon }
+            : { daysLeft: null, endsSoon: false }),
+          newer: row.newer_id
+            ? { id: row.newer_id, version: row.newer_version ?? 0, state: row.newer_state as 'sent' }
+            : null,
         })),
-      events: events.map((row) => ({
-        ...{ id: row.id, at: row.happened_at.toISOString(), who: row.name, action: row.action },
-        document: row.document,
-      })),
+      events: events.map((event) => ({ ...event, at: event.at.toISOString() })),
+      suspension: (await suspensionsNow(this.#database, id))[0] ?? null,
     };
   }
 }

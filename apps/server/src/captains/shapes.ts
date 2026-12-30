@@ -38,7 +38,7 @@ export const Stage = z.enum([
 ]);
 export type Stage = z.infer<typeof Stage>;
 
-const Paper = z
+export const Paper = z
   .object({
     kind: PaperKind,
     id: z.uuid().nullable().describe('Null as long as nothing arrived.'),
@@ -55,7 +55,9 @@ const Paper = z
   .meta({ id: 'ApplicationPaper' });
 export type Paper = z.infer<typeof Paper>;
 const Done = z.object({ by: z.string(), at: Moment }).meta({ id: 'DoneBy' });
-const OtherCaptain = z.object({ id: z.uuid(), name: z.string(), since: Moment }).meta({ id: 'OtherCaptain' });
+export const OtherCaptain = z
+  .object({ id: z.uuid(), name: z.string(), since: Moment })
+  .meta({ id: 'OtherCaptain' });
 
 export const Application = z
   .object({
@@ -87,7 +89,7 @@ export const Application = z
   .meta({ id: 'Application' });
 export type Application = z.infer<typeof Application>;
 
-const fullName = (first: string | null, last: string | null) => `${first ?? ''} ${last ?? ''}`.trim();
+export const fullName = (first: string | null, last: string | null) => `${first ?? ''} ${last ?? ''}`.trim();
 
 export function stageOf(application: {
   state: string;

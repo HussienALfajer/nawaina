@@ -31,7 +31,8 @@ class ShootPage extends StatelessWidget {
     super.key,
   });
 
-  final PaperKind kind;
+  /// Null for a picture that shows something, and is no paper.
+  final PaperKind? kind;
 
   /// Which sides are still missing, from 1.
   final List<int> parts;
@@ -94,6 +95,7 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
   String? _trouble;
 
   ShootPage get _page => widget.page;
+  PaperShape get _shape => _page.kind?.shape ?? PaperShape.paper;
 
   @override
   void initState() {
@@ -275,7 +277,7 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    _page.kind.title(Texts.of(context)),
+                    _page.kind?.title(Texts.of(context)) ?? Texts.of(context).addPicture,
                     textAlign: TextAlign.center,
                     style: LookType.strong.copyWith(color: LookColours.day.onDark),
                   ),
@@ -363,7 +365,7 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
               if (seen == null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 30, vertical: LookSpace.edge),
-                  child: CustomPaint(painter: _Marks(_page.kind.shape, colours.onDark)),
+                  child: CustomPaint(painter: _Marks(_shape, colours.onDark)),
                 )
               else
                 // The whole picture, also what lay outside the frame. It lands like a sheet of paper.
@@ -403,15 +405,18 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
 
   Widget _words(BuildContext context) {
     final texts = Texts.of(context);
-    final parts = _page.kind.parts(texts);
+    final parts = _page.kind?.parts(texts) ?? [texts.whatShowsIt];
     final part = _page.parts[_at];
-    final shape = _page.kind.shape;
-    final isPaper = shape == PaperShape.paper || shape == PaperShape.card;
+    final isPaper = _page.kind != null && (_shape == PaperShape.paper || _shape == PaperShape.card);
     final (title, text) = _seen != null
-        ? (isPaper ? texts.isTextClear : texts.isPictureClear, texts.unclearAsksAgain)
+        ? (
+            isPaper ? texts.isTextClear : texts.isPictureClear,
+            _page.kind == null ? texts.tipProof : texts.unclearAsksAgain,
+          )
         : (
             parts[part - 1],
-            switch (shape) {
+            switch (_shape) {
+              _ when _page.kind == null => texts.tipProof,
               PaperShape.car => texts.tipDaylight,
               PaperShape.face => texts.tipFace,
               _ => texts.tipPaper,
@@ -528,7 +533,11 @@ class _ShootingState extends State<_Shooting> with WidgetsBindingObserver {
       children: [
         LineComes(
           child: Button(
-            text: _at + 1 < _page.parts.length ? texts.clearNext : texts.clearSend,
+            text: _page.kind == null
+                ? texts.clearAdd
+                : _at + 1 < _page.parts.length
+                ? texts.clearNext
+                : texts.clearSend,
             busy: _isKeeping || _isWanted,
             onPress: () => unawaited(_use()),
           ),

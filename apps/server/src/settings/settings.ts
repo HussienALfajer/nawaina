@@ -67,6 +67,8 @@ export type Numbers = {
   draftKeptDays: number;
   /** The same for one that was sent and in which nothing happened. */
   sentKeptDays: number;
+  /** After this long without an answer an appeal belongs to the owner alone (CAP-20, CAP-24). */
+  appealHours: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -81,6 +83,8 @@ export type Settings = Numbers & {
   officeHours: string | null;
   /** Whether somebody new may apply to become a captain on their phone. */
   joiningOpen: boolean;
+  /** So many days before the end of a paper the app warns: three numbers, each smaller than the last (CAP-6). */
+  documentWarningDays: [number, number, number];
 };
 export const PAUSE_REASONS = ['repair', 'roads_unsafe', 'storm'] as const;
 export type PauseReason = (typeof PAUSE_REASONS)[number];
@@ -122,11 +126,17 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   rejectedKeptDays: [1, 90],
   draftKeptDays: [1, 90],
   sentKeptDays: [30, 365],
+  appealHours: [1, 48],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */
 export const LINES = { officeAddress: 80, officeHours: 80 } as const satisfies Partial<
   Record<keyof Settings, number>
+>;
+
+/** Three falling numbers, and what each may be. */
+export const FALLING = { documentWarningDays: [1, 90] } as const satisfies Partial<
+  Record<keyof Settings, readonly [number, number]>
 >;
 
 /** What it switches on and off. */

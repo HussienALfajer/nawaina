@@ -143,7 +143,7 @@ jobs:
       matrix:
         part: [captain, customer, installed, rings]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       # Before everything else, because it takes longest.
       - name: Start the emulator
@@ -160,7 +160,17 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           image='system-images;android-36;google_apis;x86_64'
           yes | "$tools/sdkmanager" --licenses > /dev/null || true
-          "$tools/sdkmanager" --install emulator "$image" > /dev/null
+          # Google's server can break off in the middle: "Premature EOF" on 2026-12-29, before any test.
+          download() {
+            for attempt in 1 2 3; do
+              if "$tools/sdkmanager" --install "$@" > /dev/null; then return 0; fi
+              echo "Attempt $attempt of 3 to download $* broke off."
+              if [ "$attempt" -lt 3 ]; then sleep $((attempt * 10)); fi
+            done
+            echo "The emulator could not be downloaded from Google in 3 attempts. No test has run. Run this job again later."
+            return 1
+          }
+          download emulator "$image"
           echo no | "$tools/avdmanager" create avd --force --name test --package "$image" --device pixel_6
           "$ANDROID_HOME/emulator/emulator" -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back emulated -camera-front emulated &
           echo $! > "$RUNNER_TEMP/emulator.pid"
@@ -191,7 +201,9 @@ jobs:
       # Never build while Android starts: the build takes every processor, Android then finds that its
       # own screen does not answer, and covers the apps with that message (3 of 9 trials failed so).
       - name: Wait for the emulator
-        timeout-minutes: 5
+        # Up to three attempts to download, about 95 seconds each, and then the start. `installed` takes 17
+        # minutes without them, so the job has 25.
+        timeout-minutes: 8
         run: |
           until [ -e "$RUNNER_TEMP/ndk-is-there" ] && [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
             kill -0 "$(cat "$RUNNER_TEMP/emulator.pid")" || { echo 'The emulator has ended.'; exit 1; }

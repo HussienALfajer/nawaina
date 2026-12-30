@@ -20,6 +20,7 @@ import '../../notice.dart';
 import '../../syrian_time.dart';
 import '../../theme.dart';
 import 'joining_session.dart';
+import 'paper_now.dart';
 import 'pieces.dart';
 import 'step_path.dart';
 

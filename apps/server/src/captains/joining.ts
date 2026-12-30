@@ -109,7 +109,7 @@ export class JoiningOnPhone {
   consent(asking: Asking, isGiven: boolean, version: string): Promise<Joining> {
     return this.#change(asking, { consent: isGiven, version }, async (trx, held) => {
       if (held.state === 'rejected') throw refused('It was rejected');
-      const document = await paperIn(trx, held.id, 'criminalRecord');
+      const document = await paperIn(trx, { application_id: held.id }, 'criminalRecord');
       const has = await mayKeepRecord(trx, held.id);
       if (isGiven) {
         if (!has) await this.#keepConsent(trx, held.id, 'criminalRecord', version);
@@ -151,11 +151,11 @@ export class JoiningOnPhone {
       if (kind === 'criminalRecord' && !(await mayKeepRecord(trx, held.id))) {
         throw refused('No picture of a criminal record without a consent');
       }
-      const document = await paperIn(trx, held.id, kind);
+      const document = await paperIn(trx, { application_id: held.id }, kind);
       const isHere = document?.state === 'sent' || document?.state === 'accepted';
       if (held.state === 'sent' && isHere) throw refused('This paper is here already');
       const { id, isWhole } = await storePart(
-        ...([trx, this.#secrets, held.id] as const),
+        ...([trx, this.#secrets, { application_id: held.id }] as const),
         { kind, part, clean, by: null },
         document,
         // Before the sending one side of a paper that is here may be taken again.

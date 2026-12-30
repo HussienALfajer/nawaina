@@ -86,7 +86,7 @@ type MoneyLine =
     } & By)
   | ({ action: 'top_ups_opened' | 'top_ups_closed'; subject: 'topUpsOpen' } & By)
   | ({
-      action: 'terms_announced' | 'terms_taken_back';
+      action: 'terms_announced' | 'terms_free_until' | 'terms_taken_back';
       subject: 'commissionTerms';
       old: LoggedTerms;
       new: LoggedTerms;

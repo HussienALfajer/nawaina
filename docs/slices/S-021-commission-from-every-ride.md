@@ -41,11 +41,14 @@ Before he accepts, Ahmad reads what stays with him. Afterwards exactly that was 
 
 - Acceptance tests of the server written before the code: `acbe3cc`. All eight files failed, because there were no commission terms.
 - Acceptance tests of the captain app written before its screens: `c71649f`. All 46 failed, because no page spoke of a commission.
+- Acceptance tests of the panel written before its pages: `cd255ce`. All 10 failed, because nothing there spoke of terms, a free period or states.
 - Tests of the server corrected afterwards, each in the commit after the first one. None lets anything through that the first version stopped, except the last one:
   - A helper raised prices "now", which the server refuses (PRICE rules). It now announces them and moves the clock of the row.
   - `ride.test.ts` and `earnings.test.ts` forgot that a captain at −200 is paused (AC-8). They now use a margin that nobody reaches.
   - `pause.test.ts` used the ID of the ride as the key of an entry by hand, which is the key of its commission, and forgot the cap of the day. It now waits a day.
   - Orders that nobody took rang for the captain of the next test. They are cleared.
+  - Two of the captain app: one looked for the name of a place after the sign-out, but the public landmarks stay on the phone, so it now looks for the earnings themselves; the other measured a chip of which its own press had scrolled a half out of view.
+  - One of S-020 in the panel expected «يكفي» while nothing is taken, where the approved drawing says «مجاني». It now begins with a commission.
   - `always.test.ts` compared the receipt on the phone also when the phone shows another ride, because the test had put the moments of this one back. It now compares only when this ride is shown, and counts that this happened more than 500 times. The ledger is compared for every ride, as before.
 
 ### Plan (2026-12-30)

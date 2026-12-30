@@ -455,7 +455,7 @@ alter table audit_log drop constraint audit_log_what, add constraint audit_log_w
       when action in ('agent_changed', 'settlement_written', 'settlement_cancelled')
         then kind = 'money' and staff_id is not null and subject is not null and new is not null
       -- What we take from captains, before and after.
-      when action in ('terms_announced', 'terms_taken_back')
+      when action in ('terms_announced', 'terms_free_until', 'terms_taken_back')
         then kind = 'money' and staff_id is not null and subject is not null and old is not null and new is not null
       else false
     end

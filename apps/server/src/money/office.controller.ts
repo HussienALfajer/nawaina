@@ -438,7 +438,7 @@ export class MoneyController {
     @Staff() person: Person,
     @Body({ schema: FreeUntil }) asked: FreeUntil,
   ): Promise<TermsPage> {
-    return this.#terms(key, person, { freeUntil: asked }, 'terms_announced', (trx) =>
+    return this.#terms(key, person, { freeUntil: asked }, 'terms_free_until', (trx) =>
       endTheFreePeriod(trx, person.id, asked),
     );
   }
@@ -463,7 +463,7 @@ export class MoneyController {
     key: string,
     person: Person,
     asked: object,
-    action: 'terms_announced' | 'terms_taken_back',
+    action: 'terms_announced' | 'terms_free_until' | 'terms_taken_back',
     work: (trx: Transaction<DB>) => Promise<void>,
   ): Promise<TermsPage> {
     const logged = ({ terms, isFree, freeUntil, announced }: TermsPage) => ({

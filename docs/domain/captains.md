@@ -43,7 +43,5 @@ Caps are worked out from the ledger, in order: per ride first, then what is left
 | CAP-20 | A | Every suspension has a written reason the captain can read, and an appeal answered by a person within 48 hours (F047) |
 | CAP-24 | A | Any reviewer answers an appeal, also the one who suspended. After 48 hours without an answer it goes to the owner; the captain stays suspended and reads that it did (D-063) |
 | CAP-21 | A | A captain sees the customer's earlier rating before accepting (F046) |
-| CAP-22 | A | Duplicate accounts, faked locations and repeated cancellations are detected and shown to staff (F081). A signal opens a review; it does not suspend anyone by itself |
+| CAP-22 | A | Duplicate accounts, faked locations and repeated cancellations are detected and shown to staff (F081). A signal opens a review; it does not suspend anyone by itself (D-080) |
 | CAP-23 | A | Text for captains is large and Arabic, area names included (F039). It is read at arm's length, in sunlight, by someone driving |
-
-CAP-22's second sentence is **P**: it follows from CAP-20, and the owner has not confirmed it.

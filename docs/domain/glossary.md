@@ -46,6 +46,22 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | الانتظار | waiting | `waiting` | Time after actual arrival, free at first, then charged |
 | الغرامة | penalty | `penalty` | An amount recorded on the customer's next ride (F013) |
 
+## Safety and trust
+
+| Arabic | English | In code | Meaning |
+| --- | --- | --- | --- |
+| نداء استغاثة | alarm | `alarm` | What the emergency button starts, from the press until the team closes it |
+| المناوبة، المناوب | duty, person on duty | `duty` | Hours of the week in which one member of the team answers alarms. Not a `shift`, which belongs to a till |
+| رابط الأهل | share link | `shareLink` | The page that follows one ride without the app (F009) |
+| مكالمة نوينا | call | `call` | Over the internet, inside the app. An ordinary phone call is «مكالمة عادية» |
+| محادثة | conversation | `conversation` | Messages between two sides: customer and captain about one ride, or one person and «فريق نوينا» |
+| شكوى | complaint | `complaint` | Something about one ride that the team has to answer, with its number (RIDE-33) |
+| غرض منسي | lost item | `lostItem` | What somebody left in the car |
+| تقييم | rating | `rating` | Stars, words and tags that one side gives the other after a ride |
+| خصم | discount | `discount` | An amount that lowers the cash of the next ride (MON-20). What a captain loses is «خُصم من رصيدك», `deduction` |
+| تنبيه | warning | `warning` | Words from the team that somebody has to confirm with «قرأته» |
+| إشارة | signal | `signal` | A pattern that a person should look at. Never a verdict (CAP-22) |
+
 ## Joining as a captain
 
 | Arabic | English | In code | Meaning |

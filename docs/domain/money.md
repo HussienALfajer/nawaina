@@ -40,6 +40,7 @@ Details and reasons in [ADR-0003](../architecture/adr/0003-money-and-ledger.md),
 | MON-17 | A | Nawaina pays the agent a share of every top-up, at first 2%, changed for everybody or for one agent. The captain's balance gets the full amount; the share lowers what the agent owes (D-068) |
 | MON-18 | A | Cash that passes from one hand to another is posted when both have confirmed it: a top-up by the captain, a settlement by the agent, a returned balance by the captain (D-068, D-069) |
 | MON-19 | A | Commission is taken on the price of the ride, whatever the captain received. When the team has confirmed that the customer paid less, all of it is reversed (D-070) |
+| MON-20 | A | A discount is an amount in the ledger that the customer has with Nawaina for a next ride. It comes from the balance of the captain at fault and goes to the balance of the captain who collects less cash. The locked price and the commission stay as they are (D-075) |
 
 ## Cases the approved features create
 

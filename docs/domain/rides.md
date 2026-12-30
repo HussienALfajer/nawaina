@@ -54,9 +54,10 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-22 | A | The waiting timer starts when the captain is actually at the pickup point, by location, not by pressing a button from afar. Free minutes come first, then the published rate (F042) |
 | RIDE-23 | A | Tracking resumes by itself after a network drop (F007) |
 | RIDE-24 | A | A ride can be followed from a link without the app (F009) |
-| RIDE-27 | P | After arrival the link shows that the ride ended, so the family knows, and stops working some time later |
+| RIDE-27 | A | On arrival the link loses map, captain and plate, and says for two hours who arrived and when. Then it opens nothing (D-078) |
 | RIDE-25 | A | The captain records the amount received at the end. Ending the ride, recording the cash and posting the commission happen together or not at all (F012, MON-10). When the amount is short or nothing: MON-19 |
 | RIDE-26 | A | Both sides have an emergency button that sends the location to the support team on duty (F010, F046) |
+| RIDE-39 | A | An emergency rings at whoever is on duty, and after a minute, or with nobody on duty, at everybody who may follow emergencies and at the owner. Whoever pressed reads what is true, also that nobody has answered yet. The ordinary call to the police works in every case (D-076) |
 | RIDE-28 | A | Without internet at the pickup point the captain types the code and drives. The phone sends it when the connection is back, and a wrong code is told to both at once and recorded. If the ride has ended before the customer says that they were not in the car, it stays as it ended and is marked for the staff (D-057). The code itself is never on the captain's device (D-045) |
 | RIDE-37 | A | When a ride stops midway, the reason decides. The customer wants to get out: they pay for the part that was driven, by the tariff of the ride and never more than the locked price. The car broke down or the captain stopped: they pay nothing (D-044) |
 
@@ -71,3 +72,6 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-34 | A | A captain may refuse a dangerous area without penalty (F046) |
 | RIDE-35 | A | Customer and captain call and write to each other inside the app (F011) |
 | RIDE-36 | A | Neither sees the other's number, and contact closes some time after the ride (D-052). A customer who ordered by phone has no app: how the captain reaches them is part of Q-21 |
+| RIDE-38 | A | Whoever paid more than the locked price gets the difference as a discount on the next ride, from the balance of the captain at fault (D-075, MON-20) |
+| RIDE-40 | A | When a call in the app cannot reach the other one, the team connects them by ordinary phone. Calls are never recorded. The chat of a ride is erased after 30 days, or 90 days after a complaint on it was closed (D-077) |
+| RIDE-41 | A | An account cannot be deleted during a ride or with an open complaint. Rides and ledger stay without the name (D-079) |

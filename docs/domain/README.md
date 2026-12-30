@@ -29,7 +29,7 @@ A **P** rule becomes **A** only when the owner says so: use the `record-decision
 | INV-9 | A | Every sensitive action leaves a trace: who, what, when, from which channel, and the reason where one is required (F047, F054, F082) | Staff, captains and companies all need proof |
 | INV-10 | A | Personal documents are visible only to permitted staff, and every view is logged (F068, F082) | A leaked passport cannot be taken back |
 | INV-11 | A | A state that depends on the network always recovers by itself: requests are safe to repeat, and the server decides who won (F007, F019, F056) | Weak connections are normal here, not an edge case |
-| INV-12 | C | Personal data is collected only when a feature needs it, with explicit consent that can be proved, and erased when its purpose ends. How long each kind is kept is open (Q-19, L-09) | Personal-data law (LAW-7) |
+| INV-12 | C | Personal data is collected only when a feature needs it, with explicit consent that can be proved, and erased when its purpose ends. Decided: D-066, D-077, D-079. The rest is open (L-09) | Personal-data law (LAW-7) |
 
 ## Files
 

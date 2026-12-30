@@ -276,7 +276,8 @@ test('AC-6 AC-7 only the owner is reminded to set the end of the free period, an
   await stands(page, 'إلى متى تمدّدها؟');
   await dialog(page, 'إلى متى تمدّدها؟').getByRole('radio').first().check({ force: true });
   await press(page, 'إلى متى تمدّدها؟', 'مدّدها');
-  await expect(page.getByText(/وصل الخبر إلى الكباتن/)).toBeVisible();
+  // The word about the first one may still stand above it.
+  await expect(page.getByText(/وصل الخبر إلى الكباتن/).last()).toBeVisible();
   // The soonest that is offered is later than what was announced.
   await expect
     .poll(async () => Date.parse((await reads(captain)).standing.freeUntil ?? ''))
@@ -488,4 +489,7 @@ test('the log says who announced terms, took them back and set the end of the fr
   await expect(rows.nth(0)).toContainText(/حدّد نهاية الفترة المجانية أو مدّدها.*آخر يوم مجاني: \d+ /);
   await expect(rows.nth(1)).toContainText(/سحب إعلان العمولة والحدود.*10% بدل 11%/);
   await expect(rows.nth(2)).toContainText(/غيّر العمولة والحدود.*11% بدل 10%.*تبدأ/);
+  await page.setViewportSize(PHONE);
+  const what = rows.nth(2).getByRole('cell').last();
+  expect(await what.evaluate((cell) => cell.scrollWidth - cell.clientWidth)).toBeLessThanOrEqual(0);
 });

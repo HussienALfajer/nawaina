@@ -70,7 +70,12 @@ The big moments:
 
 ## Look at it
 
-A still picture hides these mistakes. Slow everything down four times, take 6 to 10 pictures through each change, put them side by side and look: does each picture have one clear subject, does anything flash, overlap, get cut off or arrive after what depends on it? Then once at full speed at 360 × 640, with the processor slowed four times, and once with movement turned off.
+A still picture hides these mistakes, so look at every movement frame beside frame: does each frame have one clear subject, does anything flash, overlap, get cut off or arrive after what depends on it?
+
+- **A mobile app:** `pnpm pictures films`, or `--only "<words>"` for one movement in ten seconds. Each frame stands on a strip in `build/pictures/films_…`, with its time and how much of the screen changed. What is on the screen for one frame alone is named under `LOOK AT`. Give every new movement its film in `films_customer_test.dart` or `films_captain_test.dart` (`film` in `pictures.dart`), in a test whose name begins with `film: `. `--buttons` draws a phone with Android's three buttons.
+- **The web:** slow everything down four times, take 6 to 10 pictures through each change and put them side by side. Then once at full speed at 360 × 640, with the processor slowed four times.
+
+Then once with movement turned off. A film shows what is drawn, not how fast a phone draws it: lost frames, the real map and the keyboard of a phone are seen only on one.
 
 Say in the report which changes were filmed, and that a real phone has not been tried when it has not.
 

@@ -12,6 +12,7 @@
     "play": "node scripts/play.mjs",
     "phone": "node scripts/phone.mjs",
     "try": "node scripts/try.mjs",
+    "pictures": "node scripts/pictures.mjs",
     "check": "node scripts/check-all.mjs",
     "check:phone": "node scripts/check-phone.mjs",
     "ledger:check": "node scripts/ledger-check.mjs",

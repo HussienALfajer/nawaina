@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'customer_world.dart';
+import 'pictures.dart';
 
 /// Khaled has been to the hospital before, and orders a car there.
 World beenBefore() {
@@ -1117,6 +1118,7 @@ void main() {
 
 /// Every text is inside the screen or can be scrolled there, and none is cut.
 Future<void> complete(WidgetTester tester, String state) async {
+  await picture(tester, state);
   for (final element in find.byType(RichText).evaluate().toList()) {
     if (!element.mounted) continue;
     await Scrollable.ensureVisible(element, alignment: 0.5);

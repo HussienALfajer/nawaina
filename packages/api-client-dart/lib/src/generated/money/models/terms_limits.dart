@@ -8,8 +8,8 @@ class TermsLimits {
   });
 
   factory TermsLimits.fromJson(Map<String, Object?> json) => TermsLimits(
-    rate: json["rate"] as int,
-    amount: json["amount"] as int,
+    rate: _readJsonInteger(json["rate"]),
+    amount: _readJsonInteger(json["amount"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,4 +30,14 @@ class TermsLimits {
     "rate": this.rate,
     "amount": this.amount,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

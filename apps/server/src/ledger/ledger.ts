@@ -17,8 +17,11 @@ export type NawainaAccount = {
 export type Account = OwnedAccount | NawainaAccount;
 
 export type EntryKind =
-  'top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal' | 'agent_share';
-export type Source = { type: 'ride' | 'seat_booking' | 'top_up' | 'settlement' | 'support_case'; id: string };
+  'top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal' | 'agent_share' | 'payout';
+export type Source = {
+  type: 'ride' | 'seat_booking' | 'top_up' | 'settlement' | 'support_case' | 'payout';
+  id: string;
+};
 
 /** The key of the request, and which of its entries this is: 1, 2, … (MON-13). */
 export type Request = { key: string; position?: number };
@@ -50,6 +53,14 @@ export type Settlement = {
   supportId: string;
   /** Refused with `more_than_owed` when the agent owes less, by the balance at the moment of posting. */
   onlyWhatIsOwed?: boolean;
+  occurredAt?: Date;
+};
+/** The cash that a captain takes home (MON-19). */
+export type Payout = {
+  payoutId: string;
+  captainId: string;
+  amount: number;
+  supportId: string;
   occurredAt?: Date;
 };
 export type ManualAdjustment = {
@@ -227,6 +238,25 @@ export async function postSettlement(
     lines: [
       { account: { kind: 'cash_received' }, amount },
       { account: { kind: 'top_up_agent', ownerId: agentId }, amount: -amount },
+    ],
+  });
+}
+
+/** Refused with `more_than_refundable` when less was paid in and not used, by the lines at the moment of posting. */
+export async function postPayout(
+  trx: Transaction<DB>,
+  request: Request,
+  { payoutId, captainId, amount, supportId, occurredAt }: Payout,
+): Promise<string> {
+  mustBeAmount('A payout', amount);
+  return post(trx, request, {
+    kind: 'payout',
+    source: { type: 'payout', id: payoutId },
+    maker: { type: 'support', id: supportId },
+    occurredAt,
+    lines: [
+      { account: { kind: 'captain_balance', ownerId: captainId }, amount },
+      { account: { kind: 'cash_received' }, amount: -amount },
     ],
   });
 }

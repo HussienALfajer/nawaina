@@ -174,7 +174,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances'>;
 };
 
 export type StaffLink = {
@@ -279,7 +279,7 @@ export type LogPage = {
          */
         whose?: string;
         /**
-         * With a settlement: in minor units.
+         * With a settlement, a payout or a correction: in minor units.
          */
         amount?: number;
         /**
@@ -361,7 +361,7 @@ export type PermissionTable = {
 
 export type PermissionSwitch = {
     role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
-    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney';
+    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances';
     isOn: boolean;
     /**
      * Send back the one that you saw.
@@ -1015,6 +1015,14 @@ export type RideSummary = {
      * For the captain alone, when the ride was completed.
      */
     commission?: SummaryCommission | null;
+    /**
+     * That the customer paid less, for the captain alone (F012).
+     */
+    report?: NonPaymentReport | null;
+    /**
+     * Until then it can be reported. Null when it cannot any more.
+     */
+    reportUntil?: string | null;
 };
 
 export type SummaryCommission = {
@@ -1044,9 +1052,32 @@ export type SummaryCommission = {
      */
     left: number | null;
     /**
+     * It was taken, and given back whole.
+     */
+    isReturned?: boolean;
+    /**
      * The Syrian day of the offer, to which the ride belongs everywhere.
      */
     day: string;
+};
+
+export type NonPaymentReport = {
+    /**
+     * `sent` also while a second person of the team has to say yes.
+     */
+    state: 'sent' | 'accepted' | 'refused';
+    /**
+     * What the customer paid, as the captain said.
+     */
+    amount: number;
+    /**
+     * The commission that came back with the yes.
+     */
+    returned: number;
+    /**
+     * The answer of the team with a no.
+     */
+    words: string | null;
 };
 
 export type CurrentRide = {
@@ -1197,6 +1228,10 @@ export type RideCommission = {
      * What was left until the cap of the day or the month before this ride.
      */
     left: number | null;
+    /**
+     * It was taken, and given back whole.
+     */
+    isReturned?: boolean;
 };
 
 export type LastOffer = {
@@ -1266,6 +1301,14 @@ export type CaptainRide = {
      * At the present price. Null when the ride ended in another way than completed.
      */
     commission?: RideCommission | null;
+    /**
+     * That the customer paid less, for the captain alone (F012).
+     */
+    report?: NonPaymentReport | null;
+    /**
+     * Until then it can be reported. Null when it cannot any more.
+     */
+    reportUntil?: string | null;
 };
 
 /**
@@ -1376,7 +1419,22 @@ export type CaptainHandover = {
      */
     endsAt: string;
     endedAt: string | null;
+    /**
+     * `payout`: cash of ours into the hand of the captain. Older servers know only top-ups.
+     */
+    kind?: 'topUp' | 'payout';
+    /**
+     * Who took the cash of a top-up. With a payout our office, if it has a name.
+     */
     shop: string;
+    /**
+     * With a payout: the first name of whoever counted the cash.
+     */
+    by?: string | null;
+    /**
+     * It was said yes to, and could not be posted: the account had changed while it waited.
+     */
+    isOutdated?: boolean;
 };
 
 export type BalanceStanding = {
@@ -1416,6 +1474,13 @@ export type NewPosition = {
      * When the phone sends this, by its own clock, which may be wrong.
      */
     sentAt: string;
+};
+
+export type PaidLess = {
+    /**
+     * What the customer paid, less than the price. In minor units.
+     */
+    amount: number;
 };
 
 export type FromHere = {
@@ -1580,6 +1645,14 @@ export type AdminRide = {
      * In minor units.
      */
     received: number | null;
+    /**
+     * Null while the ride is on, and when it cost its captain nothing.
+     */
+    commission: AdminRideCommission | null;
+    /**
+     * That the customer paid less, as the captain says.
+     */
+    report: AdminRideReport | null;
     endedBy: 'customer' | 'captain' | 'system' | null;
     stopReason: 'customer_wants_out' | 'car_broken' | null;
     isStopDisputed: boolean;
@@ -1610,6 +1683,25 @@ export type AdminRide = {
      * Each time that captains were asked.
      */
     rounds: Array<AdminRideRound>;
+};
+
+export type AdminRideCommission = {
+    /**
+     * In minor units.
+     */
+    amount: number;
+    /**
+     * `waiting`: somebody asked to give it back, and a second person has to say yes.
+     */
+    state: 'taken' | 'waiting' | 'returned';
+};
+
+export type AdminRideReport = {
+    state: 'sent' | 'waiting' | 'accepted' | 'refused';
+    /**
+     * In minor units.
+     */
+    amount: number;
 };
 
 export type AdminRideCustomer = {
@@ -2526,6 +2618,10 @@ export type AgentSettlement = {
      * Who of the team wrote it.
      */
     by: string;
+    /**
+     * It was said yes to, and could not be posted: the account had changed while it waited.
+     */
+    isOutdated?: boolean;
 };
 
 export type AgentStatement = {
@@ -2550,9 +2646,9 @@ export type AgentStatement = {
 
 export type AgentLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction';
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout';
     /**
-     * The whole cash of a top-up or a settlement. For anything else, by how much more the agent owes.
+     * The whole cash of a top-up or a settlement, below zero when that top-up was taken back. For anything else, by how much more the agent owes.
      */
     amount: number;
     /**
@@ -2561,11 +2657,27 @@ export type AgentLine = {
     balanceAfter: number;
     at: string;
     /**
+     * With a correction: what it takes back whole. Null when somebody wrote an amount.
+     */
+    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | null;
+    /**
+     * A newer line took it back.
+     */
+    isTakenBack?: boolean;
+    /**
+     * With a correction, as somebody of the team wrote it.
+     */
+    reason?: string | null;
+    /**
+     * Of a top-up, a settlement or a payout.
+     */
+    handoverId?: string | null;
+    /**
      * Who paid a top-up.
      */
     captain: string | null;
     /**
-     * What the agent keeps of a top-up.
+     * What the agent keeps of a top-up, or lost with it when it was taken back.
      */
     share: number | null;
     /**
@@ -2643,11 +2755,15 @@ export type Balance = {
      * This month, while it is free: the rides, and what they would have cost.
      */
     free?: FreeMonth | null;
+    /**
+     * What was paid in and not used, and so may be given back in cash (MON-19).
+     */
+    refund?: Refund;
 };
 
 export type BalanceLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction';
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout';
     /**
      * In minor units.
      */
@@ -2658,6 +2774,22 @@ export type BalanceLine = {
     balanceAfter: number;
     at: string;
     /**
+     * With a correction: what it takes back whole. Null when somebody wrote an amount.
+     */
+    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | null;
+    /**
+     * A newer line took it back.
+     */
+    isTakenBack?: boolean;
+    /**
+     * With a correction, as somebody of the team wrote it.
+     */
+    reason?: string | null;
+    /**
+     * Of a top-up, a settlement or a payout.
+     */
+    handoverId?: string | null;
+    /**
      * Who took the cash of a top-up.
      */
     shop: string | null;
@@ -2665,6 +2797,14 @@ export type BalanceLine = {
      * What a commission comes from.
      */
     ride?: LineRide | null;
+    /**
+     * The first name of whoever corrected it or gave the cash back.
+     */
+    by?: string | null;
+    /**
+     * The first name of the second person, where one was needed.
+     */
+    approvedBy?: string | null;
 };
 
 export type LineRide = {
@@ -2693,6 +2833,10 @@ export type LineRide = {
      * What was left until the cap of the day or the month before this ride.
      */
     left: number | null;
+    /**
+     * It was taken, and given back whole.
+     */
+    isReturned?: boolean;
     id: string;
     to: string | null;
     /**
@@ -2752,6 +2896,13 @@ export type FreeMonth = {
      * In minor units.
      */
     wouldBe: number;
+};
+
+export type Refund = {
+    /**
+     * In whole notes of 10 SYP.
+     */
+    most: number;
 };
 
 export type Earnings = {
@@ -2853,6 +3004,10 @@ export type Shop = {
      */
     closedDay: number | null;
     phone: string;
+    /**
+     * An office of ours, where cash is given back too.
+     */
+    isOffice?: boolean;
 };
 
 export type MoneyPage = {
@@ -3028,12 +3183,66 @@ export type AgentFile = {
      * For `before`, to read on. Null at the end.
      */
     next: string | null;
+    /**
+     * What this person may still move on this account today without somebody else.
+     */
+    alone: number;
+    /**
+     * The same at the start of a Syrian day.
+     */
+    limit: number;
+    /**
+     * What waits for the second person.
+     */
+    waiting: Array<Correction>;
+};
+
+export type Correction = {
+    id: string;
+    /**
+     * `amount`: by hand. Everything else is what is taken back.
+     */
+    kind: 'amount' | 'topUp' | 'settlement' | 'payout' | 'commission';
+    /**
+     * Above zero the captain gets it, or the agent owes it again.
+     */
+    amount: number;
+    reason: string;
+    by: CorrectionBy;
+    at: string;
+    captain: CorrectionCaptain | null;
+    agent: CorrectionAgent | null;
+    /**
+     * Whose commission is given back.
+     */
+    ride: CorrectionRide | null;
+    handoverId: string | null;
+};
+
+export type CorrectionBy = {
+    id: string;
+    name: string;
+};
+
+export type CorrectionCaptain = {
+    id: string;
+    name: string;
+};
+
+export type CorrectionAgent = {
+    id: string;
+    name: string;
+};
+
+export type CorrectionRide = {
+    id: string;
+    number: string;
 };
 
 export type OfficeCash = {
     day: string;
     /**
-     * What must be in the box from this Syrian day.
+     * What must be in the box from this Syrian day. Below zero more went out than came in.
      */
     total: number;
     settlements: Array<CashFromAgent>;
@@ -3041,14 +3250,26 @@ export type OfficeCash = {
 
 export type CashFromAgent = {
     id: string;
-    agentId: string;
+    kind: 'settlement' | 'payout';
+    agentId: string | null;
+    /**
+     * Who brought it. Empty with a payout.
+     */
     shop: string;
     /**
-     * In minor units.
+     * Who took it home, with a payout.
+     */
+    captain: string | null;
+    /**
+     * Below zero it left the box.
      */
     amount: number;
     by: string;
     at: string;
+    /**
+     * It was written wrongly, and is not in the sum.
+     */
+    isTakenBack: boolean;
 };
 
 export type NewAgent = {
@@ -3183,6 +3404,207 @@ export type SeenTerms = {
      * As it was on the page. Refused when somebody changed something since.
      */
     seen: number;
+};
+
+export type CaptainAccount = {
+    now: string;
+    /**
+     * In minor units.
+     */
+    balance: number;
+    /**
+     * The newest first.
+     */
+    lines: Array<BalanceLine>;
+    /**
+     * For `before`, to read on. Null at the end.
+     */
+    next: string | null;
+    standing?: BalanceStanding;
+    /**
+     * What counts now.
+     */
+    terms?: CommissionTerms;
+    /**
+     * What comes, the soonest first.
+     */
+    announced?: Array<AnnouncedTerms>;
+    /**
+     * Of the present Syrian day and month, under the terms of now.
+     */
+    caps?: CapsSoFar;
+    /**
+     * This month, while it is free: the rides, and what they would have cost.
+     */
+    free?: FreeMonth | null;
+    /**
+     * What was paid in and not used, and so may be given back in cash (MON-19).
+     */
+    refund?: Refund;
+    /**
+     * The last one, as long as it waits and for an hour after its end.
+     */
+    payout: CaptainPayout | null;
+    /**
+     * The rides of these lines that carry a mark, by their ID.
+     */
+    marked: Array<string>;
+    /**
+     * What this person may still move on this account today without somebody else.
+     */
+    alone: number;
+    /**
+     * The same at the start of a Syrian day.
+     */
+    limit: number;
+    /**
+     * What waits for the second person.
+     */
+    waiting: Array<Correction>;
+};
+
+export type CaptainPayout = {
+    id: string;
+    /**
+     * Only `confirmed` moved money. `expired`: nobody answered in time.
+     */
+    state: 'waiting' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    createdAt: string;
+    /**
+     * Until then the other side may answer.
+     */
+    endsAt: string;
+    endedAt: string | null;
+    /**
+     * Who of the team counted the cash.
+     */
+    by: string;
+    /**
+     * It was said yes to, and could not be posted: the account had changed while it waited.
+     */
+    isOutdated?: boolean;
+};
+
+export type Decisions = {
+    /**
+     * The oldest first.
+     */
+    corrections: Array<Correction>;
+    /**
+     * What this person asked for and somebody refused within a day.
+     */
+    refused: Array<Correction>;
+    /**
+     * The oldest first.
+     */
+    reports: Array<WaitingReport>;
+    /**
+     * What one person moves alone on one account in a Syrian day.
+     */
+    limit: number;
+};
+
+export type WaitingReport = {
+    id: string;
+    at: string;
+    ride: ReportedRide;
+    /**
+     * What the customer paid, as the captain says now.
+     */
+    amount: number;
+    /**
+     * What comes back with a yes.
+     */
+    commission: number;
+    captain: ReportingCaptain;
+    customer: ReportedCustomer;
+};
+
+export type ReportedRide = {
+    id: string;
+    number: string;
+    to: string | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * What the captain confirmed when the ride ended.
+     */
+    received: number;
+};
+
+export type ReportingCaptain = {
+    id: string;
+    name: string;
+};
+
+export type ReportedCustomer = {
+    firstName: string;
+    hiddenNumber: string;
+};
+
+export type NewCorrection = {
+    /**
+     * With `amount`.
+     */
+    captainId?: string;
+    /**
+     * In minor units. Below zero it is taken away.
+     */
+    amount?: number;
+    /**
+     * A top-up, a settlement or a payout to take back whole.
+     */
+    handoverId?: string;
+    /**
+     * A ride with a mark, whose commission is given back.
+     */
+    rideId?: string;
+    /**
+     * The captain and the agent read it.
+     */
+    reason: string;
+};
+
+export type CorrectionResult = {
+    id: string;
+    /**
+     * `waiting`: above what one person does alone, so somebody else says yes.
+     */
+    state: 'waiting' | 'posted' | 'refused' | 'withdrawn';
+};
+
+export type NonPaymentDecision = {
+    paidLess: true;
+} | {
+    paidLess: false;
+    /**
+     * What the captain reads.
+     */
+    words: string;
+};
+
+export type NonPaymentResult = {
+    /**
+     * `waiting`: the commission is above what one person gives back alone.
+     */
+    state: 'accepted' | 'waiting' | 'refused';
+};
+
+export type NewPayout = {
+    /**
+     * In minor units, a multiple of 10 SYP.
+     */
+    amount: number;
+};
+
+export type OnePayout = {
+    payout: CaptainPayout | null;
 };
 
 export type CreateSignInCodeData = {
@@ -4878,6 +5300,39 @@ export type GetCaptainRidesResponses = {
 };
 
 export type GetCaptainRidesResponse = GetCaptainRidesResponses[keyof GetCaptainRidesResponses];
+
+export type ReportNonPaymentData = {
+    body: PaidLess;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/captain/rides/{id}/non-payment';
+};
+
+export type ReportNonPaymentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReportNonPaymentError = ReportNonPaymentErrors[keyof ReportNonPaymentErrors];
+
+export type ReportNonPaymentResponses = {
+    /**
+     * The team asks the customer
+     */
+    200: RideSummary;
+};
+
+export type ReportNonPaymentResponse = ReportNonPaymentResponses[keyof ReportNonPaymentResponses];
 
 export type GetCaptainRideData = {
     body?: never;
@@ -7352,7 +7807,7 @@ export type ReadOfficeCashError = ReadOfficeCashErrors[keyof ReadOfficeCashError
 
 export type ReadOfficeCashResponses = {
     /**
-     * What agents brought today
+     * What came in and went out today
      */
     200: OfficeCash;
 };
@@ -7664,3 +8119,331 @@ export type TakeTermsBackResponses = {
 };
 
 export type TakeTermsBackResponse = TakeTermsBackResponses[keyof TakeTermsBackResponses];
+
+export type ReadCaptainAccountData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * `next` of the page before
+         */
+        before?: string;
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/corrections/captains/{id}/balance';
+};
+
+export type ReadCaptainAccountErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCaptainAccountError = ReadCaptainAccountErrors[keyof ReadCaptainAccountErrors];
+
+export type ReadCaptainAccountResponses = {
+    /**
+     * The balance, and what may be done with it
+     */
+    200: CaptainAccount;
+};
+
+export type ReadCaptainAccountResponse = ReadCaptainAccountResponses[keyof ReadCaptainAccountResponses];
+
+export type ReadDecisionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/decisions';
+};
+
+export type ReadDecisionsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadDecisionsError = ReadDecisionsErrors[keyof ReadDecisionsErrors];
+
+export type ReadDecisionsResponses = {
+    /**
+     * What waits for somebody of the team
+     */
+    200: Decisions;
+};
+
+export type ReadDecisionsResponse = ReadDecisionsResponses[keyof ReadDecisionsResponses];
+
+export type CorrectData = {
+    body: NewCorrection;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/corrections';
+};
+
+export type CorrectErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CorrectError = CorrectErrors[keyof CorrectErrors];
+
+export type CorrectResponses = {
+    /**
+     * Posted, or waiting for a second person
+     */
+    201: CorrectionResult;
+};
+
+export type CorrectResponse = CorrectResponses[keyof CorrectResponses];
+
+export type ApproveCorrectionData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/corrections/{id}/approve';
+};
+
+export type ApproveCorrectionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ApproveCorrectionError = ApproveCorrectionErrors[keyof ApproveCorrectionErrors];
+
+export type ApproveCorrectionResponses = {
+    /**
+     * Posted
+     */
+    200: CorrectionResult;
+};
+
+export type ApproveCorrectionResponse = ApproveCorrectionResponses[keyof ApproveCorrectionResponses];
+
+export type RefuseCorrectionData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/corrections/{id}/refuse';
+};
+
+export type RefuseCorrectionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RefuseCorrectionError = RefuseCorrectionErrors[keyof RefuseCorrectionErrors];
+
+export type RefuseCorrectionResponses = {
+    /**
+     * Nothing was posted
+     */
+    200: CorrectionResult;
+};
+
+export type RefuseCorrectionResponse = RefuseCorrectionResponses[keyof RefuseCorrectionResponses];
+
+export type WithdrawCorrectionData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/corrections/{id}/withdraw';
+};
+
+export type WithdrawCorrectionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WithdrawCorrectionError = WithdrawCorrectionErrors[keyof WithdrawCorrectionErrors];
+
+export type WithdrawCorrectionResponses = {
+    /**
+     * Nothing was posted
+     */
+    200: CorrectionResult;
+};
+
+export type WithdrawCorrectionResponse = WithdrawCorrectionResponses[keyof WithdrawCorrectionResponses];
+
+export type DecideNonPaymentData = {
+    body: NonPaymentDecision;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/non-payments/{id}';
+};
+
+export type DecideNonPaymentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DecideNonPaymentError = DecideNonPaymentErrors[keyof DecideNonPaymentErrors];
+
+export type DecideNonPaymentResponses = {
+    /**
+     * The captain reads the answer
+     */
+    200: NonPaymentResult;
+};
+
+export type DecideNonPaymentResponse = DecideNonPaymentResponses[keyof DecideNonPaymentResponses];
+
+export type ShowReportedNumberData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/non-payments/{id}/number';
+};
+
+export type ShowReportedNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowReportedNumberError = ShowReportedNumberErrors[keyof ShowReportedNumberErrors];
+
+export type ShowReportedNumberResponses = {
+    /**
+     * The number of the customer
+     */
+    200: ShownNumber;
+};
+
+export type ShowReportedNumberResponse = ShowReportedNumberResponses[keyof ShowReportedNumberResponses];
+
+export type WritePayoutData = {
+    body: NewPayout;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captains/{id}/payouts';
+};
+
+export type WritePayoutErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WritePayoutError = WritePayoutErrors[keyof WritePayoutErrors];
+
+export type WritePayoutResponses = {
+    /**
+     * It waits for the captain
+     */
+    201: OnePayout;
+};
+
+export type WritePayoutResponse = WritePayoutResponses[keyof WritePayoutResponses];
+
+export type CancelPayoutData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/payouts/{id}/cancel';
+};
+
+export type CancelPayoutErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CancelPayoutError = CancelPayoutErrors[keyof CancelPayoutErrors];
+
+export type CancelPayoutResponses = {
+    /**
+     * Nothing was posted
+     */
+    200: OnePayout;
+};
+
+export type CancelPayoutResponse = CancelPayoutResponses[keyof CancelPayoutResponses];

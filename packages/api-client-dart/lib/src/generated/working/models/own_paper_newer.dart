@@ -21,7 +21,7 @@ class OwnPaperNewer {
     return OwnPaperNewer(
       state: OwnPaperNewerState.fromJson(json["state"]),
       arrived: (json["arrived"] as List<Object?>)
-          .map((item) => item as int)
+          .map((item) => _readJsonInteger(item))
           .toList(),
       reason: json["reason"] as String?,
       additionalProperties: {
@@ -50,4 +50,14 @@ class OwnPaperNewer {
     "arrived": this.arrived.map((item) => item).toList(),
     "reason": this.reason,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

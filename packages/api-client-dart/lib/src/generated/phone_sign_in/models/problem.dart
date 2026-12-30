@@ -27,11 +27,13 @@ class Problem {
   factory Problem.fromJson(Map<String, Object?> json) => Problem(
     type: json["type"] as String,
     title: json["title"] as String,
-    status: json["status"] as int,
+    status: _readJsonInteger(json["status"]),
     code: json["code"] as String,
     requestId: json["requestId"] as String,
     reason: json.containsKey("reason") ? json["reason"] as String : null,
-    triesLeft: json.containsKey("triesLeft") ? json["triesLeft"] as int : null,
+    triesLeft: json.containsKey("triesLeft")
+        ? _readJsonInteger(json["triesLeft"])
+        : null,
     waitsUntil: json.containsKey("waitsUntil")
         ? DateTime.parse(json["waitsUntil"] as String).toUtc()
         : null,
@@ -93,4 +95,14 @@ class Problem {
       "waitsUntil": this.waitsUntil?.toUtc().toIso8601String(),
     if (this.rideId != null) "rideId": this.rideId,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

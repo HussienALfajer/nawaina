@@ -11,7 +11,7 @@ class ReadCriminalRecord {
 
   factory ReadCriminalRecord.fromJson(Map<String, Object?> json) =>
       ReadCriminalRecord(
-        version: json["version"] as int,
+        version: _readJsonInteger(json["version"]),
         date: json["date"] as String,
         additionalProperties: {
           for (final entry in json.entries)
@@ -34,4 +34,14 @@ class ReadCriminalRecord {
     "version": this.version,
     "date": this.date,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

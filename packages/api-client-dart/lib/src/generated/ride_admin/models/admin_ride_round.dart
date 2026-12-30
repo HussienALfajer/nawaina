@@ -16,8 +16,10 @@ class AdminRideRound {
     }
     return AdminRideRound(
       at: DateTime.parse(json["at"] as String).toUtc(),
-      captains: json["captains"] as int,
-      acceptedAfter: json["acceptedAfter"] as int?,
+      captains: _readJsonInteger(json["captains"]),
+      acceptedAfter: json["acceptedAfter"] == null
+          ? null
+          : _readJsonInteger(json["acceptedAfter"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -43,4 +45,14 @@ class AdminRideRound {
     "captains": this.captains,
     "acceptedAfter": this.acceptedAfter,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

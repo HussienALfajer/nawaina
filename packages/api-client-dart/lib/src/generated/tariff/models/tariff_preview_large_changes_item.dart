@@ -20,13 +20,13 @@ class TariffPreviewLargeChangesItem {
 
   factory TariffPreviewLargeChangesItem.fromJson(Map<String, Object?> json) =>
       TariffPreviewLargeChangesItem(
-        period: json["period"] as int,
+        period: _readJsonInteger(json["period"]),
         vehicleType: TariffPreviewLargeChangesItemVehicleType.fromJson(
           json["vehicleType"],
         ),
         amount: TariffPreviewLargeChangesItemAmount.fromJson(json["amount"]),
-        old: json["old"] as int,
-        new2: json["new"] as int,
+        old: _readJsonInteger(json["old"]),
+        new2: _readJsonInteger(json["new"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -65,4 +65,14 @@ class TariffPreviewLargeChangesItem {
     "old": this.old,
     "new": this.new2,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -12,7 +12,7 @@ class WorkRideToPickup {
 
   factory WorkRideToPickup.fromJson(Map<String, Object?> json) =>
       WorkRideToPickup(
-        minutes: json["minutes"] as int,
+        minutes: _readJsonInteger(json["minutes"]),
         line: (json["line"] as List<Object?>)
             .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
             .toList(),
@@ -36,4 +36,14 @@ class WorkRideToPickup {
     "minutes": this.minutes,
     "line": this.line.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

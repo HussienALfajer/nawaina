@@ -7,6 +7,7 @@ import {
   Icon,
   Nothing,
   Notice,
+  Sheet,
   syrianDay,
   syrianTime,
   useOnline,
@@ -14,6 +15,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { goTo } from './address.ts';
 import { CityMap, type NamedPoint, type Point } from './CityMap.tsx';
+import { GiveCommissionBack } from './correcting.tsx';
 import type { OnePageProps } from './pages.ts';
 import {
   Avatar,
@@ -31,7 +33,7 @@ import { useLastAnswer } from './use-last-answer.ts';
 import { useSend } from './use-send.ts';
 
 /** One ride: where it stands, on the map, how its price came about, and everything that happened (AC-20). */
-export function RidePage({ id, onTitle, onEnded }: OnePageProps) {
+export function RidePage({ id, person, onTitle, onEnded }: OnePageProps) {
   const send = useCallback(
     (signal: AbortSignal, byItself: boolean) =>
       readRide({ path: { id }, query: byItself ? { byItself: 'true' } : {}, signal }),
@@ -50,7 +52,11 @@ export function RidePage({ id, onTitle, onEnded }: OnePageProps) {
       {data ? (
         <>
           <NotRefreshed failure={failure} onRetry={again} />
-          <Ride ride={data} onEnded={onEnded} />
+          <Ride
+            ride={data}
+            mayCorrect={person.permissions.includes('correctBalances')}
+            {...{ again, onEnded }}
+          />
         </>
       ) : failure?.problem?.code === 'not_found' ? (
         <div className="card">
@@ -84,7 +90,8 @@ function useNames() {
   return names;
 }
 
-function Ride({ ride, onEnded }: { ride: AdminRide; onEnded: () => void }) {
+type RideProps = { ride: AdminRide; mayCorrect: boolean; again: () => Promise<void>; onEnded: () => void };
+function Ride({ ride, mayCorrect, again, onEnded }: RideProps) {
   const names = useNames();
   const { say, toast } = useToast();
   const { line, from, to } = ride;
@@ -141,6 +148,9 @@ function Ride({ ride, onEnded }: { ride: AdminRide; onEnded: () => void }) {
         </div>
         <div className="ride-side">
           <Price ride={ride} />
+          {ride.commission && (
+            <Commission {...{ ride, commission: ride.commission, mayCorrect, again, onEnded }} onDone={say} />
+          )}
           <div className="card people">
             <Person ride={ride} whose="customer" onShown={say} onEnded={onEnded} />
             {ride.captain && (
@@ -261,6 +271,51 @@ function Price({ ride }: { ride: AdminRide }) {
         </small>
       </div>
     </Section>
+  );
+}
+
+type CommissionProps = Omit<RideProps, 'mayCorrect'> & {
+  commission: NonNullable<AdminRide['commission']>;
+  mayCorrect: boolean;
+  onDone: (words: ReactNode) => void;
+};
+/** What we took for it. Of a ride with a mark it can be given back, once and with a reason (D-057). */
+function Commission({ ride, commission, mayCorrect, again, onEnded, onDone }: CommissionProps) {
+  const [isOpen, setOpen] = useState(false);
+  const { amount: of, state } = commission;
+  const { report } = ride;
+  return (
+    <div className="card roomy">
+      <Pair
+        label={<Text id="ourCommission" />}
+        value={state === 'returned' ? <Text id="zeroGaveBack" /> : amount(of)}
+      />
+      {report && <Pair label={<Text id={`reported_${report.state}`} />} value={amount(report.amount)} />}
+      {state === 'waiting' && (
+        <small className="quiet">
+          <Text id="givingBackWaits" />
+        </small>
+      )}
+      {mayCorrect && state === 'taken' && of > 0 && ride.marks.length > 0 && (
+        <button type="button" className="small-button" onClick={() => setOpen(true)}>
+          <Text id="giveCommissionBack" />
+        </button>
+      )}
+      <Sheet isOpen={isOpen} title={<Text id="giveItBackTitle" />} onClose={() => setOpen(false)}>
+        {isOpen && (
+          <GiveCommissionBack
+            rideId={ride.id}
+            to={placeName(ride.to)}
+            commission={of}
+            {...{ again, onEnded }}
+            onDone={(words) => {
+              setOpen(false);
+              onDone(words);
+            }}
+          />
+        )}
+      </Sheet>
+    </div>
   );
 }
 

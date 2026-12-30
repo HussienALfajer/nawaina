@@ -18,7 +18,7 @@ class ApplicationList {
               (item) => ApplicationRow.fromJson(item as Map<String, Object?>),
             )
             .toList(),
-        waiting: json["waiting"] as int,
+        waiting: _readJsonInteger(json["waiting"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -40,4 +40,14 @@ class ApplicationList {
     "applications": this.applications.map((item) => item.toJson()).toList(),
     "waiting": this.waiting,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -2,14 +2,16 @@
 // and prices and borders where there are none. The last line is JSON. With `code <ride>` it says the
 // start code of a ride, which an invented captain would hear from the customer. With `terms free` nothing is taken, and
 // with `terms <margin>` the commission counts from this moment: both skip the seven days that captains are promised, so
-// they need the owner of the database.
+// they need the owner of the database. With `team <number> yes | no | payout <amount> | cancel` the invented owner does
+// what the office does about a captain: answers the last report, counts cash into the hand, or takes that back.
 import { randomUUID } from 'node:crypto';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { type DocumentKind, JOINING_CONSENT, picturesOf } from './captains/papers.ts';
 import { cleanPart, type Holder, storePart } from './captains/storing.ts';
 import type { DB } from './database/schema.generated.ts';
 import { inDevelopment } from './environment.ts';
-import { answer, lookUp, writeSettlement, writeTopUp } from './money/handovers.ts';
+import { decideReport } from './money/corrections.ts';
+import { answer, cancel, lookUp, writePayout, writeSettlement, writeTopUp } from './money/handovers.ts';
 import { PhoneSessions } from './phone/sessions.ts';
 import { AreaController } from './prices/areas.ts';
 import type { Rates } from './prices/fare.ts';
@@ -103,6 +105,11 @@ await run(async ({ database, secrets }) => {
     .executeTakeFirst();
   if (!owner) throw new Mistake('There is no invented owner. `pnpm start` makes one.');
   const person = { id: owner.id, name: owner.name, role: 'owner' as const };
+  if (what === 'team') {
+    const [number = '', does = '', amount] = process.argv.slice(3);
+    await actAsTheTeam(database, person, { number, does, amount: Number(amount) });
+    return;
+  }
   const areas = new AreaController(database);
   const borders = [
     ['serviceArea', square([36.92, 36.5], [37.18, 36.63])],
@@ -188,6 +195,54 @@ await run(async ({ database, secrets }) => {
     }),
   );
 });
+
+/** What a person in the office does about one captain, for a walk with one phone. */
+async function actAsTheTeam(
+  database: Kysely<DB>,
+  person: Parameters<typeof decideReport>[3],
+  { number, does, amount }: { number: string; does: string; amount: number },
+): Promise<void> {
+  await database.transaction().execute(async (trx) => {
+    const captain = await trx
+      .selectFrom('captains')
+      .select('id')
+      .where('number', '=', number)
+      .executeTakeFirst();
+    if (!captain) throw new Mistake(`No captain has the number ${number}.`);
+    const captainId = captain.id;
+    if (does === 'payout') {
+      await writePayout(trx, { captainId, amount, staffId: person.id });
+      return;
+    }
+    if (does === 'cancel') {
+      const waiting = await trx
+        .selectFrom('cash_handovers')
+        .select('id')
+        .where('captain_id', '=', captainId)
+        .where('kind', '=', 'payout')
+        .where('state', '=', 'waiting')
+        .executeTakeFirst();
+      if (!waiting) throw new Mistake('No cash waits for the answer of this captain.');
+      await cancel(trx, waiting.id, { staffId: person.id, kind: 'payout' });
+      return;
+    }
+    if (does !== 'yes' && does !== 'no') throw new Mistake('Say yes, no, payout or cancel.');
+    const report = await trx
+      .selectFrom('non_payment_reports')
+      .select('id')
+      .where('captain_id', '=', captainId)
+      .where('state', '=', 'sent')
+      .executeTakeFirst();
+    if (!report) throw new Mistake('This captain has reported nothing that waits.');
+    const words = 'قال الزبون إنه دفع السعر كاملًا. إن كان عندك دليل فاتصل بنا.';
+    await decideReport(
+      trx,
+      report.id,
+      does === 'yes' ? { paidLess: true } : { paidLess: false, words },
+      person,
+    );
+  });
+}
 
 /** The values of D-067 with another margin, as if they had been announced long ago. */
 async function termsCountNow(database: Kysely<DB>, margin: number | 'free'): Promise<void> {

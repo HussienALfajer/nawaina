@@ -26,8 +26,8 @@ class Agents {
     staff: (json["staff"] as List<Object?>)
         .map((item) => OfficeMember.fromJson(item as Map<String, Object?>))
         .toList(),
-    share: json["share"] as int,
-    shareMost: json["shareMost"] as int,
+    share: _readJsonInteger(json["share"]),
+    shareMost: _readJsonInteger(json["shareMost"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -58,4 +58,14 @@ class Agents {
     "share": this.share,
     "shareMost": this.shareMost,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

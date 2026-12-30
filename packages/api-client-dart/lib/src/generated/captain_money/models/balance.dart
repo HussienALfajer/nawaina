@@ -6,6 +6,7 @@ import 'balance_free.dart';
 import 'balance_line.dart';
 import 'caps_so_far.dart';
 import 'commission_terms.dart';
+import 'refund.dart';
 
 class Balance {
   const Balance({
@@ -32,6 +33,9 @@ class Balance {
 
     /// This month, while it is free: the rides, and what they would have cost.
     this.free,
+
+    /// What was paid in and not used, and so may be given back in cash (MON-19).
+    this.refund,
     this.additionalProperties = const {},
   });
 
@@ -41,7 +45,7 @@ class Balance {
     }
     return Balance(
       now: DateTime.parse(json["now"] as String).toUtc(),
-      balance: json["balance"] as int,
+      balance: _readJsonInteger(json["balance"]),
       lines: (json["lines"] as List<Object?>)
           .map((item) => BalanceLine.fromJson(item as Map<String, Object?>))
           .toList(),
@@ -67,6 +71,9 @@ class Balance {
           ? json["free"] == null
                 ? null
                 : BalanceFree.fromJson(json["free"] as Map<String, Object?>)
+          : null,
+      refund: json.containsKey("refund")
+          ? Refund.fromJson(json["refund"] as Map<String, Object?>)
           : null,
       additionalProperties: {
         for (final entry in json.entries)
@@ -100,6 +107,9 @@ class Balance {
   /// This month, while it is free: the rides, and what they would have cost.
   final BalanceFree? free;
 
+  /// What was paid in and not used, and so may be given back in cash (MON-19).
+  final Refund? refund;
+
   static const _knownKeys = <String>{
     "now",
     "balance",
@@ -110,6 +120,7 @@ class Balance {
     "announced",
     "caps",
     "free",
+    "refund",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -127,5 +138,16 @@ class Balance {
       "announced": this.announced?.map((item) => item.toJson()).toList(),
     if (this.caps != null) "caps": this.caps?.toJson(),
     if (this.free != null) "free": this.free?.toJson(),
+    if (this.refund != null) "refund": this.refund?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

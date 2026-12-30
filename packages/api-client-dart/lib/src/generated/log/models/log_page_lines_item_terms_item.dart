@@ -11,8 +11,8 @@ class LogPageLinesItemTermsItem {
   factory LogPageLinesItemTermsItem.fromJson(Map<String, Object?> json) =>
       LogPageLinesItemTermsItem(
         part: json["part"] as String,
-        old: json["old"] as int,
-        new2: json["new"] as int,
+        old: _readJsonInteger(json["old"]),
+        new2: _readJsonInteger(json["new"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -36,4 +36,14 @@ class LogPageLinesItemTermsItem {
     "old": this.old,
     "new": this.new2,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

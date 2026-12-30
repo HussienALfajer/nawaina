@@ -29,10 +29,10 @@ class RideTurn {
       at: CityPlace.fromJson(json["at"] as Map<String, Object?>),
       type: json["type"] as String,
       modifier: json["modifier"] as String?,
-      exit: json["exit"] as int?,
+      exit: json["exit"] == null ? null : _readJsonInteger(json["exit"]),
       street: json["street"] as String?,
-      metres: json["metres"] as int,
-      seconds: json["seconds"] as int,
+      metres: _readJsonInteger(json["metres"]),
+      seconds: _readJsonInteger(json["seconds"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -77,4 +77,14 @@ class RideTurn {
     "metres": this.metres,
     "seconds": this.seconds,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

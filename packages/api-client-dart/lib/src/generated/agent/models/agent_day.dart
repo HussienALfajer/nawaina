@@ -14,8 +14,8 @@ class AgentDay {
 
   factory AgentDay.fromJson(Map<String, Object?> json) => AgentDay(
     day: json["day"] as String,
-    took: json["took"] as int,
-    share: json["share"] as int,
+    took: _readJsonInteger(json["took"]),
+    share: _readJsonInteger(json["share"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -41,4 +41,14 @@ class AgentDay {
     "took": this.took,
     "share": this.share,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

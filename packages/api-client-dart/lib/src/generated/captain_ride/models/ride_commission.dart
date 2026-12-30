@@ -22,6 +22,9 @@ class RideCommission {
 
     /// What was left until the cap of the day or the month before this ride.
     required this.left,
+
+    /// It was taken, and given back whole.
+    this.isReturned,
     this.additionalProperties = const {},
   });
 
@@ -36,15 +39,18 @@ class RideCommission {
       throw ArgumentError("Missing required property: left");
     }
     return RideCommission(
-      amount: json["amount"] as int,
-      wouldBe: json["wouldBe"] as int,
+      amount: _readJsonInteger(json["amount"]),
+      wouldBe: _readJsonInteger(json["wouldBe"]),
       isFree: json["isFree"] as bool,
-      rate: json["rate"] as int,
+      rate: _readJsonInteger(json["rate"]),
       limit: json["limit"] == null
           ? null
           : WorkOfferCommissionLimit.fromJson(json["limit"]),
-      cap: json["cap"] as int?,
-      left: json["left"] as int?,
+      cap: json["cap"] == null ? null : _readJsonInteger(json["cap"]),
+      left: json["left"] == null ? null : _readJsonInteger(json["left"]),
+      isReturned: json.containsKey("isReturned")
+          ? json["isReturned"] as bool
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -72,6 +78,9 @@ class RideCommission {
   /// What was left until the cap of the day or the month before this ride.
   final int? left;
 
+  /// It was taken, and given back whole.
+  final bool? isReturned;
+
   static const _knownKeys = <String>{
     "amount",
     "wouldBe",
@@ -80,6 +89,7 @@ class RideCommission {
     "limit",
     "cap",
     "left",
+    "isReturned",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -94,5 +104,16 @@ class RideCommission {
     "limit": this.limit?.toJson(),
     "cap": this.cap,
     "left": this.left,
+    if (this.isReturned != null) "isReturned": this.isReturned,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

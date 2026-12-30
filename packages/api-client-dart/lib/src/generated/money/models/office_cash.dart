@@ -6,7 +6,7 @@ class OfficeCash {
   const OfficeCash({
     required this.day,
 
-    /// What must be in the box from this Syrian day.
+    /// What must be in the box from this Syrian day. Below zero more went out than came in.
     required this.total,
     required this.settlements,
     this.additionalProperties = const {},
@@ -14,7 +14,7 @@ class OfficeCash {
 
   factory OfficeCash.fromJson(Map<String, Object?> json) => OfficeCash(
     day: json["day"] as String,
-    total: json["total"] as int,
+    total: _readJsonInteger(json["total"]),
     settlements: (json["settlements"] as List<Object?>)
         .map((item) => CashFromAgent.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -26,7 +26,7 @@ class OfficeCash {
 
   final String day;
 
-  /// What must be in the box from this Syrian day.
+  /// What must be in the box from this Syrian day. Below zero more went out than came in.
   final int total;
 
   final List<CashFromAgent> settlements;
@@ -42,4 +42,14 @@ class OfficeCash {
     "total": this.total,
     "settlements": this.settlements.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

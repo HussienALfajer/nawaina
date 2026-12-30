@@ -134,6 +134,20 @@ const RideCustomer = z
 const Payment = z.enum(['cash']);
 
 const ONCE = 'The open connection leaves it out while it is the one it sent before.';
+export const NonPaymentReport = z
+  .object({
+    state: z
+      .enum(['sent', 'accepted', 'refused'])
+      .describe('`sent` also while a second person of the team has to say yes.'),
+    amount: Money.describe('What the customer paid, as the captain said.'),
+    returned: Money.describe('The commission that came back with the yes.'),
+    words: z.string().nullable().describe('The answer of the team with a no.'),
+  })
+  .meta({ id: 'NonPaymentReport' });
+const Reported = {
+  report: NonPaymentReport.nullish().describe('That the customer paid less, for the captain alone (F012).'),
+  reportUntil: Moment.nullish().describe('Until then it can be reported. Null when it cannot any more.'),
+};
 export const CaptainRide = z
   .object({
     ...Both,
@@ -162,6 +176,7 @@ export const CaptainRide = z
     commission: RideCommission.nullish().describe(
       'At the present price. Null when the ride ended in another way than completed.',
     ),
+    ...Reported,
   })
   .meta({ id: 'CaptainRide' });
 export type CaptainRide = z.infer<typeof CaptainRide>;
@@ -245,8 +260,10 @@ export const RideSummary = z
       .meta({ id: 'SummaryCommission' })
       .nullish()
       .describe('For the captain alone, when the ride was completed.'),
+    ...Reported,
   })
   .meta({ id: 'RideSummary' });
+export type RideSummary = z.infer<typeof RideSummary>;
 export const RideList = z.object({ rides: z.array(RideSummary) }).meta({ id: 'RideList' });
 export type RideList = z.infer<typeof RideList>;
 
@@ -271,6 +288,18 @@ export const quoteShape = (row: QuoteRow): Quote => ({
   line: lineIn(row.line),
   endsAt: row.ends_at.toISOString(),
 });
+
+/** Of the ride in `r`: the report about it, and until when there can be one. */
+const reportOf = sql<z.infer<typeof NonPaymentReport> | null>`(
+  select json_build_object('state', case n.state when 'waiting' then 'sent' else n.state end, 'amount', n.amount,
+    'returned', case when n.state = 'accepted' then coalesce(
+      (select x.amount from corrections x where x.ride_id = n.ride_id and x.state = 'posted'), 0) else 0 end,
+    'words', n.words)
+  from non_payment_reports n where n.ride_id = r.id)`;
+const reportUntil = sql<Date | null>`(
+  select u.until from (select can_be_reported_until(r.id) as until) u
+  where r.state = 'completed' and u.until > clock_timestamp()
+    and not exists (select from non_payment_reports n where n.ride_id = r.id))`;
 
 /** In one statement, so that everything in the answer belongs to one version. */
 const rideRows = (db: Kysely<DB>) =>
@@ -345,10 +374,13 @@ const rideRows = (db: Kysely<DB>) =>
         select json_agg(json_build_object('state', to_state, 'at', happened_at) order by id)
         from ride_events where ride_id = r.id and to_state is not null)`.as('steps'),
       sql<RideCommission | null>`(
-        select commission_shown(p.price, m.terms_id, m.room_day, m.room_month) from ride_commissions m
+        select commission_shown(p.price, m.terms_id, m.room_day, m.room_month)
+          || jsonb_build_object('isReturned', is_commission_returned(r.id)) from ride_commissions m
         where m.ride_id = r.id and r.state in ('accepted', 'arrived', 'in_progress', 'completed'))`.as(
         'commission',
       ),
+      reportOf.as('report'),
+      reportUntil.as('report_until'),
     ]);
 type Row = Awaited<ReturnType<ReturnType<typeof rideRows>['executeTakeFirstOrThrow']>>;
 
@@ -438,7 +470,8 @@ const forCaptain = (row: Row): CaptainRide => ({
           (row.waiting_since ?? row.state_since).getTime() + row.no_show_minutes * 60_000,
         ).toISOString()
       : null,
-  commission: row.commission,
+  ...{ commission: row.commission, report: row.report },
+  reportUntil: row.report_until?.toISOString() ?? null,
 });
 
 export async function rideForCustomer(db: Kysely<DB>, secrets: Secrets, id: string, customerId: string) {
@@ -488,6 +521,7 @@ export async function listRides(
   whose: 'r.customer_id' | 'r.captain_id',
   id: string,
   before?: string,
+  only?: string,
 ): Promise<RideList> {
   const rows = await db
     .selectFrom('rides as r')
@@ -504,10 +538,13 @@ export async function listRides(
       sql<Date | null>`(select max(happened_at) from ride_events
         where ride_id = r.id and to_state = 'in_progress')`.as('started_at'),
       sql<(RideCommission & { day: string }) | null>`(
-        select commission_shown(m.price, m.terms_id, m.room_day, m.room_month) || jsonb_build_object('day', m.day)
+        select commission_shown(m.price, m.terms_id, m.room_day, m.room_month) || jsonb_build_object('day', m.day, 'isReturned', is_commission_returned(r.id))
         from ride_commissions m where m.ride_id = r.id and m.price is not null)`.as('commission'),
+      reportOf.as('report'),
+      reportUntil.as('report_until'),
     ])
     .where(whose, '=', id)
+    .$if(only !== undefined, (query) => query.where('r.id', '=', only as string))
     // The number rises like the time. A ride of somebody else, or none, has nothing before it.
     .$if(before !== undefined, (query) =>
       query.where('r.number', '<', (eb) =>
@@ -538,9 +575,21 @@ export async function listRides(
       stopReason: row.stop_reason as z.infer<typeof Stop>['reason'] | null,
       captain: row.first_name,
       customer: whose === 'r.captain_id' ? row.customer_name : null,
-      commission: whose === 'r.captain_id' ? row.commission : null,
+      ...(whose === 'r.captain_id'
+        ? {
+            ...{ commission: row.commission, report: row.report },
+            reportUntil: row.report_until?.toISOString() ?? null,
+          }
+        : { commission: null }),
     })),
   };
+}
+
+/** One ride as it stands in «رحلاتي». */
+export async function summaryForCaptain(db: Kysely<DB>, id: string, captainId: string): Promise<RideSummary> {
+  const [ride] = (await listRides(db, 'r.captain_id', captainId, undefined, id)).rides;
+  if (!ride) throw notFound();
+  return ride;
 }
 
 const ANSWER = { missed: 'expired' } as Record<string, NonNullable<Work['lastOffer']>['answer']>;

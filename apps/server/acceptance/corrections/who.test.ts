@@ -68,7 +68,7 @@ test('AC-8 no other role, no phone and nobody without a session has a way in', a
   const { captain, customer, rideId } = await world.ride(150_00, 100_00);
   const none = crypto.randomUUID();
   const doors: [string, string, unknown?][] = [
-    ['GET', `balances/${captain.id}`],
+    ['GET', `corrections/captains/${captain.id}/balance`],
     ['GET', 'decisions'],
     ['POST', 'corrections', { captainId: captain.id, amount: 10_00, reason: 'هدية' }],
     ['POST', `corrections/${none}/approve`, {}],
@@ -95,7 +95,8 @@ test('AC-8 no other role, no phone and nobody without a session has a way in', a
       ...(token && { token }),
     });
   expect((await say()).status).toBe(401);
-  expect([401, 403]).toContain((await say(customer.token)).status);
+  // The other app has nothing at this address, like everywhere.
+  expect((await say(customer.token)).status).toBe(404);
 });
 
 test('AC-8 the owner takes the right away, and it counts from the next request on', async () => {
@@ -110,7 +111,9 @@ test('AC-8 the owner takes the right away, and it counts from the next request o
   };
   await turn(false);
   expect(await correct(nawaina, support, { captainId: captain.id, amount: 10_00 })).toMatchObject(refused);
-  expect(await office(nawaina, support, 'GET', `balances/${captain.id}`)).toMatchObject(refused);
+  expect(await office(nawaina, support, 'GET', `corrections/captains/${captain.id}/balance`)).toMatchObject(
+    refused,
+  );
   await turn(true);
   good(await correct(nawaina, support, { captainId: captain.id, amount: 10_00 }));
 });

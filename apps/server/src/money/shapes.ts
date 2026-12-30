@@ -17,6 +17,11 @@ const Handover = {
   endedAt: Moment.nullable(),
 };
 
+const Outdated = z
+  .boolean()
+  .optional()
+  .describe('It was said yes to, and could not be posted: the account had changed while it waited.');
+
 export const RideCommission = z
   .object({
     amount: Money.describe('What is taken. Nothing while it is free.'),
@@ -29,6 +34,7 @@ export const RideCommission = z
       .describe('The cap that made it less than the rate says, if one did.'),
     cap: Money.nullable().describe('That cap.'),
     left: Money.nullable().describe('What was left until the cap of the day or the month before this ride.'),
+    isReturned: z.boolean().optional().describe('It was taken, and given back whole.'),
   })
   .meta({ id: 'RideCommission' });
 export type RideCommission = z.infer<typeof RideCommission>;
@@ -77,7 +83,18 @@ export const CaptainMoney = z
     topUpsOpen: z.boolean(),
     hasBegun: z.boolean().describe('Whether anybody was ever topped up. Before that closed means "not yet".'),
     handover: z
-      .object({ ...Handover, shop: z.string() })
+      .object({
+        ...Handover,
+        kind: z
+          .enum(['topUp', 'payout'])
+          .optional()
+          .describe('`payout`: cash of ours into the hand of the captain. Older servers know only top-ups.'),
+        shop: z
+          .string()
+          .describe('Who took the cash of a top-up. With a payout our office, if it has a name.'),
+        by: z.string().nullish().describe('With a payout: the first name of whoever counted the cash.'),
+        isOutdated: Outdated,
+      })
       .meta({ id: 'CaptainHandover' })
       .nullable()
       .describe('The last one, as long as it waits and for an hour after its end.'),
@@ -86,13 +103,20 @@ export const CaptainMoney = z
   .meta({ id: 'CaptainMoney' });
 export type CaptainMoney = z.infer<typeof CaptainMoney>;
 
-const LineKind = z.enum(['topUp', 'settlement', 'commission', 'correction']);
+const LineKind = z.enum(['topUp', 'settlement', 'commission', 'correction', 'payout']);
 const line = {
   id: z.string(),
   kind: LineKind,
   amount: Money,
   balanceAfter: Money,
   at: Moment,
+  takesBack: z
+    .enum(['topUp', 'settlement', 'payout', 'commission'])
+    .nullish()
+    .describe('With a correction: what it takes back whole. Null when somebody wrote an amount.'),
+  isTakenBack: z.boolean().optional().describe('A newer line took it back.'),
+  reason: z.string().nullish().describe('With a correction, as somebody of the team wrote it.'),
+  handoverId: z.uuid().nullish().describe('Of a top-up, a settlement or a payout.'),
 };
 const next = z.string().nullable().describe('For `before`, to read on. Null at the end.');
 const CapSoFar = z.object({ taken: Money, cap: Money }).meta({ id: 'CapSoFar' });
@@ -101,6 +125,8 @@ export const BalanceLine = z
     ...line,
     shop: z.string().nullable().describe('Who took the cash of a top-up.'),
     ride: LineRide.nullish().describe('What a commission comes from.'),
+    by: z.string().nullish().describe('The first name of whoever corrected it or gave the cash back.'),
+    approvedBy: z.string().nullish().describe('The first name of the second person, where one was needed.'),
   })
   .meta({ id: 'BalanceLine' });
 export type BalanceLine = z.infer<typeof BalanceLine>;
@@ -123,6 +149,11 @@ export const Balance = z
       .meta({ id: 'FreeMonth' })
       .nullish()
       .describe('This month, while it is free: the rides, and what they would have cost.'),
+    refund: z
+      .object({ most: Money.describe('In whole notes of 10 SYP.') })
+      .meta({ id: 'Refund' })
+      .optional()
+      .describe('What was paid in and not used, and so may be given back in cash (MON-19).'),
   })
   .meta({ id: 'Balance' });
 export type Balance = z.infer<typeof Balance>;
@@ -131,10 +162,12 @@ export const AgentLine = z
   .object({
     ...line,
     amount: Money.describe(
-      'The whole cash of a top-up or a settlement. For anything else, by how much more the agent owes.',
+      'The whole cash of a top-up or a settlement, below zero when that top-up was taken back. For anything else, by how much more the agent owes.',
     ),
     captain: z.string().nullable().describe('Who paid a top-up.'),
-    share: Money.nullable().describe('What the agent keeps of a top-up.'),
+    share: Money.nullable().describe(
+      'What the agent keeps of a top-up, or lost with it when it was taken back.',
+    ),
     shareRate: z.int().nullable().describe('In tenths of a percent.'),
     by: z.string().nullable().describe('Who of the team received a settlement.'),
   })
@@ -170,9 +203,13 @@ export const CaptainSearch = z
 export type CaptainSearch = z.infer<typeof CaptainSearch>;
 
 export const Settlement = z
-  .object({ ...Handover, by: z.string().describe('Who of the team wrote it.') })
+  .object({ ...Handover, by: z.string().describe('Who of the team wrote it.'), isOutdated: Outdated })
   .meta({ id: 'AgentSettlement' });
 export type Settlement = z.infer<typeof Settlement>;
+export const Payout = z
+  .object({ ...Handover, by: z.string().describe('Who of the team counted the cash.'), isOutdated: Outdated })
+  .meta({ id: 'CaptainPayout' });
+export type Payout = z.infer<typeof Payout>;
 const Hours = {
   opensAt: z.int().describe('A whole hour in Syria.'),
   closesAt: z.int().describe('Up to 24, which is midnight.'),
@@ -227,7 +264,10 @@ export const Shops = z
     agents: z
       .array(
         z
-          .object({ id: z.uuid(), shop: z.string(), address: z.string(), ...Hours, phone: z.string() })
+          .object({
+            ...{ id: z.uuid(), shop: z.string(), address: z.string(), ...Hours, phone: z.string() },
+            isOffice: z.boolean().optional().describe('An office of ours, where cash is given back too.'),
+          })
           .meta({ id: 'Shop' }),
       )
       .describe('Whoever tops up at the moment, as somebody named them. The phone knows who is open.'),

@@ -19,6 +19,9 @@ class PanelAgentSettlement {
 
     /// Who of the team wrote it.
     required this.by,
+
+    /// It was said yes to, and could not be posted: the account had changed while it waited.
+    this.isOutdated,
     this.additionalProperties = const {},
   });
 
@@ -29,13 +32,16 @@ class PanelAgentSettlement {
     return PanelAgentSettlement(
       id: json["id"] as String,
       state: AgentHomeSettlementState.fromJson(json["state"]),
-      amount: json["amount"] as int,
+      amount: _readJsonInteger(json["amount"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
       endsAt: DateTime.parse(json["endsAt"] as String).toUtc(),
       endedAt: json["endedAt"] == null
           ? null
           : DateTime.parse(json["endedAt"] as String).toUtc(),
       by: json["by"] as String,
+      isOutdated: json.containsKey("isOutdated")
+          ? json["isOutdated"] as bool
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -61,6 +67,9 @@ class PanelAgentSettlement {
   /// Who of the team wrote it.
   final String by;
 
+  /// It was said yes to, and could not be posted: the account had changed while it waited.
+  final bool? isOutdated;
+
   static const _knownKeys = <String>{
     "id",
     "state",
@@ -69,6 +78,7 @@ class PanelAgentSettlement {
     "endsAt",
     "endedAt",
     "by",
+    "isOutdated",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -83,5 +93,16 @@ class PanelAgentSettlement {
     "endsAt": this.endsAt.toUtc().toIso8601String(),
     "endedAt": this.endedAt?.toUtc().toIso8601String(),
     "by": this.by,
+    if (this.isOutdated != null) "isOutdated": this.isOutdated,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

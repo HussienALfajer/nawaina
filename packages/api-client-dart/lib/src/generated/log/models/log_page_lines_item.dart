@@ -54,7 +54,7 @@ class LogPageLinesItem {
     /// With number_shown: customer or captain.
     this.whose,
 
-    /// With a settlement: in minor units.
+    /// With a settlement, a payout or a correction: in minor units.
     this.amount,
 
     /// With agent_changed: phone, shop, address, hours, share, office. More are added later.
@@ -107,7 +107,9 @@ class LogPageLinesItem {
       reason: json.containsKey("reason") ? json["reason"] as String : null,
       ride: json.containsKey("ride") ? json["ride"] as String : null,
       whose: json.containsKey("whose") ? json["whose"] as String : null,
-      amount: json.containsKey("amount") ? json["amount"] as int : null,
+      amount: json.containsKey("amount")
+          ? _readJsonInteger(json["amount"])
+          : null,
       changed: json.containsKey("changed")
           ? (json["changed"] as List<Object?>)
                 .map((item) => item as String)
@@ -190,7 +192,7 @@ class LogPageLinesItem {
   /// With number_shown: customer or captain.
   final String? whose;
 
-  /// With a settlement: in minor units.
+  /// With a settlement, a payout or a correction: in minor units.
   final int? amount;
 
   /// With agent_changed: phone, shop, address, hours, share, office. More are added later.
@@ -266,4 +268,14 @@ class LogPageLinesItem {
     if (this.terms != null)
       "terms": this.terms?.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -8,7 +8,7 @@ class AppealAnswer {
   });
 
   factory AppealAnswer.fromJson(Map<String, Object?> json) => AppealAnswer(
-    version: json["version"] as int,
+    version: _readJsonInteger(json["version"]),
     words: json["words"] as String,
     additionalProperties: {
       for (final entry in json.entries)
@@ -30,4 +30,14 @@ class AppealAnswer {
     "version": this.version,
     "words": this.words,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

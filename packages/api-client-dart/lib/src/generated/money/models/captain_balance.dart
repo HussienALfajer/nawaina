@@ -30,12 +30,12 @@ class CaptainBalance {
       name: json["name"] as String,
       model: json["model"] as String,
       plate: json["plate"] as String,
-      balance: json["balance"] as int,
+      balance: _readJsonInteger(json["balance"]),
       lastTopUpAt: json["lastTopUpAt"] == null
           ? null
           : DateTime.parse(json["lastTopUpAt"] as String).toUtc(),
       state: CaptainBalanceState.fromJson(json["state"]),
-      commissionToday: json["commissionToday"] as int,
+      commissionToday: _readJsonInteger(json["commissionToday"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -90,4 +90,14 @@ class CaptainBalance {
     "state": this.state.toJson(),
     "commissionToday": this.commissionToday,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

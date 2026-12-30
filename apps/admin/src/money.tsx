@@ -148,7 +148,7 @@ export function ShopState({ agent: { isActive, isLate, settlement } }: { agent: 
   );
 }
 
-export type Line = { id: string; at: string; balanceAfter: number };
+export type Line = { id: string; at: string; balanceAfter: number; isTakenBack?: boolean };
 export type Statement<Of extends Line> = {
   now: string;
   lines: Of[];
@@ -168,6 +168,8 @@ type StatementProps<Of extends Line> = {
   movedBy: (line: Of) => number;
   /** What is told about the line that somebody opened. */
   details: (line: Of) => ReactNode;
+  /** What can be done with it. `close` when it is done. */
+  actions?: (line: Of, close: () => void) => ReactNode;
   after: TextId;
   nothing: ReactNode;
   nothingWhat?: ReactNode;
@@ -175,10 +177,13 @@ type StatementProps<Of extends Line> = {
 };
 /** Every line of an account, under its Syrian day. Nobody can take one away. */
 export function StatementOf<Of extends Line>(props: StatementProps<Of>) {
-  const { first, readOlder, onEnded, titleOf, below, movedBy, details, after, children } = props;
+  const { first, readOlder, onEnded, titleOf, below, movedBy, details, actions, after, children } = props;
   const [read, setRead] = useState(first);
   useEffect(() => setRead((now) => withNewest(first, now)), [first]);
-  const [opened, setOpened] = useState<Of>();
+  const [openedId, setOpenedId] = useState<string>();
+  // As it stands now, also when somebody has just taken it back.
+  const opened = read.lines.find(({ id }) => id === openedId);
+  const close = () => setOpenedId(undefined);
   const [failure, setFailure] = useState<Failure>();
   const { isBusy, begin, end } = useBusy();
   const online = useOnline();
@@ -216,7 +221,7 @@ export function StatementOf<Of extends Line>(props: StatementProps<Of>) {
             </h2>
             <div className="card account-lines">
               {lines.map((line) => (
-                <button type="button" key={line.id} onClick={() => setOpened(line)}>
+                <button type="button" key={line.id} onClick={() => setOpenedId(line.id)}>
                   <span className="two-lines">
                     <b>{titleOf(line)}</b>
                     <small>
@@ -224,7 +229,7 @@ export function StatementOf<Of extends Line>(props: StatementProps<Of>) {
                       {below?.(line)}
                     </small>
                   </span>
-                  <b dir="ltr" data-in={movedBy(line) > 0}>
+                  <b dir="ltr" data-in={movedBy(line) > 0} data-gone={line.isTakenBack}>
                     {signed(movedBy(line))}
                   </b>
                   <Icon name="onward" />
@@ -241,11 +246,7 @@ export function StatementOf<Of extends Line>(props: StatementProps<Of>) {
         </Button>
       )}
       <p className="quiet small">{children}</p>
-      <Sheet
-        isOpen={opened !== undefined}
-        title={opened && titleOf(opened)}
-        onClose={() => setOpened(undefined)}
-      >
+      <Sheet isOpen={opened !== undefined} title={opened && titleOf(opened)} onClose={close}>
         {opened && (
           <>
             <p className="quiet">{when(opened.at, now)}</p>
@@ -255,6 +256,7 @@ export function StatementOf<Of extends Line>(props: StatementProps<Of>) {
                 <Amount of={opened.balanceAfter} />
               </Pair>
             </div>
+            {actions?.(opened, close)}
           </>
         )}
       </Sheet>

@@ -87,9 +87,9 @@ class Joining {
       reason: json["reason"] as String?,
       officeAddress: json["officeAddress"] as String?,
       officeHours: json["officeHours"] as String?,
-      draftKeptDays: json["draftKeptDays"] as int,
-      rejectedKeptDays: json["rejectedKeptDays"] as int,
-      criminalRecordMonths: json["criminalRecordMonths"] as int,
+      draftKeptDays: _readJsonInteger(json["draftKeptDays"]),
+      rejectedKeptDays: _readJsonInteger(json["rejectedKeptDays"]),
+      criminalRecordMonths: _readJsonInteger(json["criminalRecordMonths"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -173,4 +173,14 @@ class Joining {
     "rejectedKeptDays": this.rejectedKeptDays,
     "criminalRecordMonths": this.criminalRecordMonths,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -39,8 +39,10 @@ class ExpiringPaper {
       isSuspended: json["isSuspended"] as bool,
       kind: ExpiringPaperKind.fromJson(json["kind"]),
       date: json["date"] as String?,
-      daysLeft: json["daysLeft"] as int?,
-      reminders: json["reminders"] as int,
+      daysLeft: json["daysLeft"] == null
+          ? null
+          : _readJsonInteger(json["daysLeft"]),
+      reminders: _readJsonInteger(json["reminders"]),
       newer: json["newer"] == null
           ? null
           : ExpiringPaperNewer.fromJson(json["newer"] as Map<String, Object?>),
@@ -92,4 +94,14 @@ class ExpiringPaper {
     "reminders": this.reminders,
     "newer": this.newer?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

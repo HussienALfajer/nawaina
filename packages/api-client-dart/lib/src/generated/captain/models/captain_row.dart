@@ -29,7 +29,7 @@ class CaptainRow {
     plate: json["plate"] as String,
     vehicleType: CaptainRowVehicleType.fromJson(json["vehicleType"]),
     state: CaptainRowState.fromJson(json["state"]),
-    rides: json["rides"] as int,
+    rides: _readJsonInteger(json["rides"]),
     since: DateTime.parse(json["since"] as String).toUtc(),
     additionalProperties: {
       for (final entry in json.entries)
@@ -84,4 +84,14 @@ class CaptainRow {
     "rides": this.rides,
     "since": this.since.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

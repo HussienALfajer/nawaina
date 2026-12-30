@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:http/http.dart' as http;
 
 import '../customer_ride/models/ride_list.dart' as models show RideList;
+import '../customer_ride/models/ride_summary.dart' as models show RideSummary;
 import '../http_request_options.dart';
 import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'captain_ride_client_results.dart';
@@ -14,6 +15,7 @@ import 'models/captain_way.dart' as models show CaptainWay;
 import 'models/finish_step.dart' as models show FinishStep;
 import 'models/from_here.dart' as models show FromHere;
 import 'models/new_position.dart' as models show NewPosition;
+import 'models/paid_less.dart' as models show PaidLess;
 import 'models/set_work.dart' as models show SetWork;
 import 'models/start_step.dart' as models show StartStep;
 import 'models/stop_step.dart' as models show StopStep;
@@ -368,6 +370,72 @@ class CaptainRideClient {
         }),
       ),
       final int status => GetCaptainRidesDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  /// The customer paid less than the price.
+  Future<ReportNonPaymentResult> reportNonPayment({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"bearer": []},
+      ],
+      "openapi.securitySchemes": {
+        "bearer": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+      },
+    },
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+    required String id,
+
+    /// Made once per intention of the user and reused for every retry of it
+    required String idempotencyKey,
+    required models.PaidLess body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(
+      _base + ("/v1/captain/rides/" + Uri.encodeComponent(id) + "/non-payment"),
+    );
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+        "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      200 => ReportNonPayment200(
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.RideSummary.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+      final int status => ReportNonPaymentDefault(
         status,
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);

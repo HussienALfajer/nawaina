@@ -28,7 +28,7 @@ class OtherCarToReview {
   factory OtherCarToReview.fromJson(Map<String, Object?> json) =>
       OtherCarToReview(
         id: json["id"] as String,
-        version: json["version"] as int,
+        version: _readJsonInteger(json["version"]),
         captain: CaptainName.fromJson(json["captain"] as Map<String, Object?>),
         sentAt: DateTime.parse(json["sentAt"] as String).toUtc(),
         car: ApplicantCar.fromJson(json["car"] as Map<String, Object?>),
@@ -91,4 +91,14 @@ class OtherCarToReview {
     "sameCar": this.sameCar.map((item) => item.toJson()).toList(),
     "papers": this.papers.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

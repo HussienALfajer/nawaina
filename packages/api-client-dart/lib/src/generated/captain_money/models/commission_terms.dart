@@ -21,11 +21,11 @@ class CommissionTerms {
 
   factory CommissionTerms.fromJson(Map<String, Object?> json) =>
       CommissionTerms(
-        rate: json["rate"] as int,
-        capRide: json["capRide"] as int,
-        capDay: json["capDay"] as int,
-        capMonth: json["capMonth"] as int,
-        margin: json["margin"] as int,
+        rate: _readJsonInteger(json["rate"]),
+        capRide: _readJsonInteger(json["capRide"]),
+        capDay: _readJsonInteger(json["capDay"]),
+        capMonth: _readJsonInteger(json["capMonth"]),
+        margin: _readJsonInteger(json["margin"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -66,4 +66,14 @@ class CommissionTerms {
     "capMonth": this.capMonth,
     "margin": this.margin,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

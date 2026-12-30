@@ -20,7 +20,7 @@ class ExpiringList {
         .toList(),
     today: json["today"] as String,
     warnsBefore: (json["warnsBefore"] as List<Object?>)
-        .map((item) => item as int)
+        .map((item) => _readJsonInteger(item))
         .toList(),
     additionalProperties: {
       for (final entry in json.entries)
@@ -47,4 +47,14 @@ class ExpiringList {
     "today": this.today,
     "warnsBefore": this.warnsBefore.map((item) => item).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

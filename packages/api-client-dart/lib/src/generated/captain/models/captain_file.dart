@@ -40,7 +40,7 @@ class CaptainFile {
       plate: json["plate"] as String,
       vehicleType: CaptainFileVehicleType.fromJson(json["vehicleType"]),
       state: CaptainFileState.fromJson(json["state"]),
-      rides: json["rides"] as int,
+      rides: _readJsonInteger(json["rides"]),
       since: DateTime.parse(json["since"] as String).toUtc(),
       colour: json["colour"] as String,
       hiddenNumber: json["hiddenNumber"] as String,
@@ -119,4 +119,14 @@ class CaptainFile {
     "activatedBy": this.activatedBy,
     "sameCar": this.sameCar.map((item) => item.toJson()).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -2641,6 +2641,12 @@ button.row-link {
   color: var(--good);
 }
 
+.account-lines [data-gone="true"],
+.cash-table [data-gone="true"] {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+
 .account-lines small {
   color: var(--soft);
   font: var(--type-office);
@@ -2648,6 +2654,46 @@ button.row-link {
 
 .account-lines .icon {
   color: var(--soft);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  margin-inline-start: var(--space-tight);
+  padding-inline: 6px;
+  border-radius: var(--corner-full);
+  color: var(--card);
+  background: var(--ink);
+  font: var(--type-small);
+  font-weight: 700;
+}
+
+.decisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.decision .person {
+  align-items: start;
+}
+
+.decision .actions {
+  justify-content: start;
+}
+
+.ask-first {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-close);
+  border-radius: var(--corner-tile);
+  background: var(--ground);
 }
 
 .settling[data-waits="true"] {
@@ -2711,7 +2757,7 @@ button.row-link {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .account {
+  :is(.account, .decisions) {
     grid-template-columns: minmax(0, 1fr);
   }
 

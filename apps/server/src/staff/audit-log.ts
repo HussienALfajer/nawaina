@@ -84,6 +84,23 @@ type MoneyLine =
       subject: string;
       new: { handover: string; amount: number };
     } & By)
+  /** The subject is the captain, or the agent of a settlement. Why and how much stands with what the ID leads to. */
+  | ({
+      action:
+        | 'correction_made'
+        | 'correction_asked'
+        | 'correction_approved'
+        | 'correction_refused'
+        | 'correction_withdrawn';
+      subject: string;
+      new: { correction: string };
+    } & By)
+  | ({ action: 'report_accepted' | 'report_refused'; subject: string; new: { report: string } } & By)
+  | ({
+      action: 'payout_written' | 'payout_cancelled';
+      subject: string;
+      new: { handover: string; amount: number };
+    } & By)
   | ({ action: 'top_ups_opened' | 'top_ups_closed'; subject: 'topUpsOpen' } & By)
   | ({
       action: 'terms_announced' | 'terms_free_until' | 'terms_taken_back';
@@ -104,7 +121,7 @@ const kindOf = (action: LogLine['action']) => {
   if (/^(landmark|tariff|area)_/.test(action)) return 'city';
   if (action === 'setting_changed') return 'settings';
   if (/^(staff|permission)_/.test(action)) return 'team';
-  if (/^(agent|settlement|top_ups|terms)_/.test(action)) return 'money';
+  if (/^(agent|settlement|top_ups|terms|correction|report|payout)_/.test(action)) return 'money';
   return /^(signed_|link_|refused)/.test(action) ? 'access' : 'people';
 };
 
@@ -149,7 +166,7 @@ export async function readLog(
     // The captain that the application became, or whom the line names itself.
     .leftJoin('captains as k', (join) =>
       join
-        .on('l.kind', '=', 'people')
+        .on('l.kind', 'in', ['people', 'money'])
         .on((on) =>
           on.or([on(sql`k.id::text`, '=', sql.ref('l.subject')), on('k.id', '=', on.ref('a.captain_id'))]),
         ),
@@ -157,6 +174,17 @@ export async function readLog(
     .leftJoin('agents as g', (join) =>
       join.on('l.kind', '=', 'money').on(sql`g.id::text`, '=', sql.ref('l.subject')),
     )
+    // What a correction or a report says stands with it, and only its ID in the line.
+    .leftJoin('non_payment_reports as n', (join) => join.on(sql`n.id::text`, '=', sql`l.new->>'report'`))
+    .leftJoin('corrections as c', (join) =>
+      join.on((on) =>
+        on.or([
+          on(sql`c.id::text`, '=', sql`l.new->>'correction'`),
+          on('c.id', '=', on.ref('n.correction_id')),
+        ]),
+      ),
+    )
+    .select(['c.reason as corrected_why', 'c.amount as corrected', 'n.words'])
     .select(['a.short_number as application', 'k.short_number as captain'])
     .select(['g.short_number as agent', 'g.shop'])
     .select(

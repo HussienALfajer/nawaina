@@ -15,7 +15,7 @@ class NewInterview {
       throw ArgumentError("Missing required property: note");
     }
     return NewInterview(
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       at: DateTime.parse(json["at"] as String).toUtc(),
       note: json["note"] as String?,
       additionalProperties: {
@@ -43,4 +43,14 @@ class NewInterview {
     "at": this.at.toUtc().toIso8601String(),
     "note": this.note,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -24,6 +24,9 @@ class RideSummaryCommission {
     /// What was left until the cap of the day or the month before this ride.
     required this.left,
 
+    /// It was taken, and given back whole.
+    this.isReturned,
+
     /// The Syrian day of the offer, to which the ride belongs everywhere.
     required this.day,
     this.additionalProperties = const {},
@@ -40,15 +43,18 @@ class RideSummaryCommission {
       throw ArgumentError("Missing required property: left");
     }
     return RideSummaryCommission(
-      amount: json["amount"] as int,
-      wouldBe: json["wouldBe"] as int,
+      amount: _readJsonInteger(json["amount"]),
+      wouldBe: _readJsonInteger(json["wouldBe"]),
       isFree: json["isFree"] as bool,
-      rate: json["rate"] as int,
+      rate: _readJsonInteger(json["rate"]),
       limit: json["limit"] == null
           ? null
           : RideSummaryCommissionLimit.fromJson(json["limit"]),
-      cap: json["cap"] as int?,
-      left: json["left"] as int?,
+      cap: json["cap"] == null ? null : _readJsonInteger(json["cap"]),
+      left: json["left"] == null ? null : _readJsonInteger(json["left"]),
+      isReturned: json.containsKey("isReturned")
+          ? json["isReturned"] as bool
+          : null,
       day: json["day"] as String,
       additionalProperties: {
         for (final entry in json.entries)
@@ -77,6 +83,9 @@ class RideSummaryCommission {
   /// What was left until the cap of the day or the month before this ride.
   final int? left;
 
+  /// It was taken, and given back whole.
+  final bool? isReturned;
+
   /// The Syrian day of the offer, to which the ride belongs everywhere.
   final String day;
 
@@ -88,6 +97,7 @@ class RideSummaryCommission {
     "limit",
     "cap",
     "left",
+    "isReturned",
     "day",
   };
 
@@ -103,6 +113,17 @@ class RideSummaryCommission {
     "limit": this.limit?.toJson(),
     "cap": this.cap,
     "left": this.left,
+    if (this.isReturned != null) "isReturned": this.isReturned,
     "day": this.day,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -163,7 +163,7 @@ export interface CarChanges {
 }
 
 export interface CashHandovers {
-  agent_id: string;
+  agent_id: string | null;
   amount: Int8;
   answered_at: Timestamp | null;
   answered_by: string | null;
@@ -216,6 +216,23 @@ export interface Consents {
   is_given: Generated<boolean>;
   version: string;
   which: Generated<string>;
+}
+
+export interface Corrections {
+  agent_id: string | null;
+  amount: Int8;
+  approved_by: string | null;
+  asked_at: Generated<Timestamp>;
+  asked_by: string;
+  captain_id: string | null;
+  closed_at: Timestamp | null;
+  closed_by: string | null;
+  handover_id: string | null;
+  id: Generated<string>;
+  kind: string;
+  reason: string;
+  ride_id: string | null;
+  state: Generated<string>;
 }
 
 export interface CustomerPhotos {
@@ -330,6 +347,19 @@ export interface LedgerLines {
   amount: Int8;
   entry_id: string;
   number: Generated<Int8>;
+}
+
+export interface NonPaymentReports {
+  amount: Int8;
+  captain_id: string;
+  correction_id: string | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: Generated<string>;
+  reported_at: Generated<Timestamp>;
+  ride_id: string;
+  state: Generated<string>;
+  words: string | null;
 }
 
 export interface PhoneRequests {
@@ -686,6 +716,7 @@ export interface DB {
   city_areas: CityAreas;
   commission_terms: CommissionTerms;
   consents: Consents;
+  corrections: Corrections;
   customer_photos: CustomerPhotos;
   customers: Customers;
   departure_seats: DepartureSeats;
@@ -699,6 +730,7 @@ export interface DB {
   ledger_checks: LedgerChecks;
   ledger_entries: LedgerEntries;
   ledger_lines: LedgerLines;
+  non_payment_reports: NonPaymentReports;
   phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;
   photos: Photos;

@@ -13,7 +13,7 @@ class CorrectedApplication {
 
   factory CorrectedApplication.fromJson(Map<String, Object?> json) =>
       CorrectedApplication(
-        version: json["version"] as int,
+        version: _readJsonInteger(json["version"]),
         firstName: json["firstName"] as String,
         lastName: json["lastName"] as String,
         car: ApplicantCar.fromJson(json["car"] as Map<String, Object?>),
@@ -43,4 +43,14 @@ class CorrectedApplication {
     "lastName": this.lastName,
     "car": this.car.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

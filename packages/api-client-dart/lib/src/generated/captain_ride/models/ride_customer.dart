@@ -11,7 +11,7 @@ class RideCustomer {
 
   factory RideCustomer.fromJson(Map<String, Object?> json) => RideCustomer(
     firstName: json["firstName"] as String,
-    rides: json["rides"] as int,
+    rides: _readJsonInteger(json["rides"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -33,4 +33,14 @@ class RideCustomer {
     "firstName": this.firstName,
     "rides": this.rides,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

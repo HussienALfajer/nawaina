@@ -31,9 +31,11 @@ class OwnPaper {
     }
     return OwnPaper(
       kind: OwnPaperKind.fromJson(json["kind"]),
-      pictures: json["pictures"] as int,
+      pictures: _readJsonInteger(json["pictures"]),
       date: json["date"] as String?,
-      daysLeft: json["daysLeft"] as int?,
+      daysLeft: json["daysLeft"] == null
+          ? null
+          : _readJsonInteger(json["daysLeft"]),
       newer: json["newer"] == null
           ? null
           : OwnPaperNewer.fromJson(json["newer"] as Map<String, Object?>),
@@ -76,4 +78,14 @@ class OwnPaper {
     "daysLeft": this.daysLeft,
     "newer": this.newer?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

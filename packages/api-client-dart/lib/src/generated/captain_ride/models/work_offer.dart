@@ -48,12 +48,12 @@ class WorkOffer {
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
-      price: json["price"] as int,
+      price: _readJsonInteger(json["price"]),
       payment: WorkOfferPayment.fromJson(json["payment"]),
-      metres: json["metres"] as int,
-      minutes: json["minutes"] as int,
-      metresToPickup: json["metresToPickup"] as int,
-      minutesToPickup: json["minutesToPickup"] as int,
+      metres: _readJsonInteger(json["metres"]),
+      minutes: _readJsonInteger(json["minutes"]),
+      metresToPickup: _readJsonInteger(json["metresToPickup"]),
+      minutesToPickup: _readJsonInteger(json["minutesToPickup"]),
       line: (json["line"] as List<Object?>)
           .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
           .toList(),
@@ -149,4 +149,14 @@ class WorkOffer {
     "customer": this.customer.toJson(),
     if (this.commission != null) "commission": this.commission?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

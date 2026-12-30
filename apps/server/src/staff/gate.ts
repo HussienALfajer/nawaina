@@ -13,7 +13,7 @@ import { z } from 'zod';
 import { Database } from '../database/database.ts';
 import { ProblemError } from '../http/problem.ts';
 import { writeLog } from './audit-log.ts';
-import { may, type Permission } from './roles.ts';
+import { type Permission, permissionsOf } from './roles.ts';
 import { type Person, Sessions } from './sessions.ts';
 
 export const ByItself = z
@@ -66,8 +66,10 @@ class StaffGate implements CanActivate {
     const person = await this.#sessions.use(tokenIn(request), {
       isByItself: request.query.byItself === 'true',
     });
-    const permission = this.#reflector.get<Permission | undefined>(PERMISSION, context.getHandler());
-    if (permission && !(await may(this.#database, person.role, permission))) {
+    const permissions = this.#reflector.get<Permission[] | undefined>(PERMISSION, context.getHandler());
+    const [permission] = permissions ?? [];
+    const has = permission && (await permissionsOf(this.#database, person.role));
+    if (has && !permissions?.some((one) => has.includes(one))) {
       await writeLog(this.#database, { action: 'refused', permission, staffId: person.id, channel: 'panel' });
       throw new ProblemError(403, 'not_allowed', `The role ${person.role} may not ${permission}`);
     }
@@ -76,11 +78,11 @@ class StaffGate implements CanActivate {
   }
 }
 
-/** Only with a session, and with this permission where one is named. A refusal leaves a line in the log. */
+/** Only with a session, and with one of these permissions where any is named. A refusal leaves a line in the log. */
 export const StaffOnly =
-  (permission?: Permission): MethodDecorator =>
+  (...permissions: Permission[]): MethodDecorator =>
   (target, method, descriptor) => {
-    if (permission) SetMetadata(PERMISSION, permission)(target, method, descriptor);
+    if (permissions.length) SetMetadata(PERMISSION, permissions)(target, method, descriptor);
     UseGuards(StaffGate)(target, method, descriptor);
   };
 

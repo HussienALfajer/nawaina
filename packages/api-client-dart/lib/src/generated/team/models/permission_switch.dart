@@ -19,7 +19,7 @@ class PermissionSwitch {
         role: PermissionSwitchRole.fromJson(json["role"]),
         permission: PermissionSwitchPermission.fromJson(json["permission"]),
         isOn: json["isOn"] as bool,
-        version: json["version"] as int,
+        version: _readJsonInteger(json["version"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -47,4 +47,14 @@ class PermissionSwitch {
     "isOn": this.isOn,
     "version": this.version,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

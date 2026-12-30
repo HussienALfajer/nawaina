@@ -212,7 +212,7 @@ const LogPage = z
         reason: z.string().optional(),
         ride: z.string().optional().describe('With number_shown: N-1041.'),
         whose: z.string().optional().describe('With number_shown: customer or captain.'),
-        amount: z.int().optional().describe('With a settlement: in minor units.'),
+        amount: z.int().optional().describe('With a settlement, a payout or a correction: in minor units.'),
         changed: z
           .array(z.string())
           .optional()
@@ -265,11 +265,29 @@ function termsOf({ action, old, new: now }: Row) {
   };
 }
 /** Which agent, by the name that their shop has now. */
-function moneyOf({ subject, agent, shop, old, new: now }: Row) {
+function moneyOf({
+  subject,
+  agent,
+  shop,
+  captain,
+  person,
+  corrected,
+  corrected_why,
+  words,
+  old,
+  new: now,
+}: Row) {
   type Logged = { amount?: number; changed?: string[]; ownShare?: number | null };
-  const { amount, changed, ownShare } = (now ?? {}) as Logged;
+  const {
+    amount = corrected === null ? undefined : Number(corrected),
+    changed,
+    ownShare,
+  } = (now ?? {}) as Logged;
+  const reason = words ?? corrected_why;
   return {
     ...(agent && { about: `A-${agent}`, subject: { id: subject ?? '', name: shop ?? '' } }),
+    ...(captain && { about: `C-${captain}`, subject: { id: subject ?? '', name: person ?? '' } }),
+    ...(reason && { reason }),
     ...(amount !== undefined && { amount }),
     ...(changed && { changed }),
     ...(changed?.includes('share') && {

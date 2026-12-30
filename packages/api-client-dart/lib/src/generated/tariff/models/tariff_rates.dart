@@ -20,11 +20,11 @@ class TariffRates {
   });
 
   factory TariffRates.fromJson(Map<String, Object?> json) => TariffRates(
-    opening: json["opening"] as int,
-    kmInside: json["kmInside"] as int,
-    kmOutside: json["kmOutside"] as int,
-    minute: json["minute"] as int,
-    minimum: json["minimum"] as int,
+    opening: _readJsonInteger(json["opening"]),
+    kmInside: _readJsonInteger(json["kmInside"]),
+    kmOutside: _readJsonInteger(json["kmOutside"]),
+    minute: _readJsonInteger(json["minute"]),
+    minimum: _readJsonInteger(json["minimum"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -65,4 +65,14 @@ class TariffRates {
     "minute": this.minute,
     "minimum": this.minimum,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

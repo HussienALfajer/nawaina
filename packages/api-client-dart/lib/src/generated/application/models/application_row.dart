@@ -28,7 +28,7 @@ class ApplicationRow {
       model: json["model"] as String,
       sentAt: DateTime.parse(json["sentAt"] as String).toUtc(),
       stage: ApplicationRowStage.fromJson(json["stage"]),
-      missing: json["missing"] as int,
+      missing: _readJsonInteger(json["missing"]),
       interviewAt: json["interviewAt"] == null
           ? null
           : DateTime.parse(json["interviewAt"] as String).toUtc(),
@@ -81,4 +81,14 @@ class ApplicationRow {
     "missing": this.missing,
     "interviewAt": this.interviewAt?.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

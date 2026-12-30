@@ -43,7 +43,7 @@ class AdminRideRow {
       captain: json["captain"] as String?,
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
-      price: json["price"] as int,
+      price: _readJsonInteger(json["price"]),
       state: AdminRideRowState.fromJson(json["state"]),
       stopReason: json["stopReason"] == null
           ? null
@@ -116,4 +116,14 @@ class AdminRideRow {
     "stopReason": this.stopReason?.toJson(),
     "isMarked": this.isMarked,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

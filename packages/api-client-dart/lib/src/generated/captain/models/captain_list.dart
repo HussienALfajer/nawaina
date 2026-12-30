@@ -23,7 +23,7 @@ class CaptainList {
           .map((item) => CaptainRow.fromJson(item as Map<String, Object?>))
           .toList(),
       next: json["next"] as String?,
-      total: json["total"] as int,
+      total: _readJsonInteger(json["total"]),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -50,4 +50,14 @@ class CaptainList {
     "next": this.next,
     "total": this.total,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

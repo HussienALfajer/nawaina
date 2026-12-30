@@ -24,7 +24,9 @@ export async function panelAgents(db: Kysely<DB>, id?: string): Promise<PanelAge
       sql<Date | null>`owed_since(g.id)`.as('owed_since'),
       sql<number>`setting_at('settlementDays')::text::integer`.as('settlement_days'),
       sql<Date | null>`(select max(s.answered_at) from cash_handovers s
-        where s.agent_id = g.id and s.kind = 'settlement' and s.state = 'confirmed')`.as('last_settled_at'),
+        where s.agent_id = g.id and s.kind = 'settlement' and s.state = 'confirmed' and not is_taken_back(s.id))`.as(
+        'last_settled_at',
+      ),
       lastSettlement('g.id').as('settlement'),
     ])
     .$if(id !== undefined, (query) => query.where('g.id', '=', id as string))
@@ -127,7 +129,9 @@ export async function moneyPage(db: Kysely<DB>, { find, show, before }: MoneyQue
       .select([
         sql<string>`commissions_between(k.id, ${today}, ${today}, false)`.as('commission_today'),
         sql<Date | null>`(select max(h.answered_at) from cash_handovers h
-          where h.captain_id = k.id and h.state = 'confirmed')`.as('last_top_up_at'),
+          where h.captain_id = k.id and h.kind = 'top_up' and h.state = 'confirmed' and not is_taken_back(h.id))`.as(
+          'last_top_up_at',
+        ),
       ])
       .$if(find.trim() !== '', (query) => query.where(matching(find)))
       .$if(show !== undefined, (query) => query.where(rank, '=', RANKS[show as keyof typeof RANKS]))
@@ -206,16 +210,21 @@ const earnedOn = (day: ReturnType<typeof sql>) => sql<string>`(
 export const OfficeCash = z
   .object({
     day: z.iso.date(),
-    total: Money.describe('What must be in the box from this Syrian day.'),
+    total: Money.describe(
+      'What must be in the box from this Syrian day. Below zero more went out than came in.',
+    ),
     settlements: z.array(
       z
         .object({
           id: z.uuid(),
-          agentId: z.uuid(),
-          shop: z.string(),
-          amount: Money,
+          kind: z.enum(['settlement', 'payout']),
+          agentId: z.uuid().nullable(),
+          shop: z.string().describe('Who brought it. Empty with a payout.'),
+          captain: z.string().nullable().describe('Who took it home, with a payout.'),
+          amount: Money.describe('Below zero it left the box.'),
           by: z.string(),
           at: Moment,
+          isTakenBack: z.boolean().describe('It was written wrongly, and is not in the sum.'),
         })
         .meta({ id: 'CashFromAgent' }),
     ),
@@ -229,17 +238,23 @@ export async function officeCash(db: Kysely<DB>): Promise<OfficeCash> {
   const day = days[0]?.day ?? '';
   const rows = await db
     .selectFrom('cash_handovers as h')
-    .innerJoin('agents as g', 'g.id', 'h.agent_id')
+    .leftJoin('agents as g', 'g.id', 'h.agent_id')
+    .leftJoin('captains as k', 'k.id', 'h.captain_id')
     .innerJoin('staff as s', 's.id', 'h.written_by')
-    .select(['h.id', 'h.agent_id', 'g.shop', 'h.amount', 's.name', 'h.answered_at'])
-    .where('h.kind', '=', 'settlement')
+    .select(['h.id', 'h.kind', 'h.agent_id', 'g.shop', 'h.amount', 's.name', 'h.answered_at'])
+    .select(['k.first_name', 'k.last_name', sql<boolean>`is_taken_back(h.id)`.as('is_taken_back')])
+    .where('h.kind', 'in', ['settlement', 'payout'])
     .where('h.state', '=', 'confirmed')
     .where('h.answered_at', '>=', midnight)
     .orderBy('h.answered_at', 'desc')
     .execute();
   const settlements = rows.map((row) => ({
-    ...{ id: row.id, agentId: row.agent_id, shop: row.shop, amount: toAmount(row.amount), by: row.name },
+    ...{ id: row.id, kind: row.kind as 'settlement', agentId: row.agent_id, shop: row.shop ?? '' },
+    captain: row.kind === 'payout' ? `${row.first_name} ${row.last_name}` : null,
+    amount: row.kind === 'payout' ? -toAmount(row.amount) : toAmount(row.amount),
+    ...{ by: row.name, isTakenBack: row.is_taken_back },
     at: (row.answered_at as Date).toISOString(),
   }));
-  return { day, total: settlements.reduce((sum, { amount }) => sum + amount, 0), settlements };
+  const counted = settlements.filter(({ isTakenBack }) => !isTakenBack);
+  return { day, total: counted.reduce((sum, { amount }) => sum + amount, 0), settlements };
 }

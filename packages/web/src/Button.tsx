@@ -17,7 +17,7 @@ type Props = {
 };
 
 export function Button({ children, onPress, kind = 'main', busy = false, missing, offline = false }: Props) {
-  const reason = busy ? undefined : offline ? <Text id="waitsForInternet" /> : missing;
+  const reason = busy ? undefined : offline ? <Text id="waitsForInternet" /> : missing || undefined;
   return (
     // Not `disabled`: that would take the keyboard's place on the page away.
     <button

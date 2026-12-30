@@ -40,7 +40,7 @@ class Suspension {
     }
     return Suspension(
       id: json["id"] as String,
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       captain: CaptainName.fromJson(json["captain"] as Map<String, Object?>),
       reason: json["reason"] as String,
       paper: json["paper"] == null
@@ -111,4 +111,14 @@ class Suspension {
     "isWithOwner": this.isWithOwner,
     "appeal": this.appeal?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

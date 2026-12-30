@@ -110,7 +110,7 @@ test('AC-3 support adds 150, then asks for 320 more, and the owner approves it f
 
   await page.context().clearCookies();
   await inside('owner', '/money', 'سليم المجرّب');
-  await expect(page.getByRole('link', { name: /المال.*1/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /المال.*1/ }).first()).toBeVisible();
   await chip(page, /تنتظر قرارك/).check();
   const waiting = card(page, 'سامر النجار');
   await expect(waiting).toContainText('طلبته ريم الأحمد');
@@ -173,9 +173,10 @@ test('AC-1 support asks the customer, gives the commission back, and answers ano
   const waiting = card(page, 'أحمد الحلبي');
   await expect(waiting).toContainText('السعر المقفل');
   await expect(waiting).toContainText('اسأل خالد أولًا: كم دفع؟');
-  await expect(waiting).not.toContainText('+963');
+  // Only its end, until somebody asks for it, which the log keeps.
+  await expect(waiting).not.toContainText(/\+963 \d/);
   await waiting.getByRole('button', { name: /رقم/ }).click();
-  await expect(waiting).toContainText('+963');
+  await expect(waiting).toContainText(/\+963 \d/);
   await waiting.getByRole('button', { name: 'الزبون لم يدفع كاملًا' }).click();
   await press(page, /نعيد 15\sل\.س إلى أحمد الحلبي؟/, 'أعد العمولة');
   await expect(page.getByText('عادت العمولة، ووصله الجواب.')).toBeVisible();
@@ -263,9 +264,9 @@ test('AC-5 a wrong settlement goes back to the agent, and the cash of today foll
   const before = await box();
   await go(page, `/money/${agent.id}`);
   await main(page)
-    .getByRole('button', { name: /^سلّم لنا/ })
+    .getByRole('button', { name: /^تسليم إلى نوينا/ })
     .click();
-  const sheet = dialog(page, 'سلّم لنا');
+  const sheet = dialog(page, 'تسليم إلى نوينا');
   await expect(sheet).toContainText('يعود المبلغ على الوكيل كأنه لم يسلّمه.');
   await sheet.getByText('تسليم وكيل آخر', { exact: true }).click();
   await sheet.getByRole('button', { name: 'ألغِ هذا التسليم', exact: true }).click();

@@ -16,7 +16,7 @@ class OpenedPaper {
   factory OpenedPaper.fromJson(Map<String, Object?> json) => OpenedPaper(
     id: json["id"] as String,
     kind: OpenedPaperKind.fromJson(json["kind"]),
-    version: json["version"] as int,
+    version: _readJsonInteger(json["version"]),
     pictures: (json["pictures"] as List<Object?>)
         .map((item) => item as String)
         .toList(),
@@ -47,4 +47,14 @@ class OpenedPaper {
     "version": this.version,
     "pictures": this.pictures.map((item) => item).toList(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

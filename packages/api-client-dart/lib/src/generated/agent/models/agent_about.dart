@@ -33,10 +33,12 @@ class AgentAbout {
       shop: json["shop"] as String,
       address: json["address"] as String,
       phone: json["phone"] as String,
-      opensAt: json["opensAt"] as int,
-      closesAt: json["closesAt"] as int,
-      closedDay: json["closedDay"] as int?,
-      share: json["share"] as int,
+      opensAt: _readJsonInteger(json["opensAt"]),
+      closesAt: _readJsonInteger(json["closesAt"]),
+      closedDay: json["closedDay"] == null
+          ? null
+          : _readJsonInteger(json["closedDay"]),
+      share: _readJsonInteger(json["share"]),
       isActive: json["isActive"] as bool,
       additionalProperties: {
         for (final entry in json.entries)
@@ -98,4 +100,14 @@ class AgentAbout {
     "share": this.share,
     "isActive": this.isActive,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

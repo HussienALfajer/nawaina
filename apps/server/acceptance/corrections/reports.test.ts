@@ -26,7 +26,8 @@ const HOUR = 3_600;
 test('AC-1 the customer paid 100 of 150: 15 are taken, and come back once with a reason when the team says yes', async () => {
   const { nawaina, support, balanceOf, expectSound } = world;
   const { captain, customer, rideId } = await world.ride(150_00, 100_00);
-  const receipt = good(await rideOf(nawaina, customer, rideId));
+  const theirs = async () => ({ ...good(await rideOf(nawaina, customer, rideId)), now: null });
+  const receipt = await theirs();
   expect(await balanceOf(captain)).toBe(-15_00);
   expect(await listedRide(nawaina, captain, rideId)).toMatchObject({ received: 100_00, report: null });
   expect((await listedRide(nawaina, captain, rideId)).reportUntil).not.toBeNull();
@@ -60,7 +61,7 @@ test('AC-1 the customer paid 100 of 150: 15 are taken, and come back once with a
   expect(lines[0]?.reason).toMatch(/\S/);
   expect(lines[1]).toMatchObject({ kind: 'commission', amount: -15_00, isTakenBack: true });
   // Neither the ride nor the receipt of the customer knows of it.
-  expect(good(await rideOf(nawaina, customer, rideId))).toEqual(receipt);
+  expect(await theirs()).toEqual(receipt);
   // Once is once: neither the report nor the ride gives it back again.
   expect((await decide(nawaina, support, waiting.id, true)).status).toBe(409);
   expect((await correct(nawaina, support, { rideId })).status).toBe(409);

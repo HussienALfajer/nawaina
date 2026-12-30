@@ -20,9 +20,9 @@ class CarChangePaper {
     return CarChangePaper(
       kind: CarChangePaperKind.fromJson(json["kind"]),
       state: CarChangePaperState.fromJson(json["state"]),
-      pictures: json["pictures"] as int,
+      pictures: _readJsonInteger(json["pictures"]),
       arrived: (json["arrived"] as List<Object?>)
-          .map((item) => item as int)
+          .map((item) => _readJsonInteger(item))
           .toList(),
       reason: json["reason"] as String?,
       additionalProperties: {
@@ -61,4 +61,14 @@ class CarChangePaper {
     "arrived": this.arrived.map((item) => item).toList(),
     "reason": this.reason,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

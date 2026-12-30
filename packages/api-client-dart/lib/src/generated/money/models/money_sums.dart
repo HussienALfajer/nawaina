@@ -21,12 +21,12 @@ class MoneySums {
   });
 
   factory MoneySums.fromJson(Map<String, Object?> json) => MoneySums(
-    captains: json["captains"] as int,
-    agents: json["agents"] as int,
-    lateAgents: json["lateAgents"] as int,
-    commissionToday: json["commissionToday"] as int,
-    commissionYesterday: json["commissionYesterday"] as int,
-    wouldBeToday: json["wouldBeToday"] as int,
+    captains: _readJsonInteger(json["captains"]),
+    agents: _readJsonInteger(json["agents"]),
+    lateAgents: _readJsonInteger(json["lateAgents"]),
+    commissionToday: _readJsonInteger(json["commissionToday"]),
+    commissionYesterday: _readJsonInteger(json["commissionYesterday"]),
+    wouldBeToday: _readJsonInteger(json["wouldBeToday"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -71,4 +71,14 @@ class MoneySums {
     "commissionYesterday": this.commissionYesterday,
     "wouldBeToday": this.wouldBeToday,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

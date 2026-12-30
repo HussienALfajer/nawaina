@@ -29,9 +29,9 @@ class Quote {
     vehicleType: QuoteVehicleType.fromJson(json["vehicleType"]),
     from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
     to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
-    price: json["price"] as int,
-    metres: json["metres"] as int,
-    minutes: json["minutes"] as int,
+    price: _readJsonInteger(json["price"]),
+    metres: _readJsonInteger(json["metres"]),
+    minutes: _readJsonInteger(json["minutes"]),
     line: (json["line"] as List<Object?>)
         .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -90,4 +90,14 @@ class Quote {
     "line": this.line.map((item) => item.toJson()).toList(),
     "endsAt": this.endsAt.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

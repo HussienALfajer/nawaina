@@ -11,8 +11,8 @@ class AdminRideTariffOutside {
 
   factory AdminRideTariffOutside.fromJson(Map<String, Object?> json) =>
       AdminRideTariffOutside(
-        metres: json["metres"] as int,
-        amount: json["amount"] as int,
+        metres: _readJsonInteger(json["metres"]),
+        amount: _readJsonInteger(json["amount"]),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,4 +34,14 @@ class AdminRideTariffOutside {
     "metres": this.metres,
     "amount": this.amount,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

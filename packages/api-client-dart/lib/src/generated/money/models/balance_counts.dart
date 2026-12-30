@@ -12,10 +12,10 @@ class BalanceCounts {
   });
 
   factory BalanceCounts.fromJson(Map<String, Object?> json) => BalanceCounts(
-    all: json["all"] as int,
-    paused: json["paused"] as int,
-    belowZero: json["belowZero"] as int,
-    low: json["low"] as int,
+    all: _readJsonInteger(json["all"]),
+    paused: _readJsonInteger(json["paused"]),
+    belowZero: _readJsonInteger(json["belowZero"]),
+    low: _readJsonInteger(json["low"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -43,4 +43,14 @@ class BalanceCounts {
     "belowZero": this.belowZero,
     "low": this.low,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

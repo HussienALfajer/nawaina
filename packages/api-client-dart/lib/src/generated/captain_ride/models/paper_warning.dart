@@ -25,7 +25,7 @@ class PaperWarning {
     }
     return PaperWarning(
       kind: PaperWarningKind.fromJson(json["kind"]),
-      daysLeft: json["daysLeft"] as int,
+      daysLeft: _readJsonInteger(json["daysLeft"]),
       newer: json["newer"] == null
           ? null
           : PaperWarningNewer.fromJson(json["newer"]),
@@ -59,4 +59,14 @@ class PaperWarning {
     "newer": this.newer?.toJson(),
     "reason": this.reason,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

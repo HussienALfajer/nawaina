@@ -8,7 +8,7 @@ class NewSettlement {
   });
 
   factory NewSettlement.fromJson(Map<String, Object?> json) => NewSettlement(
-    amount: json["amount"] as int,
+    amount: _readJsonInteger(json["amount"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -27,4 +27,14 @@ class NewSettlement {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "amount": this.amount,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

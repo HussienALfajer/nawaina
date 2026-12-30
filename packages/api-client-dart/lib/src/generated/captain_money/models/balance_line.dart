@@ -2,6 +2,7 @@
 
 import 'balance_line_kind.dart';
 import 'balance_line_ride.dart';
+import 'balance_line_takes_back.dart';
 
 class BalanceLine {
   const BalanceLine({
@@ -15,11 +16,29 @@ class BalanceLine {
     required this.balanceAfter,
     required this.at,
 
+    /// With a correction: what it takes back whole. Null when somebody wrote an amount.
+    this.takesBack,
+
+    /// A newer line took it back.
+    this.isTakenBack,
+
+    /// With a correction, as somebody of the team wrote it.
+    this.reason,
+
+    /// Of a top-up, a settlement or a payout.
+    this.handoverId,
+
     /// Who took the cash of a top-up.
     required this.shop,
 
     /// What a commission comes from.
     this.ride,
+
+    /// The first name of whoever corrected it or gave the cash back.
+    this.by,
+
+    /// The first name of the second person, where one was needed.
+    this.approvedBy,
     this.additionalProperties = const {},
   });
 
@@ -30,14 +49,30 @@ class BalanceLine {
     return BalanceLine(
       id: json["id"] as String,
       kind: BalanceLineKind.fromJson(json["kind"]),
-      amount: json["amount"] as int,
-      balanceAfter: json["balanceAfter"] as int,
+      amount: _readJsonInteger(json["amount"]),
+      balanceAfter: _readJsonInteger(json["balanceAfter"]),
       at: DateTime.parse(json["at"] as String).toUtc(),
+      takesBack: json.containsKey("takesBack")
+          ? json["takesBack"] == null
+                ? null
+                : BalanceLineTakesBack.fromJson(json["takesBack"])
+          : null,
+      isTakenBack: json.containsKey("isTakenBack")
+          ? json["isTakenBack"] as bool
+          : null,
+      reason: json.containsKey("reason") ? json["reason"] as String? : null,
+      handoverId: json.containsKey("handoverId")
+          ? json["handoverId"] as String?
+          : null,
       shop: json["shop"] as String?,
       ride: json.containsKey("ride")
           ? json["ride"] == null
                 ? null
                 : BalanceLineRide.fromJson(json["ride"] as Map<String, Object?>)
+          : null,
+      by: json.containsKey("by") ? json["by"] as String? : null,
+      approvedBy: json.containsKey("approvedBy")
+          ? json["approvedBy"] as String?
           : null,
       additionalProperties: {
         for (final entry in json.entries)
@@ -58,11 +93,29 @@ class BalanceLine {
 
   final DateTime at;
 
+  /// With a correction: what it takes back whole. Null when somebody wrote an amount.
+  final BalanceLineTakesBack? takesBack;
+
+  /// A newer line took it back.
+  final bool? isTakenBack;
+
+  /// With a correction, as somebody of the team wrote it.
+  final String? reason;
+
+  /// Of a top-up, a settlement or a payout.
+  final String? handoverId;
+
   /// Who took the cash of a top-up.
   final String? shop;
 
   /// What a commission comes from.
   final BalanceLineRide? ride;
+
+  /// The first name of whoever corrected it or gave the cash back.
+  final String? by;
+
+  /// The first name of the second person, where one was needed.
+  final String? approvedBy;
 
   static const _knownKeys = <String>{
     "id",
@@ -70,8 +123,14 @@ class BalanceLine {
     "amount",
     "balanceAfter",
     "at",
+    "takesBack",
+    "isTakenBack",
+    "reason",
+    "handoverId",
     "shop",
     "ride",
+    "by",
+    "approvedBy",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -84,7 +143,23 @@ class BalanceLine {
     "amount": this.amount,
     "balanceAfter": this.balanceAfter,
     "at": this.at.toUtc().toIso8601String(),
+    if (this.takesBack != null) "takesBack": this.takesBack?.toJson(),
+    if (this.isTakenBack != null) "isTakenBack": this.isTakenBack,
+    if (this.reason != null) "reason": this.reason,
+    if (this.handoverId != null) "handoverId": this.handoverId,
     "shop": this.shop,
     if (this.ride != null) "ride": this.ride?.toJson(),
+    if (this.by != null) "by": this.by,
+    if (this.approvedBy != null) "approvedBy": this.approvedBy,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

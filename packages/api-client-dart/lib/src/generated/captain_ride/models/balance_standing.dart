@@ -27,8 +27,8 @@ class BalanceStanding {
     }
     return BalanceStanding(
       state: BalanceStandingState.fromJson(json["state"]),
-      covers: json["covers"] as int?,
-      margin: json["margin"] as int,
+      covers: json["covers"] == null ? null : _readJsonInteger(json["covers"]),
+      margin: _readJsonInteger(json["margin"]),
       freeUntil: json["freeUntil"] == null
           ? null
           : DateTime.parse(json["freeUntil"] as String).toUtc(),
@@ -63,4 +63,14 @@ class BalanceStanding {
     "margin": this.margin,
     "freeUntil": this.freeUntil?.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

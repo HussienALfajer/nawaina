@@ -27,7 +27,7 @@ class AgentStatement {
     }
     return AgentStatement(
       now: DateTime.parse(json["now"] as String).toUtc(),
-      balance: json["balance"] as int,
+      balance: _readJsonInteger(json["balance"]),
       lines: (json["lines"] as List<Object?>)
           .map((item) => AgentLine.fromJson(item as Map<String, Object?>))
           .toList(),
@@ -69,4 +69,14 @@ class AgentStatement {
     "days": this.days.map((item) => item.toJson()).toList(),
     "next": this.next,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

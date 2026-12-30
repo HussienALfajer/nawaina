@@ -139,5 +139,13 @@
   "lastSettled": "آخر تسليم",
   "neverSettled": "لم تسلّم بعد",
   "callUs": "اتصل بنا",
-  "signOut": "اخرج من هذا الهاتف"
+  "signOut": "اخرج من هذا الهاتف",
+  "tookBackTopUp": "أُلغي شحن {name}",
+  "tookBackSettlement": "أُلغي تسليم",
+  "lineTopUpWas": "كان الشحن",
+  "lineShareGone": "حصتك التي ذهبت معه",
+  "lineReason": "السبب",
+  "lineAfterOwed": "لك عندنا بعدها",
+  "lineGone": "أُلغي هذا السطر بسطر جديد فوقه.",
+  "settleOutdated": "صار ما عليك أقل من هذا المبلغ أثناء الانتظار، فلم نسجل التسليم. عدّ المال مع الموظف، واطلب منه كتابة المبلغ الصحيح."
 }

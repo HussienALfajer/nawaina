@@ -150,7 +150,7 @@ export type CaptainAccount = Statement & {
   waiting: Correction[];
 };
 export const accountOf = async (nawaina: TestEnvironment, staff: Asks, { id }: Whose) =>
-  good<CaptainAccount>(await office(nawaina, staff, 'GET', `balances/${id}`));
+  good<CaptainAccount>(await office(nawaina, staff, 'GET', `corrections/captains/${id}/balance`));
 export const writePayout = (
   nawaina: TestEnvironment,
   staff: Asks,

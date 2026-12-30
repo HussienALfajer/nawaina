@@ -4,7 +4,14 @@ import { type Kysely, sql, type Transaction } from 'kysely';
 import { asProblem } from '../database/refusal.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
-import { balanceOf, postAgentShare, postSettlement, postTopUp, toAmount } from '../ledger/ledger.ts';
+import {
+  balanceOf,
+  postAgentShare,
+  postPayout,
+  postSettlement,
+  postTopUp,
+  toAmount,
+} from '../ledger/ledger.ts';
 import { lockFor } from '../phone/codes.ts';
 import type { Outcome } from '../rides/once.ts';
 import { numbersNow, settingAt } from '../settings/settings.ts';
@@ -13,7 +20,10 @@ import type { CaptainSearch } from './shapes.ts';
 export type State = 'waiting' | 'confirmed' | 'declined' | 'cancelled' | 'expired';
 export type Answer = 'confirm' | 'decline';
 /** Who asks about a hand-over. It exists for nobody else. */
-type Side = { captainId: string } | { agentId: string; kind: 'top_up' | 'settlement' } | { staffId: string };
+type Side =
+  | { captainId: string }
+  | { agentId: string; kind: 'top_up' | 'settlement' }
+  | { staffId: string; kind: 'settlement' | 'payout' };
 
 const notFound = (title: string) => new ProblemError(404, 'not_found', title);
 const isOver = (state: State) =>
@@ -158,6 +168,29 @@ export async function writeSettlement(
     .executeTakeFirstOrThrow();
   return id;
 }
+
+/** Somebody of the team counted this much into the hand of a captain, who confirms it (MON-19). */
+export async function writePayout(
+  trx: Kysely<DB>,
+  { captainId, amount, staffId }: { captainId: string; amount: number; staffId: string },
+): Promise<string> {
+  const captain = await trx
+    .selectFrom('captains')
+    .select(sql<string>`refundable(id)`.as('most'))
+    .where('id', '=', captainId)
+    .executeTakeFirst();
+  if (!captain) throw notFound('No captain has this ID');
+  // Again when it is confirmed, behind the lock of the balance.
+  if (amount > toAmount(captain.most)) throw moreThanRefundable();
+  const { id } = await trx
+    .insertInto('cash_handovers')
+    .values({ kind: 'payout', captain_id: captainId, amount, written_by: staffId })
+    .returning('id')
+    .executeTakeFirstOrThrow();
+  return id;
+}
+const moreThanRefundable = () =>
+  new ProblemError(409, 'more_than_refundable', 'Less than this was paid in and not used');
 const moreThanOwed = () => new ProblemError(409, 'more_than_owed', 'The agent owes less than this');
 
 /** Locked until the transaction ends, and as it stands at this moment. */
@@ -166,17 +199,21 @@ async function held(trx: Kysely<DB>, id: string, side: Side) {
     .selectFrom('cash_handovers')
     .where('id', '=', id)
     .$if('captainId' in side, (query) =>
-      query.where('kind', '=', 'top_up').where('captain_id', '=', (side as { captainId: string }).captainId),
+      query
+        .where('kind', 'in', ['top_up', 'payout'])
+        .where('captain_id', '=', (side as { captainId: string }).captainId),
     )
     .$if('agentId' in side, (query) => {
       const { agentId, kind } = side as { agentId: string; kind: string };
       return query.where('kind', '=', kind).where('agent_id', '=', agentId);
     })
-    .$if('staffId' in side, (query) => query.where('kind', '=', 'settlement'));
+    .$if('staffId' in side, (query) => query.where('kind', '=', (side as { kind: string }).kind));
   const found = await mine.select('agent_id').executeTakeFirst();
   if (!found) throw notFound('Nobody asks you this');
   // The agent before what belongs to them, like everybody.
-  await trx.selectFrom('agents').select('id').where('id', '=', found.agent_id).forShare().execute();
+  if (found.agent_id) {
+    await trx.selectFrom('agents').select('id').where('id', '=', found.agent_id).forShare().execute();
+  }
   const row = await mine
     .select(['id', 'kind', 'captain_id', 'agent_id', 'amount', 'share_rate', 'written_by'])
     .select(sql<State>`handover_state(state, ends_at)`.as('state'))
@@ -211,9 +248,11 @@ export async function answer(
   }
   await sql`savepoint before_the_yes`.execute(trx);
   await end(trx, id, 'confirmed', by);
-  const { agent_id: agentId, amount } = row;
-  if (row.captain_id) {
-    await postTopUp(trx, { key: id }, { topUpId: id, captainId: row.captain_id, agentId, amount });
+  const { amount } = row;
+  const agentId = row.agent_id as string;
+  if (row.kind === 'top_up') {
+    const captainId = row.captain_id as string;
+    await postTopUp(trx, { key: id }, { topUpId: id, captainId, agentId, amount });
     await postAgentShare(
       trx,
       { key: id, position: 2 },
@@ -221,25 +260,32 @@ export async function answer(
     );
     return { handoverId: id };
   }
+  const supportId = row.written_by;
   try {
-    const settlement = { settlementId: id, agentId, amount, supportId: row.written_by, onlyWhatIsOwed: true };
-    await postSettlement(trx, { key: id }, settlement);
+    if (row.kind === 'payout') {
+      const captainId = row.captain_id as string;
+      await postPayout(trx, { key: id }, { payoutId: id, captainId, amount, supportId });
+    } else {
+      const settlement = { settlementId: id, agentId, amount, supportId, onlyWhatIsOwed: true };
+      await postSettlement(trx, { key: id }, settlement);
+    }
   } catch (error) {
-    if (!(error instanceof ProblemError) || error.code !== 'more_than_owed') throw error;
-    // The debt fell while it waited. It ends here, so that somebody counts again and writes what is right.
+    const code = error instanceof ProblemError ? error.code : undefined;
+    if (code !== 'more_than_owed' && code !== 'more_than_refundable') throw error;
+    // The debt or the balance fell while it waited. It ends here, so that somebody counts again and writes what is right.
     await sql`rollback to savepoint before_the_yes`.execute(trx);
     await end(trx, id, 'cancelled', by);
-    const { status, code, message: title } = moreThanOwed();
-    return { handoverId: id, refused: { status, code: code as 'more_than_owed', title, details: {} } };
+    const { status, message: title } = code === 'more_than_owed' ? moreThanOwed() : moreThanRefundable();
+    return { handoverId: id, refused: { status, code, title, details: {} } };
   }
   return { handoverId: id };
 }
 
-/** Whoever wrote it takes it back, and any colleague a settlement. */
+/** Whoever wrote it takes it back, and any colleague a settlement or a payout. */
 export async function cancel(
   trx: Kysely<DB>,
   id: string,
-  side: { agentId: string; kind: 'top_up' } | { staffId: string },
+  side: { agentId: string; kind: 'top_up' } | { staffId: string; kind: 'settlement' | 'payout' },
 ) {
   const row = await held(trx, id, side);
   await end(trx, id, 'cancelled', 'staffId' in side ? side.staffId : side.agentId);

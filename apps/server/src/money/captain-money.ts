@@ -37,7 +37,10 @@ export async function captainMoneyOf(db: Kysely<DB>, captainId: string): Promise
       created_at: Date;
       ends_at: Date;
       ended_at: Date | null;
+      kind: string;
       shop: string;
+      by: string | null;
+      is_outdated: boolean;
     }
   >`
     select s.balance::text as balance, ${standingColumns},
@@ -46,8 +49,12 @@ export async function captainMoneyOf(db: Kysely<DB>, captainId: string): Promise
     left join lateral (
       select h.id, handover_state(h.state, h.ends_at) as state, h.amount::text as amount, h.created_at, h.ends_at,
         case when h.answered_at is null and h.ends_at <= clock_timestamp() then h.ends_at else h.answered_at end
-          as ended_at, g.shop
-      from cash_handovers h join agents g on g.id = h.agent_id
+          as ended_at, h.kind, was_outdated(h) as is_outdated, split_part(s.name, ' ', 1) as by,
+        -- A payout is counted out in our office, which is an agent like the shops.
+        coalesce(g.shop, (select shop from agents where staff_id is not null and is_active order by short_number limit 1),
+          '') as shop
+      from cash_handovers h left join agents g on g.id = h.agent_id
+        left join staff s on s.id = h.written_by and h.kind = 'payout'
       where h.captain_id = me.id and coalesce(h.answered_at, h.ends_at) > clock_timestamp() - ${TOLD_FOR}
       order by h.created_at desc limit 1
     ) h on true`.execute(db);
@@ -60,6 +67,7 @@ export async function captainMoneyOf(db: Kysely<DB>, captainId: string): Promise
     handover: row.id
       ? {
           ...{ id: row.id, state: row.state, amount: toAmount(row.amount), shop: row.shop },
+          ...{ kind: row.kind === 'payout' ? 'payout' : 'topUp', by: row.by, isOutdated: row.is_outdated },
           createdAt: row.created_at.toISOString(),
           endsAt: row.ends_at.toISOString(),
           endedAt: row.ended_at?.toISOString() ?? null,
@@ -73,7 +81,7 @@ export async function captainMoneyOf(db: Kysely<DB>, captainId: string): Promise
 export async function shopsOf(db: Kysely<DB>): Promise<Shops> {
   const rows = await db
     .selectFrom('agents')
-    .select(['id', 'shop', 'address', 'opens_at', 'closes_at', 'closed_day', 'number'])
+    .select(['id', 'shop', 'address', 'opens_at', 'closes_at', 'closed_day', 'number', 'staff_id'])
     .where('is_active', '=', true)
     .orderBy('shop')
     .orderBy('id')
@@ -83,6 +91,7 @@ export async function shopsOf(db: Kysely<DB>): Promise<Shops> {
     agents: rows.map((row) => ({
       ...{ id: row.id, shop: row.shop, address: row.address, phone: row.number },
       ...{ opensAt: row.opens_at, closesAt: row.closes_at, closedDay: row.closed_day },
+      ...(row.staff_id !== null && { isOffice: true }),
     })),
   };
 }

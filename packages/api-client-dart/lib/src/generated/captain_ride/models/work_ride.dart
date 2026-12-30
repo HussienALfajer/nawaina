@@ -10,6 +10,7 @@ import 'work_ride_commission.dart';
 import 'work_ride_ended_by.dart';
 import 'work_ride_payment.dart';
 import 'work_ride_receipt.dart';
+import 'work_ride_report.dart';
 import 'work_ride_state.dart';
 import 'work_ride_stop.dart';
 import 'work_ride_to_pickup.dart';
@@ -68,6 +69,12 @@ class WorkRide {
 
     /// At the present price. Null when the ride ended in another way than completed.
     this.commission,
+
+    /// That the customer paid less, for the captain alone (F012).
+    this.report,
+
+    /// Until then it can be reported. Null when it cannot any more.
+    this.reportUntil,
     this.additionalProperties = const {},
   });
 
@@ -96,15 +103,15 @@ class WorkRide {
     return WorkRide(
       id: json["id"] as String,
       number: json["number"] as String,
-      version: json["version"] as int,
+      version: _readJsonInteger(json["version"]),
       state: WorkRideState.fromJson(json["state"]),
       vehicleType: WorkRideVehicleType.fromJson(json["vehicleType"]),
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
-      price: json["price"] as int,
-      metres: json["metres"] as int,
-      minutes: json["minutes"] as int,
+      price: _readJsonInteger(json["price"]),
+      metres: _readJsonInteger(json["metres"]),
+      minutes: _readJsonInteger(json["minutes"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
       steps: (json["steps"] as List<Object?>)
           .map((item) => RideStep.fromJson(item as Map<String, Object?>))
@@ -150,6 +157,18 @@ class WorkRide {
                 : WorkRideCommission.fromJson(
                     json["commission"] as Map<String, Object?>,
                   )
+          : null,
+      report: json.containsKey("report")
+          ? json["report"] == null
+                ? null
+                : WorkRideReport.fromJson(
+                    json["report"] as Map<String, Object?>,
+                  )
+          : null,
+      reportUntil: json.containsKey("reportUntil")
+          ? json["reportUntil"] == null
+                ? null
+                : DateTime.parse(json["reportUntil"] as String).toUtc()
           : null,
       additionalProperties: {
         for (final entry in json.entries)
@@ -220,6 +239,12 @@ class WorkRide {
   /// At the present price. Null when the ride ended in another way than completed.
   final WorkRideCommission? commission;
 
+  /// That the customer paid less, for the captain alone (F012).
+  final WorkRideReport? report;
+
+  /// Until then it can be reported. Null when it cannot any more.
+  final DateTime? reportUntil;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -246,6 +271,8 @@ class WorkRide {
     "wrongCode",
     "noShowAt",
     "commission",
+    "report",
+    "reportUntil",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -281,5 +308,18 @@ class WorkRide {
     "wrongCode": this.wrongCode?.toJson(),
     "noShowAt": this.noShowAt?.toUtc().toIso8601String(),
     if (this.commission != null) "commission": this.commission?.toJson(),
+    if (this.report != null) "report": this.report?.toJson(),
+    if (this.reportUntil != null)
+      "reportUntil": this.reportUntil?.toUtc().toIso8601String(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

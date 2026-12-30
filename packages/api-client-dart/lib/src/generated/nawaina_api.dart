@@ -12,6 +12,7 @@ import 'exports.dart'
         CaptainClient,
         CaptainMoneyClient,
         CaptainRideClient,
+        CorrectionsClient,
         CustomerRideClient,
         DocumentClient,
         HomeClient,
@@ -79,6 +80,11 @@ final class NawainaApi {
         prepareRequest: prepareRequest,
       );
   late final clients.CaptainRideClient captainRide = clients.CaptainRideClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.CorrectionsClient corrections = clients.CorrectionsClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

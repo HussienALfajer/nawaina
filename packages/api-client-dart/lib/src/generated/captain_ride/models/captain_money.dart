@@ -25,7 +25,7 @@ class CaptainMoney {
       throw ArgumentError("Missing required property: handover");
     }
     return CaptainMoney(
-      balance: json["balance"] as int,
+      balance: _readJsonInteger(json["balance"]),
       topUpsOpen: json["topUpsOpen"] as bool,
       hasBegun: json["hasBegun"] as bool,
       handover: json["handover"] == null
@@ -76,4 +76,14 @@ class CaptainMoney {
     "handover": this.handover?.toJson(),
     if (this.standing != null) "standing": this.standing?.toJson(),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -54,6 +54,7 @@ Ahmad gives Maher cash, confirms it on his phone and has it in his balance. Mahe
 - An amount field in a sheet of the panel pushed the sheet off the screen, because an `input` has a width of its own. `whole(page)` in `money.spec.ts` looks for it.
 - `pnpm check` passed whole on `db58f69`: 689 tests of the server, 25 of the agent's page, 152 of the panel, the apps and the commands. Only documents changed after it. `pnpm try money` was never run, because it needs a phone.
 - **The walk has to show:** the question while the app is open, put aside and opened again from the yellow line; an order that takes its place, and the yellow line after the receipt; no answer without internet and one when it is back; «رصيدي», one line of it, «كيف أشحن؟» and the call; by day and night and with the largest text.
+- **Decided by the owner on 2026-12-30:** this slice was merged before it was tried on their phone. The walk above, and with it AC-7 and AC-14, happens together with the walk of [S-021](S-021-commission-from-every-ride.md).
 - For S-021 and S-022: the page «المال», the line sheet and the statement are made for more kinds of lines. A settlement whose debt fell is noted in the [backlog](../backlog.md).
 
 ### Plan (2026-12-30)

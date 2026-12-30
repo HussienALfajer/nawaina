@@ -1,6 +1,6 @@
 # S-021: Every ride shows what we take, and never takes more
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.3
 - **Features:** F043, F045, F012, F078
 - **Rules:** CAP-11 to CAP-14, CAP-16, CAP-17, MON-4, MON-5, MON-10, MON-13, MON-19, RIDE-25
@@ -37,3 +37,25 @@ Before he accepts, Ahmad reads what stays with him. Afterwards exactly that was 
 
 - With a walk on the owner's phone (D-061): offer, ride and receipt with a commission, the pause and its end, a ride that ends without internet.
 - The migration starts with waived terms without an end, so that merged tests and invented rides cost nothing. The invented data of `pnpm play` sets an end.
+- **Decided by the owner on 2026-12-30:** S-020 was merged before it was tried on their phone. Its trial happens together with the one of this slice, so the walk covers both: the points above, and what S-020 still waits for (its AC-7 and AC-14, and "The walk has to show" in [its notes](S-020-top-up-at-an-agent.md)). This pull request is opened without auto-merge until that walk has been done.
+
+### Plan (2026-12-30)
+
+**Data and what the database refuses by itself** (migration 0015, which only adds)
+
+- `commission_terms`, a line of time like `setting_changes`: whoever starts last counts. A trigger reads the clock itself. It refuses a start in the past, terms that cost more than the ones just before them with less than 7 days of notice, an end of the free period before the latest end ever announced, and every change except taking back before the start. It looks again at all that wait whenever one is added or taken back, because each of these changes what stands "just before" another one.
+- `ride_quotes.terms_id`, filled by a trigger. The server has no right to write it. Empty only on quotes from before this migration, which cost nothing.
+- `ride_offers`: Syrian day, room of the day and of the month, filled by a trigger too.
+- `ride_commissions`: made by the step to `accepted`, gone with a withdrawal, and filled with the price and the deduction by the step to `completed`. All by triggers, so no path of the server can forget it.
+- One function of the database says what a price costs under a rate, a cap and two rooms. The offer, the ride, the receipt and the saved deduction use it. The ledger's function works it out a second time, and a deferred trigger compares the saved deduction with the entry when the transaction ends.
+- The key of the entry is the ride, so the ledger's own unique key refuses a second commission.
+
+**Order of the locks:** nothing new. Ride, offer, `captain_work`, `captains`, then the ledger. The rooms are read while an offer is saved, behind the lock of its captain; no commission can be on its way then, because the captain has no ride.
+
+**Compared:** working out rooms and deductions in the server, or in the database. The database: three places have to show the same number that is saved later, and a mistake in one of them would break a promise to a captain. Terms as rows that hold everything, or rate and free period apart: rows that hold everything (spec), so that a ride points at one row. The server then writes the line of time anew when either changes.
+
+**What could go wrong:** a commission twice or not at all (key, deferred trigger, five times the same request); an offer that promises another amount than is taken (one function, midnight and new terms tested in between); a cap passed by rides that end late (the day of the offer everywhere); captains paused by mistake (only by a deduction at the margin, never while it is free); costlier terms in secret (7 days, in the database); merged tests that know no commission (the migration starts free, and every new field for phones is optional).
+
+**How to undo:** the owner makes it free again at once, on «العمولة والحدود», which takes effect with the next quote. The server before this one does not run with the new trigger, because it ends rides without an entry; as long as the terms are waived it does, and saves the same.
+
+**Order:** tests of the server, server, one ride with a commission through every layer, then app and panel with their tests first, reviews, the full check.

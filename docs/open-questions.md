@@ -12,7 +12,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-02 | Is the build order in [roadmap.md](roadmap.md) right? | **Closed** by D-009 on 2026-12-24 | — |
 | Q-03 | Where does the repository live? | **Closed** by D-010 on 2026-12-24 | — |
 | Q-04 | Where are the servers? | Decide after L-05. Until then use invented data only | Any real person's data |
-| Q-05 | What commission do captains pay? | No commission for 3 to 6 months with an announced end, then 10% with caps (CAP-11 to CAP-13) | Phase 1, balance and commission |
+| Q-05 | What commission do captains pay? | **Closed** by D-067 on 2026-12-29: free at first, then 10% with caps | — |
 | Q-06 | What commission do companies pay? | The table in [companies.md](domain/companies.md), tested with three companies | Phase 2, invoices |
 | Q-07 | How does a customer receive the sign-in code? | Compare SMS prices and WhatsApp's official channel for Syrian and Turkish numbers. Avoid unofficial WhatsApp libraries: the number can be banned | Phase 1, sign-in |
 | Q-08 | Which legal entity publishes the apps, in which country, and what do iPhone users in Syria get? | A company in a country both stores support, plus a web version and an Android file for direct download | Public launch |
@@ -24,13 +24,13 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-14 | Should any creative feature be built earlier than phase 5? | Consider the short list at the end of [roadmap.md](roadmap.md) when phase 1 is under way | Nothing; may wait |
 | Q-15 | Which digits do the screens show: 123 or ١٢٣? | **Closed** by D-016 on 2026-12-24 | — |
 | Q-16 | What do the screens look like? | **Closed** by D-022 on 2026-12-25. The colours, the symbol and the typeface were D-015, D-017 and D-018 | — |
-| Q-17 | The customer pays less than the price, or nothing: is commission still due, and who pays the captain's cover (F105)? | Commission on the locked price, reversed when support confirms non-payment. If it followed the amount the captain reports, reporting less would pay. Nawaina pays the cover, with a monthly limit per captain | Phase 1, balance |
+| Q-17 | The customer pays less than the price, or nothing: who pays the captain's cover (F105)? | Nawaina, with a monthly limit per captain. The commission is **closed** by D-070 on 2026-12-29: taken on the price, given back once the team has confirmed it | Phase 4, F105 |
 | Q-18 | What happens to commission when a booking is refunded? | The rule in CO-26 | Phase 2, invoices |
-| Q-19 | Deleting an account (F018): what blocks it, what is erased, what stays without a name, and how long is each kind of data kept? | Blocked during a ride, an active booking or an open complaint. A captain's remaining balance is paid out first. Personal data is erased, money records stay without the name (MON-12). Decided for a withdrawn application: the number alone stays for at least two days in the lists of sign-in codes (D-066). Periods after L-09 | Phase 1, account deletion |
+| Q-19 | Deleting an account (F018): what blocks it, what is erased, what stays without a name, and how long is each kind of data kept? | Blocked during a ride, an active booking or an open complaint. A captain's remaining balance is paid out first (CAP-25). Personal data is erased, money records stay without the name (MON-12). Decided for a withdrawn application: the number alone stays for at least two days in the lists of sign-in codes (D-066). Periods after L-09 | Phase 1, account deletion |
 | Q-20 | Do offers to a captain stop by themselves when the licence or insurance expires? Only a warning is approved (F073) | **Closed** by D-063 on 2026-12-29: no, a reviewer decides after the reminders | — |
 | Q-21 | How does a captain reach a customer who ordered by phone and has no app? | Through the phone agent. The rest is **closed** by D-052 on 2026-12-26: nobody sees the other's number, and the contact in the app closes after the ride | Phase 1, phone orders |
 | Q-22 | May someone who drives another person's car join as a captain? D-002 speaks of owners | **Closed** by D-062 on 2026-12-29: yes, with the owner's written agreement | — |
-| Q-23 | Who confirms that a top-up agent handed over the cash, and does one person suffice? An employee could take the money and mark it as received | Two people for every settlement: the one who takes the cash and one who counts it. The agent gets a receipt. Drawn like this in the admin panel (D-054); to be confirmed with the M1.3 spec | Phase 1, top-up |
+| Q-23 | Who confirms that a top-up agent handed over the cash, and does one person suffice? | **Closed** by D-069 on 2026-12-29: the employee who receives it and the agent | — |
 | Q-24 | Are the map components of [ADR-0004](architecture/adr/0004-maps.md) accepted? | **Closed** by D-048 on 2026-12-26. Driving 20 real routes (U-09) still comes before the first real ride | — |
 | Q-25 | Signing in: how long does a code live, how many wrong tries, how many messages, and what happens on a new or a lost phone? | **Closed** by D-055 on 2026-12-26: 5 minutes, 5 tries, 5 messages per number and day as settings; a new phone ends the old session. That support ends the session of a lost phone comes with M1.4 | — |
 | Q-26 | How do Nawaina's own staff sign in, and who may give a permission? | **Closed** by D-049 on 2026-12-26 | — |
@@ -47,7 +47,7 @@ Desk research could not answer these. Each changes a number or an assumption abo
 
 | ID | Unknown | How to find out | Changes |
 | --- | --- | --- | --- |
-| U-01 | The real commission at Yalla Go and Waddini | Ask three or four captains in Aleppo | Q-05 |
+| U-01 | The real commission at Yalla Go and Waddini | Ask three or four captains in Aleppo | CAP-13 |
 | U-02 | How many taxis work in Azaz and what a ride costs | Call the taxi offices there; note 30 real fares | Q-11, RIDE-10 to RIDE-13 |
 | U-03 | Whether Yalla Go or Waddini accept an order from Azaz | Try it from Azaz | Positioning |
 | U-04 | Whether coach or tourism offices exist in Azaz | Visit; none were found online | Start city of phase 2 |

@@ -9,7 +9,7 @@ Captains pay commission from money they deposited in advance, so each deduction 
 ## Decision
 
 1. An amount is an integer count of minor units plus a currency code: 1 new Syrian pound = 100 units, so one unit equals one old pound. Amounts that people pay in cash are multiples of 10 pounds (MON-3).
-2. Every movement is a journal entry with at least two lines whose debits equal credits. Accounts are typed: captain balance, commission earned, top-up agent, company receivable, cash received, customer entitlement, and a cost account for what Nawaina itself gives away. Whether non-payment is covered from it is open (Q-17).
+2. Every movement is a journal entry with at least two lines whose debits equal credits. Accounts are typed: captain balance, commission earned, top-up agent, company receivable, cash received, customer entitlement, and a cost account for what Nawaina itself gives away. Whether non-payment is covered from it is open (Q-17). Since D-068 also the share that Nawaina pays its agents.
 3. Entries are append-only. The database role the application uses has no right to update or delete them. Mistakes are corrected by a reversing entry, which the captain sees (D-030).
 4. The business event, its journal entry and its idempotency key are written in one transaction.
 5. A stored balance is a convenience. A scheduled job recomputes it from the lines and raises an alert on any difference.

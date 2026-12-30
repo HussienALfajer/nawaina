@@ -1,7 +1,9 @@
 // S-007: the page of pieces as `pnpm start` serves it. It needs no server and no database, so each
 // worker starts only Vite.
 import { type ChildProcess, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { freePort } from '@nawaina/test-environment';
 import { test as base, expect, type Page } from '@playwright/test';
@@ -13,14 +15,19 @@ export const readShared = (name: string) =>
 export type Application = 'admin' | 'agent' | 'office' | 'customer-web';
 
 /** The development version of an application, which is what `pnpm start` runs. */
-export async function serve(application: Application): Promise<{ url: string; stop: () => void }> {
+export async function serve(application: Application): Promise<{ url: string; stop: () => Promise<void> }> {
   const port = await freePort();
+  // Its own place for the packages that it prepares. Several start at once, and in a common one each replaces
+  // the files that another is serving: a page then stays empty for ever.
+  const folder = `${process.env.BUILD_FOLDER ?? 'build'}/pieces-${port}`;
+  const cwd = resolve(root, 'apps', application);
   const child: ChildProcess = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--bypass-lock'], {
-    cwd: resolve(root, 'apps', application),
+    cwd,
     env: {
       ...process.env,
       [`${application.toUpperCase().replace('-', '_')}_PORT`]: String(port),
       SERVER_PORT: '1',
+      BUILD_FOLDER: folder,
     },
     stdio: 'ignore',
     windowsHide: true,
@@ -29,7 +36,12 @@ export async function serve(application: Application): Promise<{ url: string; st
   await expect
     .poll(async () => (await fetch(url).catch(() => undefined))?.ok, { timeout: 60_000 })
     .toBe(true);
-  return { url, stop: () => child.kill('SIGKILL') };
+  const stop = async () => {
+    child.kill('SIGKILL');
+    await once(child, 'exit');
+    await rm(resolve(cwd, folder), { recursive: true, force: true, maxRetries: 5 });
+  };
+  return { url, stop };
 }
 
 export const test = base.extend<{ pieces: (query?: string) => Promise<void> }, { site: string }>({
@@ -38,7 +50,7 @@ export const test = base.extend<{ pieces: (query?: string) => Promise<void> }, {
     async ({}, use) => {
       const { url, stop } = await serve('admin');
       await use(url);
-      stop();
+      await stop();
     },
     { scope: 'worker', timeout: 90_000 },
   ],

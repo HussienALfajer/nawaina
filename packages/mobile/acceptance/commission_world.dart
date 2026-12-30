@@ -25,7 +25,8 @@ Json cutOf(
   int? left,
   int rate = 1000,
 }) => {
-  ...{'amount': isFree ? 0 : amount ?? price * rate ~/ 10000, 'wouldBe': price * rate ~/ 10000},
+  ...{'amount': isFree ? 0 : amount ?? price * rate ~/ 10000},
+  ...{'wouldBe': amount ?? price * rate ~/ 10000},
   ...{'isFree': isFree, 'rate': rate, 'limit': limit, 'cap': cap, 'left': left},
 };
 

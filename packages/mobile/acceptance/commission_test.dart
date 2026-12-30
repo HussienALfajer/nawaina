@@ -541,13 +541,15 @@ void main() {
     testWidgets('INV-12 whoever signs out leaves no earnings on the phone', (tester) async {
       final app = await openBooks(tester, world: withEarnings());
       await toEarnings(tester);
-      expect((await keptOnThePhone()).toString(), contains('سوق الخضار'));
+      // Not the name of a place: the public landmarks stay on the phone.
+      final earned = RegExp(r'"destination\W+سوق الخضار');
+      expect((await keptOnThePhone()).toString(), contains(earned));
       await app.back();
       await press(tester, 'تسجيل الخروج');
       await settle(tester, 600);
       await press(tester, 'تسجيل الخروج');
       await settle(tester, 2000);
-      expect((await keptOnThePhone()).toString(), isNot(contains('سوق الخضار')));
+      expect((await keptOnThePhone()).toString(), isNot(contains(earned)));
     });
   });
 
@@ -679,6 +681,10 @@ void main() {
       final handle = tester.ensureSemantics();
       final app = await openBooks(tester, world: full(), still: true);
       await everyPage(tester, app, (page) async {
+        // A press moves what it presses to the edge, where a half of it is hidden.
+        for (final part in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+          part.position.jumpTo(0);
+        }
         await settle(tester, 300);
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: page);
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: page);

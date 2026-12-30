@@ -24,3 +24,9 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-020](S-020-top-up-at-an-agent.md) A captain tops up at a shop, and the shop hands the cash over | M1.3 | merged |
 | [S-021](S-021-commission-from-every-ride.md) Every ride shows what we take, and never takes more | M1.3 | merged |
 | [S-022](S-022-correct-and-give-back.md) The team puts a mistake right, and nobody does it alone | M1.3 | ready |
+| [S-023](S-023-family-and-emergency.md) The family follows a ride, and the emergency button reaches somebody | M1.4 | draft |
+| [S-024](S-024-write-to-each-other.md) Customer, captain and team write to each other | M1.4 | draft |
+| [S-025](S-025-call-in-the-app.md) Customer and captain call each other inside the app | M1.4 | draft |
+| [S-026](S-026-complaint-and-money-back.md) A complaint is answered, and money taken wrongly comes back | M1.4 | draft |
+| [S-027](S-027-rating-and-signals.md) Both sides rate, and the team sees who cheats | M1.4 | draft |
+| [S-028](S-028-delete-account.md) Whoever wants to leave deletes the account | M1.4 | draft |

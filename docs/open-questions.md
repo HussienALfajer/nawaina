@@ -17,7 +17,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-07 | How does a customer receive the sign-in code? | Compare SMS prices and WhatsApp's official channel for Syrian and Turkish numbers. Avoid unofficial WhatsApp libraries: the number can be banned | Phase 1, sign-in |
 | Q-08 | Which legal entity publishes the apps, in which country, and what do iPhone users in Syria get? | A company in a country both stores support, plus a web version and an Android file for direct download | Public launch |
 | Q-09 | Who checks the trademark and registers the domain and accounts for the name? | Do it before any design or printing. On 2026-12-24 nawaina.com, .net, .app and the Telegram name were free; nothing is reserved and no trademark register was checked. The app identifiers `com.nawaina.*` become permanent with the first store upload, so own the domain by then | Brand work |
-| Q-10 | Who answers emergencies around the clock (F010) and phone orders (F015)? | Name the people and hours before the first captain works. The emergency button must not appear without someone behind it | Phase 1, before the test rides (D-039) |
+| Q-10 | Who answers emergencies around the clock (F010) and phone orders (F015)? | Name the people and hours before the first captain works. The emergency button must not appear without someone behind it. What happens when nobody answers is **closed** by D-076 on 2026-12-30 | Phase 1, before the test rides (D-039) |
 | Q-11 | What are the taxi tariff values: opening amount, per km inside and outside the city, per minute, minimum, free waiting and the price of waiting after it? | Collect real fares in Azaz first (U-02) | Phase 1, tariff |
 | Q-12 | Cancellation: how long is it free, how much is the penalty, does it also apply when the customer does not come, and who receives it? | Free until the captain has driven a set distance; the opening amount of the tariff; yes; the captain who was let down | Phase 1, cancellation |
 | Q-13 | Cash to the captain and payment to the company are approved (F012, F025, F033). Should Nawaina ever receive customers' money itself, for example with electronic payment (F091)? | No, unless the lawyer confirms the licence (L-04) | Phase 4, payments |
@@ -26,9 +26,9 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-16 | What do the screens look like? | **Closed** by D-022 on 2026-12-25. The colours, the symbol and the typeface were D-015, D-017 and D-018 | — |
 | Q-17 | The customer pays less than the price, or nothing: who pays the captain's cover (F105)? | Nawaina, with a monthly limit per captain. The commission is **closed** by D-070 on 2026-12-29: taken on the price, given back once the team has confirmed it | Phase 4, F105 |
 | Q-18 | What happens to commission when a booking is refunded? | The rule in CO-26 | Phase 2, invoices |
-| Q-19 | Deleting an account (F018): what blocks it, what is erased, what stays without a name, and how long is each kind of data kept? | Blocked during a ride, an active booking or an open complaint. A captain's remaining balance is paid out first (CAP-25). Personal data is erased, money records stay without the name (MON-12). Decided for a withdrawn application: the number alone stays for at least two days in the lists of sign-in codes (D-066). Periods after L-09 | Phase 1, account deletion |
+| Q-19 | Deleting an account (F018): what blocks it, what is erased, what stays without a name, and how long is each kind of data kept? | **Closed** by D-079 and D-077 on 2026-12-30, together with D-066. L-09 may still change a period. Bookings (phase 2) block a deletion as a ride does | — |
 | Q-20 | Do offers to a captain stop by themselves when the licence or insurance expires? Only a warning is approved (F073) | **Closed** by D-063 on 2026-12-29: no, a reviewer decides after the reminders | — |
-| Q-21 | How does a captain reach a customer who ordered by phone and has no app? | Through the phone agent. The rest is **closed** by D-052 on 2026-12-26: nobody sees the other's number, and the contact in the app closes after the ride | Phase 1, phone orders |
+| Q-21 | How does a captain reach a customer who ordered by phone and has no app? | Through the phone agent. The rest is **closed** by D-052 and D-077: nobody sees the other's number, and the contact in the app closes after the ride | Phase 1, phone orders |
 | Q-22 | May someone who drives another person's car join as a captain? D-002 speaks of owners | **Closed** by D-062 on 2026-12-29: yes, with the owner's written agreement | — |
 | Q-23 | Who confirms that a top-up agent handed over the cash, and does one person suffice? | **Closed** by D-069 on 2026-12-29: the employee who receives it and the agent | — |
 | Q-24 | Are the map components of [ADR-0004](architecture/adr/0004-maps.md) accepted? | **Closed** by D-048 on 2026-12-26. Driving 20 real routes (U-09) still comes before the first real ride | — |
@@ -39,7 +39,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 
 ## For a lawyer
 
-L-01 to L-09 are in [compliance.md](domain/compliance.md), with what each one blocks.
+L-01 to L-10 are in [compliance.md](domain/compliance.md), with what each one blocks.
 
 ## To verify in the field
 

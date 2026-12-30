@@ -6,7 +6,7 @@
 - **Rules:** RIDE-35, RIDE-36, RIDE-40, INV-11, INV-12
 - **Tier:** T0
 - **Spec:** [M1.4](../specs/M1.4-safety-and-trust.md), sentences 13 to 16 of what the tests prove
-- **Depends on:** S-024
+- **Depends on:** S-024, and built last in M1.4 (D-083)
 
 ## Result
 
@@ -27,6 +27,16 @@ Customer and captain talk without seeing a number, also on a weak network. When 
 - [ ] AC-11: Given `callsOpen` off, no phone offers a call and «اتصل» leads to the team. In the panel the team writes down what it passed on, and it stays with the ride.
 - [ ] AC-12: Every screen of the drawings for this, by day and night, on a small phone with the largest text.
 
+## The list for the phone
+
+The phone is used in this slice alone (D-083). The lines of the slices before it are walked at its start, together with the trial call of AC-1, because the phones are at hand then and a fault is found earliest; what has never run on a phone comes first. The finished calls are tried on the pushed branch, before auto-merge. Every slice of M1.4 adds its own lines, and no slice of M1.5 starts while one is open.
+
+| From | What to do, and what has to be seen | Waits for it |
+| --- | --- | --- |
+| S-025 | The call between two phones over mobile internet in Syria, before the rest of this slice is built | AC-1 here |
+| S-023 | The button of emergencies with the real dialler, a phone that moves behind it, without internet, an app closed in between, sharing. In full in the Notes of [S-023](S-023-family-and-emergency.md); `pnpm try alarm` has never run | AC-4, AC-9, AC-16 there |
+| S-022 | A customer who paid less, the answer with a yes and a no, cash that goes back, the same without internet. In full in the Notes of [S-022](S-022-correct-and-give-back.md); `pnpm try correct` and `pnpm try team` have never run | AC-10 there |
+
 ## Out of scope
 
 - Ringing of a closed app, and the calling screen of iPhone and Android: M1.6.
@@ -35,4 +45,5 @@ Customer and captain talk without seeing a number, also on a weak network. When 
 ## Notes
 
 - Needs two phones on Syrian mobile internet for AC-1; the owner arranges them.
+- S-027 was built before it, so `calls` and `call_signals` have to be brought into the deletion of an account. The test of AC-7 there finds them if that is forgotten.
 - What was tried before, and the settings that worked: "The trial of calls" in the spec.

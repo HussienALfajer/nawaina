@@ -47,5 +47,5 @@ Compared with the drawing and staying true: «12 رحلة معنا» on the offe
 
 ## Notes
 
-- Its walk on the owner's phone takes the walk of S-023 along (AC-4, AC-9 and AC-16 there), put off by the owner on 2026-12-30. What it has to show is in the Notes of [S-023](S-023-family-and-emergency.md); tick the three there afterwards.
+- It merges without a phone (D-083). What only a phone can show goes into the list in [S-025](S-025-call-in-the-app.md), where the walks of S-022 and S-023 wait too.
 - The drawing of the permanent conversation is the first one (D-052, D-054).

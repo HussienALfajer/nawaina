@@ -36,6 +36,10 @@ Run the tests for what you changed. Then start the app and use the flow as the p
 
 For screens, look at every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. For a mobile app `pnpm pictures` draws them, and `pnpm pictures films` every movement; draw them while you build, because one group in one look takes about 15 seconds. One round; a second only when the first found something important. Where the screen has to differ from the drawing, show the owner both.
 
+## Hand it to GitHub
+
+As soon as the code is complete and the tests of what changed pass: commit, push and open the pull request with auto-merge **off** and the monitor on, as the Git section of `docs/process/workflow.md` describes. GitHub runs the full check while the reviews run (D-084); do not run the whole of `pnpm check` in the session. When a part fails there, read its log, repair the cause and run here only the test that failed. Collect the repairs and push them once with those of the reviews, because a push ends the run before it.
+
 ## Review
 
 Run in parallel, on the committed change:
@@ -50,9 +54,11 @@ Fix the real findings and note why the others were dropped. One round is the rul
 
 ## Close
 
-Run the full check once, after the last change, with no emulator, browser or other tests beside it: it takes about eight minutes, and its tests measure seconds. The flows on a phone are GitHub's work (D-059). In the same branch: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
+In the same branch as the last repairs: tick the criteria with their evidence, set the slice to `merged` (it becomes true when the branch lands), update `docs/roadmap.md`, and write in Notes what the next session should know, failed attempts included. If a mistake happened twice, turn it into a test, a rule or a gotcha below.
 
-Open the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. When the slice needs the walk on the owner's phone and it has not been done, leave auto-merge off and give the owner the message for it ("The walk on a phone" in `docs/process/workflow.md`). Otherwise turn on auto-merge and the monitor at once, as the Git section of `docs/process/workflow.md` describes, and follow the pull request until it has merged. Report in Arabic as described at the end of the workflow document.
+What only a phone can show goes into the list for the phone, in the file of the last slice of the milestone that has a mobile app (D-083): what to do, what has to be seen, which criterion waits. That criterion stays open. When this is that last slice, its list is part of its proof.
+
+Push once and complete the pull request: what a person can do now, evidence, risks, how to undo it, what the owner must do. Turn on auto-merge at once, while GitHub checks that push, and follow it until it has merged. Only the last slice of a milestone waits: auto-merge stays off until its walk, and the owner gets the message for it ("The walk on a phone" in `docs/process/workflow.md`). Report in Arabic as described at the end of the workflow document.
 
 ## Gotchas
 
@@ -60,11 +66,11 @@ Grown from real failures.
 
 - GitHub's computer is several times slower than the owner's. A test that must act while something is under way holds the answer itself, with a promise it resolves, and never relies on seconds (S-006). Run a new browser test once with the processor slowed down (`Emulation.setCPUThrottlingRate`, 8) before the pull request.
 - In four of the first six slices an acceptance test measured the wrong thing. Before committing them, look up every count, text and size they expect in the slice or the spec, not in your memory.
-- S-013 was built in one hour and took more than two more to prove. What cost time without need: reviews one after another, each with its own round of fixes and builds; the smallest phone with the largest text looked at last, although it changed four pages; the full check as the first look at the rules of the look. In that order: quick rules, smallest phone with the largest text, all reviews at once, one pass of fixes, film once, full check.
+- S-013 was built in one hour and took more than two more to prove. What cost time without need: reviews one after another, each with its own round of fixes and builds; the smallest phone with the largest text looked at last, although it changed four pages; the full check as the first look at the rules of the look. In that order: quick rules, smallest phone with the largest text, all reviews at once, one pass of fixes, film once, push.
 - A phone, a server or a location that answers at once in a test hides what happens while somebody waits. Two reviews found orders that began at an old place, because the invented phone always knew where it was. For everything asked over a line or from a sensor, write one test with an answer that takes 5 seconds and one with none.
 - What a live message repeats counts every 3 seconds. Measure it for the longest real case before adding a field: the way of a 20 km ride would have cost 580 KB in 15 minutes, against a limit of 300 (S-013).
 - A helper script never reads or sources `.env`, not even for a port: give the variables of `verify` by hand.
 - A run of more than a few minutes starts after the last change, never before it. A test that can hang gets an end from outside, `timeout 300 flutter test …`: an endless loop in a widget test cost ten minutes in S-014.
-- Run `pnpm format` before the full check: the only full check of S-006 failed on formatting alone.
+- Run `pnpm format` before every push: the only full check of S-006 failed on formatting alone.
 - Never write a commit or a push behind a check with `;` or a new line: join them with `&&`. S-014 pushed a commit that did not compile.
-- Where a phone or an emulator is at hand, ride once by hand with both apps before the reviews, not after them; in the cloud the walk comes last (D-061). In S-014 forty tests and two reviews passed over an order that nobody could see behind the end page; the first ride found it.
+- In S-014 forty tests and two reviews passed over an order that nobody could see behind the end page; the first ride by hand found it. There is no ride by hand any more before the end of a milestone (D-083), so let a widget test walk the whole way with both sides, and look at every picture of it.

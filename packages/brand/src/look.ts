@@ -353,6 +353,8 @@ export const motion = {
   readsLate: 5000,
   /** The circles around somebody for whom a captain is looked for. */
   pulse: 2400,
+  /** The rings around the sign of an alarm that nobody follows yet. */
+  alarmRings: 1800,
 } as const;
 
 /** From one dash of the road to the next, under a waiting noon and under the city. */

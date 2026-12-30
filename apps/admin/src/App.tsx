@@ -46,7 +46,13 @@ export function App() {
     if (!linkToken.read()) look();
   }, [look]);
 
-  const ended = useCallback(() => setState({ at: 'outside', hasEnded: true }), []);
+  /** Between the press on «تسجيل الخروج» and its answer. */
+  const isLeaving = useRef(false);
+  const ended = useCallback(() => {
+    // An open page also asks by itself. Whoever is signing out knows why that is refused.
+    if (isLeaving.current) return;
+    setState((now) => (now.at === 'outside' ? now : { at: 'outside', hasEnded: true }));
+  }, []);
   /** Asks again who is there and what they may do, while the page stays (AC-16). */
   const lookAgain = useCallback(async () => {
     const answer = await ask((signal) => getStaffSession({ signal }));
@@ -80,7 +86,9 @@ export function App() {
     if (!leaving.begin()) return;
     setProblem(undefined);
     const headers = { 'Idempotency-Key': intention.keyFor('leave') };
+    isLeaving.current = true;
     const answer = await ask((signal) => endStaffSession({ headers, signal }));
+    isLeaving.current = false;
     leaving.end();
     // Whoever still is inside must not believe that they left.
     if (hasFailed(answer)) return setProblem(failureText(answer));

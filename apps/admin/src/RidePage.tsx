@@ -125,6 +125,7 @@ function Ride({ ride, mayCorrect, again, onEnded }: RideProps) {
           })}
         </Notice>
       )}
+      <WhyLeft ride={ride} />
       <div className="ride-parts">
         <div className="ride-map">
           <CityMap
@@ -173,6 +174,33 @@ function Ride({ ride, mayCorrect, again, onEnded }: RideProps) {
       <Happened ride={ride} />
       {toast}
     </>
+  );
+}
+
+/** A captain gave the ride back and said why. The team calls the customer when the place is not safe (AC-10). */
+function WhyLeft({ ride: { events, customer } }: { ride: AdminRide }) {
+  const left = events.filter(({ kind, reason }) => kind === 'withdrew' && reason).at(-1);
+  if (!left) return null;
+  const why = `left_${left.reason}`;
+  const isUnsafe = left.reason === 'unsafe_area';
+  const [customerName = ''] = customer.name.split(' ');
+  return (
+    <Notice kind={isUnsafe ? 'warning' : 'information'}>
+      <Text
+        id="left_ride"
+        values={{
+          captain: left.captain ?? '',
+          time: syrianTime(new Date(left.at)),
+          reason: isText(why) ? textOf(why) : left.reason,
+        }}
+      />
+      {isUnsafe && (
+        <>
+          {' '}
+          <Text id="left_no_effect" /> <Text id="left_call" values={{ customer: customerName }} />
+        </>
+      )}
+    </Notice>
   );
 }
 

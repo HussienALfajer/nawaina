@@ -5,7 +5,7 @@ export { amount, CURRENCY, digits, signed } from './amount.ts';
 export { Button, WaitingButton } from './Button.tsx';
 export { type Choice, Choices, LoadingChoices } from './Choices.tsx';
 export { Field } from './Field.tsx';
-export { howMany, timeLeft } from './how-many.ts';
+export { howMany, minutesAfter, timeAgo, timeLeft } from './how-many.ts';
 export { Icon, type IconName, PassengerMark } from './Icon.tsx';
 export { List, LoadingList, Nothing, PlaceTile, placeColour, Row } from './List.tsx';
 export { chooseLook, chosenLook, type LookChoice } from './look-choice.ts';

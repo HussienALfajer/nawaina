@@ -343,6 +343,7 @@ function NewRole({ member, onChosen, ...sending }: NewRoleProps) {
 }
 
 const SWITCHED = [
+  'followAlarms',
   'readRides',
   'readCaptains',
   'reviewCaptains',

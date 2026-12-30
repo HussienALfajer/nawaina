@@ -18,9 +18,10 @@ const menu = (page: Page) => page.getByRole('navigation', { name: 'الصفحا�
 for (const { role, pages, sees } of [
   // Since S-012 both see the rides, since S-016 also the captains, and the reviewer sees only these (M1.2).
   // Since S-020 the accountant also sees the money (D-073), and since S-022 support what waits for a decision there.
+  // Since S-023 the alarms and the live map stand first, and the accountant has no alarms (SAFE-2).
   // Nobody has ordered a ride or applied here.
-  { role: 'support', pages: ['الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },
-  { role: 'accountant', pages: ['الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'support', pages: ['الطوارئ', 'الآن', 'الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },
+  { role: 'accountant', pages: ['الآن', 'الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },
   { role: 'captainReviewer', pages: ['الكباتن'], sees: 'لا طلبات تنتظر.' },
 ] as const) {
   test(`AC-5 ${role}: the menu does not show the log, and its address shows nothing`, async ({

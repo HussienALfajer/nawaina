@@ -18,7 +18,8 @@ import {
   Text as SharedText,
   syrianTime,
   textsFrom,
-  timeLeft,
+  minutesAfter,
+  timeAgo,
   useOnline,
   Waiting,
 } from '@nawaina/web';
@@ -313,7 +314,7 @@ function OnTheWay({ ride, at, person, online, call }: OnTheWayProps) {
               <Said
                 id={state === 'riding' ? 'arrivesIn' : ride.from?.name ? 'comesIn' : 'comesInNowhere'}
                 of={person}
-                values={{ minutes: timeLeft(minutes * 60_000), time: expected, from: ride.from?.name ?? '' }}
+                values={{ minutes: minutesAfter(Math.max(1, minutes)), time: expected, from: ride.from?.name ?? '' }}
               />
             ) : (
               state === 'coming' && <Said id="comes" of={person} />
@@ -322,11 +323,11 @@ function OnTheWay({ ride, at, person, online, call }: OnTheWayProps) {
         </div>
         {!online && sinceAnswer > 2 * ASK_EVERY_MS ? (
           <Notice kind="offline">
-            <Text id="offline" values={{ ago: timeLeft(sinceAnswer) }} />
+            <Text id="offline" values={{ ago: timeAgo(sinceAnswer) }} />
           </Notice>
         ) : isStale ? (
           <Notice kind="warning">
-            <Text id="stale" values={{ ago: timeLeft(ago) }} />
+            <Text id="stale" values={{ ago: timeAgo(ago) }} />
           </Notice>
         ) : (
           <p className="family-fresh" data-has-place={ago !== undefined}>
@@ -334,7 +335,7 @@ function OnTheWay({ ride, at, person, online, call }: OnTheWayProps) {
             {ago === undefined ? (
               <Text id="noPlaceYet" />
             ) : (
-              <Text id="fresh" values={{ ago: timeLeft(Math.max(1_000, ago)) }} />
+              <Text id="fresh" values={{ ago: timeAgo(ago) }} />
             )}
           </p>
         )}

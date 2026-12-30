@@ -245,7 +245,7 @@ button.map-mark::before {
   max-inline-size: 180px;
   padding: var(--space-hair) var(--space-close);
   border-radius: var(--corner-tile);
-  translate: 50% 0;
+  translate: -50% 0;
   color: var(--ink);
   background: var(--card);
   font: var(--type-office);

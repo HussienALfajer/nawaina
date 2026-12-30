@@ -10,7 +10,7 @@ import {
 import { openAccount } from '@nawaina/test-environment/staff';
 import type { Page } from '@playwright/test';
 import { fits, map, mapIsReady, test } from './city.ts';
-import { button, expect, PC } from './panel.ts';
+import { button, choiceNow, expect, PC } from './panel.ts';
 
 const REVIEW = 'راجع ثم اعتمد';
 const point = (page: Page, number: number) =>
@@ -122,7 +122,7 @@ test('AC-15 a known ride with old and new price before approving, by the keyboar
   await expect(page.getByText(/كان \d+، يصير \d+ ل\.س/)).toBeVisible();
   await expect(page.getByText('يسري على الطلبات الجديدة فقط.')).toBeVisible();
   // INV-8: this makes a price rise, so it is announced first.
-  await expect(button(page, 'الآن')).toBeDisabled();
+  await expect(choiceNow(page)).toBeDisabled();
   await button(page, 'تراجع').click();
   await expect(button(page, 'لم يتغيّر شيء')).toBeVisible();
   expect(await count(nawaina)).toBe(2);

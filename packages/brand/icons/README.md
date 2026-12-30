@@ -27,6 +27,7 @@ Each file is named after what it means, not what it shows, so that a drawing can
 | `check.svg` | `check-linear` | The tick of a chosen card |
 | `close.svg` | `close-linear` | Close, clear, and a seat that is not sold here |
 | `offline.svg` | `wi-fi-off-linear` | Everything without internet |
+| `share.svg` | `share-linear` | A customer lets the family follow the ride |
 | `call.svg` | `phone-rounded-linear` | The button that calls |
 | `search.svg` | `magnifier-linear` | The field that searches |
 | `home.svg` | `home-2-linear` | Tab |

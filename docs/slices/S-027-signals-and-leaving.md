@@ -32,6 +32,14 @@ The team sees patterns of fraud with their evidence and decides, and can suspend
 - [ ] AC-16: «ماذا نحفظ ولماذا» says what is kept and how long, the version of the consent has risen, and whoever agreed to the old one is asked again.
 - [ ] AC-17: Every screen of the drawings for this, by day and night, on a small phone with the largest text.
 
+## Merged tests that change
+
+Approved by the owner on 2026-12-31.
+
+- `apps/admin/acceptance/frame.spec.ts`, «AC-5 support» and «AC-5 captainReviewer»: one entry more in both menus, «الإشارات» (`readSignals`). The reviewer sees «الكباتن» alone today. The accountant stays as is. It lets nothing more through.
+
+The tests of the consent, whose version rises (AC-16), are looked at when S-026 has merged.
+
 ## Out of scope
 
 - Automatic suspension: decided against (D-080).

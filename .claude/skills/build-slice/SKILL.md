@@ -8,7 +8,7 @@ Build the slice $ARGUMENTS and open its pull request. "Done" is defined in `docs
 
 ## Start
 
-Read the slice, its spec and the rules it cites. Check that what it depends on is merged, that no open question decides its outcome, that a slice with a new screen has a drawing the owner approved, linked in the spec (D-021), and for tier T0 that the spec holds the approved list of what the tests prove (D-038). If something is missing, say what and stop.
+Read the slice, its spec and the rules it cites. Check that what it depends on is merged, that no open question decides its outcome, that a slice with a new screen has a drawing the owner approved, linked in the spec (D-021), and for tier T0 that the spec holds the approved list of what the tests prove (D-038). Look for merged tests that the slice makes untrue and that its list does not name, and ask about them now, in one question. If something is missing, say what and stop.
 
 Tell the owner in two sentences what they will have at the end and how you will prove it. Set the slice to `building`.
 
@@ -34,7 +34,7 @@ If building shows that the spec is wrong, change the spec in the same branch and
 
 Run the tests for what you changed. Then start the app and use the flow as the person in the spec would, with a slow or lost connection and a mistake included. The project's `verify` skill says how far to go, how to start and how to drive it with `pnpm try`.
 
-For screens, look at screenshots of every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. One round; a second only when the first found something important. Where the screen has to differ from the drawing, show the owner both.
+For screens, look at every state on a small phone, right-to-left, put them beside the approved drawing, then have the `critic` agent review them. For a mobile app `pnpm pictures` draws them, and `pnpm pictures films` every movement; draw them while you build, because one group in one look takes about 15 seconds. One round; a second only when the first found something important. Where the screen has to differ from the drawing, show the owner both.
 
 ## Review
 

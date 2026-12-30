@@ -46,11 +46,13 @@ For tier T0, add two lists to the spec:
 - **What the tests will prove**, in Arabic: one plain sentence per criterion, with its numbers, so that the owner can say «هذا خطأ» without reading code. It is approved with the spec and not asked again (D-038). When the build needs a rule that is not in it, that rule goes back to the owner.
 - the attackers of `docs/SECURITY.md` that this feature meets, and what stops each.
 
+For every tier, look for the merged acceptance tests that the feature makes untrue, and list them in the spec and in their slice, each with what it says today and what it will say. Search the `acceptance` folders for the pages, texts, lists and counts that change, with the approved drawing beside them: for S-024 only the drawing showed that «تمام» on the receipt becomes «لاحقًا». The usual ones: the entries of the menu by role (`frame.spec.ts`), the list of settings and their starting values (`settings.test.ts`), a button that gets another word or a second one of the same name, a walk that presses through the page. S-016 and S-020 stood still for four hours over one question of this kind.
+
 ## Before showing it
 
 Have a fresh agent read only the spec and the domain files it cites, and answer: what would you have to guess to build this, and which rule does it contradict? Fix what is real. One round.
 
-Then give the owner a short Arabic summary: what the person will be able to do, the choices made on their behalf, what the tests will prove for T0, what is left out, the slices in order. Ask for one approval of all of it, and give the next step in the five parts at the end of the workflow document.
+Then give the owner a short Arabic summary: what the person will be able to do, the choices made on their behalf, what the tests will prove for T0, which merged tests change and how, what is left out, the slices in order. Ask for one approval of all of it, and give the next step in the five parts at the end of the workflow document.
 
 ## Gotchas
 

@@ -14,6 +14,8 @@ export const QUEUE_FILE = join(homedir(), '.cache', 'heavy-check', 'lock');
 
 /** Set for what a check starts, so that a check inside a check never waits for itself. */
 const HELD = 'HEAVY_CHECK_HELD';
+/** Gives the turn back, while this process has it. */
+let release;
 /**
  * No check takes this long. Windows soon gives the id of a killed one to another process: known
  * from its start after a restart of the computer, otherwise only from this age.
@@ -119,13 +121,16 @@ export async function waitForTurn(
       const holder = tryOnce(file, mine);
       if (!holder) {
         env[HELD] = String(process.pid);
-        process.once('exit', () => {
+        const leave = () => {
+          delete env[HELD];
           try {
             if (read(file) === mine) unlinkSync(file);
           } catch {
             // It stays, and the next check takes it over: this process is gone then.
           }
-        });
+        };
+        process.once('exit', leave);
+        release = leave;
         return 'turn';
       }
       if (Date.now() >= deadline) {
@@ -141,3 +146,21 @@ export async function waitForTurn(
     return 'none'; // a home folder that cannot be written never stops a check
   }
 }
+
+/**
+ * The same, and says on the screen for whom it waits. Everything here that is heavy for minutes begins with it:
+ * the checks, a build of an app, the window of the apps.
+ */
+export async function takeTurn(command) {
+  const turn = await waitForTurn(`nawaina: ${command}`.trim(), {
+    onWait: ({ pid, command: other, started }) =>
+      console.log(
+        `Waiting for other heavy work on this computer to end (${other}, process ${pid}, since ${started}), up to 30 minutes.`,
+      ),
+  });
+  if (turn === 'late') console.log('It is still running. This one starts anyway.');
+  return turn;
+}
+
+/** For whoever goes on without load, such as an app that stays open. Otherwise the end of the process does it. */
+export const endTurn = () => release?.();

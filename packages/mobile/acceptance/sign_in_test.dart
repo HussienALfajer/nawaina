@@ -17,6 +17,8 @@ import 'package:nawaina_mobile/src/app.dart';
 import 'package:nawaina_mobile/src/customer/map_scene.dart' show mapEngine;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'pictures.dart';
+
 const _requestId = '01981111-2222-7333-8444-555555555555';
 const _notReachable = 'تعذّر الوصول إلى نوينا. تحقق من الإنترنت ثم أعد المحاولة.';
 const _khaled = {'firstName': 'خالد', 'lastName': 'الحسن', 'number': '+963944000123'};
@@ -134,6 +136,7 @@ double _contrast(Color one, Color other) {
 
 /// Every text is inside the screen or can be scrolled there, is not cut, and can be read.
 Future<void> _complete(WidgetTester tester, String state) async {
+  await picture(tester, state);
   for (final element in find.byType(RichText).evaluate().toList()) {
     if (!element.mounted) continue;
     // What is further down counts too. What is behind a sheet or only drawn does not.
@@ -171,6 +174,7 @@ void main() {
     mapEngine = (_, _) => const SizedBox.expand();
     final font = File('fonts/Alexandria.ttf').readAsBytes().then(ByteData.sublistView);
     await (FontLoader('packages/nawaina_mobile/Alexandria')..addFont(font)).load();
+    showPhone();
   });
 
   /// Opens an app on a phone of 360 × 640. A person signed in before when [kept] says so.

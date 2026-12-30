@@ -6,6 +6,7 @@
 // beside the apps on the phone and needs no server.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { endTurn, takeTurn } from './machine-queue.mjs';
 import {
   adb,
   androidSdk,
@@ -97,7 +98,9 @@ const [folder, id, more] =
     : [app, `com.nawaina.${app}`, []];
 try {
   console.log('Building the app. The first time takes some minutes.');
+  await takeTurn(`pnpm phone ${app}`);
   const file = await buildApp(await platformOf(serial), `apps/${folder}`, mode, address, ...more);
+  endTurn();
   if (buildOnly) {
     console.log('✓ The app is built. Nothing was installed.');
     process.exit();

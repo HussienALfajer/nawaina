@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'captain_world.dart' as captain;
 import 'customer_world.dart';
+import 'pictures.dart';
 import 'safety_world.dart';
 
 const _team = 'وصل مكانك إلى فريق نوينا';
@@ -667,11 +668,13 @@ void main() {
         final Customer(:world) = await onRide(tester, setting: setting, textSize: textSize, still: true);
         await press(tester, 'شارك رحلتك');
         expect(shows('أرسلها'), findsOneWidget);
+        await picture(tester, 'sharing the ride');
         await tester.tap(find.bySemanticsLabel('أغلق').last);
         await wait(tester, 1100);
         await pressHelp(tester);
         // The first thing to press is seen without scrolling.
         expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+        await picture(tester, 'help');
         await press(tester, 'اتصل بالشرطة');
         expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget, reason: 'on the page');
         for (final (happens, says) in [
@@ -684,6 +687,7 @@ void main() {
           await wait(tester, 6000);
           expect(screen(tester), contains(says));
           expect(tester.takeException(), isNull);
+          await picture(tester, says);
         }
         await press(tester, 'أنا بخير الآن');
         world.isCut = false;
@@ -691,6 +695,7 @@ void main() {
         world.closeAlarm(DateTime.now().toUtc().toIso8601String());
         await wait(tester, 6000);
         expect(screen(tester), contains('أُغلق النداء'));
+        await picture(tester, 'closed');
       });
 
       testWidgets('of the captain, ${setting.name}, text × $textSize', (tester) async {
@@ -701,20 +706,24 @@ void main() {
         }
 
         fits('off work');
+        await picture(tester, 'off work');
         await press(tester, 'ابدأ العمل');
         await app.phone.standAt(market);
         await wait(tester, 600);
         fits('at work');
+        await picture(tester, 'at work');
         app.world.order();
         await wait(tester, 1500);
         await press(tester, 'أقبل الرحلة');
         await wait(tester, 1200);
         fits('on the way');
+        await picture(tester, 'on the way');
         await pressHelp(tester);
         expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
         await press(tester, 'اتصل بالشرطة');
         await wait(tester, 1200);
         expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget, reason: 'on the page');
+        await picture(tester, 'the page of the help');
         await tester.tap(find.bySemanticsLabel('رجوع').first);
         await wait(tester, 1200);
         expect(shows('طلبت المساعدة'), findsOneWidget);
@@ -722,6 +731,7 @@ void main() {
         await press(tester, 'المنطقة خطرة');
         await wait(tester, 1500);
         expect(screen(tester), contains('سلامتك أولًا.'));
+        await picture(tester, 'a dangerous place');
         expect(tester.takeException(), isNull);
       });
 
@@ -744,6 +754,7 @@ void main() {
         await wait(tester, 1000);
         expect(shows('اطلب الرمز من خالد'), findsOneWidget);
         fits('at the pickup');
+        await picture(tester, 'at the pickup');
         await pressHelp(tester);
         expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
         await tester.tap(find.bySemanticsLabel('أغلق').last);
@@ -756,6 +767,7 @@ void main() {
         }
         await wait(tester, 1800);
         fits('with the customer');
+        await picture(tester, 'with the customer');
       });
     }
   });

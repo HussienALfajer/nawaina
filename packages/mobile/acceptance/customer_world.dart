@@ -15,6 +15,8 @@ import 'package:http/testing.dart';
 import 'package:nawaina_mobile/nawaina_mobile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'drawn_map.dart';
+import 'pictures.dart';
 import 'safety_world.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -373,7 +375,8 @@ Future<void> wait(WidgetTester tester, int milliseconds) async {
 
 Future<void> press(WidgetTester tester, String button) async {
   expect(shows(button), findsWidgets, reason: screen(tester));
-  await tester.ensureVisible(shows(button).last);
+  // In a picture the upper edge lies below the bar of the phone, where nobody presses.
+  await Scrollable.ensureVisible(tester.element(shows(button).last), alignment: drawing ? .5 : 0);
   await tester.pump();
   await tester.tap(shows(button).last);
   await wait(tester, 1100);
@@ -389,13 +392,14 @@ Future<void> pull(WidgetTester tester, [String words = 'اسحب لتطلب']) a
   await wait(tester, 700);
 }
 
-/// Where the map of the app looks at, and what is on it. A test has no graphics for a real one.
+/// Where the map of the app looks at, and what is on it. A test has no graphics for a real one, and a picture has
+/// one that is drawn.
 class TestMap {
   MapScene? scene;
 
   Widget build(BuildContext context, MapScene now) {
     scene = now;
-    return const SizedBox.expand();
+    return drawing ? DrawnMap(now) : const SizedBox.expand();
   }
 
   /// A finger moves the map until the pin stands here.
@@ -486,6 +490,7 @@ Future<void> close(WidgetTester tester) async {
 Future<void> loadFont() async {
   final font = File('fonts/Alexandria.ttf').readAsBytes().then(ByteData.sublistView);
   await (FontLoader('packages/nawaina_mobile/Alexandria')..addFont(font)).load();
+  showPhone();
 }
 
 /// Everything that the app kept, wherever it keeps it.

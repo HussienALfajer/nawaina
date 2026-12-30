@@ -27,14 +27,20 @@ const QUIET = ['--suppress-analytics', '--no-version-check'];
 
 export const dart = (args, options) => output(dartProgram, args, options);
 
-/** Flutter without its start script, which on Windows would need a shell. */
-export function flutter(args, { env, ...options } = {}) {
+/** Flutter without its start script, which on Windows would need a shell: the program, its words and its settings. */
+export function flutterProcess(args) {
   const packages = join(flutterFolder, 'packages/flutter_tools/.dart_tool/package_config.json');
   const sdk = androidSdk();
-  return dart([`--packages=${packages}`, flutterProgram, ...QUIET, ...args], {
-    ...options,
-    env: { FLUTTER_ROOT: flutterFolder, ...(sdk && { ANDROID_HOME: sdk }), ...env },
-  });
+  return {
+    program: dartProgram,
+    args: [`--packages=${packages}`, flutterProgram, ...QUIET, ...args],
+    env: { FLUTTER_ROOT: flutterFolder, ...(sdk && { ANDROID_HOME: sdk }) },
+  };
+}
+
+export function flutter(args, { env, ...options } = {}) {
+  const it = flutterProcess(args);
+  return output(it.program, it.args, { ...options, env: { ...it.env, ...env } });
 }
 
 /** The files of the project that Git keeps or would keep, below these folders. */
@@ -76,13 +82,16 @@ export function androidSdk() {
 export const SDK_MISSING =
   'The Android SDK is missing, so the mobile apps cannot run on a phone. Install Android Studio from https://developer.android.com/studio, open it once and accept what it offers, then try again.';
 
-/** Talks to one phone. */
+/** An answer of a phone takes seconds, and an app of 100 MB on a slow one a minute or two. */
+const PHONE_ANSWERS = 60_000;
+const PHONE_INSTALLS = 5 * 60_000;
+
+/** Talks to one phone. One that hangs is given up: its connection can break without a word, and `adb` waits for ever. */
 export const adb = (serial, args, options) =>
-  output(
-    program(join(androidSdk(), 'platform-tools/adb')),
-    [...(serial ? ['-s', serial] : []), ...args],
-    options,
-  );
+  output(program(join(androidSdk(), 'platform-tools/adb')), [...(serial ? ['-s', serial] : []), ...args], {
+    longest: args[0] === 'install' ? PHONE_INSTALLS : PHONE_ANSWERS,
+    ...options,
+  });
 
 /** The phones and emulators that this computer sees: `state` is `device` when one is ready. */
 export async function devices() {

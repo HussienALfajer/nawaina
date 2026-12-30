@@ -27,6 +27,17 @@ Customer and captain settle where they meet without knowing each other's number,
 - [ ] AC-11: Given any request of somebody who was rated, no answer tells who gave which rating or for which ride. No average changes requests or their order.
 - [ ] AC-12: Every screen of the drawings for this, by day and night, on a small phone with the largest text, without internet too.
 
+## Merged tests that change
+
+Approved by the owner on 2026-12-31.
+
+- `apps/admin/acceptance/frame.spec.ts`, «AC-5 support»: the menu of support holds «الطوارئ», «الآن», «الرحلات», «الكباتن», «المال». It gets one entry more, «المحادثات», straight after «الطوارئ» as in the drawing (D-054), because support answers people (`answerPeople`). Accountant and captain reviewer stay as they are. It lets nothing more through.
+
+- `packages/mobile/acceptance/customer_test.dart`, «AC-2 the next order begins where the phone is then», «AC-1 the same place once more within minutes» and «AC-5 every state is on the screen within 3 seconds»: at the end of a completed ride they press «تمام» on the receipt. In the approved drawing (D-052) this button is «لاحقًا» until the ride is rated, and «تمام» only afterwards. They press «لاحقًا». It lets nothing more through.
+- `packages/mobile/acceptance/customer_ride.dart`, «AC-1 to AC-5 from the search to the receipt»: the same button in the flow on GitHub's phone.
+
+Compared with the drawing and staying true: «12 رحلة معنا» on the offer (the average stands beside the name), «أكمل العمل» after the cash (the captain rates above it), «تمام» after a ride that broke off, which nobody rates, and the settings of AC-19 as long as the days of a chat are not shown on their page.
+
 ## Out of scope
 
 - Calls: S-025.

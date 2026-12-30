@@ -79,6 +79,7 @@ A mother follows her daughter's ride in a browser. Whoever is afraid presses one
 - A press that waits on the phone names the car of the press by its plate, because another captain can have the ride when it arrives.
 - Every press has a key of its own, also while the first one waits. With the key of the first, an alarm that was closed unseen swallows the second call for help.
 - After a start the server judges no follower for 15 seconds, because no panel could report while it was away.
+- What a failed look at the page has to say stands below «أنا أتابعها». Above it, it pushed the button away from under the finger, and the press was lost. The full check found it: a test that clicked while the notice came in failed once.
 - The panel names itself anew for every person who signs in, and its live connection says `byItself`, or a forgotten panel never signs out.
 
 **Different from the drawing:**

@@ -181,6 +181,26 @@ test('AC-5 a colleague who signs in on the same page has an open panel of their 
   expect(lines.filter((path) => !path.includes('byItself=true'))).toEqual([]);
 });
 
+test('AC-6 the button to follow stays under the finger when a look at the page fails', async ({
+  page,
+  nawaina,
+  inside,
+  owner: _,
+  khaled,
+}) => {
+  const { id } = good(await press(nawaina, khaled));
+  await inside('support', `/alarms/${id}`);
+  const follow = button(page, 'أنا أتابعها');
+  await expect(follow).toBeVisible();
+  await mapIsReady(page);
+  const before = await follow.boundingBox();
+  await page.route(`**/v1/admin/alarms/${id}?byItself=true`, (route) => route.abort());
+  await expect(page.getByRole('main').getByRole('button', { name: /مرة أخرى|أعد المحاولة/ })).toBeVisible(
+    SOON,
+  );
+  expect((await follow.boundingBox())?.y).toBe(before?.y);
+});
+
 test('AC-6 whoever comes second reads who follows it', async ({ page, nawaina, inside, owner, khaled }) => {
   const other = openPanel(nawaina, owner);
   await other.ready;

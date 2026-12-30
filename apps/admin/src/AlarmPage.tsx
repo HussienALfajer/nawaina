@@ -64,10 +64,9 @@ export function AlarmPage({ id, onTitle, onEnded }: OnePageProps) {
     <>
       <OfflineBar at={at} />
       {data ? (
-        <>
+        <One alarm={data} again={again} onEnded={onEnded}>
           <NotRefreshed failure={failure} onRetry={again} />
-          <One alarm={data} again={again} onEnded={onEnded} />
-        </>
+        </One>
       ) : failure?.problem?.code === 'not_found' ? (
         <div className="card">
           <Nothing picture={<Icon name="emergency" />} title={<Text id="noSuchAlarm" />} text="">
@@ -104,8 +103,9 @@ const minutesAndSeconds = (ms: number) => {
 const firstOf = (name: string) => name.split(' ')[0] ?? name;
 const answered = ({ code }: Partial<Problem>) => code === 'already_followed' || code === 'alarm_closed';
 
-type OneProps = { alarm: Alarm; again: () => Promise<void>; onEnded: () => void };
-function One({ alarm, again, onEnded }: OneProps) {
+type OneProps = { alarm: Alarm; again: () => Promise<void>; onEnded: () => void; children: ReactNode };
+/** What failed stands below the head: above it, it would push «أنا أتابعها» away from under the finger. */
+function One({ alarm, again, onEnded, children }: OneProps) {
   const { side, state, follower, ride, customer, captain } = alarm;
   const now = useServerClock(alarm.now);
   const news = useAlarms();
@@ -211,6 +211,7 @@ function One({ alarm, again, onEnded }: OneProps) {
           </Pill>
         )}
       </div>
+      {children}
       {following.failure && <Notice kind="error">{failureText(following.failure)}</Notice>}
       {state === 'closed' && (
         <Notice kind="information">

@@ -1,6 +1,6 @@
 # S-020: A captain tops up at a shop, and the shop hands the cash over
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.3
 - **Features:** F044, and the statement of F043
 - **Rules:** CAP-10, CAP-14, CAP-15, CAP-19, MON-2, MON-3, MON-10 to MON-14, MON-16 to MON-18, INV-9, INV-11
@@ -39,3 +39,22 @@ Ahmad gives Maher cash, confirms it on his phone and has it in his balance. Mahe
 - With a walk on the owner's phone (D-061): the question while the app is open, over a ride, and without internet.
 - `apps/agent` is new: it has to join `pnpm start`, `pnpm check`, `scripts/parts.mjs` and `scripts/changes.mjs`, which are T0 themselves.
 - The drawing's wallet becomes an icon of the system.
+
+### Plan (2026-12-30)
+
+**Data and what the database refuses by itself** (migration 0014, which only adds)
+
+- `agents`, `cash_handovers`, `agent_lookups`. One waiting hand-over per captain and one waiting settlement per agent are unique indexes. A trigger lets a hand-over go only from waiting to one end, takes no answer after its end, no top-up while top-ups are closed, the agent is stopped or both have one phone number, and no settlement of our office from its own member of the team.
+- `expired` needs no clock that somebody has to wind: whoever reads compares the end with the clock of the database, and whoever writes the next one closes the old one first.
+- The hand-over is the key of its ledger entries, so the ledger's own unique key makes a second posting impossible. A deferred trigger compares both at the end of each transaction: a confirmed one has exactly its entries, another one has none.
+- `post_ledger_entry` takes the most that a settlement may be and compares it after its locks. Without that value it does what it did.
+
+**Order of the locks:** the switch `topUpsOpen` (shared for writing and confirming, alone for changing), agent (the same), hand-over, ledger. Whoever closes or stops therefore waits for a confirmation that is under way, or the confirmation finds its hand-over cancelled.
+
+**Compared:** a session table of its own for agents, or the one of the phones with a third app. The one of the phones: codes, limits, "a new phone ends the old session" and the open connection are tested there already, and only the cookie is new. The share as an own entry or as a third line of the top-up: an own entry (spec), because a captain's statement then never shows it. Asking "how much may still be handed over" in the server or in the ledger's function: the function, because a check before its locks could be overtaken.
+
+**What could go wrong:** a confirmation posted twice (one key, 50 at once); a confirmation against a cancellation, a stop or a closing (tested in rounds, both ways); a settlement above the debt (compared behind the lock); an answer that arrives late (the clock of the database, tested across a standstill); an agent who tops up captains without having looked them up, and so without a trace (refused); numbers in addresses that end up in logs (numbers travel in the body); a merged test that needs a new field of `captain/work` (the field is optional).
+
+**How to undo:** the server before this one runs with the new tables, because nothing of the old was changed: it sees no agents. Entries stay, because the ledger is append-only; top-ups are closed with the switch in the panel, which is the first thing to do when something is wrong.
+
+**Order:** tests of the server, server, tests of the agent's page, panel and app, one top-up through every layer, the rest, reviews.

@@ -22,6 +22,8 @@ import '../rows.dart';
 import '../safety/help.dart';
 import '../sheet.dart';
 import '../theme.dart';
+import '../writing/news_card.dart';
+import '../writing/write_button.dart';
 import 'money/stays.dart';
 import 'pieces.dart';
 import 'session.dart';
@@ -90,9 +92,18 @@ class _Link extends StatelessWidget {
 
 /// On the way to the customer.
 class GoPage extends StatelessWidget {
-  const GoPage({required this.session, required this.ride, required this.onHelp, super.key});
+  const GoPage({
+    required this.session,
+    required this.ride,
+    required this.onTalk,
+    required this.onHelp,
+    super.key,
+  });
   final CaptainSession session;
   final CaptainRide ride;
+
+  /// To what the customer and the captain write to each other.
+  final VoidCallback onTalk;
   final VoidCallback onHelp;
 
   Future<void> _withdraw(BuildContext context) async {
@@ -189,10 +200,13 @@ class GoPage extends StatelessWidget {
             if (!hasLargeText(context)) cannot,
           ],
           children: [
+            if (session.writing.ride.news case final news?)
+              NewsCard(name: ride.name, count: news.count, text: news.text, onOpen: onTalk),
             ..._troubles(context, session),
             if (session.hasNewDestination) _NewDestination(session: session, ride: ride),
             StillToGo(session: session, ride: ride),
             Who(name: ride.name, more: Text(texts.nameWaitsAt(placeText(texts, ride.from)))),
+            if (session.writing.ride.isOpen) WriteButton(onPress: onTalk),
             if (ride.note case final note?) NoteOfCustomer(note),
             // What is read has to be seen beside the main button, and large letters leave little room.
             if (hasLargeText(context)) cannot,
@@ -205,9 +219,18 @@ class GoPage extends StatelessWidget {
 
 /// At the door of the customer: the ride begins with the code that only the customer has.
 class ArrivedPage extends StatefulWidget {
-  const ArrivedPage({required this.session, required this.ride, required this.onHelp, super.key});
+  const ArrivedPage({
+    required this.session,
+    required this.ride,
+    required this.onTalk,
+    required this.onHelp,
+    super.key,
+  });
   final CaptainSession session;
   final CaptainRide ride;
+
+  /// To what the customer and the captain write to each other.
+  final VoidCallback onTalk;
   final VoidCallback onHelp;
 
   @override
@@ -313,6 +336,8 @@ class _ArrivedPageState extends State<ArrivedPage> {
         ],
         children: [
           if (!isLarge) one(title),
+          if (session.writing.ride.news case final news?)
+            NewsCard(name: ride.name, count: news.count, text: news.text, onOpen: widget.onTalk),
           if (triesLeft != null)
             LineComes(
               key: ValueKey('wrong ${session.wrongCodes}'),
@@ -334,6 +359,9 @@ class _ArrivedPageState extends State<ArrivedPage> {
             PaperCard(
               child: Who(
                 name: ride.name,
+                end: session.writing.ride.isOpen
+                    ? WriteButton(isSmall: true, isOnCard: true, onPress: widget.onTalk)
+                    : null,
                 more: EverySecond(
                   builder: (context) => Text(
                     texts.waitingSince(
@@ -352,9 +380,18 @@ class _ArrivedPageState extends State<ArrivedPage> {
 
 /// With the customer, to the destination.
 class RidingPage extends StatelessWidget {
-  const RidingPage({required this.session, required this.ride, required this.onHelp, super.key});
+  const RidingPage({
+    required this.session,
+    required this.ride,
+    required this.onTalk,
+    required this.onHelp,
+    super.key,
+  });
   final CaptainSession session;
   final CaptainRide ride;
+
+  /// To what the customer and the captain write to each other.
+  final VoidCallback onTalk;
   final VoidCallback onHelp;
 
   Future<void> _stop(BuildContext context) async {
@@ -426,6 +463,8 @@ class RidingPage extends StatelessWidget {
             if (!isLarge) stopped,
           ],
           children: [
+            if (session.writing.ride.news case final news?)
+              NewsCard(name: ride.name, count: news.count, text: news.text, onOpen: onTalk),
             if (ride.wrongCode == 'asked')
               Notice(kind: NoticeKind.error, text: texts.codeWasWrong(ride.name))
             else if (session.isCodeUnchecked)

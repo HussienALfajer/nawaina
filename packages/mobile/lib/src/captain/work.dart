@@ -5,6 +5,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show PaperWarning, W
 import '../customer/map_scene.dart';
 import '../customer/places.dart';
 import '../customer/ride.dart';
+import '../writing/ride_talk.dart' show ChatOfRide, chatOfRide;
 import 'money/words.dart';
 
 List<Spot> spotsIn(Object? points) => [
@@ -71,6 +72,9 @@ class Offer {
   int get minutesToPickup => json['minutesToPickup'] as int;
   int get customerRides => (json['customer'] as Map)['rides'] as int;
   String get name => (json['customer'] as Map)['firstName'] as String;
+
+  /// What captains say of the customer. Null until enough of them have.
+  num? get rating => (json['customer'] as Map)['rating'] as num?;
   List<Spot> get line => spotsIn(json['line']);
 }
 
@@ -98,6 +102,13 @@ class CaptainRide {
   String? get endedBy => json['endedBy'] as String?;
   String? get stopReason => (json['stop'] as Map?)?['reason'] as String?;
   int? get received => (json['receipt'] as Map?)?['received'] as int?;
+
+  /// What the two write to each other.
+  ChatOfRide? get chat => chatOfRide(json['chat']);
+
+  /// Whether the captain has said how it was, and until when they still can.
+  bool get isRated => json['myRating'] != null;
+  DateTime? get rateUntil => _moment(json['rateUntil']);
 
   /// «asked», «in_his_car» or «not_in_his_car», when the code that was typed without internet was wrong.
   String? get wrongCode => json['wrongCode'] as String?;

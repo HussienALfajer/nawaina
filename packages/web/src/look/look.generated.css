@@ -110,6 +110,13 @@
   --motion-digit-wave-apart: 34ms;
   --motion-digit-comes: 340ms;
   --motion-line-comes: 420ms;
+  --motion-bubble: 420ms;
+  --motion-star-turns: 460ms;
+  --motion-stars-apart: 55ms;
+  --motion-tags-apart: 50ms;
+  --motion-rate-comes: 1900ms;
+  --motion-rate-comes-late: 2300ms;
+  --motion-rate-box-comes: 500ms;
   --motion-contents: 440ms;
   --motion-contents-apart: 32ms;
   --motion-city-far: 60000ms;

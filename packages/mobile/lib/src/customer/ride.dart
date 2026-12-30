@@ -1,5 +1,6 @@
 import 'package:nawaina_api_client/nawaina_api_client.dart';
 
+import '../writing/ride_talk.dart' show ChatOfRide, chatOfRide;
 import 'map_scene.dart';
 import 'places.dart';
 
@@ -90,6 +91,9 @@ typedef RideCaptain = ({
   DateTime? positionAt,
   int? minutes,
   List<Spot> line,
+
+  /// Null until enough customers have said something.
+  num? rating,
 });
 
 /// A ride as the server shows it to its customer, and as this phone keeps it.
@@ -118,6 +122,16 @@ class CustomerRide {
 
   /// Whoever has it follows the ride. Null: nobody does.
   String? get shareUrl => json['shareUrl'] as String?;
+
+  /// What the two write to each other. Null without a captain.
+  ChatOfRide? get chat => chatOfRide(json['chat']);
+
+  /// Whether the customer has said how it was, and until when they still can.
+  bool get isRated => json['myRating'] != null;
+  DateTime? get rateUntil => switch (json['rateUntil']) {
+    final String moment => DateTime.parse(moment),
+    _ => null,
+  };
   bool get asksWhetherInHisCar => json['question'] == 'in_his_car';
 
   /// Why it ended before the destination, and whether the customer said that this is wrong.
@@ -184,6 +198,7 @@ class CustomerRide {
       positionAt: at == null ? null : DateTime.parse(at),
       minutes: captain['minutes'] as int?,
       line: _line(captain['line']),
+      rating: captain['rating'] as num?,
     );
   }
 

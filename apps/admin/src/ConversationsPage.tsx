@@ -207,8 +207,8 @@ function Talk({ page }: { page: ConversationPage }) {
     <div
       className="talk talk-box"
       role="log"
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: what scrolls has to be reached by the keyboard
       aria-label={textOf('conversationsPage')}
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: what scrolls has to be reached by the keyboard
       tabIndex={0}
       ref={box}
       onScroll={({ currentTarget: { scrollTop, scrollHeight, clientHeight } }) => {

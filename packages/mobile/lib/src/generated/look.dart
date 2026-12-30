@@ -486,6 +486,13 @@ abstract final class LookMotion {
   static const digitWaveApart = Duration(milliseconds: 34);
   static const digitComes = Duration(milliseconds: 340);
   static const lineComes = Duration(milliseconds: 420);
+  static const bubble = Duration(milliseconds: 420);
+  static const starTurns = Duration(milliseconds: 460);
+  static const starsApart = Duration(milliseconds: 55);
+  static const tagsApart = Duration(milliseconds: 50);
+  static const rateComes = Duration(milliseconds: 1900);
+  static const rateComesLate = Duration(milliseconds: 2300);
+  static const rateBoxComes = Duration(milliseconds: 500);
   static const contents = Duration(milliseconds: 440);
   static const contentsApart = Duration(milliseconds: 32);
   static const cityFar = Duration(milliseconds: 60000);
@@ -2070,6 +2077,44 @@ abstract final class LookIcons {
     ..moveTo(9.5, 12)
     ..arcToPoint(const Offset(14.5, 12), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
     ..arcToPoint(const Offset(9.5, 12), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: true, clockwise: true)
+    ..close());
+
+  static final star = LookShape(line: Path()
+    ..moveTo(12, 2.6)
+    ..cubicTo(12.5, 2.6, 12.9, 2.9, 13.1, 3.3)
+    ..lineTo(15.5, 8.3)
+    ..lineTo(21, 9)
+    ..cubicTo(22, 9.1, 22.4, 10.3, 21.7, 11)
+    ..lineTo(17.7, 14.8)
+    ..lineTo(18.7, 20.2)
+    ..cubicTo(18.9, 21.2, 17.9, 21.9, 17, 21.5)
+    ..lineTo(12, 18.9)
+    ..lineTo(7, 21.5)
+    ..cubicTo(6.1, 21.9, 5.1, 21.2, 5.3, 20.2)
+    ..lineTo(6.3, 14.8)
+    ..lineTo(2.3, 11)
+    ..cubicTo(1.6, 10.3, 2, 9.1, 3, 9)
+    ..lineTo(8.5, 8.3)
+    ..lineTo(10.9, 3.3)
+    ..cubicTo(11.1, 2.9, 11.5, 2.6, 12, 2.6)
+    ..close(), chosen: Path()
+    ..moveTo(12, 2.6)
+    ..cubicTo(12.5, 2.6, 12.9, 2.9, 13.1, 3.3)
+    ..lineTo(15.5, 8.3)
+    ..lineTo(21, 9)
+    ..cubicTo(22, 9.1, 22.4, 10.3, 21.7, 11)
+    ..lineTo(17.7, 14.8)
+    ..lineTo(18.7, 20.2)
+    ..cubicTo(18.9, 21.2, 17.9, 21.9, 17, 21.5)
+    ..lineTo(12, 18.9)
+    ..lineTo(7, 21.5)
+    ..cubicTo(6.1, 21.9, 5.1, 21.2, 5.3, 20.2)
+    ..lineTo(6.3, 14.8)
+    ..lineTo(2.3, 11)
+    ..cubicTo(1.6, 10.3, 2, 9.1, 3, 9)
+    ..lineTo(8.5, 8.3)
+    ..lineTo(10.9, 3.3)
+    ..cubicTo(11.1, 2.9, 11.5, 2.6, 12, 2.6)
     ..close());
 
   static final straightOn = LookShape(line: Path()

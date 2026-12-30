@@ -16,6 +16,8 @@ import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../notice.dart';
 import '../once.dart';
+import '../rating/rate_box.dart';
+import '../rating/rating.dart';
 import '../theme.dart';
 import '../ticket.dart';
 import 'money/calculation.dart';
@@ -50,6 +52,13 @@ class _FinishedPageState extends State<FinishedPage> {
   late final Timer _timer;
   bool _isCounted = false;
 
+  late final _rating = RatingDraft(
+    (stars, words, {required key}) => widget.session.rate(widget.ride.id, stars, words, key: key),
+  )..addListener(() => setState(() {}));
+
+  /// Not before the server knows of the end. Then it stays for as long as the page is open, with its thanks.
+  bool _canRate = false;
+
   @override
   void initState() {
     super.initState();
@@ -59,6 +68,7 @@ class _FinishedPageState extends State<FinishedPage> {
   @override
   void dispose() {
     _timer.cancel();
+    _rating.dispose();
     super.dispose();
   }
 
@@ -92,17 +102,29 @@ class _FinishedPageState extends State<FinishedPage> {
     // What we can do about it comes before the next ride.
     final isLess = received < ride.price;
     final asksFirst = canReport && isLess;
+    _canRate = _canRate || session.kept.steps.isEmpty && RateBox.isDue(ride.rateUntil, session.now);
+    final sends = _canRate && _rating.stars > 0 && !ride.isRated;
     final waits = session.waitsForCommissionOf(ride) && session.purse.standing != null;
     return YellowPage(
       child: Theme(
         data: themeOf(Brightness.light),
         child: PaperPage(
+          colour: LookColours.day.brand,
           foot: [
-            Button(
-              text: texts.goOnWorking,
-              kind: asksFirst ? ButtonKind.secondary : ButtonKind.onBrand,
-              onPress: widget.onGoOn,
-            ),
+            if (sends)
+              Button(
+                text: texts.sendRating,
+                kind: ButtonKind.onBrand,
+                busy: _rating.isSending,
+                offline: session.isOffline,
+                onPress: _rating.send,
+              )
+            else
+              Button(
+                text: texts.goOnWorking,
+                kind: asksFirst ? ButtonKind.secondary : ButtonKind.onBrand,
+                onPress: widget.onGoOn,
+              ),
             Button(
               text: texts.stopWork,
               kind: asksFirst ? ButtonKind.quiet : ButtonKind.secondary,
@@ -208,6 +230,18 @@ class _FinishedPageState extends State<FinishedPage> {
                   colour: LookColours.day.onBrand,
                   onPress: () =>
                       unawaited(showPaidLess(context, session, rideId: ride.id, price: ride.price)),
+                ),
+              ),
+            if (_canRate)
+              RateBoxComes(
+                after: LookMotion.rateComes,
+                child: RateBox(
+                  draft: _rating,
+                  question: texts.howWas(ride.name),
+                  isOfCaptain: false,
+                  isGiven: ride.isRated,
+                  thanks: texts.ratingSeenByCaptains,
+                  isOnYellow: true,
                 ),
               ),
           ],

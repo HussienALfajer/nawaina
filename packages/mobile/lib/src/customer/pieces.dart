@@ -84,9 +84,12 @@ class BackPress extends StatelessWidget {
 
 /// Always at the top, and never scrolled away.
 class PageTop extends StatelessWidget {
-  const PageTop({required this.onBack, this.title, super.key});
+  const PageTop({required this.onBack, this.title, this.text, super.key});
 
   final String? title;
+
+  /// Below the title, softer: how things stand with whoever the page is about.
+  final String? text;
   final VoidCallback onBack;
 
   @override
@@ -101,10 +104,16 @@ class PageTop extends StatelessWidget {
               ? const SizedBox()
               : Semantics(
                   header: true,
-                  child: Text(
-                    title!,
-                    textAlign: TextAlign.center,
-                    style: LookType.strong.copyWith(color: coloursOf(context).ink),
+                  child: Column(
+                    children: [
+                      Text(
+                        title!,
+                        textAlign: TextAlign.center,
+                        style: LookType.strong.copyWith(color: coloursOf(context).ink),
+                      ),
+                      if (text case final text?)
+                        Text(text, textAlign: TextAlign.center, style: _soft(context, LookType.small)),
+                    ],
                   ),
                 ),
         ),
@@ -116,8 +125,11 @@ class PageTop extends StatelessWidget {
 
 /// What scrolls does not run through the time and the battery.
 class ClearOfStatusBar extends StatefulWidget {
-  const ClearOfStatusBar({required this.child, this.from = 0, super.key});
+  const ClearOfStatusBar({required this.child, this.from = 0, this.colour, super.key});
   final Widget child;
+
+  /// Of the page, where it is not paper.
+  final Color? colour;
 
   /// How far the page scrolls before its words reach the bar.
   final double from;
@@ -145,7 +157,7 @@ class _ClearOfStatusBarState extends State<ClearOfStatusBar> {
             left: 0,
             right: 0,
             height: MediaQuery.paddingOf(context).top,
-            child: ColoredBox(color: coloursOf(context).ground),
+            child: ColoredBox(color: widget.colour ?? coloursOf(context).ground),
           ),
       ],
     ),
@@ -162,6 +174,7 @@ class PaperPage extends StatelessWidget {
     this.isTab = false,
     this.hasBanner = false,
     this.gap,
+    this.colour,
     super.key,
   });
 
@@ -179,6 +192,9 @@ class PaperPage extends StatelessWidget {
   final bool hasBanner;
   final double? gap;
 
+  /// Where it is not paper that shows through.
+  final Color? colour;
+
   @override
   Widget build(BuildContext context) {
     final phone = MediaQuery.paddingOf(context);
@@ -189,6 +205,7 @@ class PaperPage extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, space) => ClearOfStatusBar(
               from: top == null ? 8 : double.infinity,
+              colour: colour,
               child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(
                   pageEdge,

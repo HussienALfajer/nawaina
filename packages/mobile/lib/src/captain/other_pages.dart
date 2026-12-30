@@ -21,11 +21,13 @@ import '../l10n/texts.dart';
 import '../look_choice.dart';
 import '../notice.dart';
 import '../number.dart';
+import '../rating/rate_box.dart';
 import '../rows.dart';
 import '../sheet.dart';
 import '../signed_in.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
+import '../writing/team_row.dart';
 import '../pressable.dart';
 import 'joining/paper_now.dart';
 import 'money/pieces.dart';
@@ -248,6 +250,16 @@ class RideOfCaptain extends StatelessWidget {
             kind: ButtonKind.secondary,
             onPress: () => unawaited(showPaidLess(context, session, rideId: ride.id, price: ride.price)),
           ),
+        RateCard(
+          question: texts.howWas(ride.customer ?? texts.theCustomer),
+          thanks: texts.ratingSeenByCaptains,
+          isOfCaptain: false,
+          isGiven: ride.myRating != null,
+          until: ride.rateUntil,
+          now: session.now,
+          isOffline: session.isOffline,
+          send: (stars, words, {required key}) => session.rate(ride.id, stars, words, key: key),
+        ),
       ],
     );
   }
@@ -263,8 +275,9 @@ class RideOfCaptain extends StatelessWidget {
 
 /// Answers without anybody else, and a person when there is a number for one.
 class CaptainHelpPage extends StatefulWidget {
-  const CaptainHelpPage({required this.session, required this.onReady, super.key});
+  const CaptainHelpPage({required this.session, required this.onReady, required this.onTeam, super.key});
   final CaptainSession session;
+  final VoidCallback onTeam;
   final VoidCallback onReady;
 
   @override
@@ -286,6 +299,7 @@ class _CaptainHelpPageState extends State<CaptainHelpPage> {
           one(PageTitle(texts.howCanWeHelp)),
           if (phone != null)
             one(Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone)))),
+          one(TeamRow(widget.session, onOpen: widget.onTeam)),
           one(
             LineRow(
               icon: LookIcons.bell,
@@ -330,6 +344,7 @@ class CaptainAccountPage extends StatelessWidget {
     required this.onAboutMe,
     required this.onBalance,
     required this.onEarnings,
+    required this.onRating,
     required this.onCar,
     required this.onPapers,
     required this.onReady,
@@ -344,6 +359,7 @@ class CaptainAccountPage extends StatelessWidget {
   final VoidCallback onAboutMe;
   final VoidCallback onBalance;
   final VoidCallback onEarnings;
+  final VoidCallback onRating;
   final VoidCallback onCar;
   final VoidCallback onPapers;
   final VoidCallback onReady;
@@ -424,6 +440,16 @@ class CaptainAccountPage extends StatelessWidget {
                     text: texts.myEarningsWhat,
                     onPress: onEarnings,
                   ),
+                LineRow(
+                  icon: LookIcons.star,
+                  title: texts.myRating,
+                  text: switch (session.ownRating) {
+                    null => null,
+                    final its when its.average == null => texts.averageShownAfter(its.shownFrom),
+                    final its => '${its.average!.toStringAsFixed(1)} ${texts.outOfFive}',
+                  },
+                  onPress: onRating,
+                ),
                 LineRow(
                   icon: LookIcons.taxi,
                   title: texts.myCar,

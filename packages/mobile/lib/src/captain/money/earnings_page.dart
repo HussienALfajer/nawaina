@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show Earnings, EarningsPart;
 
 import '../../amount.dart';
+import '../../api.dart' show ltr;
 import '../../arrive.dart';
 import '../../customer/pieces.dart';
 import '../../customer/turning.dart';
@@ -139,7 +140,10 @@ class _EarningsPageState extends State<EarningsPage> {
     key: const ValueKey('failed'),
     child: Notice(
       kind: NoticeKind.error,
-      text: texts.earningsFailed,
+      text: switch (_income.shown?.now) {
+        null => texts.earningsFailed,
+        final at => '${texts.earningsNotRenewed} ${lastArrived(texts, at, widget.session.now)}',
+      },
       action: (text: texts.retry, onPress: () => unawaited(_income.ask())),
     ),
   );
@@ -158,9 +162,11 @@ class _EarningsPageState extends State<EarningsPage> {
         ?time,
         texts.iReceived(digits(part.received)),
         if (!part.isFree)
-          part.commission == 0 ? texts.noCommission : '${texts.ourCommission}\u00a0${digits(part.commission)}',
+          part.commission == 0
+              ? texts.noCommission
+              : '${texts.ourCommission}\u00a0${digits(part.commission)}',
       ].join(texts.comma),
-      sum: digits(part.received - part.commission),
+      sum: ltr(digits(part.received - part.commission)),
       onPress: ride == null
           ? null
           : () => unawaited(
@@ -174,7 +180,7 @@ class _EarningsPageState extends State<EarningsPage> {
                     ...calculationOf(texts, price: ride.price, its: Commission(ride.toJson())),
                     const ThinLine(),
                     NameAndValue(texts.received, amount(part.received)),
-                    NameAndValue(texts.stayedYours, amount(part.received - part.commission)),
+                    NameAndValue(texts.stayedYours, signed(part.received - part.commission)),
                   ]),
                 ],
               ),

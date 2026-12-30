@@ -65,6 +65,11 @@ class _BalancePageState extends State<BalancePage> {
     final isOffline = widget.session.isOffline;
     final standing = _purse.standing;
     final isFree = standing?.isFree ?? false;
+    final isPoor = standing?.isPoor ?? false;
+    final announced = [
+      for (final (from, changes) in _announced(texts, statement))
+        Notice(kind: NoticeKind.information, text: texts.announcedFrom(from, changes)),
+    ];
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => PaperPage(
@@ -72,23 +77,24 @@ class _BalancePageState extends State<BalancePage> {
         children: [
           if (_purse.aside != null) WaitingLine(widget.session),
           if (isFree)
-            one(_FreeHead(standing!, statement?.terms))
+            one(_FreeHead(standing!, _termsAfterwards(statement)))
           else ...[
-            for (final (from, changes) in _announced(texts, statement))
-              one(Notice(kind: NoticeKind.information, text: texts.announcedFrom(from, changes))),
+            // Whoever gets no orders reads first why.
+            if (!isPoor) ...announced.map(one),
             one(
               BalanceHead(
                 _purse.money!.balance,
-                isPoor: standing?.isPoor ?? false,
+                isPoor: isPoor,
                 text: standing == null ? null : _howFar(texts, standing),
                 button: Button(
                   text: texts.howToTopUp,
-                  kind: (standing?.isPoor ?? false) ? ButtonKind.main : ButtonKind.onBrand,
+                  kind: isPoor ? ButtonKind.main : ButtonKind.onBrand,
                   onPress: () => unawaited(showWhereToPay(context, widget.session)),
                 ),
               ),
             ),
           ],
+          if (isFree || isPoor) ...announced.map(one),
           if (trouble != null && !isOffline)
             LineComes(
               child: Notice(
@@ -159,11 +165,18 @@ class _BalancePageState extends State<BalancePage> {
       ? texts.lastsTopUpSoon(standing.lasts(texts))
       : standing.lasts(texts);
 
-  /// What was announced, each compared with what counts before it.
+  /// What is taken when the free period is over, as far as it is announced.
+  static CommissionTerms? _termsAfterwards(Balance? statement) =>
+      statement?.announced?.lastOrNull?.terms ?? statement?.terms;
+
+  /// What was announced, each compared with what counts before it. A change during the free period begins with its end,
+  /// because until then nothing is taken.
   static List<(String, String)> _announced(Texts texts, Balance? statement) {
     final all = <(String, String)>[];
     var before = statement?.terms;
-    for (final next in statement?.announced ?? const <AnnouncedTerms>[]) {
+    final lines = statement?.announced ?? const <AnnouncedTerms>[];
+    for (final (at, next) in lines.indexed) {
+      if (next.isFree && lines.skip(at + 1).any((later) => !later.isFree)) continue;
       final changes = before == null ? '' : changesIn(texts, before, next.terms);
       if (changes.isNotEmpty) all.add((syrianDayAndMonth(texts, next.from), changes));
       before = next.terms;
@@ -319,7 +332,7 @@ class _WhatComes extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final next = (statement.announced ?? const []).where((one) => !one.isFree).firstOrNull;
-    final terms = next?.terms ?? statement.terms;
+    final terms = next?.terms ?? _BalancePageState._termsAfterwards(statement);
     if (terms == null) return const SizedBox.shrink();
     return _Card(
       title: next == null ? texts.whatChangesThen : texts.whatChangesOn(syrianDayAndMonth(texts, next.from)),

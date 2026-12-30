@@ -266,7 +266,7 @@ export type LogPage = {
          */
         area?: string;
         /**
-         * From when the new prices or borders count.
+         * From when the new prices, borders or terms count.
          */
         startsAt?: string;
         reason?: string;
@@ -293,6 +293,14 @@ export type LogPage = {
             old: number | null;
             new: number | null;
         };
+        /**
+         * With terms_announced and terms_taken_back: rate in hundredths of a percent, capRide, capDay, capMonth and margin in minor units.
+         */
+        terms?: Array<{
+            part: string;
+            old: number;
+            new: number;
+        }>;
     }>;
     /**
      * For `before`, to read on. Null at the end.

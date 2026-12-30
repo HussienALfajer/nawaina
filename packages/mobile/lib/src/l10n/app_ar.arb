@@ -1186,6 +1186,7 @@
   "@firstRideOn": { "placeholders": { "date": { "type": "String" } } },
   "withoutPetrol": "لا نحسب هنا البنزين ومصاريف السيارة.",
   "earningsFailed": "لم نستطع فتح دخلك. كل رحلاتك محفوظة.",
+  "earningsNotRenewed": "لم نستطع تحديث دخلك.",
   "notHereYet": "لم يصل هذا إلى هاتفك بعد. يظهر حين يعود الإنترنت.",
   "stayedToday": "بقي لك اليوم",
   "ridesOfToday": "رحلات اليوم",

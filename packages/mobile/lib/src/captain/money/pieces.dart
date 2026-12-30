@@ -182,8 +182,12 @@ class BalancePill extends StatelessWidget {
               isPoor ? LookIcons.warning : LookIcons.wallet,
               colour: isPoor ? colours.warn : colours.ink,
             ),
+            // On one line, or the pill would lie over what the map owes its makers.
             Flexible(
-              child: Text(words, style: LookType.strong.copyWith(color: colours.ink)),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(words, maxLines: 1, style: LookType.strong.copyWith(color: colours.ink)),
+              ),
             ),
           ],
         ),

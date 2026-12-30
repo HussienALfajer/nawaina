@@ -17,7 +17,7 @@ import { z } from 'zod';
 import { Database } from '../database/database.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { Problem } from '../http/problem.ts';
-import { readLog } from './audit-log.ts';
+import { type LoggedTerms, readLog } from './audit-log.ts';
 import { base32, phoneAddress } from './changing-code.ts';
 import { giveCookie, Staff, StaffOnly, takeCookie, tokenIn } from './gate.ts';
 import { LONGEST_PASSWORD, lengthOf, SHORTEST_PASSWORD } from './password.ts';
@@ -208,7 +208,7 @@ const LogPage = z
           .describe('C-104 or J-31. The name of the same person is in subject, until it is erased.'),
         document: z.string().optional().describe('Which paper, with those about one.'),
         area: z.string().optional().describe('With area_approved: cityBorder or serviceArea.'),
-        startsAt: z.iso.datetime().optional().describe('From when the new prices or borders count.'),
+        startsAt: z.iso.datetime().optional().describe('From when the new prices, borders or terms count.'),
         reason: z.string().optional(),
         ride: z.string().optional().describe('With number_shown: N-1041.'),
         whose: z.string().optional().describe('With number_shown: customer or captain.'),
@@ -221,6 +221,12 @@ const LogPage = z
           .object({ old: z.int().nullable(), new: z.int().nullable() })
           .optional()
           .describe('With agent_changed, in tenths of a percent. Null is what everybody gets.'),
+        terms: z
+          .array(z.object({ part: z.string(), old: z.int(), new: z.int() }))
+          .optional()
+          .describe(
+            'With terms_announced and terms_taken_back: rate in hundredths of a percent, capRide, capDay, capMonth and margin in minor units.',
+          ),
       }),
     ),
     next: z.string().nullable().describe('For `before`, to read on. Null at the end.'),
@@ -242,6 +248,21 @@ function teamOf({ action, subject, old, new: now }: Row) {
     return { permission: subject ?? '', role: after?.role ?? '', isOn: after?.isOn ?? false };
   }
   return { ...(before?.role && { oldText: before.role }), ...(after?.role && { newText: after.role }) };
+}
+/** What became another one, and from when. Whatever was announced last stands for what is coming. */
+function termsOf({ action, old, new: now }: Row) {
+  const [before, after] = [old, now] as [LoggedTerms, LoggedTerms];
+  if (action === 'terms_free_until') return { ...(after.freeUntil && { startsAt: after.freeUntil }) };
+  const last = ({ terms, announced }: LoggedTerms) => announced.at(-1)?.terms ?? terms;
+  const [was, is] = [last(before), last(after)];
+  const parts = (Object.keys(is) as (keyof typeof is)[]).filter((part) => is[part] !== was[part]);
+  // Without a date it began at once.
+  const start = after.announced.find(({ terms }) => parts.every((part) => terms[part] === is[part]));
+  const waits = parts.some((part) => after.terms[part] !== is[part]);
+  return {
+    terms: parts.map((part) => ({ part, old: was[part], new: is[part] })),
+    ...(waits && start && { startsAt: start.from }),
+  };
 }
 /** Which agent, by the name that their shop has now. */
 function moneyOf({ subject, agent, shop, old, new: now }: Row) {
@@ -319,7 +340,7 @@ export class LogController {
       ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
       ...(row.kind === 'city' && valuesOf(row.new)),
       ...(row.kind === 'team' && teamOf(row)),
-      ...(row.kind === 'money' && moneyOf(row)),
+      ...(row.kind === 'money' && (row.action.startsWith('terms_') ? termsOf(row) : moneyOf(row))),
       ...(row.action === 'number_shown' && shownNumberOf(row.new)),
       ...(row.kind === 'people' && row.action !== 'number_shown' && applicantOf(row)),
     }));

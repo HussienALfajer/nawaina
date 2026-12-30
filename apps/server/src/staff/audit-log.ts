@@ -92,7 +92,7 @@ type MoneyLine =
       new: LoggedTerms;
     } & By);
 /** What counts and what comes, as the page of the panel says it. */
-type LoggedTerms = Pick<TermsPage, 'terms' | 'isFree' | 'freeUntil' | 'announced'>;
+export type LoggedTerms = Pick<TermsPage, 'terms' | 'isFree' | 'freeUntil' | 'announced'>;
 
 export type AgentPart = 'phone' | 'shop' | 'address' | 'hours' | 'share' | 'office';
 /** What decides about money, before and after. A share of null is what everybody gets. */

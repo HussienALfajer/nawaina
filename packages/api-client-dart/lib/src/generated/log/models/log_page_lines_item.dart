@@ -2,6 +2,7 @@
 
 import 'log_page_lines_item_share.dart';
 import 'log_page_lines_item_subject.dart';
+import 'log_page_lines_item_terms_item.dart';
 import 'log_page_lines_item_who.dart';
 
 class LogPageLinesItem {
@@ -43,7 +44,7 @@ class LogPageLinesItem {
     /// With area_approved: cityBorder or serviceArea.
     this.area,
 
-    /// From when the new prices or borders count.
+    /// From when the new prices, borders or terms count.
     this.startsAt,
     this.reason,
 
@@ -61,6 +62,9 @@ class LogPageLinesItem {
 
     /// With agent_changed, in tenths of a percent. Null is what everybody gets.
     this.share,
+
+    /// With terms_announced and terms_taken_back: rate in hundredths of a percent, capRide, capDay, capMonth and margin in minor units.
+    this.terms,
     this.additionalProperties = const {},
   });
 
@@ -114,6 +118,15 @@ class LogPageLinesItem {
               json["share"] as Map<String, Object?>,
             )
           : null,
+      terms: json.containsKey("terms")
+          ? (json["terms"] as List<Object?>)
+                .map(
+                  (item) => LogPageLinesItemTermsItem.fromJson(
+                    item as Map<String, Object?>,
+                  ),
+                )
+                .toList()
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -166,7 +179,7 @@ class LogPageLinesItem {
   /// With area_approved: cityBorder or serviceArea.
   final String? area;
 
-  /// From when the new prices or borders count.
+  /// From when the new prices, borders or terms count.
   final DateTime? startsAt;
 
   final String? reason;
@@ -185,6 +198,9 @@ class LogPageLinesItem {
 
   /// With agent_changed, in tenths of a percent. Null is what everybody gets.
   final LogPageLinesItemShare? share;
+
+  /// With terms_announced and terms_taken_back: rate in hundredths of a percent, capRide, capDay, capMonth and margin in minor units.
+  final List<LogPageLinesItemTermsItem>? terms;
 
   static const _knownKeys = <String>{
     "id",
@@ -212,6 +228,7 @@ class LogPageLinesItem {
     "amount",
     "changed",
     "share",
+    "terms",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -246,5 +263,7 @@ class LogPageLinesItem {
     if (this.changed != null)
       "changed": this.changed?.map((item) => item).toList(),
     if (this.share != null) "share": this.share?.toJson(),
+    if (this.terms != null)
+      "terms": this.terms?.map((item) => item.toJson()).toList(),
   };
 }

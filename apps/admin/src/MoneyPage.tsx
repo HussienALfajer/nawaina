@@ -24,7 +24,7 @@ import { AgentForm } from './AgentForm.tsx';
 import { goTo, useAddress } from './address.ts';
 import { CommissionTab } from './CommissionTab.tsx';
 import { FreePeriodSheet } from './FreePeriodSheet.tsx';
-import { Amount, Big, Rate, ShopState, when, whichDay } from './money.tsx';
+import { Amount, BalanceState, Big, Rate, ShopState, when, whichDay } from './money.tsx';
 import type { PageProps, PersonalPageProps } from './pages.ts';
 import {
   Avatar,
@@ -107,15 +107,27 @@ export function MoneyPage({ person, onEnded }: PersonalPageProps) {
                   label={textOf('state')}
                   choices={[
                     { value: 'all', words: <Text id="allBalances" values={{ count: data.counts.all }} /> },
-                    {
-                      value: 'paused',
-                      words: <Text id="pausedCount" values={{ count: data.counts.paused }} />,
-                    },
+                    // Nobody is paused or runs low as long as nothing is taken.
+                    ...(data.terms.isFree
+                      ? []
+                      : [
+                          {
+                            value: 'paused' as const,
+                            words: <Text id="pausedCount" values={{ count: data.counts.paused }} />,
+                          },
+                        ]),
                     {
                       value: 'belowZero',
                       words: <Text id="belowZeroCount" values={{ count: data.counts.belowZero }} />,
                     },
-                    { value: 'low', words: <Text id="lowCount" values={{ count: data.counts.low }} /> },
+                    ...(data.terms.isFree
+                      ? []
+                      : [
+                          {
+                            value: 'low' as const,
+                            words: <Text id="lowCount" values={{ count: data.counts.low }} />,
+                          },
+                        ]),
                   ]}
                   chosen={show}
                   onChoose={setShow}
@@ -232,23 +244,6 @@ function Sums({ money: { sums, check, terms } }: { money: Money }) {
   );
 }
 
-const STATES = {
-  paused: { kind: 'bad', words: 'state_paused' },
-  belowZero: { kind: 'warn', words: 'belowZero' },
-  low: { kind: 'info', words: 'state_low' },
-  enough: { kind: 'good', words: 'enough' },
-  free: { kind: 'good', words: 'state_free' },
-} as const;
-function BalanceState({ captain: { balance, state } }: { captain: CaptainBalance }) {
-  // What is owed is owed, also while nothing more is taken.
-  const { kind, words } = STATES[state === 'free' && balance < 0 ? 'belowZero' : state];
-  return (
-    <Pill kind={kind}>
-      <Text id={words} />
-    </Pill>
-  );
-}
-
 type BalancesProps = PageProps & {
   first: Money;
   query: { find?: string; show?: Exclude<Show, 'all'> };
@@ -310,7 +305,7 @@ function Balances({ first, query, isLoading, mayOpen, onEnded }: BalancesProps) 
               </b>,
               <Amount key="today" of={captain.commissionToday} />,
               captain.lastTopUpAt ? when(captain.lastTopUpAt) : <Text key="last" id="notToppedUp" />,
-              <BalanceState key="state" captain={captain} />,
+              <BalanceState key="state" {...captain} />,
             ],
           };
         })}

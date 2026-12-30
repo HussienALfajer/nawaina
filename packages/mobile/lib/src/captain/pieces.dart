@@ -19,6 +19,7 @@ import '../syrian_time.dart';
 import '../theme.dart';
 import 'guide.dart';
 import 'leading.dart';
+import 'money/words.dart';
 import 'session.dart';
 import 'turn_bar.dart';
 import 'way.dart';
@@ -213,9 +214,9 @@ class Today extends StatelessWidget {
   const Today({
     required this.received,
     required this.count,
+    this.stays,
     this.onPress,
     this.isPlain = false,
-    this.isWhatStays = false,
     super.key,
   });
   final int received;
@@ -225,17 +226,18 @@ class Today extends StatelessWidget {
   /// On paper that is there already.
   final bool isPlain;
 
-  /// The commission is taken off.
-  final bool isWhatStays;
+  /// The same without the commission. It takes the place of what was received, and is null as long as nobody knows it.
+  final int? stays;
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
     final number = LookType.cardTitle.copyWith(color: colours.ink);
-    final (sum, rides) = isWhatStays
-        ? (texts.stayedToday, texts.ridesOfToday)
-        : (texts.receivedToday, texts.ridesToday);
+    final (sum, rides) = stays == null
+        ? (texts.receivedToday, texts.ridesToday)
+        : (texts.stayedToday, texts.ridesOfToday);
+    final shown = stays ?? received;
     Widget part(String name, Widget value) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,7 +254,7 @@ class Today extends StatelessWidget {
           part(
             sum,
             Rolling(
-              received,
+              shown,
               style: number,
               end: currency,
               endStyle: LookType.small.copyWith(color: colours.soft),
@@ -274,7 +276,7 @@ class Today extends StatelessWidget {
     return onPress == null
         ? card
         : Pressable(
-            label: ['$sum ${amount(received)}', '$rides $count'].join(texts.comma),
+            label: ['$sum ${signed(shown)}', '$rides $count'].join(texts.comma),
             onPress: onPress,
             isWide: true,
             corners: const BorderRadius.all(LookCorner.card),

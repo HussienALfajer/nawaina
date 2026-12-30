@@ -589,10 +589,12 @@ async function stop(
   const { along } = await currentQuote(trx, ride.id);
   let price = Math.min(locked, worked ?? (when.place ? nearestPrice(along, when.place, locked) : locked));
   let { marks } = ride;
-  // Without internet the customer paid what the phone showed. INV-2: never more than the locked price.
+  // Without internet the customer paid what the phone showed. INV-2: never more than the locked price, and never less
+  // than the least that the phone was given to show.
   if (when.isLate && typeof shownPrice === 'number') {
     // A price is whole tens of pounds, also when the phone says something else.
-    price = Math.min(locked, Math.floor(shownPrice / WHOLE_TENS) * WHOLE_TENS);
+    const least = Math.min(locked, ...along.map((point) => point.price));
+    price = Math.min(locked, Math.max(least, Math.floor(shownPrice / WHOLE_TENS) * WHOLE_TENS));
     if (!along.some((point) => point.price === shownPrice)) marks = withMark(ride, 'shown_price_unknown');
   }
   await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price }).execute();

@@ -81,10 +81,13 @@ function Settings({ first, again, onEnded, onChanged }: SettingsProps) {
   const [typed, setTyped] = useState<Typed>({});
   const [isOpen, setOpen] = useState<'review' | 'turn' | 'takeBack' | 'free'>();
   const [isOld, setOld] = useState(false);
+  const [isNear, setNear] = useState(false);
   const { send, isBusy, failure, forgetFailure } = useSend(onEnded, ({ code }) => {
-    if (code !== 'transition_refused') return false;
-    setOld(true);
-    void again();
+    if (code === 'terms_too_early') setNear(true);
+    else if (code === 'transition_refused') {
+      setOld(true);
+      void again();
+    } else return false;
     return true;
   });
   const { say, toast } = useToast();
@@ -105,7 +108,12 @@ function Settings({ first, again, onEnded, onChanged }: SettingsProps) {
   } as Record<Part, number | undefined>;
   const isWrong = (part: Part) => {
     const value = wanted[part];
-    return value === undefined || value > (part === 'rate' ? page.limits.rate : page.limits.amount);
+    // A lone point is no number either.
+    return (
+      value === undefined ||
+      Number.isNaN(value) ||
+      value > (part === 'rate' ? page.limits.rate : page.limits.amount)
+    );
   };
   // A number that is not one yet leaves the example as it is.
   const next = Object.fromEntries(
@@ -127,6 +135,7 @@ function Settings({ first, again, onEnded, onChanged }: SettingsProps) {
   const close = () => {
     setOpen(undefined);
     setOld(false);
+    setNear(false);
     forgetFailure();
   };
   const turn = async () => {
@@ -426,10 +435,15 @@ function Settings({ first, again, onEnded, onChanged }: SettingsProps) {
             go="takeBack"
             isBusy={isBusy}
             failure={failure}
-            missing={isOld ? <Text id="closeAndLook" /> : undefined}
+            missing={isOld || isNear ? <Text id="closeAndLook" /> : undefined}
             onGo={takeBack}
           >
             {oldNotice}
+            {isNear && (
+              <Notice kind="error">
+                <Text id="tooNearToTakeBack" />
+              </Notice>
+            )}
           </Question>
         ) : isOpen === 'turn' ? (
           <Question

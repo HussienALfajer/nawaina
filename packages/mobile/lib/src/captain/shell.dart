@@ -22,7 +22,6 @@ import '../notice.dart';
 import '../pressable.dart';
 import '../sheet.dart';
 import '../signed_in.dart';
-import '../syrian_time.dart';
 import '../theme.dart';
 import 'captain_api.dart';
 import 'end_pages.dart';
@@ -35,6 +34,7 @@ import 'money/balance_page.dart';
 import 'money/earnings_page.dart';
 import 'money/pieces.dart';
 import 'money/purse.dart';
+import 'money/words.dart';
 import 'other_pages.dart';
 import 'pieces.dart';
 import 'ready_page.dart';
@@ -728,12 +728,8 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     return i < 0 || j < 0 || i == j ? Turn.fade : (j > i ? Turn.push : Turn.pop);
   }
 
-  /// With the day when it is another one: the earnings of «today» that are shown are the ones of that day.
-  String _lastArrived(Texts texts, DateTime? at) {
-    if (at == null) return texts.retriesAlone;
-    final day = syrianDay(texts, at, _session.now);
-    return texts.lastArrived(day == texts.today ? syrianTime(at) : texts.dayAndTime(day, syrianTime(at)));
-  }
+  String _lastArrived(Texts texts, DateTime? at) =>
+      at == null ? texts.retriesAlone : lastArrived(texts, at, _session.now);
 
   @override
   Widget build(BuildContext context) {
@@ -754,10 +750,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
             'appeal' ||
             'sub:car:other' => texts.retriesAlone,
             'sub:papers' || 'sub:car:papers' => texts.picturesWaitHere,
-            'sub:balance' => switch (_session.kept.money.at) {
-              final at? => texts.lastArrived(syrianTime(at)),
-              _ => texts.retriesAlone,
-            },
+            'sub:balance' => _lastArrived(texts, _session.kept.money.at),
             'sub:earnings' => _lastArrived(texts, _session.income.shown?.now),
             _ => null,
           };

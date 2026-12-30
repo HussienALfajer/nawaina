@@ -6040,6 +6040,12 @@ abstract class Texts {
   /// **'لم نستطع فتح دخلك. كل رحلاتك محفوظة.'**
   String get earningsFailed;
 
+  /// No description provided for @earningsNotRenewed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نستطع تحديث دخلك.'**
+  String get earningsNotRenewed;
+
   /// No description provided for @notHereYet.
   ///
   /// In ar, this message translates to:

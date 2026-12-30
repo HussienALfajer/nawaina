@@ -64,7 +64,7 @@ class _FinishedPageState extends State<FinishedPage> {
     return [
       NameAndValue(texts.ourCommission, commissionWords(texts, its)),
       const ThinLine(),
-      NameAndValue(texts.stayedYours, amount(received - its.amount), isLarge: true),
+      NameAndValue(texts.stayedYours, signed(received - its.amount), isLarge: true),
       if (its.isFree)
         NameAndValue(texts.wouldHaveBeen, amount(its.wouldBe))
       else if (purse.money case final money?)

@@ -3601,6 +3601,9 @@ class TextsAr extends Texts {
   String get earningsFailed => 'لم نستطع فتح دخلك. كل رحلاتك محفوظة.';
 
   @override
+  String get earningsNotRenewed => 'لم نستطع تحديث دخلك.';
+
+  @override
   String get notHereYet => 'لم يصل هذا إلى هاتفك بعد. يظهر حين يعود الإنترنت.';
 
   @override

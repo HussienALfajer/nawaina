@@ -64,7 +64,7 @@ class CaptainRidesPage extends StatelessWidget {
     for (final ride in rides) {
       (days[syrianDay(texts, CaptainSession.dayOf(ride), session.now)] ??= []).add(ride);
     }
-    final (received: _, :stays, :count) = session.today();
+    final (:received, :stays, :count) = session.today();
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => PaperPage(
@@ -96,7 +96,7 @@ class CaptainRidesPage extends StatelessWidget {
           else if (rides.isEmpty)
             one(const LoadingRows(count: 5, hasEnd: true))
           else
-            one(Today(received: stays, count: count, isWhatStays: true, onPress: onEarnings)),
+            one(Today(received: received, stays: stays, count: count, onPress: onEarnings)),
           for (final MapEntry(key: day, value: its) in days.entries)
             one(
               Column(
@@ -202,7 +202,7 @@ class RideOfCaptain extends StatelessWidget {
               if (_isPaid(ride) && received != null)
                 if (Commission.of(ride.commission?.toJson()) case final its?) ...[
                   NameAndValue(texts.ourCommission, commissionWords(texts, its)),
-                  NameAndValue(texts.stayedYours, amount(received - its.amount)),
+                  NameAndValue(texts.stayedYours, signed(received - its.amount)),
                 ],
               if (ride.customer case final customer?) NameAndValue(texts.theCustomer, customer),
               NameAndValue(

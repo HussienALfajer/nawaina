@@ -65,6 +65,12 @@ extension StandingWords on BalanceStanding {
   String ordersUntil(Texts texts) => texts.ordersUntil(signed(-margin));
 }
 
+/// With the day when it is another one, because «today» on such a page means that day.
+String lastArrived(Texts texts, DateTime at, DateTime now) {
+  final day = syrianDay(texts, at, now);
+  return texts.lastArrived(day == texts.today ? syrianTime(at) : texts.dayAndTime(day, syrianTime(at)));
+}
+
 /// The end is the first moment at which something is taken again. People read the last day before it.
 String lastFreeDay(Texts texts, DateTime end) =>
     syrianDayAndMonth(texts, end.subtract(const Duration(seconds: 1)));

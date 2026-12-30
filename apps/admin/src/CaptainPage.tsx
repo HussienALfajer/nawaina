@@ -38,7 +38,17 @@ import {
   timeToAnswer,
 } from './captains.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
-import { Amount, Big, Calculation, CapSoFar, lastFreeDay, Pair, Percent, StatementOf } from './money.tsx';
+import {
+  Amount,
+  BalanceState,
+  Big,
+  Calculation,
+  CapSoFar,
+  lastFreeDay,
+  Pair,
+  Percent,
+  StatementOf,
+} from './money.tsx';
 import { PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
 import {
@@ -331,6 +341,7 @@ function HisBalance({ id, onEnded }: { id: string; onEnded: () => void }) {
               <Text id="hisBalanceNow" />
             </span>
             <Big of={data.balance} />
+            {data.standing && <BalanceState balance={data.balance} state={data.standing.state} />}
             {data.standing?.state === 'free' ? (
               <Pair name={<Text id="theCommission" />}>
                 {data.standing.freeUntil ? (

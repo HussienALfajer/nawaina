@@ -276,6 +276,7 @@ export 'log/models/log_page.dart';
 export 'log/models/log_page_lines_item.dart';
 export 'log/models/log_page_lines_item_share.dart';
 export 'log/models/log_page_lines_item_subject.dart';
+export 'log/models/log_page_lines_item_terms_item.dart';
 export 'log/models/log_page_lines_item_who.dart';
 export 'log/models/log_page_people_item.dart';
 export 'log/models/read_log_kind.dart';

@@ -243,8 +243,9 @@ export async function takeTermsBack(
   const line = { terms: current.terms, isFree: false, from: end.from };
   const stays = isSame(end.terms, current.terms);
   if (stays || end.from.getTime() < now.getTime() + WEEK) {
+    // Captains would read less than a week before that they pay more than what was announced.
     if (costsMore(current.terms, end.terms))
-      throw gone('The end is too near to be announced with other terms');
+      throw new ProblemError(409, 'terms_too_early', 'The end is too near to be announced with other terms');
     await takeBack(trx, staffId, ({ from }) => from.getTime() === end.from.getTime());
     if (!stays) await add(trx, staffId, line, reason);
     return;

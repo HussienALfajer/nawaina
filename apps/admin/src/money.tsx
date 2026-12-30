@@ -1,5 +1,11 @@
 // What the pages about money have in common (S-020).
-import type { AnnouncedTerms, CommissionTerms, LineRide, PanelAgent } from '@nawaina/api-client';
+import type {
+  AnnouncedTerms,
+  CaptainBalance,
+  CommissionTerms,
+  LineRide,
+  PanelAgent,
+} from '@nawaina/api-client';
 import {
   amount,
   Button,
@@ -39,7 +45,7 @@ export const lastFreeDay = (freeUntil: string) => syrianDate(new Date(Date.parse
 export const startOf = (moment: string) => dayAndMonth(syrianDate(new Date(moment)));
 
 export const TERMS = ['rate', 'capRide', 'capDay', 'capMonth', 'margin'] as const;
-export const TermValue = ({ part, of }: { part: (typeof TERMS)[number]; of: number }) =>
+export const TermValue = ({ part, of }: { part: string; of: number }) =>
   part === 'rate' ? <Percent of={of} /> : amount(of);
 /** What becomes another one with each announcement, beside what counts before it. */
 export const changesOf = (terms: CommissionTerms, announced: AnnouncedTerms[]) =>
@@ -51,6 +57,24 @@ export const changesOf = (terms: CommissionTerms, announced: AnnouncedTerms[]) =
       changed: TERMS.filter((part) => next.terms[part] !== before[part]),
     }))
     .filter(({ changed }) => changed.length > 0);
+
+/** How a balance stands, in the list and on the page of its captain. */
+const STATES = {
+  paused: { kind: 'bad', words: 'state_paused' },
+  belowZero: { kind: 'warn', words: 'belowZero' },
+  low: { kind: 'info', words: 'state_low' },
+  enough: { kind: 'good', words: 'enough' },
+  free: { kind: 'good', words: 'state_free' },
+} as const;
+export function BalanceState({ balance, state }: Pick<CaptainBalance, 'balance' | 'state'>) {
+  // What is owed is owed, also while nothing more is taken.
+  const { kind, words } = STATES[state === 'free' && balance < 0 ? 'belowZero' : state];
+  return (
+    <Pill kind={kind}>
+      <Text id={words} />
+    </Pill>
+  );
+}
 
 /** How much of a cap is taken already. The words say the same as the bar. */
 export const CapSoFar = ({ name, taken, cap }: { name: TextId; taken: number; cap: number }) => (

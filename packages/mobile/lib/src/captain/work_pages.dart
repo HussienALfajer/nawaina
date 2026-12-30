@@ -75,7 +75,7 @@ class _OffPageState extends State<OffPage> {
     final shape = isLowScreen(context) ? CityShape.low : CityShape.small;
     final top = MediaQuery.paddingOf(context).top;
     final car = session.car;
-    final (:received, stays: _, :count) = session.today();
+    final (:received, :stays, :count) = session.today();
     final allowed = session.allowed;
     final standing = session.purse.standing;
     final isStopped = standing?.isPaused ?? false;
@@ -164,7 +164,14 @@ class _OffPageState extends State<OffPage> {
                 onPress: widget.onBalance,
               ),
             ),
-          one(Today(received: received, count: count, onPress: widget.onRides)),
+          one(
+            Today(
+              received: received,
+              stays: standing == null ? null : stays,
+              count: count,
+              onPress: widget.onRides,
+            ),
+          ),
           if (car != null)
             one(
               Pressable(
@@ -241,7 +248,7 @@ class IdlePage extends StatelessWidget {
     final here = session.here;
     final knows = session.canWork;
     final works = knows && !session.isOffline;
-    final (:received, stays: _, :count) = session.today();
+    final (:received, :stays, :count) = session.today();
     final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
     final hasPaper = session.office.papers.any((one) => one.isSaid);
@@ -355,7 +362,9 @@ class IdlePage extends StatelessWidget {
           ] else
             one(Waiting(session.isPlaceOld ? texts.findingPlace : texts.waitForNext)),
           if (hasPaper) PaperNotices(office: session.office, onPhotograph: onPhotograph),
-          one(Today(received: received, count: count, onPress: onRides)),
+          one(
+            Today(received: received, stays: standing == null ? null : stays, count: count, onPress: onRides),
+          ),
           one(Button(text: texts.stopWork, kind: ButtonKind.secondary, onPress: session.stopWork)),
         ],
       ),

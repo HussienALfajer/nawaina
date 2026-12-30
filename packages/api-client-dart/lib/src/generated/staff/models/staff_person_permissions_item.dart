@@ -9,7 +9,9 @@ enum StaffPersonPermissionsItemValue {
   readRides("readRides"),
   readCaptains("readCaptains"),
   reviewCaptains("reviewCaptains"),
-  changePlaces("changePlaces");
+  changePlaces("changePlaces"),
+  readMoney("readMoney"),
+  changeMoney("changeMoney");
 
   const StaffPersonPermissionsItemValue(this.value);
   final String value;
@@ -43,6 +45,12 @@ sealed class StaffPersonPermissionsItem {
   );
   static const changePlaces = StaffPersonPermissionsItemKnown(
     StaffPersonPermissionsItemValue.changePlaces,
+  );
+  static const readMoney = StaffPersonPermissionsItemKnown(
+    StaffPersonPermissionsItemValue.readMoney,
+  );
+  static const changeMoney = StaffPersonPermissionsItemKnown(
+    StaffPersonPermissionsItemValue.changeMoney,
   );
   factory StaffPersonPermissionsItem.fromJson(Object? json) {
     if (!(json is String)) {

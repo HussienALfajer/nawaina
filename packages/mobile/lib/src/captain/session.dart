@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart'
-    show AboutCaptain, CaptainCar, RideSummary, WorkSuspension;
+    show AboutCaptain, CaptainCar, CaptainMoney, RideSummary, WorkSuspension;
 import 'package:uuid/uuid.dart';
 
 import '../amount.dart';
@@ -19,6 +19,7 @@ import '../syrian_time.dart';
 import 'captain_api.dart';
 import 'kept.dart';
 import 'leading.dart';
+import 'money/purse.dart';
 import 'way_voice.dart';
 import 'work.dart';
 import 'work_phone.dart';
@@ -35,6 +36,9 @@ class CaptainSession extends ChangeNotifier {
 
   /// Papers, car and suspension: what the captain sends to the office and hears from it.
   late final office = Office(this);
+
+  /// The balance and whoever tops it up.
+  late final purse = Purse(this);
 
   final CaptainApi api;
   final KeptCaptain kept;
@@ -108,6 +112,7 @@ class CaptainSession extends ChangeNotifier {
       timer?.cancel();
     }
     office.end();
+    purse.end();
     leading.end();
     phone.hangUp();
     _line.hangUp();
@@ -119,6 +124,7 @@ class CaptainSession extends ChangeNotifier {
     _isOver = true;
     _timer?.cancel();
     office.end();
+    purse.end();
     _line.hangUp();
     unawaited(phone.quiet());
     unawaited(phone.stop());
@@ -212,6 +218,7 @@ class CaptainSession extends ChangeNotifier {
     try {
       await _onBeat();
       office.sendAgain();
+      purse.askAnew();
       if (_isOver || kept.steps.isNotEmpty) return;
       await [_askHome(), _askAbout(), askRides()].wait;
       if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
@@ -291,13 +298,16 @@ class CaptainSession extends ChangeNotifier {
 
   /// Somebody in the office decides, and nobody tells a phone that is off work.
   bool get _awaitsOffice => suspension != null || office.isUnderReview;
+
+  /// Off work a shop reaches only a captain who looks at the app.
+  bool get _awaitsShop => !_isAway && purse.listens;
   bool get _hasWaiting => kept.steps.isNotEmpty || kept.workKey != null;
 
   /// What has to go on for what is known now: the questions, the open connection, the service of the phone, the
   /// ringing, and what ends by itself.
   void _follow() {
     if (_isOver) return;
-    if (_isWatching || _hasWaiting || (isOffline || _awaitsOffice) && !_isAway) {
+    if (_isWatching || _hasWaiting || (isOffline || _awaitsOffice || _awaitsShop) && !_isAway) {
       _timer ??= Timer.periodic(_beat, (_) {
         // The minutes and the age of a place go on also when nothing comes.
         _tell();
@@ -329,6 +339,8 @@ class CaptainSession extends ChangeNotifier {
       } else if (_isWatching && (!_line.isOpen || isOffline)) {
         await _askWork();
       } else if (isOffline && !_isWatching && _beats.isEven) {
+        await _askWork();
+      } else if (_awaitsShop && !_isWatching && _beats.isEven) {
         await _askWork();
       } else if (_awaitsOffice && !_isWatching && _beats % 3 == 0) {
         await _askWork();
@@ -1070,6 +1082,7 @@ class CaptainSession extends ChangeNotifier {
     final (wasAtWork, before) = (kept.atWork, kept.ride);
 
     _takeAccount(Account.ofWork(work));
+    if (work['money'] case final Map<String, dynamic> money) purse.take(CaptainMoney.fromJson(money), at);
     if (kept.workKey == null) kept.atWork = work['atWork'] as bool;
     // It began, also when the answer to the press was lost. The next start is another one.
     if (kept.atWork) _startIntention.end();

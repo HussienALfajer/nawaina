@@ -54,7 +54,10 @@ test('one file that can reach a phone, or that nobody thought of, runs everythin
 });
 
 test('the folders that run less exist under these names', () => {
-  for (const folder of ['apps/admin', 'apps/office', 'apps/customer-web', 'packages/web', 'docs', '.claude'])
+  for (const folder of [
+    ...['apps/admin', 'apps/agent', 'apps/office', 'apps/customer-web'],
+    ...['packages/web', 'docs', '.claude'],
+  ])
     assert.ok(existsSync(resolve(root, folder)), folder);
 });
 

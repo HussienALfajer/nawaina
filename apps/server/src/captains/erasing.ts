@@ -69,6 +69,10 @@ export class Erasing implements OnApplicationBootstrap, OnApplicationShutdown {
       }
       if (erased > 0) this.#logger.log({ message: 'Applications were erased by time', erased });
       await this.#eraseChanges(days);
+      // Which numbers agents looked at (S-020).
+      await sql`delete from agent_lookups where looked_at < clock_timestamp() - interval '90 days'`.execute(
+        this.#database,
+      );
     } catch (error) {
       this.#failed(error);
     }

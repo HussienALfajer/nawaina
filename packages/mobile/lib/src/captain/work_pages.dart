@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +24,7 @@ import '../sign_in/city.dart';
 import '../theme.dart';
 import 'pieces.dart';
 import 'joining/papers.dart' show PaperKind;
+import 'money/pieces.dart';
 import 'session.dart';
 import 'work.dart';
 import 'working/pieces.dart';
@@ -35,6 +37,7 @@ class OffPage extends StatefulWidget {
     required this.onRides,
     required this.onCar,
     required this.onReady,
+    required this.onBalance,
     required this.onPhotograph,
     super.key,
   });
@@ -43,6 +46,7 @@ class OffPage extends StatefulWidget {
   final VoidCallback onRides;
   final VoidCallback onCar;
   final VoidCallback onReady;
+  final VoidCallback onBalance;
 
   /// The newer one of a paper that ends.
   final ValueChanged<PaperKind> onPhotograph;
@@ -108,6 +112,7 @@ class _OffPageState extends State<OffPage> {
               key: ValueKey(text),
               child: Notice(kind: kind, text: text),
             ),
+          if (session.purse.aside != null) WaitingLine(session),
           if (session.office.papers.any((one) => one.isSaid))
             PaperNotices(office: session.office, onPhotograph: widget.onPhotograph),
           if (notice case (final text, final action, final press)?)
@@ -128,6 +133,16 @@ class _OffPageState extends State<OffPage> {
               onPress: () => unawaited(session.startWork()),
             ),
           ),
+          if (session.purse.money case final money?)
+            one(
+              LineRow(
+                icon: LookIcons.wallet,
+                title: texts.balanceIs(amount(money.balance)),
+                text: texts.everyInAndOut,
+                isAlone: true,
+                onPress: widget.onBalance,
+              ),
+            ),
           one(Today(received: received, count: count, onPress: widget.onRides)),
           if (car != null)
             one(
@@ -175,10 +190,27 @@ class _OffPageState extends State<OffPage> {
   }
 }
 
+/// How much of the map its two pills need, with the edge of the paper that lies over it.
+double _pillsEnd(BuildContext context) {
+  final line = MediaQuery.textScalerOf(context).scale(LookType.strong.fontSize!) * LookType.strong.height!;
+  return MediaQuery.paddingOf(context).top +
+      14 +
+      2 * max(LookSize.touch, line + 8) +
+      3 * LookSpace.tight +
+      26;
+}
+
 /// At work, until the next order comes.
 class IdlePage extends StatelessWidget {
-  const IdlePage({required this.session, required this.onRides, required this.onPhotograph, super.key});
+  const IdlePage({
+    required this.session,
+    required this.onRides,
+    required this.onBalance,
+    required this.onPhotograph,
+    super.key,
+  });
   final CaptainSession session;
+  final VoidCallback onBalance;
   final VoidCallback onRides;
   final ValueChanged<PaperKind> onPhotograph;
 
@@ -192,7 +224,8 @@ class IdlePage extends StatelessWidget {
     final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
     final hasPaper = session.office.papers.any((one) => one.isSaid);
-    final hasNotice = said != null || !works || hasPaper;
+    final asks = session.purse.aside != null;
+    final hasNotice = said != null || !works || hasPaper || asks;
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => MapPage(
@@ -201,6 +234,8 @@ class IdlePage extends StatelessWidget {
             : hasNotice
             ? .37
             : .46,
+        // The two pills stay free of the paper.
+        least: session.purse.money == null ? 120 : _pillsEnd(context),
         isTab: true,
         map: CityMap(
           MapScene(
@@ -220,17 +255,26 @@ class IdlePage extends StatelessWidget {
           PositionedDirectional(
             top: 14 + MediaQuery.paddingOf(context).top,
             start: 16,
-            child: _Status(
-              !knows
-                  ? texts.unknownPlace
-                  : session.isOffline
-                  ? texts.offline
-                  : texts.atWork,
-              isOn: works,
+            end: 16,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: LookSpace.tight,
+              children: [
+                _Status(
+                  !knows
+                      ? texts.unknownPlace
+                      : session.isOffline
+                      ? texts.offline
+                      : texts.atWork,
+                  isOn: works,
+                ),
+                if (session.purse.money case final money?) BalancePill(money.balance, onPress: onBalance),
+              ],
             ),
           ),
         ],
         children: [
+          if (asks) WaitingLine(session),
           if (said != null)
             LineComes(
               key: ValueKey(said),

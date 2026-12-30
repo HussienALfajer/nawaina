@@ -23,7 +23,7 @@ const NARROW = [
   { files: /^\.claude\/|\.md$|^docs\/.*\.pdf$/, parts: ['documents'] },
   // No mobile app contains any of this.
   {
-    files: /^(apps\/(admin|office|customer-web)|packages\/web)\//,
+    files: /^(apps\/(admin|agent|office|customer-web)|packages\/web)\//,
     parts: ['documents', 'server', 'web', 'commands'],
   },
 ];

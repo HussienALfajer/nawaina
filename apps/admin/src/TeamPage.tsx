@@ -342,7 +342,14 @@ function NewRole({ member, onChosen, ...sending }: NewRoleProps) {
   );
 }
 
-const SWITCHED = ['readRides', 'readCaptains', 'reviewCaptains', 'changePlaces'] as const;
+const SWITCHED = [
+  'readRides',
+  'readCaptains',
+  'reviewCaptains',
+  'changePlaces',
+  'readMoney',
+  'changeMoney',
+] as const;
 const OWNERS = ['can_changePrices', 'can_readLog'] as const;
 
 type PermissionsProps = Pick<PageProps, 'onEnded'> & {
@@ -353,7 +360,9 @@ type PermissionsProps = Pick<PageProps, 'onEnded'> & {
 function Permissions({ first, again, say, onEnded }: PermissionsProps) {
   const [table, setTable] = useState(first);
   useEffect(() => setTable(first), [first]);
-  const [note, setNote] = useState<'permissionMeanwhile' | 'seeBeforeReview' | 'reviewNeedsSee'>();
+  const [note, setNote] = useState<
+    'permissionMeanwhile' | 'seeBeforeReview' | 'reviewNeedsSee' | 'seeBeforeMoney' | 'moneyNeedsSee'
+  >();
   const online = useOnline();
   const id = useId();
   const { send, isBusy, failure } = useSend(onEnded, ({ code }) => {
@@ -373,6 +382,12 @@ function Permissions({ first, again, say, onEnded }: PermissionsProps) {
     }
     if (one.permission === 'readCaptains' && !isOn && find(one.role, 'reviewCaptains')?.isOn) {
       return setNote('reviewNeedsSee');
+    }
+    if (one.permission === 'changeMoney' && isOn && !find(one.role, 'readMoney')?.isOn) {
+      return setNote('seeBeforeMoney');
+    }
+    if (one.permission === 'readMoney' && !isOn && find(one.role, 'changeMoney')?.isOn) {
+      return setNote('moneyNeedsSee');
     }
     setNote(undefined);
     const body = { ...one, isOn };

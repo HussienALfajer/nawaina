@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../customer/map_scene.dart';
 import '../personal_shelf.dart';
 import 'joining/kept_joining.dart';
+import 'money/kept_money.dart';
 import 'way_voice.dart' show VoiceChoice;
 import 'work.dart';
 import 'working/kept_working.dart';
@@ -27,6 +28,9 @@ class KeptCaptain implements Kept {
 
   /// The papers that a captain sends while working, as long as they have not arrived.
   late final working = KeptWorking(_shelf);
+
+  /// The balance, its lines and the shops.
+  late final money = KeptMoney(_shelf);
 
   /// The ride as the server said it last, without what has not arrived yet.
   CaptainRide? ride;
@@ -136,6 +140,7 @@ class KeptCaptain implements Kept {
     );
     read(KeptJoining.name, mine[KeptJoining.name], kept.joining.read);
     read(KeptWorking.name, mine[KeptWorking.name], kept.working.read);
+    read(KeptMoney.name, mine[KeptMoney.name], kept.money.read);
     read(_about, mine[_about], (json) => kept.about = AboutCaptain.fromJson(json as Map<String, dynamic>));
     read(_account, mine[_account], (json) => kept.account = Account(json as Map<String, dynamic>));
     read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));

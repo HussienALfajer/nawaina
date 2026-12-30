@@ -119,6 +119,52 @@ class CaptainApi extends PersonApi {
     },
   );
 
+  // --- money
+
+  /// Whether the captain has paid what the shop wrote.
+  Future<Answer<CaptainMoney>> answerHandover(String id, {required bool isPaid, required String key}) =>
+      isPaid
+      ? ask(
+          (givenUp) => api.server.captainMoney.confirmHandover(
+            id: id,
+            idempotencyKey: key,
+            abortTrigger: givenUp,
+            options: options,
+          ),
+          (result) => switch (result) {
+            ConfirmHandover200(:final value) => Got(value),
+            ConfirmHandoverDefault(:final value) => Refused(value),
+          },
+        )
+      : ask(
+          (givenUp) => api.server.captainMoney.declineHandover(
+            id: id,
+            idempotencyKey: key,
+            abortTrigger: givenUp,
+            options: options,
+          ),
+          (result) => switch (result) {
+            DeclineHandover200(:final value) => Got(value),
+            DeclineHandoverDefault(:final value) => Refused(value),
+          },
+        );
+
+  /// The newest lines of the balance, or those [before] what was read.
+  Future<Answer<Balance>> balance({String? before}) => ask(
+    (givenUp) => api.server.captainMoney.readBalance(before: before, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      ReadBalance200(:final value) => Got(value),
+      ReadBalanceDefault(:final value) => Refused(value),
+    },
+  );
+  Future<Answer<Shops>> shops() => ask(
+    (givenUp) => api.server.captainMoney.readShops(abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      ReadShops200(:final value) => Got(value),
+      ReadShopsDefault(:final value) => Refused(value),
+    },
+  );
+
   /// Everything that the app shows, as `Work` of the contract.
   Future<Answer<Map<String, dynamic>>> work() => ask(
     (givenUp) => api.server.captainRide.getWork(abortTrigger: givenUp, options: options),

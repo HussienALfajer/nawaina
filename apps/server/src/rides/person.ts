@@ -2,7 +2,7 @@ import { applyDecorators, createParamDecorator, type ExecutionContext } from '@n
 import { ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Problem, ProblemError } from '../http/problem.ts';
-import type { App } from '../phone/channel.ts';
+import type { PhoneApp } from '../phone/channel.ts';
 import { notACaptain, type PhoneSessions } from '../phone/sessions.ts';
 import { bearerOf } from '../phone/sign-in.ts';
 import { notFound } from './ride.ts';
@@ -15,7 +15,7 @@ export const Bearer = createParamDecorator((_: unknown, context: ExecutionContex
 export async function personIn(
   sessions: PhoneSessions,
   token: string | undefined,
-  app: App,
+  app: PhoneApp,
 ): Promise<string> {
   const person = await sessions.use(token);
   if (person.app === 'applicant' && app === 'captain') throw notACaptain('This application is not decided');
@@ -30,7 +30,7 @@ export async function personIn(
 export async function personAtRide(
   sessions: PhoneSessions,
   token: string | undefined,
-  app: App,
+  app: PhoneApp,
 ): Promise<string> {
   try {
     return await personIn(sessions, token, app);

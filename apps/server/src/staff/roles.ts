@@ -10,7 +10,14 @@ export const GivenRole = Role.exclude(['owner']);
 export type GivenRole = z.infer<typeof GivenRole>;
 
 /** What the owner gives to a role or takes from it, on «من يستطيع ماذا؟». The table `role_permissions` holds it. */
-export const Switched = z.enum(['readRides', 'readCaptains', 'reviewCaptains', 'changePlaces']);
+export const Switched = z.enum([
+  'readRides',
+  'readCaptains',
+  'reviewCaptains',
+  'changePlaces',
+  'readMoney',
+  'changeMoney',
+]);
 export type Switched = z.infer<typeof Switched>;
 /** The owner's alone. The database has no place for giving them to anybody. */
 const OWNERS = ['readLog', 'changeSettings', 'changePrices', 'changeAreas', 'changeTeam'] as const;

@@ -1,0 +1,186 @@
+// What captains, agents and the panel read about cash that two people confirm (S-020). The share of an agent stands in no
+// shape of a captain: it is between the agent and us.
+import { z } from 'zod';
+import type { State } from './handovers.ts';
+
+export const Moment = z.iso.datetime();
+export const Money = z.int().describe('In minor units.');
+const HandoverState = z
+  .enum(['waiting', 'confirmed', 'declined', 'cancelled', 'expired'])
+  .describe('Only `confirmed` moved money. `expired`: nobody answered in time.') satisfies z.ZodType<State>;
+const Handover = {
+  id: z.uuid(),
+  state: HandoverState,
+  amount: Money,
+  createdAt: Moment,
+  endsAt: Moment.describe('Until then the other side may answer.'),
+  endedAt: Moment.nullable(),
+};
+
+export const CaptainMoney = z
+  .object({
+    balance: Money.describe('Below zero the captain owes.'),
+    topUpsOpen: z.boolean(),
+    hasBegun: z.boolean().describe('Whether anybody was ever topped up. Before that closed means "not yet".'),
+    handover: z
+      .object({ ...Handover, shop: z.string() })
+      .meta({ id: 'CaptainHandover' })
+      .nullable()
+      .describe('The last one, as long as it waits and for an hour after its end.'),
+  })
+  .meta({ id: 'CaptainMoney' });
+export type CaptainMoney = z.infer<typeof CaptainMoney>;
+
+const LineKind = z.enum(['topUp', 'settlement', 'commission', 'correction']);
+const line = {
+  id: z.string(),
+  kind: LineKind,
+  amount: Money,
+  balanceAfter: Money,
+  at: Moment,
+};
+const next = z.string().nullable().describe('For `before`, to read on. Null at the end.');
+export const BalanceLine = z
+  .object({ ...line, shop: z.string().nullable().describe('Who took the cash of a top-up.') })
+  .meta({ id: 'BalanceLine' });
+export type BalanceLine = z.infer<typeof BalanceLine>;
+export const Balance = z
+  .object({ now: Moment, balance: Money, lines: z.array(BalanceLine).describe('The newest first.'), next })
+  .meta({ id: 'Balance' });
+export type Balance = z.infer<typeof Balance>;
+
+export const AgentLine = z
+  .object({
+    ...line,
+    amount: Money.describe(
+      'The whole cash of a top-up or a settlement. For anything else, by how much more the agent owes.',
+    ),
+    captain: z.string().nullable().describe('Who paid a top-up.'),
+    share: Money.nullable().describe('What the agent keeps of a top-up.'),
+    shareRate: z.int().nullable().describe('In tenths of a percent.'),
+    by: z.string().nullable().describe('Who of the team received a settlement.'),
+  })
+  .meta({ id: 'AgentLine' });
+export type AgentLine = z.infer<typeof AgentLine>;
+export const AgentStatement = z
+  .object({
+    now: Moment,
+    balance: Money.describe('What the agent owes. Below zero we owe them.'),
+    lines: z.array(AgentLine).describe('The newest first.'),
+    days: z
+      .array(z.object({ day: z.iso.date(), took: Money, share: Money }).meta({ id: 'AgentDay' }))
+      .describe('What was taken on each Syrian day of these lines, the whole day.'),
+    next,
+  })
+  .meta({ id: 'AgentStatement' });
+export type AgentStatement = z.infer<typeof AgentStatement>;
+
+export const FoundCaptain = z
+  .object({
+    id: z.uuid(),
+    firstName: z.string(),
+    lastName: z.string(),
+    vehicleType: z.enum(['taxi', 'private']),
+    model: z.string(),
+    colour: z.string(),
+    plate: z.string(),
+  })
+  .meta({ id: 'FoundCaptain' });
+export const CaptainSearch = z
+  .object({ captain: FoundCaptain.nullable().describe('Null when no captain has this number.') })
+  .meta({ id: 'CaptainSearch' });
+export type CaptainSearch = z.infer<typeof CaptainSearch>;
+
+export const Settlement = z
+  .object({ ...Handover, by: z.string().describe('Who of the team wrote it.') })
+  .meta({ id: 'AgentSettlement' });
+export type Settlement = z.infer<typeof Settlement>;
+const Hours = {
+  opensAt: z.int().describe('A whole hour in Syria.'),
+  closesAt: z.int().describe('Up to 24, which is midnight.'),
+  closedDay: z.int().nullable().describe('0 is Sunday. Null: open on every day.'),
+};
+export const AgentHome = z
+  .object({
+    now: Moment,
+    agent: z
+      .object({
+        id: z.uuid(),
+        number: z.string(),
+        shop: z.string(),
+        address: z.string(),
+        phone: z.string(),
+        ...Hours,
+        share: z.int().describe('What the next top-up leaves them, in tenths of a percent.'),
+        isActive: z.boolean(),
+      })
+      .meta({ id: 'AgentAbout' }),
+    owes: Money.describe('Below zero we owe them.'),
+    since: z
+      .object({ before: Money, took: Money, share: Money })
+      .meta({ id: 'AgentSince' })
+      .describe('Since the last settlement: what was left then, what they took and what they keep of it.'),
+    settleBy: Moment.nullable().describe('Null while less than the smallest note is owed.'),
+    isLate: z.boolean(),
+    settlementDays: z.int(),
+    lastSettledAt: Moment.nullable(),
+    topUpMax: Money,
+    topUpsOpen: z.boolean(),
+    hasBegun: z.boolean(),
+    handoverMinutes: z.int(),
+    supportPhone: z.string().nullable(),
+    topUps: z
+      .array(
+        z
+          .object({ ...Handover, captain: FoundCaptain, share: Money, shareRate: z.int() })
+          .meta({ id: 'AgentTopUp' }),
+      )
+      .describe('Those that wait or ended within the hour, the newest first.'),
+    settlement: Settlement.nullable().describe(
+      'The last one, as long as it waits and for an hour after its end.',
+    ),
+  })
+  .meta({ id: 'AgentHome' });
+export type AgentHome = z.infer<typeof AgentHome>;
+
+export const Shops = z
+  .object({
+    now: Moment,
+    agents: z
+      .array(
+        z
+          .object({ id: z.uuid(), shop: z.string(), address: z.string(), ...Hours, phone: z.string() })
+          .meta({ id: 'Shop' }),
+      )
+      .describe('Whoever tops up at the moment, as somebody named them. The phone knows who is open.'),
+  })
+  .meta({ id: 'Shops' });
+export type Shops = z.infer<typeof Shops>;
+export { Hours };
+
+/** An agent as the team sees it. */
+export const PanelAgent = z
+  .object({
+    id: z.uuid(),
+    number: z.string(),
+    shop: z.string(),
+    phone: z.string(),
+    address: z.string(),
+    ...Hours,
+    share: z.int().describe('What counts for them now, in tenths of a percent.'),
+    ownShare: z.int().nullable().describe('Null: they get what everybody gets.'),
+    staff: z
+      .object({ id: z.uuid(), name: z.string() })
+      .meta({ id: 'AgentOffice' })
+      .nullable()
+      .describe('Whoever takes the cash there, when it is an office of ours.'),
+    isActive: z.boolean(),
+    version: z.int(),
+    owes: Money,
+    settleBy: Moment.nullable(),
+    isLate: z.boolean(),
+    lastSettledAt: Moment.nullable(),
+    settlement: Settlement.nullable(),
+  })
+  .meta({ id: 'PanelAgent' });
+export type PanelAgent = z.infer<typeof PanelAgent>;

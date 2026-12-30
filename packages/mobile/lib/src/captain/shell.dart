@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show RideSummary;
+import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainMoneyHandover, RideSummary;
 
 import '../api.dart';
 import '../arrive.dart';
@@ -22,6 +22,7 @@ import '../notice.dart';
 import '../pressable.dart';
 import '../sheet.dart';
 import '../signed_in.dart';
+import '../syrian_time.dart';
 import '../theme.dart';
 import 'captain_api.dart';
 import 'end_pages.dart';
@@ -30,6 +31,9 @@ import 'joining/paper_now.dart';
 import 'joining/papers.dart';
 import 'joining/shoot_page.dart';
 import 'kept.dart';
+import 'money/balance_page.dart';
+import 'money/pieces.dart';
+import 'money/purse.dart';
 import 'other_pages.dart';
 import 'pieces.dart';
 import 'ready_page.dart';
@@ -85,6 +89,10 @@ class _Shoot extends _Page {
   final PaperKind? kind;
   final List<int> parts;
   static int _count = 0;
+}
+
+class _Balance extends _Page {
+  const _Balance() : super('sub:balance');
 }
 
 class _Voice extends _Page {
@@ -259,6 +267,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     if (_session.asksUntil == null && _isAsking) _closeSheets();
     if (_session.carIsBusy != null && !_showsBusyCar) unawaited(_showBusyCar());
     if (_awaited != null) _followAwaited();
+    _followMoney();
   }
 
   late DateTime? _suspendedAt = _session.suspension?.at;
@@ -365,11 +374,54 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     if (mounted && !widget.isLeaving) _session.forgetBusyCar();
   }
 
+  bool _asksMoney = false;
+  bool _moneyWasClosed = false;
+
+  /// The question of a shop, or what became of it, rises over whatever stands there. A ride is never disturbed: then
+  /// the question is a yellow line afterwards (CAP-15).
+  void _followMoney() {
+    if (!mounted || widget.isLeaving) return;
+    final purse = _session.purse;
+    final one = purse.asked;
+    if (one == null) return;
+    final page = _pageId;
+    if (_ofRide.contains(page)) {
+      if (purse.stateOf(one) == HandoverState.waiting) purse.putAside(one);
+      return;
+    }
+    if (_asksMoney || _isAsking || page == 'prepare' || _stack.lastOrNull is _Shoot) return;
+    unawaited(_askMoney(one));
+  }
+
+  Future<void> _askMoney(CaptainMoneyHandover one) async {
+    final purse = _session.purse;
+    var shown = one;
+    _asksMoney = true;
+    _closeSheets();
+    _moneyWasClosed = false;
+    unawaited(HapticFeedback.heavyImpact());
+    final texts = Texts.of(context);
+    // A finger may already be on its way to the yes, so another amount never takes the place of this one.
+    CaptainMoneyHandover now() => shown = purse.followed(shown);
+    await showSheet<void>(
+      context,
+      title: '',
+      follows: (by: _session, title: () => titleOfHandover(texts, purse.stateOf(now()))),
+      children: (context) =>
+          handoverSheet(context, _session, now(), onDone: () => Navigator.of(context).pop()),
+    );
+    _asksMoney = false;
+    if (!mounted || widget.isLeaving) return;
+    // What the app closed for something else than a ride comes back after it.
+    if (!_moneyWasClosed) purse.putAside(shown);
+    _onSession();
+  }
+
   bool _hadNewDestination = false;
   bool _wasAsked = false;
 
   void _closeSheets() {
-    _wasClosed = true;
+    _wasClosed = _moneyWasClosed = true;
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
@@ -427,6 +479,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       _shown = _pageId;
     });
     if (_stack.lastOrNull case _Car() || _Papers()) unawaited(_session.askAbout());
+    _followMoney();
   }
 
   // --- papers, car and appeal
@@ -512,6 +565,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       _after = Duration.zero;
       _shown = _pageId;
     });
+    _followMoney();
   }
 
   void _endAndStop() {
@@ -525,6 +579,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     void openCar() => _openOffice(const _Car());
     void openReady() => _open(const _Ready());
     void openRides() => _choose(CaptainTab.rides);
+    void openBalance() => _open(const _Balance());
     return switch (id) {
       'prepare' => ReadyPage(session: session, after: _after, onReady: _prepared, onBack: null),
       'offer' => OfferPage(key: ValueKey(session.offer!.id), session: session, offer: session.offer!),
@@ -554,13 +609,19 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           _open(const _Appeal());
         },
       ),
-      'idle' => IdlePage(session: session, onRides: openRides, onPhotograph: _photograph),
+      'idle' => IdlePage(
+        session: session,
+        onRides: openRides,
+        onBalance: openBalance,
+        onPhotograph: _photograph,
+      ),
       'off' => OffPage(
         session: session,
         after: _after,
         onRides: openRides,
         onCar: openCar,
         onReady: openReady,
+        onBalance: openBalance,
         onPhotograph: _photograph,
       ),
       'rides' => CaptainRidesPage(
@@ -574,6 +635,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         person: widget.person,
         look: widget.look,
         onAboutMe: () => unawaited(_aboutMe()),
+        onBalance: openBalance,
         onCar: openCar,
         onPapers: () => _openOffice(const _Papers()),
         onReady: openReady,
@@ -617,6 +679,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           onDone: () => _photographed(page),
           onClose: _back,
         ),
+        _Balance() => BalancePage(session: session, onBack: _back),
         _Voice() => VoicePage(session: session, onBack: _back),
         _Ready() => ReadyPage(session: session, after: Duration.zero, onReady: null, onBack: _back),
         _AboutApp() => AboutAppPage(
@@ -675,6 +738,10 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
             'appeal' ||
             'sub:car:other' => texts.retriesAlone,
             'sub:papers' || 'sub:car:papers' => texts.picturesWaitHere,
+            'sub:balance' => switch (_session.kept.money.at) {
+              final at? => texts.lastArrived(syrianTime(at)),
+              _ => texts.retriesAlone,
+            },
             _ => null,
           };
     return PopScope(

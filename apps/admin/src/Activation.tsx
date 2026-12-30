@@ -5,14 +5,23 @@ import {
   openStaffLink,
   type StaffPerson,
 } from '@nawaina/api-client';
-import { Button, Icon, Loading, Nothing, Notice, textOf as sharedTextOf, useOnline } from '@nawaina/web';
+import {
+  Button,
+  Icon,
+  Loading,
+  Nothing,
+  Notice,
+  textOf as sharedTextOf,
+  useBusy,
+  useIntention,
+  useOnline,
+} from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { encode } from 'uqr';
 import { Entrance } from './Entrance.tsx';
 import { askAgain, CodeField, isWholeCode, onEnter, PasswordField } from './fields.tsx';
 import { ask, type Failure, failureText, hasFailed } from './request.tsx';
 import { Text, textOf } from './texts.ts';
-import { useBusy, useIntention } from './use-intention.ts';
 
 /** As the server counts. */
 const SHORTEST_PASSWORD = 12;

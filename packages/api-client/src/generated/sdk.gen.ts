@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { AcceptNewerPaperData, AcceptNewerPaperErrors, AcceptNewerPaperResponses, AcceptOfferData, AcceptOfferErrors, AcceptOfferResponses, AcceptOtherCarData, AcceptOtherCarErrors, AcceptOtherCarResponses, AcceptPaperData, AcceptPaperErrors, AcceptPaperResponses, ActivateApplicationData, ActivateApplicationErrors, ActivateApplicationResponses, AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, AnswerRecordConsentData, AnswerRecordConsentErrors, AnswerRecordConsentResponses, AnswerRideData, AnswerRideErrors, AnswerRideResponses, AppealData, AppealErrors, AppealResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ArriveData, ArriveErrors, ArriveResponses, CancelRideData, CancelRideErrors, CancelRideResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, ChangeMeData, ChangeMeErrors, ChangeMeResponses, ChangeMyNumberData, ChangeMyNumberErrors, ChangeMyNumberResponses, ChangeMyPhotoData, ChangeMyPhotoErrors, ChangeMyPhotoResponses, ChangePermissionData, ChangePermissionErrors, ChangePermissionResponses, ChangeTeamRoleData, ChangeTeamRoleErrors, ChangeTeamRoleResponses, CheckCarData, CheckCarErrors, CheckCarResponses, CorrectApplicationData, CorrectApplicationErrors, CorrectApplicationResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateRideData, CreateRideErrors, CreateRideResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, DeleteMyPhotoData, DeleteMyPhotoErrors, DeleteMyPhotoResponses, DeletePlaceData, DeletePlaceErrors, DeletePlaceResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, EraseApplicationData, EraseApplicationErrors, EraseApplicationResponses, FindStreetData, FindStreetErrors, FindStreetResponses, FinishRideData, FinishRideErrors, FinishRideResponses, GetAboutCaptainData, GetAboutCaptainErrors, GetAboutCaptainResponses, GetAboutMeData, GetAboutMeErrors, GetAboutMeResponses, GetCaptainPhotoData, GetCaptainPhotoErrors, GetCaptainPhotoResponses, GetCaptainRideData, GetCaptainRideErrors, GetCaptainRideResponses, GetCaptainRidesData, GetCaptainRidesErrors, GetCaptainRidesResponses, GetCurrentRideData, GetCurrentRideErrors, GetCurrentRideResponses, GetHomeData, GetHomeErrors, GetHomeResponses, GetMeData, GetMeErrors, GetMeResponses, GetMyPhotoData, GetMyPhotoErrors, GetMyPhotoResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetRideData, GetRideErrors, GetRideResponses, GetRidesData, GetRidesErrors, GetRidesResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, GetWayFromHereData, GetWayFromHereErrors, GetWayFromHereResponses, GetWorkData, GetWorkErrors, GetWorkResponses, GiveUpOrderData, GiveUpOrderErrors, GiveUpOrderResponses, InviteTeamMemberData, InviteTeamMemberErrors, InviteTeamMemberResponses, JoinAgainData, JoinAgainErrors, JoinAgainResponses, KeepSuspensionData, KeepSuspensionErrors, KeepSuspensionResponses, MatchFaceData, MatchFaceErrors, MatchFaceResponses, NameOtherCarData, NameOtherCarErrors, NameOtherCarResponses, OpenAppealData, OpenAppealErrors, OpenAppealResponses, OpenApplicationData, OpenApplicationErrors, OpenApplicationResponses, OpenPaperData, OpenPaperErrors, OpenPaperResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PhotographPaperData, PhotographPaperErrors, PhotographPaperResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ProposeDestinationData, ProposeDestinationErrors, ProposeDestinationResponses, ReadApplicationData, ReadApplicationErrors, ReadApplicationResponses, ReadApplicationsData, ReadApplicationsErrors, ReadApplicationsResponses, ReadCaptainData, ReadCaptainErrors, ReadCaptainHistoryData, ReadCaptainHistoryErrors, ReadCaptainHistoryResponses, ReadCaptainResponses, ReadCaptainsData, ReadCaptainsErrors, ReadCaptainsResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadCriminalRecordData, ReadCriminalRecordErrors, ReadCriminalRecordResponses, ReadExpiringData, ReadExpiringErrors, ReadExpiringResponses, ReadJoiningData, ReadJoiningErrors, ReadJoiningResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadPermissionsData, ReadPermissionsErrors, ReadPermissionsResponses, ReadRideData, ReadRideErrors, ReadRideResponses, ReadRidesData, ReadRidesErrors, ReadRidesResponses, ReadSuspensionsData, ReadSuspensionsErrors, ReadSuspensionsResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, ReadTeamData, ReadTeamErrors, ReadTeamResponses, RefuseOfferData, RefuseOfferErrors, RefuseOfferResponses, RejectApplicationData, RejectApplicationErrors, RejectApplicationResponses, RejectOtherCarData, RejectOtherCarErrors, RejectOtherCarResponses, RenewTeamPhoneData, RenewTeamPhoneErrors, RenewTeamPhoneResponses, ReportNoShowData, ReportNoShowErrors, ReportNoShowResponses, RestoreCaptainData, RestoreCaptainErrors, RestoreCaptainResponses, ReturnTeamMemberData, ReturnTeamMemberErrors, ReturnTeamMemberResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses, SavePlaceData, SavePlaceErrors, SavePlaceResponses, SayAboutMeData, SayAboutMeErrors, SayAboutMeResponses, SendApplicantCodeData, SendApplicantCodeErrors, SendApplicantCodeResponses, SendJoiningData, SendJoiningErrors, SendJoiningResponses, SendNewerPaperBackData, SendNewerPaperBackErrors, SendNewerPaperBackResponses, SendNewerPaperData, SendNewerPaperErrors, SendNewerPaperResponses, SendOtherCarData, SendOtherCarErrors, SendOtherCarPaperData, SendOtherCarPaperErrors, SendOtherCarPaperResponses, SendOtherCarResponses, SendPaperBackData, SendPaperBackErrors, SendPaperBackResponses, SendPaperPictureData, SendPaperPictureErrors, SendPaperPictureResponses, SendPositionData, SendPositionErrors, SendPositionResponses, SetInterviewData, SetInterviewErrors, SetInterviewResponses, SetWorkData, SetWorkErrors, SetWorkResponses, ShowApplicantNumberData, ShowApplicantNumberErrors, ShowApplicantNumberResponses, ShowCaptainNumberData, ShowCaptainNumberErrors, ShowCaptainNumberResponses, ShowedReminderData, ShowedReminderErrors, ShowedReminderResponses, ShowNumberData, ShowNumberErrors, ShowNumberResponses, StartJoiningData, StartJoiningErrors, StartJoiningResponses, StartRideData, StartRideErrors, StartRideResponses, StopRideData, StopRideErrors, StopRideResponses, StopTeamMemberData, StopTeamMemberErrors, StopTeamMemberResponses, SuspendCaptainData, SuspendCaptainErrors, SuspendCaptainResponses, WithdrawFromRideData, WithdrawFromRideErrors, WithdrawFromRideResponses, WithdrawJoiningData, WithdrawJoiningErrors, WithdrawJoiningResponses } from './types.gen.js';
+import type { AcceptNewerPaperData, AcceptNewerPaperErrors, AcceptNewerPaperResponses, AcceptOfferData, AcceptOfferErrors, AcceptOfferResponses, AcceptOtherCarData, AcceptOtherCarErrors, AcceptOtherCarResponses, AcceptPaperData, AcceptPaperErrors, AcceptPaperResponses, ActivateApplicationData, ActivateApplicationErrors, ActivateApplicationResponses, AddAgentData, AddAgentErrors, AddAgentResponses, AddLandmarkData, AddLandmarkErrors, AddLandmarkResponses, AnswerLandmarkData, AnswerLandmarkErrors, AnswerLandmarkResponses, AnswerRecordConsentData, AnswerRecordConsentErrors, AnswerRecordConsentResponses, AnswerRideData, AnswerRideErrors, AnswerRideResponses, AppealData, AppealErrors, AppealResponses, ApproveCityAreaData, ApproveCityAreaErrors, ApproveCityAreaResponses, ApproveTariffData, ApproveTariffErrors, ApproveTariffResponses, ArriveData, ArriveErrors, ArriveResponses, CancelRideData, CancelRideErrors, CancelRideResponses, CancelSettlementData, CancelSettlementErrors, CancelSettlementResponses, CancelTopUpData, CancelTopUpErrors, CancelTopUpResponses, ChangeAgentData, ChangeAgentErrors, ChangeAgentResponses, ChangeAgentSettingsData, ChangeAgentSettingsErrors, ChangeAgentSettingsResponses, ChangeCitySettingsData, ChangeCitySettingsErrors, ChangeCitySettingsResponses, ChangeMeData, ChangeMeErrors, ChangeMeResponses, ChangeMyNumberData, ChangeMyNumberErrors, ChangeMyNumberResponses, ChangeMyPhotoData, ChangeMyPhotoErrors, ChangeMyPhotoResponses, ChangePermissionData, ChangePermissionErrors, ChangePermissionResponses, ChangeTeamRoleData, ChangeTeamRoleErrors, ChangeTeamRoleResponses, CheckCarData, CheckCarErrors, CheckCarResponses, ConfirmHandoverData, ConfirmHandoverErrors, ConfirmHandoverResponses, ConfirmSettlementData, ConfirmSettlementErrors, ConfirmSettlementResponses, CorrectApplicationData, CorrectApplicationErrors, CorrectApplicationResponses, CreateAgentCodeData, CreateAgentCodeErrors, CreateAgentCodeResponses, CreateAgentSessionData, CreateAgentSessionErrors, CreateAgentSessionResponses, CreateCustomerData, CreateCustomerErrors, CreateCustomerResponses, CreatePhoneSessionData, CreatePhoneSessionErrors, CreatePhoneSessionResponses, CreateQuoteData, CreateQuoteErrors, CreateQuoteResponses, CreateRideData, CreateRideErrors, CreateRideResponses, CreateSignInCodeData, CreateSignInCodeErrors, CreateSignInCodeResponses, CreateStaffSessionData, CreateStaffSessionErrors, CreateStaffSessionResponses, DeclineHandoverData, DeclineHandoverErrors, DeclineHandoverResponses, DeclineSettlementData, DeclineSettlementErrors, DeclineSettlementResponses, DeleteMyPhotoData, DeleteMyPhotoErrors, DeleteMyPhotoResponses, DeletePlaceData, DeletePlaceErrors, DeletePlaceResponses, EndAgentSessionData, EndAgentSessionErrors, EndAgentSessionResponses, EndPhoneSessionData, EndPhoneSessionErrors, EndPhoneSessionResponses, EndStaffSessionData, EndStaffSessionErrors, EndStaffSessionResponses, EraseApplicationData, EraseApplicationErrors, EraseApplicationResponses, FindCaptainData, FindCaptainErrors, FindCaptainResponses, FindStreetData, FindStreetErrors, FindStreetResponses, FinishRideData, FinishRideErrors, FinishRideResponses, GetAboutCaptainData, GetAboutCaptainErrors, GetAboutCaptainResponses, GetAboutMeData, GetAboutMeErrors, GetAboutMeResponses, GetCaptainPhotoData, GetCaptainPhotoErrors, GetCaptainPhotoResponses, GetCaptainRideData, GetCaptainRideErrors, GetCaptainRideResponses, GetCaptainRidesData, GetCaptainRidesErrors, GetCaptainRidesResponses, GetCurrentRideData, GetCurrentRideErrors, GetCurrentRideResponses, GetHomeData, GetHomeErrors, GetHomeResponses, GetMeData, GetMeErrors, GetMeResponses, GetMyPhotoData, GetMyPhotoErrors, GetMyPhotoResponses, GetQuoteData, GetQuoteErrors, GetQuoteResponses, GetRideData, GetRideErrors, GetRideResponses, GetRidesData, GetRidesErrors, GetRidesResponses, GetStaffSessionData, GetStaffSessionErrors, GetStaffSessionResponses, GetWayFromHereData, GetWayFromHereErrors, GetWayFromHereResponses, GetWorkData, GetWorkErrors, GetWorkResponses, GiveUpOrderData, GiveUpOrderErrors, GiveUpOrderResponses, InviteTeamMemberData, InviteTeamMemberErrors, InviteTeamMemberResponses, JoinAgainData, JoinAgainErrors, JoinAgainResponses, KeepSuspensionData, KeepSuspensionErrors, KeepSuspensionResponses, MatchFaceData, MatchFaceErrors, MatchFaceResponses, NameOtherCarData, NameOtherCarErrors, NameOtherCarResponses, OpenAppealData, OpenAppealErrors, OpenAppealResponses, OpenApplicationData, OpenApplicationErrors, OpenApplicationResponses, OpenPaperData, OpenPaperErrors, OpenPaperResponses, OpenStaffAccountData, OpenStaffAccountErrors, OpenStaffAccountResponses, OpenStaffLinkData, OpenStaffLinkErrors, OpenStaffLinkResponses, PhotographPaperData, PhotographPaperErrors, PhotographPaperResponses, PreviewCityAreaData, PreviewCityAreaErrors, PreviewCityAreaResponses, PreviewTariffData, PreviewTariffErrors, PreviewTariffResponses, ProposeDestinationData, ProposeDestinationErrors, ProposeDestinationResponses, ReadAgentData, ReadAgentErrors, ReadAgentHomeData, ReadAgentHomeErrors, ReadAgentHomeResponses, ReadAgentResponses, ReadAgentsData, ReadAgentsErrors, ReadAgentSettingsData, ReadAgentSettingsErrors, ReadAgentSettingsResponses, ReadAgentsResponses, ReadAgentStatementData, ReadAgentStatementErrors, ReadAgentStatementResponses, ReadApplicationData, ReadApplicationErrors, ReadApplicationResponses, ReadApplicationsData, ReadApplicationsErrors, ReadApplicationsResponses, ReadBalanceData, ReadBalanceErrors, ReadBalanceResponses, ReadCaptainBalanceData, ReadCaptainBalanceErrors, ReadCaptainBalanceResponses, ReadCaptainData, ReadCaptainErrors, ReadCaptainHistoryData, ReadCaptainHistoryErrors, ReadCaptainHistoryResponses, ReadCaptainResponses, ReadCaptainsData, ReadCaptainsErrors, ReadCaptainsResponses, ReadChangesData, ReadChangesErrors, ReadChangesResponses, ReadCityAreasData, ReadCityAreasErrors, ReadCityAreasResponses, ReadCitySettingsData, ReadCitySettingsErrors, ReadCitySettingsResponses, ReadCriminalRecordData, ReadCriminalRecordErrors, ReadCriminalRecordResponses, ReadExpiringData, ReadExpiringErrors, ReadExpiringResponses, ReadJoiningData, ReadJoiningErrors, ReadJoiningResponses, ReadLandmarksData, ReadLandmarksErrors, ReadLandmarksResponses, ReadLogData, ReadLogErrors, ReadLogResponses, ReadMoneyData, ReadMoneyErrors, ReadMoneyResponses, ReadOfficeCashData, ReadOfficeCashErrors, ReadOfficeCashResponses, ReadPermissionsData, ReadPermissionsErrors, ReadPermissionsResponses, ReadRideData, ReadRideErrors, ReadRideResponses, ReadRidesData, ReadRidesErrors, ReadRidesResponses, ReadShopsData, ReadShopsErrors, ReadShopsResponses, ReadSuspensionsData, ReadSuspensionsErrors, ReadSuspensionsResponses, ReadTariffsData, ReadTariffsErrors, ReadTariffsResponses, ReadTeamData, ReadTeamErrors, ReadTeamResponses, RefuseOfferData, RefuseOfferErrors, RefuseOfferResponses, RejectApplicationData, RejectApplicationErrors, RejectApplicationResponses, RejectOtherCarData, RejectOtherCarErrors, RejectOtherCarResponses, RenewTeamPhoneData, RenewTeamPhoneErrors, RenewTeamPhoneResponses, ReportNoShowData, ReportNoShowErrors, ReportNoShowResponses, RestoreCaptainData, RestoreCaptainErrors, RestoreCaptainResponses, ReturnAgentData, ReturnAgentErrors, ReturnAgentResponses, ReturnTeamMemberData, ReturnTeamMemberErrors, ReturnTeamMemberResponses, ReviewLandmarksData, ReviewLandmarksErrors, ReviewLandmarksResponses, SavePlaceData, SavePlaceErrors, SavePlaceResponses, SayAboutMeData, SayAboutMeErrors, SayAboutMeResponses, SendApplicantCodeData, SendApplicantCodeErrors, SendApplicantCodeResponses, SendJoiningData, SendJoiningErrors, SendJoiningResponses, SendNewerPaperBackData, SendNewerPaperBackErrors, SendNewerPaperBackResponses, SendNewerPaperData, SendNewerPaperErrors, SendNewerPaperResponses, SendOtherCarData, SendOtherCarErrors, SendOtherCarPaperData, SendOtherCarPaperErrors, SendOtherCarPaperResponses, SendOtherCarResponses, SendPaperBackData, SendPaperBackErrors, SendPaperBackResponses, SendPaperPictureData, SendPaperPictureErrors, SendPaperPictureResponses, SendPositionData, SendPositionErrors, SendPositionResponses, SetInterviewData, SetInterviewErrors, SetInterviewResponses, SetWorkData, SetWorkErrors, SetWorkResponses, ShowApplicantNumberData, ShowApplicantNumberErrors, ShowApplicantNumberResponses, ShowCaptainNumberData, ShowCaptainNumberErrors, ShowCaptainNumberResponses, ShowedReminderData, ShowedReminderErrors, ShowedReminderResponses, ShowNumberData, ShowNumberErrors, ShowNumberResponses, StartJoiningData, StartJoiningErrors, StartJoiningResponses, StartRideData, StartRideErrors, StartRideResponses, StopAgentData, StopAgentErrors, StopAgentResponses, StopRideData, StopRideErrors, StopRideResponses, StopTeamMemberData, StopTeamMemberErrors, StopTeamMemberResponses, SuspendCaptainData, SuspendCaptainErrors, SuspendCaptainResponses, WithdrawFromRideData, WithdrawFromRideErrors, WithdrawFromRideResponses, WithdrawJoiningData, WithdrawJoiningErrors, WithdrawJoiningResponses, WriteSettlementData, WriteSettlementErrors, WriteSettlementResponses, WriteTopUpData, WriteTopUpErrors, WriteTopUpResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -948,6 +948,146 @@ export const showedReminder = <ThrowOnError extends boolean = false>(options: Op
 export const appeal = <ThrowOnError extends boolean = false>(options: Options<AppealData, ThrowOnError>): RequestResult<AppealResponses, AppealErrors, ThrowOnError> => (options.client ?? client).post<AppealResponses, AppealErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/v1/captain/appeals',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const createAgentCode = <ThrowOnError extends boolean = false>(options: Options<CreateAgentCodeData, ThrowOnError>): RequestResult<CreateAgentCodeResponses, CreateAgentCodeErrors, ThrowOnError> => (options.client ?? client).post<CreateAgentCodeResponses, CreateAgentCodeErrors, ThrowOnError>({
+    url: '/v1/agent/sign-in/codes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const createAgentSession = <ThrowOnError extends boolean = false>(options: Options<CreateAgentSessionData, ThrowOnError>): RequestResult<CreateAgentSessionResponses, CreateAgentSessionErrors, ThrowOnError> => (options.client ?? client).post<CreateAgentSessionResponses, CreateAgentSessionErrors, ThrowOnError>({
+    url: '/v1/agent/sign-in/sessions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const endAgentSession = <ThrowOnError extends boolean = false>(options: Options<EndAgentSessionData, ThrowOnError>): RequestResult<EndAgentSessionResponses, EndAgentSessionErrors, ThrowOnError> => (options.client ?? client).delete<EndAgentSessionResponses, EndAgentSessionErrors, ThrowOnError>({ url: '/v1/agent/sign-in/sessions/current', ...options });
+
+export const readAgentHome = <ThrowOnError extends boolean = false>(options?: Options<ReadAgentHomeData, ThrowOnError>): RequestResult<ReadAgentHomeResponses, ReadAgentHomeErrors, ThrowOnError> => (options?.client ?? client).get<ReadAgentHomeResponses, ReadAgentHomeErrors, ThrowOnError>({ url: '/v1/agent/home', ...options });
+
+export const readAgentStatement = <ThrowOnError extends boolean = false>(options?: Options<ReadAgentStatementData, ThrowOnError>): RequestResult<ReadAgentStatementResponses, ReadAgentStatementErrors, ThrowOnError> => (options?.client ?? client).get<ReadAgentStatementResponses, ReadAgentStatementErrors, ThrowOnError>({ url: '/v1/agent/statement', ...options });
+
+export const findCaptain = <ThrowOnError extends boolean = false>(options: Options<FindCaptainData, ThrowOnError>): RequestResult<FindCaptainResponses, FindCaptainErrors, ThrowOnError> => (options.client ?? client).post<FindCaptainResponses, FindCaptainErrors, ThrowOnError>({
+    url: '/v1/agent/captains',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const writeTopUp = <ThrowOnError extends boolean = false>(options: Options<WriteTopUpData, ThrowOnError>): RequestResult<WriteTopUpResponses, WriteTopUpErrors, ThrowOnError> => (options.client ?? client).post<WriteTopUpResponses, WriteTopUpErrors, ThrowOnError>({
+    url: '/v1/agent/top-ups',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const cancelTopUp = <ThrowOnError extends boolean = false>(options: Options<CancelTopUpData, ThrowOnError>): RequestResult<CancelTopUpResponses, CancelTopUpErrors, ThrowOnError> => (options.client ?? client).post<CancelTopUpResponses, CancelTopUpErrors, ThrowOnError>({ url: '/v1/agent/top-ups/{id}/cancel', ...options });
+
+export const confirmSettlement = <ThrowOnError extends boolean = false>(options: Options<ConfirmSettlementData, ThrowOnError>): RequestResult<ConfirmSettlementResponses, ConfirmSettlementErrors, ThrowOnError> => (options.client ?? client).post<ConfirmSettlementResponses, ConfirmSettlementErrors, ThrowOnError>({ url: '/v1/agent/settlements/{id}/confirm', ...options });
+
+export const declineSettlement = <ThrowOnError extends boolean = false>(options: Options<DeclineSettlementData, ThrowOnError>): RequestResult<DeclineSettlementResponses, DeclineSettlementErrors, ThrowOnError> => (options.client ?? client).post<DeclineSettlementResponses, DeclineSettlementErrors, ThrowOnError>({ url: '/v1/agent/settlements/{id}/decline', ...options });
+
+export const readBalance = <ThrowOnError extends boolean = false>(options?: Options<ReadBalanceData, ThrowOnError>): RequestResult<ReadBalanceResponses, ReadBalanceErrors, ThrowOnError> => (options?.client ?? client).get<ReadBalanceResponses, ReadBalanceErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/balance',
+    ...options
+});
+
+export const readShops = <ThrowOnError extends boolean = false>(options?: Options<ReadShopsData, ThrowOnError>): RequestResult<ReadShopsResponses, ReadShopsErrors, ThrowOnError> => (options?.client ?? client).get<ReadShopsResponses, ReadShopsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/agents',
+    ...options
+});
+
+export const confirmHandover = <ThrowOnError extends boolean = false>(options: Options<ConfirmHandoverData, ThrowOnError>): RequestResult<ConfirmHandoverResponses, ConfirmHandoverErrors, ThrowOnError> => (options.client ?? client).post<ConfirmHandoverResponses, ConfirmHandoverErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/handovers/{id}/confirm',
+    ...options
+});
+
+export const declineHandover = <ThrowOnError extends boolean = false>(options: Options<DeclineHandoverData, ThrowOnError>): RequestResult<DeclineHandoverResponses, DeclineHandoverErrors, ThrowOnError> => (options.client ?? client).post<DeclineHandoverResponses, DeclineHandoverErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/v1/captain/handovers/{id}/decline',
+    ...options
+});
+
+export const readMoney = <ThrowOnError extends boolean = false>(options?: Options<ReadMoneyData, ThrowOnError>): RequestResult<ReadMoneyResponses, ReadMoneyErrors, ThrowOnError> => (options?.client ?? client).get<ReadMoneyResponses, ReadMoneyErrors, ThrowOnError>({ url: '/v1/admin/money', ...options });
+
+export const readCaptainBalance = <ThrowOnError extends boolean = false>(options: Options<ReadCaptainBalanceData, ThrowOnError>): RequestResult<ReadCaptainBalanceResponses, ReadCaptainBalanceErrors, ThrowOnError> => (options.client ?? client).get<ReadCaptainBalanceResponses, ReadCaptainBalanceErrors, ThrowOnError>({ url: '/v1/admin/captains/{id}/balance', ...options });
+
+export const readAgents = <ThrowOnError extends boolean = false>(options?: Options<ReadAgentsData, ThrowOnError>): RequestResult<ReadAgentsResponses, ReadAgentsErrors, ThrowOnError> => (options?.client ?? client).get<ReadAgentsResponses, ReadAgentsErrors, ThrowOnError>({ url: '/v1/admin/agents', ...options });
+
+export const addAgent = <ThrowOnError extends boolean = false>(options: Options<AddAgentData, ThrowOnError>): RequestResult<AddAgentResponses, AddAgentErrors, ThrowOnError> => (options.client ?? client).post<AddAgentResponses, AddAgentErrors, ThrowOnError>({
+    url: '/v1/admin/agents',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readAgent = <ThrowOnError extends boolean = false>(options: Options<ReadAgentData, ThrowOnError>): RequestResult<ReadAgentResponses, ReadAgentErrors, ThrowOnError> => (options.client ?? client).get<ReadAgentResponses, ReadAgentErrors, ThrowOnError>({ url: '/v1/admin/agents/{id}', ...options });
+
+export const changeAgent = <ThrowOnError extends boolean = false>(options: Options<ChangeAgentData, ThrowOnError>): RequestResult<ChangeAgentResponses, ChangeAgentErrors, ThrowOnError> => (options.client ?? client).post<ChangeAgentResponses, ChangeAgentErrors, ThrowOnError>({
+    url: '/v1/admin/agents/{id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const readOfficeCash = <ThrowOnError extends boolean = false>(options?: Options<ReadOfficeCashData, ThrowOnError>): RequestResult<ReadOfficeCashResponses, ReadOfficeCashErrors, ThrowOnError> => (options?.client ?? client).get<ReadOfficeCashResponses, ReadOfficeCashErrors, ThrowOnError>({ url: '/v1/admin/office-cash', ...options });
+
+export const stopAgent = <ThrowOnError extends boolean = false>(options: Options<StopAgentData, ThrowOnError>): RequestResult<StopAgentResponses, StopAgentErrors, ThrowOnError> => (options.client ?? client).post<StopAgentResponses, StopAgentErrors, ThrowOnError>({
+    url: '/v1/admin/agents/{id}/stop',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const returnAgent = <ThrowOnError extends boolean = false>(options: Options<ReturnAgentData, ThrowOnError>): RequestResult<ReturnAgentResponses, ReturnAgentErrors, ThrowOnError> => (options.client ?? client).post<ReturnAgentResponses, ReturnAgentErrors, ThrowOnError>({
+    url: '/v1/admin/agents/{id}/return',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const writeSettlement = <ThrowOnError extends boolean = false>(options: Options<WriteSettlementData, ThrowOnError>): RequestResult<WriteSettlementResponses, WriteSettlementErrors, ThrowOnError> => (options.client ?? client).post<WriteSettlementResponses, WriteSettlementErrors, ThrowOnError>({
+    url: '/v1/admin/agents/{id}/settlements',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+export const cancelSettlement = <ThrowOnError extends boolean = false>(options: Options<CancelSettlementData, ThrowOnError>): RequestResult<CancelSettlementResponses, CancelSettlementErrors, ThrowOnError> => (options.client ?? client).post<CancelSettlementResponses, CancelSettlementErrors, ThrowOnError>({ url: '/v1/admin/settlements/{id}/cancel', ...options });
+
+export const readAgentSettings = <ThrowOnError extends boolean = false>(options?: Options<ReadAgentSettingsData, ThrowOnError>): RequestResult<ReadAgentSettingsResponses, ReadAgentSettingsErrors, ThrowOnError> => (options?.client ?? client).get<ReadAgentSettingsResponses, ReadAgentSettingsErrors, ThrowOnError>({ url: '/v1/admin/agent-settings', ...options });
+
+export const changeAgentSettings = <ThrowOnError extends boolean = false>(options: Options<ChangeAgentSettingsData, ThrowOnError>): RequestResult<ChangeAgentSettingsResponses, ChangeAgentSettingsErrors, ThrowOnError> => (options.client ?? client).post<ChangeAgentSettingsResponses, ChangeAgentSettingsErrors, ThrowOnError>({
+    url: '/v1/admin/agent-settings',
     ...options,
     headers: {
         'Content-Type': 'application/json',

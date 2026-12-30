@@ -16,5 +16,6 @@ import { Search } from './search.ts';
   imports: [PhoneModule, StaffModule],
   controllers: [AboutController, CustomerRideController, CaptainRideController, RideAdminController],
   providers: [Secrets, CustomerRides, CaptainRides, Live, Search],
+  exports: [Live],
 })
 export class RidesModule {}

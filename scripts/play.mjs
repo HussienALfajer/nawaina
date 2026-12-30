@@ -1,7 +1,8 @@
 // pnpm play [--only captains|customers] [--speed 4]
 // Invented customers order and invented captains drive, beside a running `pnpm start`, until Ctrl+C. They
-// send the same requests as the two apps. With `--only captains` a person orders in the customer app and an
-// invented captain comes; with `--only customers` a person drives.
+// send the same requests as the two apps. Now and then a captain brings cash to an invented shop. With
+// `--only captains` a person orders in the customer app and an invented captain comes; with
+// `--only customers` a person drives.
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
@@ -15,6 +16,8 @@ const EVERY_MS = 2_000;
 const CANCELS = 0.1;
 const CHANGES_DESTINATION = 0.1;
 const REFUSES = 0.15;
+/** An invented shop writes a top-up about once in this time. */
+const TOP_UP_EVERY_MS = 60_000;
 
 const { only, speed: speedText } = parseArgs({
   options: { only: { type: 'string' }, speed: { type: 'string', default: '1' } },
@@ -70,7 +73,10 @@ async function ask(person, method, path, body) {
     const answer = await fetch(`${api}/v1/${path}`, {
       method,
       headers: {
-        Authorization: `Bearer ${person.token}`,
+        // A shop works on a web page, and its session is a cookie.
+        ...(path.startsWith('agent/')
+          ? { Cookie: `__Host-nawaina-agent=${person.token}` }
+          : { Authorization: `Bearer ${person.token}` }),
         ...(method !== 'GET' && { 'Content-Type': 'application/json', 'Idempotency-Key': key }),
       },
       ...(method !== 'GET' && { body: JSON.stringify(body ?? {}) }),
@@ -134,7 +140,12 @@ async function drive(captain) {
     if (ok && (work.asksIfHere || !work.atWork) && !isOver)
       await ask(captain, 'POST', 'captain/work', { atWork: true });
     const ride = ok ? work.ride : null;
-    if (work.offer) {
+    const handover = ok ? work.money?.handover : null;
+    if (handover?.state === 'waiting' && !work.offer && !ride) {
+      await pause(between(2_000, 8_000));
+      if ((await ask(captain, 'POST', `captain/handovers/${handover.id}/confirm`)).ok)
+        say(`${captain.name} has paid ${handover.amount / 100} to ${handover.shop}`);
+    } else if (work.offer) {
       await pause(between(1_000, 6_000));
       if (isOver) break;
       const isRefused = chance(REFUSES);
@@ -206,6 +217,20 @@ async function order(customer) {
   }
 }
 
+/** Takes cash of the captains that are at work here. One that a person drives answers on their own phone. */
+async function takeCash(shop) {
+  while (!isOver) {
+    await pause(between(0.5, 1.5) * TOP_UP_EVERY_MS);
+    if (isOver) return;
+    const { ok, body } = await ask(shop, 'POST', 'agent/captains', { number: oneOf(world.captains).number });
+    if (!ok || !body.captain) continue;
+    const amount = oneOf([200, 500, 1_000]) * 100;
+    const wrote = await ask(shop, 'POST', 'agent/top-ups', { captainId: body.captain.id, amount });
+    if (wrote.ok)
+      say(`${shop.name} wrote ${amount / 100} for ${body.captain.firstName} ${body.captain.lastName}`);
+  }
+}
+
 console.log(`
 ✓ ${only === 'customers' ? '' : `${world.captains.length} invented captains are at work. `}${
   only === 'captains' ? '' : `${world.customers.length} invented customers order.`
@@ -214,6 +239,6 @@ console.log(`
   Ctrl+C ends it. A ride that is under way goes on with the next \`pnpm play\`.
 `);
 await Promise.all([
-  ...(only === 'customers' ? [] : world.captains.map(drive)),
+  ...(only === 'customers' ? [] : [...world.captains.map(drive), ...world.agents.map(takeCash)]),
   ...(only === 'captains' ? [] : world.customers.map(order)),
 ]);

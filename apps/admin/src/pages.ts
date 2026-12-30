@@ -1,11 +1,13 @@
 import type { StaffPerson } from '@nawaina/api-client';
 import type { IconName } from '@nawaina/web';
 import type { ComponentType } from 'react';
+import { AgentPage } from './AgentPage.tsx';
 import { ApplicationPage } from './ApplicationPage.tsx';
 import { BordersPage } from './BordersPage.tsx';
 import { CaptainPage } from './CaptainPage.tsx';
 import { CaptainsPage } from './CaptainsPage.tsx';
 import { LogPage } from './LogPage.tsx';
+import { MoneyPage } from './MoneyPage.tsx';
 import { PlacesPage } from './PlacesPage.tsx';
 import { PricesPage } from './PricesPage.tsx';
 import { RidePage } from './RidePage.tsx';
@@ -59,6 +61,10 @@ const PAGES: Page[] = [
       },
       { name: 'captainPage', Content: CaptainPage },
     ],
+  },
+  {
+    ...{ path: '/money', name: 'money', icon: 'wallet', permission: 'readMoney', Content: MoneyPage },
+    Ones: [{ name: 'agent', Content: AgentPage }],
   },
   { path: '/tariff', name: 'pricesPage', icon: 'price', permission: 'changePrices', Content: PricesPage },
   { path: '/borders', name: 'bordersPage', icon: 'zone', permission: 'changeAreas', Content: BordersPage },

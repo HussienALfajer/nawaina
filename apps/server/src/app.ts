@@ -11,6 +11,7 @@ import { ProblemFilter } from './http/problem.filter.ts';
 import { ProblemError } from './http/problem.ts';
 import { requestId } from './http/request-id.ts';
 import { LedgerModule } from './ledger/daily-check.ts';
+import { MoneyModule } from './money/money.module.ts';
 import { PhoneModule } from './phone/sign-in.ts';
 import { RidesModule } from './rides/rides.module.ts';
 import { SettingsModule } from './settings/settings.module.ts';
@@ -27,6 +28,7 @@ import { StaffModule } from './staff/staff.ts';
     SettingsModule,
     RidesModule,
     CaptainsModule,
+    MoneyModule,
   ],
 })
 class AppModule {}

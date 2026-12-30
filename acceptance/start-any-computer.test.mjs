@@ -12,7 +12,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { freePort } from '../packages/test-environment/src/index.ts';
 
 const root = resolve(import.meta.dirname, '..');
-const WEB = ['ADMIN_PORT', 'OFFICE_PORT', 'CUSTOMER_WEB_PORT'];
+const WEB = ['ADMIN_PORT', 'OFFICE_PORT', 'CUSTOMER_WEB_PORT', 'AGENT_PORT'];
 const PORTS = ['POSTGRES_PORT', 'SERVER_PORT', ...WEB];
 const projects = [];
 

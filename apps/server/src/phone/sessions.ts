@@ -4,12 +4,12 @@ import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import { hashOf, Secrets } from '../staff/secrets.ts';
-import type { App } from './channel.ts';
+import type { PhoneApp } from './channel.ts';
 
 /** Whoever is not a captain yet has only an application, and its ID (F037). */
 export type PhonePerson = {
   id: string;
-  app: App | 'applicant';
+  app: PhoneApp | 'applicant';
   firstName: string;
   lastName: string;
   number: string;
@@ -19,10 +19,18 @@ export const signedOut = (reason?: 'other_phone' | 'ended' | 'application_over')
   new ProblemError(401, 'signed_out', 'Nobody is signed in', reason && { reason });
 export const notACaptain = (title = 'No captain has this number') =>
   new ProblemError(403, 'not_a_captain', title);
-const WHOSE = { customer: 'customer_id', captain: 'captain_id', applicant: 'application_id' } as const;
+export const notAnAgent = () => new ProblemError(403, 'not_an_agent', 'No agent has this number');
+const WHOSE = {
+  customer: 'customer_id',
+  captain: 'captain_id',
+  applicant: 'application_id',
+  agent: 'agent_id',
+} as const;
 const ENDED = { other_phone: 'other_phone', over: 'application_over' } as const;
 
-/** The sessions of the two apps. They have no end by time; a new phone ends the old one (D-047). */
+type Whose = { id: string; app: keyof typeof WHOSE };
+
+/** The sessions of the two apps and of the page of the agents. They have no end by time; a new phone ends the old one (D-047). */
 @Injectable()
 export class PhoneSessions {
   readonly #database: Database;
@@ -42,7 +50,7 @@ export class PhoneSessions {
    * In the transaction that proved the number and holds its lock. `id` is the one of the code that was
    * used, so that the same request finds the same session (INV-11).
    */
-  async open(db: Kysely<DB>, person: Pick<PhonePerson, 'id' | 'app'>, id: string): Promise<string> {
+  async open(db: Kysely<DB>, person: Whose, id: string): Promise<string> {
     const token = this.tokenOf(id);
     const whose = WHOSE[person.app];
     const there = await db.selectFrom('phone_sessions').select('id').where('id', '=', id).executeTakeFirst();
@@ -60,7 +68,30 @@ export class PhoneSessions {
     return token;
   }
 
-  /** Who sends this request. */
+  /** Ends whatever is open for somebody, whose number has changed or whom nobody shall find signed in. */
+  async end(db: Kysely<DB>, person: Whose): Promise<void> {
+    await db
+      .updateTable('phone_sessions')
+      .set({ ended_at: sql`clock_timestamp()`, ended_why: 'left' })
+      .where(WHOSE[person.app], '=', person.id)
+      .where('ended_at', 'is', null)
+      .execute();
+  }
+
+  /** The agent who sends this request. The secret of an app opens nothing here, and theirs nothing in an app. */
+  async useAgent(token: string | undefined): Promise<string> {
+    const session = await this.#database
+      .selectFrom('phone_sessions')
+      .select(['agent_id', 'ended_at', 'ended_why'])
+      .where('token_hash', '=', hashOf(token ?? ''))
+      .where('agent_id', 'is not', null)
+      .executeTakeFirst();
+    if (!session?.agent_id) throw signedOut();
+    if (session.ended_at) throw signedOut(ENDED[session.ended_why as keyof typeof ENDED] ?? 'ended');
+    return session.agent_id;
+  }
+
+  /** Who sends this request from one of the two apps. */
   async use(token: string | undefined): Promise<PhonePerson> {
     if (!token) throw signedOut();
     const session = await this.#database
@@ -75,6 +106,7 @@ export class PhoneSessions {
         eb.fn.coalesce('c.number', 'k.number', 'a.phone').as('number'),
       ])
       .where('s.token_hash', '=', hashOf(token))
+      .where('s.agent_id', 'is', null)
       .executeTakeFirst();
     if (!session) throw signedOut();
     if (session.ended_at) throw signedOut(ENDED[session.ended_why as keyof typeof ENDED] ?? 'ended');

@@ -56,7 +56,16 @@ export type RefusalCode =
   | 'car_busy'
   | 'suspended'
   | 'appeal_with_owner'
-  | 'joining_closed';
+  | 'joining_closed'
+  | 'not_an_agent'
+  | 'agent_stopped'
+  | 'top_ups_closed'
+  | 'lookups_used_up'
+  | 'too_many_top_ups'
+  | 'handover_waiting'
+  | 'handover_over'
+  | 'amount_not_allowed'
+  | 'more_than_owed';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

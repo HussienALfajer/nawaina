@@ -1,4 +1,4 @@
-// AC-3: the three web applications take their texts and time limits from one place. That all three
+// AC-3: the web applications take their texts and time limits from one place. That all of them
 // show these texts is proved in the browser, in the acceptance folder of each application.
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';

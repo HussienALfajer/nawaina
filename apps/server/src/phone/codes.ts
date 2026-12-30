@@ -8,7 +8,7 @@ import { settingAt } from '../settings/settings.ts';
 import { hashOf, Secrets } from '../staff/secrets.ts';
 import { type App, CodeChannel } from './channel.ts';
 import { countryCodeOf } from './number.ts';
-import { notACaptain, signedOut } from './sessions.ts';
+import { notACaptain, notAnAgent, signedOut } from './sessions.ts';
 
 /** Longer than the longest limit counts, which is one Syrian day. */
 const FORGET_AFTER = sql`interval '2 days'`;
@@ -30,6 +30,7 @@ export type ProvenNumber = {
 
 /** What a code opens. One for an application opens no account, also not later. */
 type Purpose = 'signIn' | 'application';
+const TABLE = { customer: 'customers', captain: 'captains', agent: 'agents' } as const;
 
 /** One after the other for everything that these words name, until the transaction ends. */
 export const lockFor = (db: Kysely<DB>, what: string, words: string) =>
@@ -102,7 +103,7 @@ export class Codes {
       }
 
       const known = await db
-        .selectFrom(app === 'customer' ? 'customers' : 'captains')
+        .selectFrom(TABLE[app])
         .select('id')
         .where('number', '=', number)
         .executeTakeFirst();
@@ -117,9 +118,9 @@ export class Codes {
       const reached = await this.#sharedLimit(db, countryCode, addressHash);
       // Whoever has begun an application follows it, also when nobody new may begin one (F037).
       const isApplicant = app === 'captain' && !known && (await openApplicationOf(db, number)) !== undefined;
-      const isStranger = app === 'captain' && !known && !isApplicant && !forOffice;
-      if (isStranger && !(await settingAt(db, 'joiningOpen'))) {
-        // Counted, so that nobody asks for one number after the other who drives for us.
+      const mayJoin = app === 'customer' || (app === 'captain' && (await settingAt(db, 'joiningOpen')));
+      if (!known && !isApplicant && !forOffice && !mayJoin) {
+        // Counted, so that nobody asks for one number after the other who drives for us or takes our money.
         if (reached === 'address') {
           this.#report(reached, countryCode);
           return this.#refused('shared');
@@ -128,7 +129,7 @@ export class Codes {
           .insertInto('sign_in_messages')
           .values({ country_code: countryCode, address_hash: addressHash })
           .execute();
-        return { refusal: notACaptain() };
+        return { refusal: app === 'agent' ? notAnAgent() : notACaptain() };
       }
 
       const sent = await db

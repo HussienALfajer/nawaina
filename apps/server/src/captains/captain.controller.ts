@@ -128,7 +128,7 @@ const shown = (row: Found) => ({
 });
 
 /** By name, plate, or the end of the phone number, in whichever digits it is typed. */
-function matching(words: string) {
+export function matching(words: string) {
   const typed = words.trim();
   const plain = sql`plate_key(${typed})`;
   // Whatever somebody types is looked for as it is, also a percent sign.

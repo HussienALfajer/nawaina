@@ -12,7 +12,7 @@ import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { once } from '../http/once.ts';
 import { Problem } from '../http/problem.ts';
 import { writeLog } from '../staff/audit-log.ts';
-import { Staff, StaffOnly } from '../staff/gate.ts';
+import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
 import { idIn, OneRide } from './customer.controller.ts';
 import { DRIVEN, notFound, placeOf, STATES, type State } from './ride.ts';
@@ -23,10 +23,6 @@ const Money = z.int().describe('In minor units.');
 
 const Choice = z.enum(['all', 'running', 'completed', 'cancelled', 'no_car']);
 const Period = z.enum(['today', 'yesterday', 'week', 'month']);
-const ByItself = z
-  .enum(['true'])
-  .optional()
-  .describe('The page asks by itself, which is no use of the session.');
 const RidesQuery = z.object({
   state: Choice.default('all'),
   period: Period.default('today'),

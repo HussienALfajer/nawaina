@@ -11,10 +11,13 @@ export type OwnedAccount = {
   ownerId: string;
 };
 /** One of Nawaina's own accounts, of which there is one each. */
-export type NawainaAccount = { kind: 'commission_earned' | 'cash_received' | 'support_cost' };
+export type NawainaAccount = {
+  kind: 'commission_earned' | 'cash_received' | 'support_cost' | 'agent_shares';
+};
 export type Account = OwnedAccount | NawainaAccount;
 
-export type EntryKind = 'top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal';
+export type EntryKind =
+  'top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal' | 'agent_share';
 export type Source = { type: 'ride' | 'seat_booking' | 'top_up' | 'settlement' | 'support_case'; id: string };
 
 /** The key of the request, and which of its entries this is: 1, 2, … (MON-13). */
@@ -28,6 +31,8 @@ export type TopUp = {
   amount: number;
   occurredAt?: Date;
 };
+/** What the agent keeps of a top-up, posted beside it. In tenths of a percent, as fixed when it was written (MON-17). */
+export type AgentShare = { topUpId: string; agentId: string; base: number; rate: number; occurredAt?: Date };
 export type Commission = {
   source: Source & { type: 'ride' | 'seat_booking' };
   payer: OwnedAccount & { kind: 'captain_balance' | 'company_receivable' };
@@ -41,6 +46,8 @@ export type Settlement = {
   agentId: string;
   amount: number;
   supportId: string;
+  /** Refused with `more_than_owed` when the agent owes less, by the balance at the moment of posting. */
+  onlyWhatIsOwed?: boolean;
   occurredAt?: Date;
 };
 export type ManualAdjustment = {
@@ -87,6 +94,7 @@ type Entry = {
   reason?: string;
   usedValues?: Record<string, number>;
   reversesEntryId?: string;
+  onlyWhatIsOwed?: boolean;
   occurredAt?: Date;
   lines?: Line[];
 };
@@ -140,6 +148,33 @@ export async function postTopUp(
   });
 }
 
+/** The agent owes less by the share. Returns null when there is none: then nothing is posted. */
+export async function postAgentShare(
+  trx: Transaction<DB>,
+  request: Request,
+  { topUpId, agentId, base, rate, occurredAt }: AgentShare,
+): Promise<string | null> {
+  if (!Number.isInteger(rate) || rate < 0 || rate > 1_000) {
+    throw refuse('A share must be an integer of tenths of a percent, 0 to 1000');
+  }
+  const amount = Number((BigInt(base) * BigInt(rate)) / 1_000n);
+  if (amount === 0) {
+    await mustBeUnused(trx, request);
+    return null;
+  }
+  return post(trx, request, {
+    kind: 'agent_share',
+    source: { type: 'top_up', id: topUpId },
+    maker: { type: 'system' },
+    usedValues: { base, rate },
+    occurredAt,
+    lines: [
+      { account: { kind: 'agent_shares' }, amount },
+      { account: { kind: 'top_up_agent', ownerId: agentId }, amount: -amount },
+    ],
+  });
+}
+
 /** Rounded down (MON-4). Returns null when that leaves nothing: then nothing is posted. */
 export async function postCommission(
   trx: Transaction<DB>,
@@ -174,13 +209,14 @@ export async function postCommission(
 export async function postSettlement(
   trx: Transaction<DB>,
   request: Request,
-  { settlementId, agentId, amount, supportId, occurredAt }: Settlement,
+  { settlementId, agentId, amount, supportId, onlyWhatIsOwed, occurredAt }: Settlement,
 ): Promise<string> {
   mustBeAmount('A settlement', amount);
   return post(trx, request, {
     kind: 'settlement',
     source: { type: 'settlement', id: settlementId },
     maker: { type: 'support', id: supportId },
+    onlyWhatIsOwed,
     occurredAt,
     lines: [
       { account: { kind: 'cash_received' }, amount },
@@ -241,6 +277,7 @@ async function post(trx: Transaction<DB>, { key, position = 1 }: Request, entry:
     reason,
     used_values: usedValues,
     reverses_entry_id: reversesEntryId,
+    only_what_is_owed: entry.onlyWhatIsOwed,
     occurred_at: occurredAt,
     lines: entry.lines?.map(({ account, amount }) => ({
       kind: account.kind,

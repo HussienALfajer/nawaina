@@ -2444,6 +2444,22 @@ abstract final class LookIcons {
     ..moveTo(18, 6.5)
     ..arcToPoint(const Offset(18, 17.5), radius: const Radius.elliptical(8, 8), rotation: 0, largeArc: false, clockwise: true));
 
+  static final wallet = LookShape(line: Path()
+    ..moveTo(3.5, 8.5)
+    ..arcToPoint(const Offset(6, 6), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(17.5, 6)
+    ..lineTo(17.5, 9)
+    ..moveTo(3.5, 8.5)
+    ..lineTo(3.5, 16.5)
+    ..arcToPoint(const Offset(6, 19), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(18.5, 19)
+    ..arcToPoint(const Offset(20.5, 17), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(20.5, 11)
+    ..arcToPoint(const Offset(18.5, 9), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(4, 9)
+    ..moveTo(16.5, 14)
+    ..lineTo(16.6, 14));
+
   static final warning = LookShape(line: Path()
     ..moveTo(11.6363, 21)
     ..lineTo(12.3637, 21)

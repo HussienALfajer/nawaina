@@ -9,11 +9,17 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
+import { z } from 'zod';
 import { Database } from '../database/database.ts';
 import { ProblemError } from '../http/problem.ts';
 import { writeLog } from './audit-log.ts';
 import { may, type Permission } from './roles.ts';
 import { type Person, Sessions } from './sessions.ts';
+
+export const ByItself = z
+  .enum(['true'])
+  .optional()
+  .describe('The page asks by itself, which is no use of the session.');
 
 /** The prefix makes the browser refuse it from any other address and without `Secure`. */
 const COOKIE = '__Host-nawaina-staff';

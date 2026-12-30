@@ -33,6 +33,29 @@ export interface AdminRequests {
   staff_id: string;
 }
 
+export interface AgentLookups {
+  agent_id: string;
+  captain_id: string | null;
+  id: Generated<Int8>;
+  looked_at: Generated<Timestamp>;
+}
+
+export interface Agents {
+  address: string;
+  closed_day: number | null;
+  closes_at: number;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  is_active: Generated<boolean>;
+  number: string;
+  opens_at: number;
+  own_share: number | null;
+  shop: string;
+  short_number: Generated<Int8>;
+  staff_id: string | null;
+  version: Generated<number>;
+}
+
 export interface Appeals {
   answer: string | null;
   answered_at: Timestamp | null;
@@ -137,6 +160,22 @@ export interface CarChanges {
   state: Generated<string>;
   vehicle_type: string | null;
   version: Generated<number>;
+}
+
+export interface CashHandovers {
+  agent_id: string;
+  amount: Int8;
+  answered_at: Timestamp | null;
+  answered_by: string | null;
+  captain_id: string | null;
+  created_at: Generated<Timestamp>;
+  ends_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kind: string;
+  share_rate: number | null;
+  state: Generated<string>;
+  version: Generated<number>;
+  written_by: string;
 }
 
 export interface CityAreas {
@@ -285,6 +324,7 @@ export interface PhoneRequests {
 }
 
 export interface PhoneSessions {
+  agent_id: string | null;
   application_id: string | null;
   captain_id: string | null;
   created_at: Generated<Timestamp>;
@@ -602,12 +642,15 @@ export interface Tariffs {
 
 export interface DB {
   admin_requests: AdminRequests;
+  agent_lookups: AgentLookups;
+  agents: Agents;
   appeals: Appeals;
   applications: Applications;
   audit_log: AuditLog;
   captain_work: CaptainWork;
   captains: Captains;
   car_changes: CarChanges;
+  cash_handovers: CashHandovers;
   city_areas: CityAreas;
   consents: Consents;
   customer_photos: CustomerPhotos;

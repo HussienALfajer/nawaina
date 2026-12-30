@@ -6,9 +6,11 @@ import 'exports.dart'
     as clients
     show
         AboutClient,
+        AgentClient,
         ApplicationClient,
         AreaClient,
         CaptainClient,
+        CaptainMoneyClient,
         CaptainRideClient,
         CustomerRideClient,
         DocumentClient,
@@ -17,6 +19,7 @@ import 'exports.dart'
         LandmarkClient,
         LandmarkReviewClient,
         LogClient,
+        MoneyClient,
         PhoneSignInClient,
         RideAdminClient,
         SettingsClient,
@@ -49,6 +52,11 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.AgentClient agent = clients.AgentClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.ApplicationClient application = clients.ApplicationClient(
     _client,
     baseUrl: baseUrl,
@@ -64,6 +72,12 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.CaptainMoneyClient captainMoney =
+      clients.CaptainMoneyClient(
+        _client,
+        baseUrl: baseUrl,
+        prepareRequest: prepareRequest,
+      );
   late final clients.CaptainRideClient captainRide = clients.CaptainRideClient(
     _client,
     baseUrl: baseUrl,
@@ -102,6 +116,11 @@ final class NawainaApi {
         prepareRequest: prepareRequest,
       );
   late final clients.LogClient log = clients.LogClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.MoneyClient money = clients.MoneyClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

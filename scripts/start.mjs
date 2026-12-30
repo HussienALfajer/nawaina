@@ -13,6 +13,7 @@ const WEB_APPLICATIONS = [
   { name: 'Admin panel', folder: 'apps/admin', port: 'ADMIN_PORT' },
   { name: 'Office system', folder: 'apps/office', port: 'OFFICE_PORT' },
   { name: 'Customer web', folder: 'apps/customer-web', port: 'CUSTOMER_WEB_PORT' },
+  { name: 'Page of the agents', folder: 'apps/agent', port: 'AGENT_PORT' },
 ];
 
 const AGAIN = 'Run `pnpm start` again. If it repeats, copy the lines above to Claude Code.';

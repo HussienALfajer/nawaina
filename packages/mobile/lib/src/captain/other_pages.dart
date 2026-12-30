@@ -28,6 +28,7 @@ import '../syrian_time.dart';
 import '../theme.dart';
 import '../pressable.dart';
 import 'joining/paper_now.dart';
+import 'money/pieces.dart';
 import 'pieces.dart';
 import 'session.dart';
 import 'way_voice.dart';
@@ -279,6 +280,7 @@ class CaptainAccountPage extends StatelessWidget {
     required this.person,
     required this.look,
     required this.onAboutMe,
+    required this.onBalance,
     required this.onCar,
     required this.onPapers,
     required this.onReady,
@@ -291,6 +293,7 @@ class CaptainAccountPage extends StatelessWidget {
   final SignedIn person;
   final LookChoice? look;
   final VoidCallback onAboutMe;
+  final VoidCallback onBalance;
   final VoidCallback onCar;
   final VoidCallback onPapers;
   final VoidCallback onReady;
@@ -313,6 +316,7 @@ class CaptainAccountPage extends StatelessWidget {
         isTab: true,
         children: [
           one(PageTitle(texts.myAccount)),
+          if (session.purse.aside != null) WaitingLine(session),
           one(
             Pressable(
               label: [person.name, ltr(shownNumber(person.number))].join(texts.comma),
@@ -356,6 +360,13 @@ class CaptainAccountPage extends StatelessWidget {
           one(
             Group(
               children: [
+                if (session.purse.money case final money?)
+                  LineRow(
+                    icon: LookIcons.wallet,
+                    title: texts.myBalance,
+                    text: amount(money.balance),
+                    onPress: onBalance,
+                  ),
                 LineRow(
                   icon: LookIcons.taxi,
                   title: texts.myCar,

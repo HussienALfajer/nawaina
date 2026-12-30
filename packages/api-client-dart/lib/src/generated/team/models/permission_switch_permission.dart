@@ -4,7 +4,9 @@ enum PermissionSwitchPermissionValue {
   readRides("readRides"),
   readCaptains("readCaptains"),
   reviewCaptains("reviewCaptains"),
-  changePlaces("changePlaces");
+  changePlaces("changePlaces"),
+  readMoney("readMoney"),
+  changeMoney("changeMoney");
 
   const PermissionSwitchPermissionValue(this.value);
   final String value;
@@ -23,6 +25,12 @@ sealed class PermissionSwitchPermission {
   );
   static const changePlaces = PermissionSwitchPermissionKnown(
     PermissionSwitchPermissionValue.changePlaces,
+  );
+  static const readMoney = PermissionSwitchPermissionKnown(
+    PermissionSwitchPermissionValue.readMoney,
+  );
+  static const changeMoney = PermissionSwitchPermissionKnown(
+    PermissionSwitchPermissionValue.changeMoney,
   );
   factory PermissionSwitchPermission.fromJson(Object? json) {
     if (!(json is String)) {

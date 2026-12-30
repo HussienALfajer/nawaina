@@ -39,7 +39,7 @@ Ahmad gives Maher cash, confirms it on his phone and has it in his balance. Mahe
 - With a walk on the owner's phone (D-061): the question while the app is open, over a ride, and without internet.
 - `apps/agent` is new: it has to join `pnpm start`, `pnpm check`, `scripts/parts.mjs` and `scripts/changes.mjs`, which are T0 themselves.
 - The drawing's wallet becomes an icon of the system.
-- Commits, each group of tests seen failing first: server `293fe9c` (tests), `4b92308`; the agent's page `c7a3aef` (22 tests), `e42cc88`; the panel `57cb98a` (17), `c550972`; the captain app `156a61e` (31), `75f3641`; the pass of fixes after the reviews `33a2589`.
+- Commits, each group of tests seen failing first: server `293fe9c` (tests), `4b92308`; the agent's page `c7a3aef` (22 tests), `e42cc88`; the panel `57cb98a` (17), `c550972`; the captain app `156a61e` (31), `75f3641`; the fixes after the first reviews `33a2589`, after the second `db58f69`.
 - **Decided on the way:** D-074, who may add an agent and change its number, share and member of the team.
 - **Proposed, not decided:** `unconfirmedTopUpsPerHour`, 5. After so many top-ups that a captain refused or the shop cancelled, this shop waits up to an hour for this captain, and every other shop can go on. It does not stop a shop that lets each question run out: at 15 minutes each, five do not fit into an hour. Then the office stops the shop.
 - **The spec changed with the build:** an agent has no field for a person; the ledger's function takes the flag `only_what_is_owed` instead of a number; D-074; the setting and its error code. The form offers all seven days as the closed one, the drawing only three.
@@ -50,8 +50,10 @@ Ahmad gives Maher cash, confirms it on his phone and has it in his balance. Mahe
   - Panel: «المال» accepted «غير مطابق» as well as «مطابق» and is exact now; D-074 changed who adds a shop and one label; the wording of hours; choices pressed by their words.
   - Captain app: «أغلق» and «تسجيل الخروج» are the app's own words.
 - `apps/admin/acceptance/frame.spec.ts` was on `main` and expected a menu without «المال» for the accountant. D-073 gives it to them. Changed with the owner's approval on 2026-12-30 (`46ffbd8`).
-- **What the reviews found and no test had seen:** another amount could take the place of the one under the finger, in both apps; a balance that was read while news came missed its newest line; an old list of shops was shown as a new one. Each has a test now.
+- **What the reviews found and no test had seen:** another amount could take the place of the one under the finger, in both apps; a balance that was read while news came missed its newest line; an old list of shops was shown as a new one. Each has a test now. The second round, on those fixes only, found that a captain whose yes had counted could read that the shop took it back, when the answer was lost and a newer top-up came: the phone asks again with the same key now, before it says how one ended.
 - An amount field in a sheet of the panel pushed the sheet off the screen, because an `input` has a width of its own. `whole(page)` in `money.spec.ts` looks for it.
+- `pnpm check` passed whole on `db58f69`: 689 tests of the server, 25 of the agent's page, 152 of the panel, the apps and the commands. Only documents changed after it. `pnpm try money` was never run, because it needs a phone.
+- **The walk has to show:** the question while the app is open, put aside and opened again from the yellow line; an order that takes its place, and the yellow line after the receipt; no answer without internet and one when it is back; «رصيدي», one line of it, «كيف أشحن؟» and the call; by day and night and with the largest text.
 - For S-021 and S-022: the page «المال», the line sheet and the statement are made for more kinds of lines. A settlement whose debt fell is noted in the [backlog](../backlog.md).
 
 ### Plan (2026-12-30)

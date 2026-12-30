@@ -1035,7 +1035,7 @@ class CaptainSession extends ChangeNotifier {
   });
 
   /// What was received today, what of it stays, and with how many rides, by the clock of Syria. [without] a ride: as
-  /// it was before it. What stays is not known while the commission of one of them is still to come.
+  /// it was before it. What stays is not known until the server has said the commission of each.
   ({int received, int? stays, int count}) today({String? without}) {
     final done = [
       for (final ride in kept.rides)
@@ -1043,9 +1043,7 @@ class CaptainSession extends ChangeNotifier {
     ];
     final received = done.fold(0, (sum, one) => sum + (one.received ?? 0));
     final taken = done.fold(0, (sum, one) => sum + (one.commission?.amount ?? 0));
-    final waits = done.any(
-      (one) => one.commission == null && kept.steps.any((step) => step.rideId == one.id),
-    );
+    final waits = done.any((one) => one.commission == null);
     return (received: received, stays: waits ? null : received - taken, count: done.length);
   }
 

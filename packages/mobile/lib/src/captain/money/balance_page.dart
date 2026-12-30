@@ -166,8 +166,11 @@ class _BalancePageState extends State<BalancePage> {
       : standing.lasts(texts);
 
   /// What is taken when the free period is over, as far as it is announced.
-  static CommissionTerms? _termsAfterwards(Balance? statement) =>
-      statement?.announced?.lastOrNull?.terms ?? statement?.terms;
+  static CommissionTerms? _termsAfterwards(Balance? statement) {
+    final announced = statement?.announced ?? const <AnnouncedTerms>[];
+    final next = announced.where((one) => !one.isFree).firstOrNull ?? announced.lastOrNull;
+    return next?.terms ?? statement?.terms;
+  }
 
   /// What was announced, each compared with what counts before it. A change during the free period begins with its end,
   /// because until then nothing is taken.
@@ -332,7 +335,7 @@ class _WhatComes extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final next = (statement.announced ?? const []).where((one) => !one.isFree).firstOrNull;
-    final terms = next?.terms ?? _BalancePageState._termsAfterwards(statement);
+    final terms = _BalancePageState._termsAfterwards(statement);
     if (terms == null) return const SizedBox.shrink();
     return _Card(
       title: next == null ? texts.whatChangesThen : texts.whatChangesOn(syrianDayAndMonth(texts, next.from)),

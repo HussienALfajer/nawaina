@@ -83,7 +83,7 @@ function Settings({ first, again, onEnded, onChanged }: SettingsProps) {
   const [isOld, setOld] = useState(false);
   const [isNear, setNear] = useState(false);
   const { send, isBusy, failure, forgetFailure } = useSend(onEnded, ({ code }) => {
-    if (code === 'terms_too_early') setNear(true);
+    if (code === 'terms_too_early' && isOpen === 'takeBack') setNear(true);
     else if (code === 'transition_refused') {
       setOld(true);
       void again();

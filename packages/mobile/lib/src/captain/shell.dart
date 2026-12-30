@@ -22,6 +22,7 @@ import '../notice.dart';
 import '../pressable.dart';
 import '../sheet.dart';
 import '../signed_in.dart';
+import '../syrian_time.dart';
 import '../theme.dart';
 import 'captain_api.dart';
 import 'end_pages.dart';
@@ -750,7 +751,10 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
             'appeal' ||
             'sub:car:other' => texts.retriesAlone,
             'sub:papers' || 'sub:car:papers' => texts.picturesWaitHere,
-            'sub:balance' => _lastArrived(texts, _session.kept.money.at),
+            'sub:balance' => switch (_session.kept.money.at) {
+              final at? => texts.lastArrived(syrianTime(at)),
+              _ => texts.retriesAlone,
+            },
             'sub:earnings' => _lastArrived(texts, _session.income.shown?.now),
             _ => null,
           };

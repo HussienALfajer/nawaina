@@ -58,6 +58,7 @@ Before he accepts, Ahmad reads what stays with him. Afterwards exactly that was 
 - **Different from the drawing:** a balance that is low, below zero or paused stands before the announcement, because whoever gets no orders has to read why first. While it is free, «تحت الصفر» is the only filter that stays, because an old debt can still be there.
 - A phone without internet says which price it showed at a stop. That is now never below the least price that the server gave it for this ride.
 - A take-back of cheaper terms shortly before the free period ends is refused, because captains would read too late that they pay more. The panel says that, and new terms can be written instead.
+- The full check found that a sheet of the panel (S-016) stood in its place for some frames on a busy page and then jumped down to rise. A press in that moment met the page behind it and closed the sheet without an answer; `watching.spec.ts` failed on it once. The movement now begins from below at once (`ordering.css`), and `commission.spec.ts` looks at every frame.
 - Not made faster: the list of the balances takes 0.2 to 0.3 seconds with 2,000 captains and 200,000 rides (backlog).
 
 ### Plan (2026-12-30)

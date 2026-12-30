@@ -34,7 +34,7 @@ class Commission {
   bool get isFull => !isFree && amount == 0 && (limit == 'day' || limit == 'month');
 }
 
-/// Beside «عمولتنا» on a receipt.
+/// Beside our commission on a receipt.
 String commissionWords(Texts texts, Commission its) => its.isFree
     ? texts.nothingBecauseFree
     : its.isFull
@@ -49,7 +49,7 @@ extension StandingWords on BalanceStanding {
   bool get isBelowZero => _state == 'belowZero';
   bool get isPoor => isPaused || isBelowZero || _state == 'low';
 
-  /// «مجاني حتى 31 آذار».
+  /// Free, and until when if that is known.
   String freeWords(Texts texts) => switch (freeUntil) {
     final end? => texts.freeUntil(lastFreeDay(texts, end)),
     _ => texts.freeNow,

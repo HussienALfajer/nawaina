@@ -106,13 +106,21 @@ class AlarmKeeper {
   bool get isFine => _kept.fineKey != null || _kept.press == null && _alarm?.fineAt != null;
   bool get isFineHeard => _kept.fineKey == null;
 
-  HelpState get state => switch (_alarm) {
+  /// Nobody is told to hurry who has just said that all is well. What is true of the team stands below it: [news].
+  HelpState get state => switch (news) {
+    HelpState.abandoned ||
+    HelpState.unanswered ||
+    HelpState.placeless ||
+    HelpState.ringing when isFine && isFineHeard => HelpState.fine,
+    final news => news,
+  };
+
+  /// How far the call for help is, whatever the person has said since.
+  HelpState get news => switch (_alarm) {
     _ when isClosed => HelpState.closed,
     null => isOffline ? HelpState.unsent : HelpState.sending,
     _ when isOffline => HelpState.cut,
     PhoneAlarm(follower: _?) => HelpState.followed,
-    // Nobody is told to hurry who has just said that all is well.
-    _ when isFine && isFineHeard => HelpState.fine,
     PhoneAlarm(lostFollower: _?) => HelpState.abandoned,
     PhoneAlarm(isAtEverybody: true) => HelpState.unanswered,
     PhoneAlarm(hasPlace: false) => HelpState.placeless,
@@ -159,9 +167,13 @@ class AlarmKeeper {
           ..._placeOf(found),
           'takenAt': found == null ? null : _text(found.at),
         },
-        // It has waited since then, and the first time and ride count. Only where the phone is may be newer.
-        final waiting when found == null => waiting,
-        final waiting => {...waiting, ..._placeOf(found), 'takenAt': _text(found.at)},
+        // It has waited since then, and the first time and ride count. Only where the phone is may be newer. The key is
+        // another one: the first press may have arrived without an answer and be closed by now, and this one has to ring.
+        final waiting => {
+          ...waiting,
+          if (found != null) ...{..._placeOf(found), 'takenAt': _text(found.at)},
+          'key': const Uuid().v4(),
+        },
       }
       // Whoever presses again is not fine any more.
       ..fineKey = null
@@ -179,14 +191,12 @@ class AlarmKeeper {
     _hurry();
   }
 
-  /// What to tell the police: as long as an alarm is open the ride of its press, whoever drives that ride now, and
-  /// otherwise the one of this moment.
-  RideInDanger? rideOf(RideInDanger? now) {
-    if (!isOpen) return now;
-    if (_kept.ride case final ride?) return _read(ride);
-    // Pressed before the app was put on this phone again.
-    return now?.id == rideId ? now : null;
-  }
+  /// What to tell the police: the car of the press as long as the alarm is open, whoever drives that ride now. On
+  /// another ride since then it is the one that the person sits in.
+  RideInDanger? rideOf(RideInDanger? now) => switch (_kept.ride) {
+    final ride? when isOpen && (now == null || now.id == ride['id']) => _read(ride),
+    _ => now,
+  };
 
   static Map<String, dynamic> _written(RideInDanger ride) => {
     ...{'id': ride.id, 'from': ride.from.toJson(), 'to': ride.to.toJson(), 'type': ride.type.name},

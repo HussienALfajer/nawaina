@@ -277,6 +277,12 @@ class AlarmPage extends StatelessWidget {
               text: alarm.isFineHeard ? texts.fineHeard : texts.fineLater,
             ),
           ),
+        // It goes on ringing, and that stays true for somebody who is fine.
+        if (state == HelpState.fine && alarm.news != HelpState.ringing)
+          LineComes(
+            key: ValueKey(alarm.news),
+            child: Notice(kind: NoticeKind.information, text: _titleOf(alarm, alarm.news, texts)),
+          ),
         if (alarm.isRefused)
           Button(text: texts.allowPlace, kind: ButtonKind.secondary, onPress: who.allowPlace),
         TellPolice(who),
@@ -325,6 +331,19 @@ class AlarmPage extends StatelessWidget {
   }
 }
 
+/// How far a call for help is, in a few words.
+String _titleOf(AlarmKeeper alarm, HelpState state, Texts texts) => switch (state) {
+  HelpState.sending => texts.helpSending,
+  HelpState.ringing => texts.helpRinging,
+  HelpState.unanswered => alarm.lacksPlace ? texts.helpUnansweredPlaceless : texts.helpUnanswered,
+  HelpState.fine => texts.fineArrived,
+  HelpState.unsent => texts.helpUnsent,
+  HelpState.cut => texts.helpCut,
+  HelpState.followed => texts.withYouNow(alarm.follower ?? ''),
+  HelpState.abandoned => texts.helpAbandoned(alarm.lostFollower ?? ''),
+  HelpState.placeless || HelpState.closed => texts.helpPlaceless,
+};
+
 /// The large card: whether the place arrived, and whether somebody has answered.
 class _HowFar extends StatelessWidget {
   const _HowFar(this.alarm);
@@ -335,23 +354,16 @@ class _HowFar extends StatelessWidget {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
     final state = alarm.state;
-    final (title, text) = switch (state) {
-      HelpState.sending => (texts.helpSending, texts.stayOnLine),
-      HelpState.ringing => (texts.helpRinging, texts.helpRingingWhat),
-      HelpState.unanswered when alarm.lacksPlace => (texts.helpUnansweredPlaceless, _placeless(texts)),
-      HelpState.unanswered => (texts.helpUnanswered, texts.helpUnansweredWhat),
-      HelpState.fine => (texts.fineArrived, texts.fineArrivedWhat),
-      HelpState.unsent => (texts.helpUnsent, texts.helpUnsentWhat),
-      HelpState.cut => (texts.helpCut, texts.helpUnsentWhat),
-      HelpState.followed => (
-        texts.withYouNow(alarm.follower ?? ''),
-        alarm.lacksPlace ? texts.followedPlaceless : texts.followedWhat,
-      ),
-      HelpState.abandoned => (
-        texts.helpAbandoned(alarm.lostFollower ?? ''),
-        alarm.lacksPlace ? _placeless(texts) : texts.helpAbandonedWhat,
-      ),
-      HelpState.placeless || HelpState.closed => (texts.helpPlaceless, _placeless(texts)),
+    final title = _titleOf(alarm, state, texts);
+    final text = switch (state) {
+      HelpState.sending => texts.stayOnLine,
+      HelpState.ringing => texts.helpRingingWhat,
+      HelpState.fine => texts.fineArrivedWhat,
+      HelpState.unsent || HelpState.cut => texts.helpUnsentWhat,
+      HelpState.followed => alarm.lacksPlace ? texts.followedPlaceless : texts.followedWhat,
+      HelpState.unanswered when !alarm.lacksPlace => texts.helpUnansweredWhat,
+      HelpState.abandoned when !alarm.lacksPlace => texts.helpAbandonedWhat,
+      _ => _placeless(texts),
     };
     final isCalm = state == HelpState.followed || state == HelpState.fine;
     final isOffline = state == HelpState.unsent || state == HelpState.cut;

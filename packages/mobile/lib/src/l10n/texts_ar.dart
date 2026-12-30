@@ -4032,6 +4032,9 @@ class TextsAr extends Texts {
   String get helpUnanswered => 'وصل مكانك، ولم يجب أحد بعد';
 
   @override
+  String get helpUnansweredPlaceless => 'وصل نداؤك، ولم يجب أحد بعد';
+
+  @override
   String get helpUnansweredWhat => 'نرن الآن عند الفريق كله. لا تنتظرنا، اتصل بالشرطة.';
 
   @override
@@ -4068,6 +4071,12 @@ class TextsAr extends Texts {
 
   @override
   String get fineNow => 'أنا بخير الآن';
+
+  @override
+  String get fineArrived => 'وصلنا أنك بخير';
+
+  @override
+  String get fineArrivedWhat => 'يتصل بك الفريق ليتأكد منك، ثم يغلق النداء.';
 
   @override
   String get fineHeard => 'وصلنا أنك بخير. يتصل بك الفريق ليتأكد منك، ثم يغلق النداء.';
@@ -4110,6 +4119,16 @@ class TextsAr extends Texts {
   @override
   String iAmNearPlace(String place) {
     return 'أنا قرب $place.';
+  }
+
+  @override
+  String iAmAtPoint(String link) {
+    return 'أنا هنا على الخريطة: $link';
+  }
+
+  @override
+  String iAmOnWay(String from, String to) {
+    return 'أنا على الطريق من $from إلى $to.';
   }
 
   @override

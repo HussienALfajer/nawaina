@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../customer/map_scene.dart' show Spot;
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
 import '../customer/ride.dart';
@@ -204,24 +205,34 @@ class _SendPlaceToFamilyState extends State<SendPlaceToFamily> {
 
   static const _patience = Duration(seconds: 4);
 
+  /// The family may not have the app, and any browser opens this.
+  static String _pointOnMap(Spot spot) {
+    final (latitude, longitude) = (spot.latitude.toStringAsFixed(5), spot.longitude.toStringAsFixed(5));
+    return 'https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=17/$latitude/$longitude';
+  }
+
   Future<void> _send() async {
     if (_isBusy) return;
     final session = widget.session;
     final texts = Texts.of(context);
+    // The car of an open alarm may have left the ride meanwhile.
+    final danger = session.rideInDanger;
+    if (danger == null) return;
     var url = session.ride?.shareUrl;
-    if (url == null && !session.isOffline) {
+    if (url == null && session.ride?.id == danger.id && !session.isOffline) {
       setState(() => _isBusy = true);
       if (await session.share(within: _patience) case Got(:final value)) url = value;
       if (mounted) setState(() => _isBusy = false);
     }
-    final ride = session.ride;
-    if (ride?.captain == null) return;
-    final captain = ride!.captain!;
     await shareText(
       [
         texts.needHelp,
-        if (nearestPlace(session) case final place?) texts.iAmNearPlace(place),
-        texts.inThisCar(texts.carAndColour(captain.model, captain.colour), captain.plate),
+        switch ((nearestPlace(session), session.spot)) {
+          (final place?, _) => texts.iAmNearPlace(place),
+          (_, final spot?) => texts.iAmAtPoint(_pointOnMap(spot)),
+          _ => texts.iAmOnWay(danger.from.name ?? texts.placeOnMap, placeText(texts, danger.to)),
+        },
+        texts.inThisCar(texts.carAndColour(danger.model, danger.colour), danger.plate),
         if (url != null) ...[texts.followHere, url],
       ].join('\n'),
     );

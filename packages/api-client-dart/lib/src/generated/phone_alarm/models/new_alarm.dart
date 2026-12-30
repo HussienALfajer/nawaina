@@ -16,6 +16,9 @@ class NewAlarm {
     /// On which ride. The server looks for it itself when it is left out.
     required this.rideId,
 
+    /// Of the car at the press. The ride may have another one when the alarm arrives late.
+    this.plate,
+
     /// When the phone was there. Left out: at the press.
     this.takenAt,
     required this.pressedAt,
@@ -47,6 +50,7 @@ class NewAlarm {
           ? null
           : NewAlarmNoPlace.fromJson(json["noPlace"]),
       rideId: json["rideId"] as String?,
+      plate: json.containsKey("plate") ? json["plate"] as String? : null,
       takenAt: json.containsKey("takenAt")
           ? json["takenAt"] == null
                 ? null
@@ -72,6 +76,9 @@ class NewAlarm {
   /// On which ride. The server looks for it itself when it is left out.
   final String? rideId;
 
+  /// Of the car at the press. The ride may have another one when the alarm arrives late.
+  final String? plate;
+
   /// When the phone was there. Left out: at the press.
   final DateTime? takenAt;
 
@@ -85,6 +92,7 @@ class NewAlarm {
     "accuracy",
     "noPlace",
     "rideId",
+    "plate",
     "takenAt",
     "pressedAt",
     "sentAt",
@@ -99,6 +107,7 @@ class NewAlarm {
     "accuracy": this.accuracy,
     "noPlace": this.noPlace?.toJson(),
     "rideId": this.rideId,
+    if (this.plate != null) "plate": this.plate,
     if (this.takenAt != null)
       "takenAt": this.takenAt?.toUtc().toIso8601String(),
     "pressedAt": this.pressedAt.toUtc().toIso8601String(),

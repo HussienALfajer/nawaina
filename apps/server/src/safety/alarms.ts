@@ -21,6 +21,10 @@ const LOOK_EVERY_MS = 1_000;
 const TIDY_EVERY_MS = 60 * 60_000;
 /** After so long without a sign of life the follower is gone, and it rings at everybody (AC-6). */
 const FOLLOWER_AWAY_SECONDS = 60;
+/** This server, or its database, was away when nothing was looked at for so long, and no panel could report. */
+const AWAY_AFTER_MS = 8_000;
+/** So long afterwards no follower counts as gone: a panel says every few seconds that it is there. */
+const PANELS_COME_BACK_MS = 15_000;
 /** A phone that was without internet may tell later. What it says about older things is not believed. */
 const OLDEST_SECONDS = 30 * 86_400;
 
@@ -34,7 +38,11 @@ export type SentPlace = {
   takenAt: string;
   sentAt: string;
 };
-export type Press = SentPlace & { rideId: string | null; pressedAt: string };
+export type Press = SentPlace & {
+  rideId: string | null;
+  pressedAt: string;
+  plate?: string | null | undefined;
+};
 
 export const noAlarm = () => new ProblemError(404, 'not_found', 'There is no such alarm');
 
@@ -76,6 +84,8 @@ export class Alarms implements OnApplicationBootstrap, OnModuleDestroy {
   #timer: NodeJS.Timeout | undefined;
   #running: Promise<void> | undefined;
   #tidied = 0;
+  #lookedAt = 0;
+  #judgesFollowersFrom = 0;
 
   constructor(@Inject(Database) database: Database) {
     this.#database = database;
@@ -98,12 +108,17 @@ export class Alarms implements OnApplicationBootstrap, OnModuleDestroy {
     try {
       const open = await this.#database
         .selectFrom('alarms')
-        .select('id')
+        .select(['id', 'state'])
         .where('state', '<>', 'closed')
         // Nothing is left to decide for one that rings at everybody.
         .where((eb) => eb.or([eb('state', '=', 'followed'), eb('everybody_at', 'is', null)]))
         .execute();
-      for (const { id } of open) {
+      if (Date.now() - this.#lookedAt > AWAY_AFTER_MS) {
+        this.#judgesFollowersFrom = Date.now() + PANELS_COME_BACK_MS;
+      }
+      this.#lookedAt = Date.now();
+      for (const { id, state } of open) {
+        if (state === 'followed' && Date.now() < this.#judgesFollowersFrom) continue;
         // One that fails does not hold up the others.
         await this.#database
           .transaction()
@@ -174,7 +189,7 @@ export class Alarms implements OnApplicationBootstrap, OnModuleDestroy {
         await savePlace(trx, open.id, now, asked);
         return { alarmId: open.id };
       }
-      const ride = await rideAtThePress(trx, { personId, side }, asked.rideId);
+      const ride = await rideAtThePress(trx, { personId, side }, asked);
       const alarm = await trx
         .insertInto('alarms')
         .values({
@@ -249,14 +264,35 @@ export class Alarms implements OnApplicationBootstrap, OnModuleDestroy {
 }
 
 /** The ride that the phone named when it is theirs, or else the one that they are on. Without a captain it is none. */
-async function rideAtThePress(trx: Trx, { personId, side }: Who, rideId: string | null) {
+async function rideAtThePress(
+  trx: Trx,
+  { personId, side }: Who,
+  { rideId, plate }: Pick<Press, 'rideId' | 'plate'>,
+) {
   const mine = trx
     .selectFrom('rides')
     .select(['id', 'customer_id', 'captain_id', 'car_type', 'car_model', 'car_colour', 'car_plate'])
-    .where(side === 'customer' ? 'customer_id' : 'captain_id', '=', personId)
-    .where('captain_id', 'is not', null);
+    .where(side === 'customer' ? 'customer_id' : 'captain_id', '=', personId);
   const named = rideId ? await mine.where('id', '=', rideId).executeTakeFirst() : undefined;
-  return named ?? (await mine.where('state', 'in', [...DRIVEN]).executeTakeFirst());
+  if (named && plate && named.car_plate !== plate) {
+    // The press waited on the phone, and meanwhile this captain left and the ride may have another one.
+    const then = await trx
+      .selectFrom('ride_events as e')
+      .innerJoin('captains as k', 'k.id', 'e.captain_id')
+      .select(['k.id as captain_id', 'k.vehicle_type as car_type', 'k.model as car_model'])
+      .select(['k.colour as car_colour', 'k.plate as car_plate'])
+      .where('e.ride_id', '=', named.id)
+      .where('e.kind', '=', 'accepted')
+      .where('k.plate', '=', plate)
+      .orderBy('e.id', 'desc')
+      .executeTakeFirst();
+    if (then) return { ...named, ...then };
+  }
+  if (named?.captain_id) return named;
+  return mine
+    .where('captain_id', 'is not', null)
+    .where('state', 'in', [...DRIVEN])
+    .executeTakeFirst();
 }
 
 async function savePlace(trx: Trx, alarmId: string, now: Date, sent: SentPlace): Promise<void> {

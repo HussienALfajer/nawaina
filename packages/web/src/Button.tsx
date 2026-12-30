@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon } from './Icon.tsx';
+import { Icon, type IconName } from './Icon.tsx';
 import { Noon, OnTheRoad } from './Noon.tsx';
 import { Text } from './Text.tsx';
 
@@ -8,6 +8,8 @@ type Props = {
   onPress: () => void;
   /** `main` is yellow and stands once on a screen; `onBrand` is the one for a yellow area. */
   kind?: 'main' | 'onBrand' | 'secondary' | 'danger' | 'call' | 'quiet';
+  /** What stands in the circle, where the arrow does not say what happens. */
+  icon?: IconName;
   /** The application is working on it: the noon fills in place of the arrow. Whoever is asked sends once. */
   busy?: boolean;
   /** What has to be chosen first. The button says it in place of its own words. */
@@ -16,7 +18,15 @@ type Props = {
   offline?: boolean;
 };
 
-export function Button({ children, onPress, kind = 'main', busy = false, missing, offline = false }: Props) {
+export function Button({
+  children,
+  onPress,
+  kind = 'main',
+  icon = kind === 'call' ? 'call' : 'forward',
+  busy = false,
+  missing,
+  offline = false,
+}: Props) {
   const reason = busy ? undefined : offline ? <Text id="waitsForInternet" /> : missing || undefined;
   return (
     // Not `disabled`: that would take the keyboard's place on the page away.
@@ -30,9 +40,7 @@ export function Button({ children, onPress, kind = 'main', busy = false, missing
     >
       <span>{reason ?? children}</span>
       {!reason && (busy || kind !== 'quiet') && (
-        <span className="circle">
-          {busy ? <Noon /> : <Icon name={kind === 'call' ? 'call' : 'forward'} />}
-        </span>
+        <span className="circle">{busy ? <Noon /> : <Icon name={icon} />}</span>
       )}
     </button>
   );

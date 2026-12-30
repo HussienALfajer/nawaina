@@ -2846,7 +2846,7 @@ button.row-link {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .ride-person > :is(.hidden-number, .shown-number) {
+  .ride-person > :is(.hidden-number, .shown-number, .alarm-number) {
     grid-column: 2;
     justify-self: start;
   }
@@ -3265,6 +3265,25 @@ button.alarm-bar {
   font-weight: 700;
 }
 
+.week-shift {
+  container-type: inline-size;
+}
+
+.week-shift .week-short,
+.week-words {
+  display: none;
+}
+
+@container (width < 136px) {
+  .week-shift small {
+    display: none;
+  }
+
+  .week-shift .week-short {
+    display: block;
+  }
+}
+
 :is(.week-gap, .week-shift):disabled {
   cursor: default;
 }
@@ -3282,6 +3301,7 @@ button.alarm-bar {
   font: var(--type-small);
   font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .shift-fields {
@@ -3369,8 +3389,27 @@ button.alarm-bar {
     gap: 6px;
   }
 
-  .week-shift small {
+  .week-shift :is(small, .week-short) {
     display: none;
+  }
+
+  .week-words {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    gap: 0 var(--space-near);
+    color: var(--soft);
+    font: var(--type-small);
+  }
+
+  .week-words b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  /* Who needs help and how to call them stand before the map. */
+  .alarm-parts > .ride-side {
+    order: -1;
   }
 
   .shift-fields {

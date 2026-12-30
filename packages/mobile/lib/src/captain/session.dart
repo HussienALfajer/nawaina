@@ -732,6 +732,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
     if (offer == null || isAccepting) return;
     isAccepting = true;
     trouble = null;
+    // The next ride is on its way, and nothing stands before it.
+    left = null;
     _tell();
     final key = _acceptKeys[offer.id] ??= const Uuid().v4();
     final answer = _heard(await api.accept(offer.id, key: key));
@@ -1035,11 +1037,19 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
   @override
   bool get isCustomer => false;
   @override
-  Spot? get spot => here;
+  Spot? get spot => switch (_found) {
+    final found? when clock.now().difference(found.at) <= WhoMayNeedHelp.placeHolds => found.spot,
+    _ => null,
+  };
+  @override
+  void findPlace() {
+    // At work the phone says all the time where it is, and otherwise from the press on.
+  }
   @override
   Widget? get family => null;
   @override
-  RideInDanger? get rideInDanger {
+  RideInDanger? get rideInDanger => alarm.rideOf(_rideNow);
+  RideInDanger? get _rideNow {
     final (ride, car) = (_shown, this.car);
     if (ride == null || car == null || !ride.stage.isOn && ride.id != alarm.rideId) return null;
     return (

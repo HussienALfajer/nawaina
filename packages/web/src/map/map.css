@@ -224,12 +224,15 @@ button.map-mark::before {
 
 .map-mark[data-kind="alarm"] {
   z-index: 2;
+}
+
+.map-mark[data-kind="alarm"]:not([data-stale="true"]) {
   color: var(--on-dark);
   background: var(--danger);
   box-shadow: 0 0 0 3px var(--on-dark);
 }
 
-.map-mark[data-kind="alarm"]::after {
+.map-mark[data-kind="alarm"]:not([data-stale="true"])::after {
   position: absolute;
   inset: -3px;
   border: 3px solid var(--danger);
@@ -265,7 +268,7 @@ button.map-mark::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .map-mark[data-kind="alarm"]::after {
+  .map-mark[data-kind="alarm"]:not([data-stale="true"])::after {
     animation: none;
   }
 }

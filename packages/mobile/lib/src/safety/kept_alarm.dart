@@ -10,6 +10,9 @@ class KeptAlarm {
   /// A press that nobody has answered yet: its key, and what is sent with it.
   Map<String, dynamic>? press;
 
+  /// The ride of the press with its car, as the phone knew them then. Null outside a ride.
+  Map<String, dynamic>? ride;
+
   /// The key of «all is well», as long as nobody has answered it.
   String? fineKey;
 
@@ -18,12 +21,15 @@ class KeptAlarm {
 
   void read(dynamic json) {
     press = (json as Map)['press'] as Map<String, dynamic>?;
+    ride = json['ride'] as Map<String, dynamic>?;
     fineKey = json['fineKey'] as String?;
     alarm = json['alarm'] as Map<String, dynamic>?;
   }
 
   Future<void> keep() => _shelf.write(
     name,
-    press == null && alarm == null ? null : {'press': press, 'fineKey': fineKey, 'alarm': alarm},
+    press == null && alarm == null
+        ? null
+        : {'press': press, 'ride': ride, 'fineKey': fineKey, 'alarm': alarm},
   );
 }

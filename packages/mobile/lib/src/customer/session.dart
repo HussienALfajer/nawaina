@@ -164,11 +164,17 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
   bool get isCustomer => true;
   @override
   Spot? get spot => switch (whereabouts) {
-    Here(:final spot) => spot,
+    Here(:final spot) when !_isOlderThan(WhoMayNeedHelp.placeHolds) => spot,
     _ => null,
   };
   @override
-  RideInDanger? get rideInDanger => switch (ride) {
+  void findPlace() {
+    if (!isLooking) unawaited(locate());
+  }
+
+  @override
+  RideInDanger? get rideInDanger => alarm.rideOf(_rideNow);
+  RideInDanger? get _rideNow => switch (ride) {
     CustomerRide(:final id, :final from, :final to, :final type, :final stage, captain: final captain?)
         when stage.hasCaptain || id == alarm.rideId =>
       (

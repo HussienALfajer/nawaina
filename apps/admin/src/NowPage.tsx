@@ -95,6 +95,7 @@ function Live({ live, seesCaptains }: { live: LiveMap; seesCaptains: boolean }) 
               ...{ id: alarm.id, at: alarm.place, kind: 'alarm', icon: 'emergency' },
               name: textOf('alarmFrom', { name: alarm.name }),
               label: alarm.name,
+              isStale: isStale(alarm),
               onPress: () => goTo(`/alarms/${alarm.id}`),
             },
           ]

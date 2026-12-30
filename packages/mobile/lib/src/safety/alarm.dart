@@ -6,8 +6,21 @@ import 'package:uuid/uuid.dart';
 
 import '../api.dart';
 import '../customer/map_scene.dart' show Spot;
+import '../customer/places.dart' show Place;
+import '../customer/ride.dart' show CarType;
 import '../person_api.dart';
 import 'kept_alarm.dart';
+
+/// The ride somebody is on, as far as the police and the family have to know it.
+typedef RideInDanger = ({
+  String id,
+  Place from,
+  Place to,
+  CarType type,
+  String model,
+  String colour,
+  String plate,
+});
 
 /// How far a call for help is, in the words of its page.
 enum HelpState {
@@ -22,6 +35,9 @@ enum HelpState {
 
   /// Nobody has answered, and it rings at everybody.
   unanswered,
+
+  /// The person said that all is well, and the team has heard it. Nobody follows it yet.
+  fine,
 
   /// Whoever followed it is gone, and it rings at everybody.
   abandoned,
@@ -95,9 +111,11 @@ class AlarmKeeper {
     null => isOffline ? HelpState.unsent : HelpState.sending,
     _ when isOffline => HelpState.cut,
     PhoneAlarm(follower: _?) => HelpState.followed,
+    // Nobody is told to hurry who has just said that all is well.
+    _ when isFine && isFineHeard => HelpState.fine,
     PhoneAlarm(lostFollower: _?) => HelpState.abandoned,
-    PhoneAlarm(hasPlace: false) => HelpState.placeless,
     PhoneAlarm(isAtEverybody: true) => HelpState.unanswered,
+    PhoneAlarm(hasPlace: false) => HelpState.placeless,
     _ => HelpState.ringing,
   };
 
@@ -126,17 +144,24 @@ class AlarmKeeper {
   }
 
   /// The police are called. Everything here counts at once: the dialler must not wait for any of it.
-  void press({required String? rideId}) {
+  void press(RideInDanger? ride) {
     final now = clock.now();
     if (isClosed) _alarm = null;
+    if (!isOpen) _kept.ride = ride == null ? null : _written(ride);
     final found = isRefused ? null : _found;
     _kept
-      ..press = {
-        'key': const Uuid().v4(),
-        'rideId': rideId,
-        'pressedAt': _text(now),
-        ..._placeOf(found),
-        'takenAt': found == null ? null : _text(found.at),
+      ..press = switch (_kept.press) {
+        null => {
+          'key': const Uuid().v4(),
+          'rideId': ride?.id,
+          'plate': ride?.plate,
+          'pressedAt': _text(now),
+          ..._placeOf(found),
+          'takenAt': found == null ? null : _text(found.at),
+        },
+        // It has waited since then, and the first time and ride count. Only where the phone is may be newer.
+        final waiting when found == null => waiting,
+        final waiting => {...waiting, ..._placeOf(found), 'takenAt': _text(found.at)},
       }
       // Whoever presses again is not fine any more.
       ..fineKey = null
@@ -154,12 +179,36 @@ class AlarmKeeper {
     _hurry();
   }
 
+  /// What to tell the police: as long as an alarm is open the ride of its press, whoever drives that ride now, and
+  /// otherwise the one of this moment.
+  RideInDanger? rideOf(RideInDanger? now) {
+    if (!isOpen) return now;
+    if (_kept.ride case final ride?) return _read(ride);
+    // Pressed before the app was put on this phone again.
+    return now?.id == rideId ? now : null;
+  }
+
+  static Map<String, dynamic> _written(RideInDanger ride) => {
+    ...{'id': ride.id, 'from': ride.from.toJson(), 'to': ride.to.toJson(), 'type': ride.type.name},
+    ...{'model': ride.model, 'colour': ride.colour, 'plate': ride.plate},
+  };
+  static RideInDanger _read(Map<String, dynamic> ride) => (
+    id: ride['id'] as String,
+    from: Place.fromJson(ride['from'] as Map<String, dynamic>),
+    to: Place.fromJson(ride['to'] as Map<String, dynamic>),
+    type: CarType.of(ride['type']),
+    model: ride['model'] as String,
+    colour: ride['colour'] as String,
+    plate: ride['plate'] as String,
+  );
+
   /// The person has read that it is closed.
   void forget() {
     if (!isClosed) return;
     _alarm = null;
     _kept
       ..alarm = null
+      ..ride = null
       ..fineKey = null;
     unawaited(_kept.keep());
     onChanged();
@@ -228,7 +277,9 @@ class AlarmKeeper {
       case Refused(:final problem) when problem.status == 404:
         // The server knows nothing of it any more.
         _alarm = _kept.alarm = null;
-        _kept.fineKey = null;
+        _kept
+          ..ride = null
+          ..fineKey = null;
         unawaited(_kept.keep());
         _timer?.cancel();
         onChanged();
@@ -262,7 +313,7 @@ class AlarmKeeper {
         break;
       case Failed():
         // Nothing may keep a call for help on the phone: the next try is a press of its own.
-        _kept.press = {...press, 'key': const Uuid().v4()};
+        _kept.press = {..._kept.press!, 'key': const Uuid().v4()};
         unawaited(_kept.keep());
     }
   }

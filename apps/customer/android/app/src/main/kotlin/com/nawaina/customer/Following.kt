@@ -29,9 +29,17 @@ object Following {
     private var channel: MethodChannel? = null
     private val locations by lazy { context.getSystemService(LocationManager::class.java) }
 
-    /** The running app, with a screen or without one. */
-    var engine: FlutterEngine? = null
-        private set
+    /** The running app, with a screen or without one, and the screen that made it or took it over last. */
+    private var engine: FlutterEngine? = null
+    private var screen: Any? = null
+
+    /**
+     * What a new screen goes on with: the app that asks for help, or one that was left without a screen. Not the app of
+     * a screen that is still going away, because that one ends it.
+     */
+    val running get() = engine.takeIf { isOn || screen == null }
+
+    fun keeps(asked: FlutterEngine?) = isOn && asked != null && asked === engine
     var isOn = false
         private set
 
@@ -52,14 +60,18 @@ object Following {
         }
     }
 
-    fun attach(running: FlutterEngine, location: MethodChannel, application: Context) {
+    fun attach(shown: Any, running: FlutterEngine, location: MethodChannel, application: Context) {
         context = application
+        screen = shown
         engine = running
         channel = location
     }
 
-    /** The app was closed, and nobody is asked for help. The activity ends the engine. */
-    fun letGo() {
+    /** This screen is gone. When nobody is asked for help it ends the app with it. */
+    fun leave(shown: Any) {
+        if (screen !== shown) return
+        screen = null
+        if (isOn) return
         channel = null
         engine = null
     }

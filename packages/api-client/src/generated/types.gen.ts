@@ -1917,6 +1917,10 @@ export type NewAlarm = {
      */
     rideId: string | null;
     /**
+     * Of the car at the press. The ride may have another one when the alarm arrives late.
+     */
+    plate?: string | null;
+    /**
      * When the phone was there. Left out: at the press.
      */
     takenAt?: string | null;

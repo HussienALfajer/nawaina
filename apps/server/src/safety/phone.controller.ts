@@ -29,6 +29,11 @@ const NewAlarm = z
       .uuid()
       .nullable()
       .describe('On which ride. The server looks for it itself when it is left out.'),
+    plate: z
+      .string()
+      .max(40)
+      .nullish()
+      .describe('Of the car at the press. The ride may have another one when the alarm arrives late.'),
     takenAt: Moment.nullish().describe('When the phone was there. Left out: at the press.'),
     pressedAt: Moment,
     sentAt: SENT,

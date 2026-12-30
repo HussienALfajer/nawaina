@@ -156,6 +156,9 @@ export function Duty({ person, onEnded, onChanged, say }: Props) {
                     <small>
                       <Text id="fromTo" values={{ from: clock(from), to: hourOf(to) }} />
                     </small>
+                    <small className="week-short" dir="ltr">
+                      {from}–{to}
+                    </small>
                   </button>
                 ))}
                 {day === now.weekday && (
@@ -168,6 +171,14 @@ export function Duty({ person, onEnded, onChanged, say }: Props) {
                   </span>
                 )}
               </div>
+              {/* A phone has no room for the hours in the blocks. A screen reader hears them there. */}
+              <p className="week-words" aria-hidden="true">
+                {pieces.map(({ from, to, shift }) => (
+                  <span key={`${shift.id} ${from}`}>
+                    <b>{shift.name}</b> <Text id="fromTo" values={{ from: clock(from), to: hourOf(to) }} />
+                  </span>
+                ))}
+              </p>
             </section>
           );
         })}

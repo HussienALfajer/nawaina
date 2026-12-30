@@ -157,7 +157,14 @@ export function Family({ token }: { token: string }) {
       </header>
       <Pages name={page} change={change}>
         {ride && person && page === 'live' && (
-          <OnTheWay ride={ride} at={seen.at} person={person} online={online && !seen.failed} call={call} />
+          <OnTheWay
+            ride={ride}
+            at={seen.at}
+            person={person}
+            isOffline={!online}
+            failed={Boolean(seen.failed)}
+            call={call}
+          />
         )}
         {ride && person && page === 'arrived' && (
           <main className="family-arrived on-brand">
@@ -274,10 +281,12 @@ type OnTheWayProps = {
   ride: SharedRide;
   at: number;
   person: Person;
-  online: boolean;
+  /** The browser says that it has no line, or the last request came back with nothing. */
+  isOffline: boolean;
+  failed: boolean;
   call: React.ReactNode;
 };
-function OnTheWay({ ride, at, person, online, call }: OnTheWayProps) {
+function OnTheWay({ ride, at, person, isOffline, failed, call }: OnTheWayProps) {
   const { captain, state } = ride;
   // How long ago something was, by the clock of the server and what has passed here since.
   const [now, setNow] = useState(() => performance.now());
@@ -325,9 +334,9 @@ function OnTheWay({ ride, at, person, online, call }: OnTheWayProps) {
             )}
           </p>
         </div>
-        {!online && sinceAnswer > 2 * ASK_EVERY_MS ? (
+        {isOffline || (failed && sinceAnswer > 2 * ASK_EVERY_MS) ? (
           <Notice kind="offline">
-            <Text id="offline" values={{ ago: timeAgo(sinceAnswer) }} />
+            <Text id="offline" values={{ ago: timeAgo(ago ?? sinceAnswer) }} />
           </Notice>
         ) : isStale ? (
           <Notice kind="warning">
@@ -336,11 +345,13 @@ function OnTheWay({ ride, at, person, online, call }: OnTheWayProps) {
         ) : (
           <p className="family-fresh" data-has-place={ago !== undefined}>
             <i />
-            {ago === undefined ? (
-              <Text id="noPlaceYet" />
-            ) : (
-              <Text id="fresh" values={{ ago: timeAgo(ago) }} />
-            )}
+            <span>
+              {ago === undefined ? (
+                <Text id="noPlaceYet" />
+              ) : (
+                <Text id="fresh" values={{ ago: timeAgo(ago) }} />
+              )}
+            </span>
           </p>
         )}
         {captain && (

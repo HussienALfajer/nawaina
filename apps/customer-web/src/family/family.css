@@ -80,7 +80,7 @@
 .family-map {
   flex: 1 0 auto;
   display: grid;
-  min-block-size: min(38dvh, 360px);
+  min-block-size: clamp(220px, 38dvh, 360px);
 }
 
 .family-map > .city-map {
@@ -127,8 +127,8 @@
 }
 
 .family-car {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-near) var(--space-close);
   align-items: center;
   padding: var(--space-near);
@@ -138,6 +138,7 @@
 
 .family-face {
   display: grid;
+  flex: none;
   place-items: center;
   inline-size: var(--size-avatar);
   block-size: var(--size-avatar);
@@ -147,8 +148,11 @@
   font: var(--type-strong);
 }
 
+/* With enlarged text the plate takes a line of its own. */
 .family-car > div {
   display: grid;
+  flex: 1 1 5rem;
+  min-inline-size: 0;
 }
 
 .family-car > div > b {
@@ -171,7 +175,7 @@
 .family-car > p {
   display: flex;
   flex-wrap: wrap;
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
   gap: var(--space-tight) var(--space-near);
   justify-content: space-between;
 }

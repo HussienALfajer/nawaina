@@ -639,7 +639,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       'sos' => AlarmPage(who: session, onBack: _leaveHelp),
       'left' => LeftPage(session: session),
       'go' => GoPage(session: session, ride: session.ride!, onHelp: help),
-      'arrived' => ArrivedPage(session: session, ride: session.ride!),
+      'arrived' => ArrivedPage(session: session, ride: session.ride!, onHelp: help),
       'riding' => RidingPage(session: session, ride: session.ride!, onHelp: help),
       'cash' => CashPage(session: session, ride: session.ride!, onHelp: help),
       'fin' => FinishedPage(

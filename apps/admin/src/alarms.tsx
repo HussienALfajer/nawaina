@@ -15,8 +15,6 @@ import { Text, textOf } from './texts.ts';
 
 export const followsAlarms = ({ permissions }: StaffPerson) => permissions.includes('followAlarms');
 
-/** One for each open page. The server counts it as closed when nothing is heard of it. */
-const panelId = crypto.randomUUID();
 /** With so many signs of life unanswered the panel cannot be reached, also when the browser believes in its line. */
 const LOST_AFTER_MS = 12_000;
 
@@ -39,6 +37,8 @@ export function useOpenAlarms(person: StaffPerson, onEnded: () => void) {
   latest.current = { hasSound, onEnded };
   const heardAt = useRef(performance.now());
   const isHere = useRef(false);
+  /** One for each open page and person. The server counts it as closed when nothing is heard of it. */
+  const panelId = useRef('');
 
   const hear = useCallback((next: AlarmNews) => {
     heardAt.current = performance.now();
@@ -49,7 +49,11 @@ export function useOpenAlarms(person: StaffPerson, onEnded: () => void) {
   const beat = useCallback(async () => {
     const answer = await ask((signal) =>
       showPresence({
-        ...{ body: { panelId, hasSound: latest.current.hasSound }, query: { byItself: 'true' }, signal },
+        ...{
+          body: { panelId: panelId.current, hasSound: latest.current.hasSound },
+          query: { byItself: 'true' },
+          signal,
+        },
         headers: { 'Idempotency-Key': crypto.randomUUID() },
       }),
     );
@@ -60,20 +64,24 @@ export function useOpenAlarms(person: StaffPerson, onEnded: () => void) {
     else if (performance.now() - heardAt.current > LOST_AFTER_MS) setLost(true);
   }, [hear]);
 
+  const { id } = person;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a colleague who signs in on the same page has a panel of their own
   useEffect(() => {
     if (!isOn) return;
+    const mine = crypto.randomUUID();
+    panelId.current = mine;
     isHere.current = true;
     heardAt.current = performance.now();
     void beat();
     const worker = new Worker(new URL('./beat.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = () => void beat();
-    const stream = new EventSource('/v1/admin/alarms/live');
+    const stream = new EventSource('/v1/admin/alarms/live?byItself=true');
     stream.addEventListener('state', ({ data }) => hear(JSON.parse(data)));
     const now = () => void beat();
     // The page may come back from the memory of the browser, and is here again.
     const leave = () => {
       void leavePanel({
-        ...{ body: { panelId }, keepalive: true },
+        ...{ body: { panelId: mine }, keepalive: true },
         headers: { 'Idempotency-Key': crypto.randomUUID() },
       }).catch(() => {});
     };
@@ -91,7 +99,7 @@ export function useOpenAlarms(person: StaffPerson, onEnded: () => void) {
       leave();
       setNews(undefined);
     };
-  }, [isOn, beat, hear]);
+  }, [isOn, id, beat, hear]);
   // Whether it can be heard counts at once: a silent panel makes everybody ring.
   // biome-ignore lint/correctness/useExhaustiveDependencies: another sound is why it is said again
   useEffect(() => {

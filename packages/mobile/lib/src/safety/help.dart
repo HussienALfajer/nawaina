@@ -9,7 +9,6 @@ import '../customer/map_scene.dart' show Spot;
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
 import '../customer/places.dart';
-import '../customer/ride.dart' show CarType;
 import '../customer/ride_page.dart' show Plate;
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -21,17 +20,6 @@ import '../syrian_time.dart';
 import '../theme.dart';
 import 'alarm.dart';
 
-/// The ride somebody is on, as far as the police and the family have to know it.
-typedef RideInDanger = ({
-  String id,
-  Place from,
-  Place to,
-  CarType type,
-  String model,
-  String colour,
-  String plate,
-});
-
 /// Whoever holds this phone, a customer or a captain: what the button of emergencies needs to know of them.
 abstract interface class WhoMayNeedHelp implements Listenable {
   AlarmKeeper get alarm;
@@ -42,11 +30,17 @@ abstract interface class WhoMayNeedHelp implements Listenable {
   bool get isOffline;
   bool get isCustomer;
 
-  /// Where the phone is, as far as it knows.
+  /// Where the phone is. Null when it knows only where it was: a wrong place is worse for the police than none.
   Spot? get spot;
+
+  /// How long that holds. In a minute a car is somewhere else.
+  static const placeHolds = Duration(minutes: 1);
+
+  /// Looks for the phone, because somebody may have to say where they are.
+  void findPlace();
   PlaceList get places;
 
-  /// Null where nobody sits in a car with somebody else, or is on the way to that.
+  /// During an alarm the one of its press. Null where nobody sits in a car with somebody else, or is on the way to that.
   RideInDanger? get rideInDanger;
 
   /// Sends the place to the family. Only a customer has that.
@@ -64,6 +58,7 @@ class HelpButton extends StatelessWidget {
 
   /// The room that a title beside it leaves free.
   static const room = 58.0;
+  static const size = 50.0;
 
   @override
   Widget build(BuildContext context) {
@@ -74,8 +69,8 @@ class HelpButton extends StatelessWidget {
       onPress: onPress,
       corners: const BorderRadius.all(LookCorner.full),
       child: Container(
-        width: 50,
-        height: 50,
+        width: size,
+        height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -97,7 +92,7 @@ class HelpButton extends StatelessWidget {
 
 /// Opens the phone with the number of the police, and tells the team where this phone is. The call waits for nothing.
 void callPolice(WhoMayNeedHelp who) {
-  who.alarm.press(rideId: who.rideInDanger?.id);
+  who.alarm.press(who.rideInDanger);
   unawaited(HapticFeedback.heavyImpact());
   if (who.policePhone case final number?) unawaited(dial(number));
 }
@@ -105,6 +100,7 @@ void callPolice(WhoMayNeedHelp who) {
 /// Asks whether somebody is in danger. True when the police were called.
 Future<bool> askForHelp(BuildContext context, WhoMayNeedHelp who) async {
   final texts = Texts.of(context);
+  who.findPlace();
   final hasCalled = await showSheet<bool>(
     context,
     title: texts.inDanger,
@@ -273,7 +269,7 @@ class AlarmPage extends StatelessWidget {
       ],
       children: [
         LineComes(key: ValueKey(state), child: _HowFar(alarm)),
-        if (alarm.isFine)
+        if (alarm.isFine && state != HelpState.fine)
           LineComes(
             key: ValueKey('fine ${alarm.isFineHeard}'),
             child: Notice(
@@ -342,7 +338,9 @@ class _HowFar extends StatelessWidget {
     final (title, text) = switch (state) {
       HelpState.sending => (texts.helpSending, texts.stayOnLine),
       HelpState.ringing => (texts.helpRinging, texts.helpRingingWhat),
+      HelpState.unanswered when alarm.lacksPlace => (texts.helpUnansweredPlaceless, _placeless(texts)),
       HelpState.unanswered => (texts.helpUnanswered, texts.helpUnansweredWhat),
+      HelpState.fine => (texts.fineArrived, texts.fineArrivedWhat),
       HelpState.unsent => (texts.helpUnsent, texts.helpUnsentWhat),
       HelpState.cut => (texts.helpCut, texts.helpUnsentWhat),
       HelpState.followed => (
@@ -355,9 +353,9 @@ class _HowFar extends StatelessWidget {
       ),
       HelpState.placeless || HelpState.closed => (texts.helpPlaceless, _placeless(texts)),
     };
-    final isFollowed = state == HelpState.followed;
+    final isCalm = state == HelpState.followed || state == HelpState.fine;
     final isOffline = state == HelpState.unsent || state == HelpState.cut;
-    final (ground, words, circle, sign) = isFollowed
+    final (ground, words, circle, sign) = isCalm
         ? (colours.goodGround, colours.ink, LookColours.day.onBrand, LookColours.day.brand)
         : isOffline
         ? (colours.offline, colours.onOffline, colours.onOffline, colours.offline)
@@ -376,7 +374,7 @@ class _HowFar extends StatelessWidget {
             children: [
               ExcludeSemantics(
                 child: _Sign(
-                  isFollowed
+                  isCalm
                       ? LookIcons.check
                       : isOffline
                       ? LookIcons.offline

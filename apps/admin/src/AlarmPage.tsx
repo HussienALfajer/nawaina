@@ -196,7 +196,7 @@ function One({ alarm, again, onEnded }: OneProps) {
           </p>
         </div>
         {state === 'ringing' ? (
-          <Button kind="secondary" busy={following.isBusy} offline={!online} onPress={follow}>
+          <Button busy={following.isBusy} offline={!online} onPress={follow}>
             <Text id="iFollowIt" />
           </Button>
         ) : (
@@ -224,7 +224,6 @@ function One({ alarm, again, onEnded }: OneProps) {
           />
         </Notice>
       )}
-      {state === 'ringing' && alarm.everybodyWhy && <Everybody alarm={alarm} />}
       {state !== 'closed' && alarm.noPlace && !alarm.place && (
         <Notice kind="warning">
           <Text id={alarm.noPlace === 'refused' ? 'placeRefused' : 'placeUnknown'} />
@@ -235,7 +234,7 @@ function One({ alarm, again, onEnded }: OneProps) {
           <Text id={side === 'customer' && isWoman ? 'sheWroteFine' : 'heWroteFine'} values={{ name }} />
         </Notice>
       )}
-      <div className="ride-parts">
+      <div className="ride-parts alarm-parts">
         {(alarm.place || alarm.car?.place) && <Where alarm={alarm} name={name} now={now} />}
         <div className="ride-side">
           <div className="card people">
@@ -244,7 +243,7 @@ function One({ alarm, again, onEnded }: OneProps) {
             ))}
           </div>
           {alarm.policePhone && state !== 'closed' && (
-            <Button kind="call" onPress={() => location.assign(`tel:${alarm.policePhone}`)}>
+            <Button kind="danger" icon="call" onPress={() => location.assign(`tel:${alarm.policePhone}`)}>
               <Text id="callPolice" />
             </Button>
           )}
@@ -265,6 +264,7 @@ function One({ alarm, again, onEnded }: OneProps) {
           )}
         </div>
       </div>
+      {state === 'ringing' && alarm.everybodyWhy && <Everybody alarm={alarm} />}
       <Sheet isOpen={isAsked} title={<Text id="howDidItEnd" />} onClose={() => setAsked(false)}>
         {isAsked && (
           <Question
@@ -284,6 +284,7 @@ function One({ alarm, again, onEnded }: OneProps) {
 
 /** Why it rings at everybody, and what the panel of each of them does. */
 function Everybody({ alarm: { everybodyWhy, lostFollower, people } }: { alarm: Alarm }) {
+  const isHeard = people.some(({ panel }) => panel === 'open');
   return (
     <div className="alarm-everybody" role="status">
       <b>
@@ -291,7 +292,8 @@ function Everybody({ alarm: { everybodyWhy, lostFollower, people } }: { alarm: A
           <Text id="why_follower_gone" values={{ name: lostFollower ?? '' }} />
         ) : (
           <Text id={everybodyWhy === 'no_answer' ? 'why_no_answer' : 'why_nobody_on_duty'} />
-        )}
+        )}{' '}
+        <Text id={isHeard ? 'ringsAtEverybody' : 'nobodyHears'} />
       </b>
       <div className="alarm-people">
         {people.map(({ name, isOnDuty, panel, isMe }) => {
@@ -351,8 +353,12 @@ function Where({ alarm, name, now }: { alarm: Alarm; name: string; now: number }
       <p className="alarm-where" data-stale={isStale(shown.takenAt)}>
         <Icon name="place" />
         <span>
-          {shown.near ? <Text id="near" values={{ near: shown.near }} /> : <Text id="nearNothing" />}
-          {state !== 'closed' && (
+          {shown.near ? (
+            <Text id="near" values={{ near: shown.near }} />
+          ) : (
+            <Text id={state === 'closed' ? 'nearNothing' : 'lastPlaceAgo'} values={{ ago }} />
+          )}
+          {shown.near && state !== 'closed' && (
             <>
               {'، '}
               <Text id="ago" values={{ ago }} />
@@ -366,7 +372,7 @@ function Where({ alarm, name, now }: { alarm: Alarm; name: string; now: number }
           )}
         </span>
       </p>
-      {ride && (
+      {ride && (ride.from.name || ride.to.name) && (
         <p className="quiet">
           <Text id="fromPlaceTo" values={{ from: placeName(ride.from), to: placeName(ride.to) }} />
         </p>

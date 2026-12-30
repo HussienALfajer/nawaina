@@ -205,9 +205,10 @@ class GoPage extends StatelessWidget {
 
 /// At the door of the customer: the ride begins with the code that only the customer has.
 class ArrivedPage extends StatefulWidget {
-  const ArrivedPage({required this.session, required this.ride, super.key});
+  const ArrivedPage({required this.session, required this.ride, required this.onHelp, super.key});
   final CaptainSession session;
   final CaptainRide ride;
+  final VoidCallback onHelp;
 
   @override
   State<ArrivedPage> createState() => _ArrivedPageState();
@@ -269,9 +270,18 @@ class _ArrivedPageState extends State<ArrivedPage> {
     final isShut = isRight || session.acting != null || _code.length == _length;
     final since = ride.since(RideStage.arrived);
     final isLarge = hasLargeText(context);
-    final title = Column(
+    final title = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [PageTitle(texts.askForCode(ride.name)), Say(texts.notBeforeHeSits)],
+      spacing: LookSpace.tight,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [PageTitle(texts.askForCode(ride.name)), Say(texts.notBeforeHeSits)],
+          ),
+        ),
+        HelpButton(session, onPress: widget.onHelp),
+      ],
     );
     return Arriving(
       after: waitOf(context),

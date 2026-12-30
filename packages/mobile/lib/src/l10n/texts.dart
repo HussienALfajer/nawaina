@@ -6724,6 +6724,12 @@ abstract class Texts {
   /// **'وصل مكانك، ولم يجب أحد بعد'**
   String get helpUnanswered;
 
+  /// No description provided for @helpUnansweredPlaceless.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل نداؤك، ولم يجب أحد بعد'**
+  String get helpUnansweredPlaceless;
+
   /// No description provided for @helpUnansweredWhat.
   ///
   /// In ar, this message translates to:
@@ -6795,6 +6801,18 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'أنا بخير الآن'**
   String get fineNow;
+
+  /// No description provided for @fineArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلنا أنك بخير'**
+  String get fineArrived;
+
+  /// No description provided for @fineArrivedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتصل بك الفريق ليتأكد منك، ثم يغلق النداء.'**
+  String get fineArrivedWhat;
 
   /// No description provided for @fineHeard.
   ///
@@ -6873,6 +6891,18 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'أنا قرب {place}.'**
   String iAmNearPlace(String place);
+
+  /// No description provided for @iAmAtPoint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا هنا على الخريطة: {link}'**
+  String iAmAtPoint(String link);
+
+  /// No description provided for @iAmOnWay.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا على الطريق من {from} إلى {to}.'**
+  String iAmOnWay(String from, String to);
 
   /// No description provided for @inThisCar.
   ///

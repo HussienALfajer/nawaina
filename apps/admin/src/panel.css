@@ -772,6 +772,11 @@ h1[tabindex="-1"]:focus {
   border-block-start: 1px solid var(--line);
 }
 
+/* What somebody did can be five numbers long. */
+.log-table td:last-child {
+  white-space: normal;
+}
+
 .table-card time {
   white-space: nowrap;
 }

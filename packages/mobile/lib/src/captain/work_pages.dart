@@ -152,7 +152,8 @@ class _OffPageState extends State<OffPage> {
                 isWarning: standing?.isPoor ?? false,
                 title: standing != null && standing.isFree
                     ? standing.freeWords(texts)
-                    : texts.balanceIs(signed(money.balance)),
+                    // With the largest text it is wider than the line: then it breaks here, and not inside the currency.
+                    : texts.balanceIs(signed(money.balance).replaceAll('\u00a0', ' ')),
                 text: switch (standing) {
                   null => texts.everyInAndOut,
                   final it when it.isFree => texts.weTakeNothing,

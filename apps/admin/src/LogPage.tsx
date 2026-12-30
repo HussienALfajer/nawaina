@@ -103,6 +103,7 @@ function LogLines({ first, query, isLoading, onEnded }: LogLines) {
     <>
       <TableOf
         label={textOf('log')}
+        look="log-table"
         columns={['when', 'who', 'what'].map((id) => textOf(id as 'when' | 'who' | 'what'))}
         rows={lines.map((line) => ({
           id: line.id,

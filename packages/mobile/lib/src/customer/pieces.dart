@@ -569,12 +569,18 @@ class NameAndValue extends StatelessWidget {
       spacing: LookSpace.close,
       children: [
         Text(name, style: _soft(context, LookType.text)),
-        Text(
-          isLtr ? '\u2066$value\u2069' : value,
-          style: (isLarge ? LookType.cardTitle : LookType.strong).copyWith(color: coloursOf(context).ink),
-        ),
+        // An amount wider than the line gets smaller, because a break would fall inside its currency.
+        if (value.endsWith(currency))
+          FittedBox(fit: BoxFit.scaleDown, child: _value(context))
+        else
+          _value(context),
       ],
     ),
+  );
+
+  Widget _value(BuildContext context) => Text(
+    isLtr ? '\u2066$value\u2069' : value,
+    style: (isLarge ? LookType.cardTitle : LookType.strong).copyWith(color: coloursOf(context).ink),
   );
 }
 

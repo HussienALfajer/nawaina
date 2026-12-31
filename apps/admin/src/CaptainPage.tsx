@@ -43,6 +43,7 @@ import {
 import { Adjust, secondFor, TakeBack } from './correcting.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
 import { CountedCash, HandOver } from './hand-over.tsx';
+import { LostPhone } from './LostPhone.tsx';
 import {
   Amount,
   BalanceState,
@@ -196,26 +197,27 @@ function Reviewed(props: Props) {
   const tab = chosen ?? 'overview';
   const suspension = data?.suspension;
   const ended = data?.papers.filter(({ daysLeft }) => daysLeft !== null && daysLeft < 0) ?? [];
-  const action = !data ? null : !suspension ? (
-    <button
-      type="button"
-      className="small-button danger"
-      onClick={() => {
-        const kinds = ended.map(({ kind }) => kind as PaperKind);
-        deciding.show({ at: 'suspend', captain: { id, name }, ended: kinds });
-      }}
-    >
-      <Text id="suspendHim" />
-    </button>
-  ) : mayDecide(suspension, person) ? (
-    <button
-      type="button"
-      className="small-button"
-      onClick={() => deciding.show({ at: 'restore', suspension })}
-    >
-      <Text id="restoreHim" />
-    </button>
-  ) : null;
+  const action =
+    !data || captain.isGone ? null : !suspension ? (
+      <button
+        type="button"
+        className="small-button danger"
+        onClick={() => {
+          const kinds = ended.map(({ kind }) => kind as PaperKind);
+          deciding.show({ at: 'suspend', captain: { id, name }, ended: kinds });
+        }}
+      >
+        <Text id="suspendHim" />
+      </button>
+    ) : mayDecide(suspension, person) ? (
+      <button
+        type="button"
+        className="small-button"
+        onClick={() => deciding.show({ at: 'restore', suspension })}
+      >
+        <Text id="restoreHim" />
+      </button>
+    ) : null;
   return (
     <Head
       {...props}
@@ -254,7 +256,7 @@ function Reviewed(props: Props) {
 }
 
 type HeadProps = Props & { action?: React.ReactNode; showing: React.ReactNode };
-function Head({ captain, action, showing, onEnded }: HeadProps) {
+function Head({ captain, person, action, showing, onEnded }: HeadProps) {
   const [number, setNumber] = useState<string>();
   const { send, isBusy, failure } = useSend(onEnded);
   const { say, toast } = useToast();
@@ -273,7 +275,7 @@ function Head({ captain, action, showing, onEnded }: HeadProps) {
         <span className="quiet">
           <bdi>{captain.number}</bdi>، {since(captain.since)}
         </span>
-        <CaptainState state={captain.state} />
+        {!captain.isGone && <CaptainState state={captain.state} />}
         <PhoneNumber
           hiddenNumber={captain.hiddenNumber}
           number={number}
@@ -285,6 +287,10 @@ function Head({ captain, action, showing, onEnded }: HeadProps) {
       </div>
       {failure && <Notice kind="error">{failureText(failure)}</Notice>}
       {showing}
+      {/* Whoever may do it for a customer on the phone may do it for a captain. */}
+      {!captain.isGone && person.permissions.includes('suspendCustomers') && (
+        <LostPhone side="captain" {...{ id, say, onEnded }} />
+      )}
       {toast}
     </>
   );
@@ -299,18 +305,20 @@ function Overview({ captain }: { captain: CaptainFile }) {
   );
   return (
     <div className="two-cards">
-      <div className="card roomy car-card">
-        <img src={vehicleType === 'taxi' ? taxi : privateCar} alt="" />
-        <b>{model}</b>
-        <bdi className="car-plate">{plate}</bdi>
-        <small className="quiet">
-          {vehicleType === 'taxi' ? (
-            <Text id="yellowTaxi" />
-          ) : (
-            <Text id="privateWithPermit" values={{ colour }} />
-          )}
-        </small>
-      </div>
+      {!captain.isGone && (
+        <div className="card roomy car-card">
+          <img src={vehicleType === 'taxi' ? taxi : privateCar} alt="" />
+          <b>{model}</b>
+          <bdi className="car-plate">{plate}</bdi>
+          <small className="quiet">
+            {vehicleType === 'taxi' ? (
+              <Text id="yellowTaxi" />
+            ) : (
+              <Text id="privateWithPermit" values={{ colour }} />
+            )}
+          </small>
+        </div>
+      )}
       <div className="card roomy">
         {pair(<Text id="hisRides" />, rides)}
         {pair(
@@ -408,7 +416,8 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
               )
             )}
           </div>
-          {(mayCorrect || mayPay) && (
+          {/* Nobody is left to receive anything. A wrong line can still be taken back. */}
+          {(mayCorrect || mayPay) && !captain.isGone && (
             <div className="card roomy">
               <b>
                 <Text id="changeHisBalance" />

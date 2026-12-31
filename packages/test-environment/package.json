@@ -17,6 +17,8 @@
     "./commission": "./acceptance/commission.ts",
     "./corrections": "./acceptance/corrections.ts",
     "./complaints": "./acceptance/complaints.ts",
+    "./leaving": "./acceptance/leaving.ts",
+    "./signals": "./acceptance/signals.ts",
     "./safety": "./acceptance/safety.ts",
     "./writing": "./acceptance/writing.ts",
     "./web-application": "./acceptance/web-application.ts"

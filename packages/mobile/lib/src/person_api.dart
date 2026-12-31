@@ -291,6 +291,31 @@ abstract class PersonApi {
     },
   );
 
+  // --- leaving for good
+
+  /// What stands in the way, and what would be lost.
+  Future<Answer<Deletion>> deletion() => ask(
+    (givenUp) => api.server.leaving.getDeletion(abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetDeletion200(:final value) => Got(value),
+      GetDeletionDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// Also done when an earlier try had worked and its answer was lost.
+  Future<Answer<void>> deleteMe({required String key}) async {
+    final answer = await api.ask<DeleteMeResult, void>(
+      (givenUp) => api.server.leaving.deleteMe(idempotencyKey: key, abortTrigger: givenUp, options: options),
+      (result) => switch (result) {
+        DeleteMe200() => const Got(null),
+        DeleteMeDefault(:final value) when value.reason == 'account_deleted' => const Got(null),
+        DeleteMeDefault(:final value) => Refused(value),
+      },
+    );
+    if (answer case Refused(:final problem) when problem.code == 'signed_out') onSignedOut();
+    return answer;
+  }
+
   /// The open connection, one state after the other. It ends when the network does, and says nothing for longer
   /// than 15 s only then. Throws where it cannot be opened.
   @protected

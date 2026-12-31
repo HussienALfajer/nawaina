@@ -192,6 +192,7 @@ export const Pill = ({ kind, children }: { kind: Kind; children: ReactNode }) =>
 );
 
 type PhoneNumber = {
+  /** Empty when the account was deleted: then there is none to show. */
   hiddenNumber: string;
   /** As soon as the server has shown it. */
   number: string | undefined;
@@ -203,6 +204,13 @@ type PhoneNumber = {
 /** Only its end, until somebody asks for all of it, which the log keeps. */
 export function PhoneNumber({ hiddenNumber, number, label, isBusy, onShow }: PhoneNumber) {
   const online = useOnline();
+  if (!hiddenNumber) {
+    return (
+      <Pill kind="quiet">
+        <Text id="accountDeleted" />
+      </Pill>
+    );
+  }
   return number ? (
     <a className="shown-number" dir="ltr" href={`tel:${number}`}>
       {number.replace(/^(\+963)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}

@@ -127,6 +127,15 @@ function One({ complaint, person, again, onEnded }: OneProps) {
             <Text id="fromCaptain" values={{ name: captain.name }} />
           )}
         </span>
+        {side === 'captain' && person.permissions.includes('suspendCustomers') && (
+          <button
+            type="button"
+            className="small-button plain"
+            onClick={() => goTo(`/customers/${complaint.customerId}`)}
+          >
+            <Text id="openCustomerFile" />
+          </button>
+        )}
       </div>
       {isLate && (
         <Notice kind="error">

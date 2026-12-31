@@ -51,6 +51,10 @@ export type NewPhoneSession = {
     number: string;
     app: 'customer' | 'captain';
     code: string;
+    /**
+     * What the system calls this phone for our app. Kept only as a mark that nobody can read.
+     */
+    phoneId?: string;
 };
 
 export type PhoneSession = {
@@ -156,6 +160,10 @@ export type NewCustomer = {
      * Of the text that the person has agreed to.
      */
     consentVersion: string;
+    /**
+     * What the system calls this phone for our app. Kept only as a mark that nobody can read.
+     */
+    phoneId?: string;
 };
 
 export type NewStaffSession = {
@@ -174,7 +182,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople' | 'decideComplaints'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople' | 'decideComplaints' | 'readSignals' | 'suspendCustomers'>;
 };
 
 export type StaffLink = {
@@ -279,6 +287,10 @@ export type LogPage = {
          */
         complaint?: string;
         /**
+         * G-12. With everything that was done about one.
+         */
+        signal?: string;
+        /**
          * With number_shown and alarm_number_shown: customer or captain.
          */
         whose?: string;
@@ -369,7 +381,7 @@ export type PermissionTable = {
 
 export type PermissionSwitch = {
     role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
-    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople' | 'decideComplaints';
+    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople' | 'decideComplaints' | 'readSignals' | 'suspendCustomers';
     isOn: boolean;
     /**
      * Send back the one that you saw.
@@ -854,6 +866,92 @@ export type NamedPlace = {
     name?: string | null;
 };
 
+export type Deletion = {
+    /**
+     * What stands in the way, the first of it.
+     */
+    blocked: DeletionBlocked | null;
+    /**
+     * Of a customer: it is lost with the account.
+     */
+    discount: number;
+    /**
+     * Of a captain: what was paid in and comes back in cash first.
+     */
+    refund: number;
+    /**
+     * Of a captain: what is left of the paid in cash below a whole ten. It is lost, too.
+     */
+    rest: number;
+    /**
+     * Of a captain: what is lost with the account.
+     */
+    gifts: number;
+    /**
+     * Of a captain: it stays in our books, without a name.
+     */
+    debt: number;
+    /**
+     * The number then stays suspended for a year.
+     */
+    isSuspended: boolean;
+};
+
+export type DeletionBlocked = {
+    /**
+     * Treat an unknown one like `recent_ride` without a day.
+     */
+    reason: 'ride' | 'alarm' | 'handover' | 'correction' | 'complaint' | 'recent_ride' | 'balance';
+    /**
+     * When the last ride ended, if a customer may still complain about it. Without it something else has to end first.
+     */
+    rideAt?: string | null;
+    /**
+     * From when it works, as far as this is known.
+     */
+    from?: string | null;
+    rideId?: string | null;
+    /**
+     * Its number for people, such as N-1041.
+     */
+    ride?: string | null;
+    /**
+     * The hand-over or the complaint.
+     */
+    caseId?: string | null;
+    /**
+     * The number of the complaint, such as S-1041.
+     */
+    case?: string | null;
+    /**
+     * Whether this person wrote the complaint.
+     */
+    isMine?: boolean | null;
+    /**
+     * Whether the complaint waits for an answer of this person.
+     */
+    canAnswer?: boolean | null;
+    /**
+     * Until when our team answers the complaint.
+     */
+    answerBy?: string | null;
+};
+
+export type ConsentOfMe = {
+    /**
+     * The newest version that this customer has agreed to.
+     */
+    agreed: string;
+    /**
+     * Newer than `agreed`: ask once, and send the answer.
+     */
+    current: string;
+};
+
+export type AgreeingAgain = {
+    version: string;
+};
+
 export type NewQuote = {
     from: NamedPlace;
     to: NamedPlace;
@@ -1319,6 +1417,10 @@ export type CurrentRide = {
      * What waits for this customer. Older servers send none.
      */
     cases?: Cases;
+    /**
+     * Only while this customer cannot order.
+     */
+    suspension?: CustomerSuspension;
 };
 
 export type Cases = {
@@ -1349,9 +1451,17 @@ export type TeamWarning = {
     by: string;
     at: string;
     /**
-     * The number of the ride, such as N-1041.
+     * The number of the ride, such as N-1041. Null when no complaint led to it.
      */
-    ride: string;
+    ride: string | null;
+};
+
+export type CustomerSuspension = {
+    /**
+     * As the team wrote it.
+     */
+    reason: string;
+    at: string;
 };
 
 export type GivenUpOrder = {
@@ -1768,6 +1878,10 @@ export type NewPosition = {
      * When the phone sends this, by its own clock, which may be wrong.
      */
     sentAt: string;
+    /**
+     * The system of the phone says that a program made this place up.
+     */
+    isFaked?: boolean;
 };
 
 export type PaidLess = {
@@ -2602,7 +2716,7 @@ export type Chat = {
 
 export type ChatMessage = {
     /**
-     * The order, by the server. Without a gap.
+     * The order, by the server. Where somebody deleted the account, numbers are missing.
      */
     number: number;
     isMine: boolean;
@@ -2649,7 +2763,7 @@ export type TeamChat = {
 
 export type TeamMessage = {
     /**
-     * The order, by the server. Without a gap.
+     * The order, by the server. Where somebody deleted the account, numbers are missing.
      */
     number: number;
     isMine: boolean;
@@ -2741,6 +2855,7 @@ export type ConversationPage = {
     id: string;
     now: string;
     side: 'customer' | 'captain';
+    personId: string;
     name: string;
     firstName: string;
     waitsSince: string | null;
@@ -2887,6 +3002,7 @@ export type ComplaintPage = {
     ride: ComplaintRide;
     customer: CasePerson;
     captain: CasePerson;
+    customerId: string;
     /**
      * Earlier complaints about the same person.
      */
@@ -3074,6 +3190,194 @@ export type WrittenFound = {
     found: boolean;
 };
 
+export type Signals = {
+    now: string;
+    /**
+     * Those that nobody has looked into yet.
+     */
+    fresh: number;
+    /**
+     * Open ones first, then the last ones that were decided.
+     */
+    signals: Array<SignalRow>;
+};
+
+export type SignalRow = {
+    id: string;
+    /**
+     * «G-12».
+     */
+    number: string;
+    pattern: 'drives' | 'pair' | 'phone' | 'place' | 'cancels' | 'average';
+    state: 'new' | 'asked' | 'warned' | 'suspended' | 'nothing';
+    foundAt: string;
+    person: SignalPerson;
+};
+
+export type SignalPerson = {
+    id: string;
+    side: 'customer' | 'captain';
+    name: string;
+};
+
+export type SignalPage = {
+    id: string;
+    /**
+     * «G-12».
+     */
+    number: string;
+    pattern: 'drives' | 'pair' | 'phone' | 'place' | 'cancels' | 'average';
+    state: 'new' | 'asked' | 'warned' | 'suspended' | 'nothing';
+    foundAt: string;
+    person: SignalPerson;
+    now: string;
+    /**
+     * The oldest first.
+     */
+    evidence: Array<SignalEvidence>;
+    /**
+     * `phone`: everybody who came in on it, whoever was first on top.
+     */
+    accounts: Array<SignalAccount>;
+    /**
+     * The person of this signal, now.
+     */
+    isSuspended: boolean;
+    /**
+     * The person of this signal has deleted the account. Nobody can be asked any more.
+     */
+    isGone: boolean;
+    /**
+     * With the team, when there is one.
+     */
+    conversationId: string | null;
+    askedBy: string | null;
+    /**
+     * What was written with the decision.
+     */
+    reason: string | null;
+    by: string | null;
+    decidedAt: string | null;
+};
+
+export type SignalEvidence = {
+    at: string | null;
+    /**
+     * «N-1041».
+     */
+    ride: string | null;
+    rideId: string | null;
+    /**
+     * `drives`: driven towards the destination after the cancellation.
+     */
+    metres: number | null;
+    /**
+     * `place`: how fast that would have been.
+     */
+    kmh: number | null;
+    /**
+     * `place`: the system of the phone said so itself.
+     */
+    isFaked: boolean;
+    /**
+     * `cancels`: the reason that a captain gave.
+     */
+    why: string | null;
+    /**
+     * `pair`: with whom.
+     */
+    other: string | null;
+    average: number | null;
+    /**
+     * `average`: from so many ratings.
+     */
+    counted: number | null;
+};
+
+export type SignalAccount = {
+    id: string;
+    side: 'customer' | 'captain';
+    name: string;
+    at: string;
+    isSuspended: boolean;
+    isGone: boolean;
+};
+
+export type SignalWarning = {
+    /**
+     * The captain reads them as they are.
+     */
+    words: string;
+};
+
+export type ClosingSignal = {
+    reason: string;
+};
+
+export type CustomerList = {
+    /**
+     * Without a word to look for: those who are suspended.
+     */
+    customers: Array<CustomerRow>;
+};
+
+export type CustomerRow = {
+    id: string;
+    name: string;
+    rides: number;
+    isSuspended: boolean;
+};
+
+export type CustomerFile = {
+    id: string;
+    name: string;
+    since: string;
+    now: string;
+    /**
+     * The account was deleted, and only its number of rides is left.
+     */
+    isGone: boolean;
+    /**
+     * That they completed.
+     */
+    rides: number;
+    average: number | null;
+    /**
+     * For the next rides, in minor units.
+     */
+    discount: number;
+    suspension: SuspensionOfCustomer | null;
+    conversationId: string | null;
+};
+
+export type SuspensionOfCustomer = {
+    reason: string;
+    at: string;
+    /**
+     * Null when it came back with the number of an account that left.
+     */
+    by: string | null;
+    /**
+     * Then it ends by itself.
+     */
+    until: string | null;
+};
+
+export type SuspendingCustomer = {
+    /**
+     * The customer reads it as it is written.
+     */
+    reason: string;
+    /**
+     * The signal that this decides.
+     */
+    signalId?: string;
+};
+
+export type RestoringCustomer = {
+    reason: string;
+};
+
 export type ApplicationList = {
     applications: Array<ApplicationRow>;
     /**
@@ -3174,6 +3478,10 @@ export type Application = {
     } | null;
     captainId: string | null;
     /**
+     * An account of this number was suspended and then deleted, less than a year ago (D-079).
+     */
+    suspendedBefore: Array<SuspendedBefore>;
+    /**
      * In Syria.
      */
     today: string;
@@ -3224,6 +3532,12 @@ export type ApplicationPaper = {
 export type DoneBy = {
     by: string;
     at: string;
+};
+
+export type SuspendedBefore = {
+    app: 'customer' | 'captain';
+    reason: string;
+    until: string;
 };
 
 export type CorrectedApplication = {
@@ -3342,6 +3656,10 @@ export type CaptainFile = {
     rides: number;
     since: string;
     colour: string;
+    /**
+     * The account was deleted. Rides and money are left, without a name.
+     */
+    isGone: boolean;
     hiddenNumber: string;
     /**
      * Null for the invented ones of development.
@@ -3477,6 +3795,10 @@ export type NewSuspension = {
      * Which one has ended, when it is for that.
      */
     paper: 'portrait' | 'identityCard' | 'drivingLicence' | 'criminalRecord' | 'carPapers' | 'insurance' | 'carPhotos' | 'transportPermit' | 'ownerConsent' | 'ownerIdentityCard' | null;
+    /**
+     * The signal that this decides.
+     */
+    signalId?: string;
 };
 
 export type OpenedAppeal = {
@@ -6125,6 +6447,116 @@ export type DeletePlaceResponses = {
 
 export type DeletePlaceResponse = DeletePlaceResponses[keyof DeletePlaceResponses];
 
+export type GetDeletionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/deletion';
+};
+
+export type GetDeletionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetDeletionError = GetDeletionErrors[keyof GetDeletionErrors];
+
+export type GetDeletionResponses = {
+    /**
+     * What the sheet says before it
+     */
+    200: Deletion;
+};
+
+export type GetDeletionResponse = GetDeletionResponses[keyof GetDeletionResponses];
+
+export type DeleteMeData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/deletion';
+};
+
+export type DeleteMeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DeleteMeError = DeleteMeErrors[keyof DeleteMeErrors];
+
+export type DeleteMeResponses = {
+    /**
+     * The account is gone
+     */
+    200: unknown;
+};
+
+export type GetMyConsentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/consent';
+};
+
+export type GetMyConsentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetMyConsentError = GetMyConsentErrors[keyof GetMyConsentErrors];
+
+export type GetMyConsentResponses = {
+    /**
+     * Which text this customer agreed to
+     */
+    200: ConsentOfMe;
+};
+
+export type GetMyConsentResponse = GetMyConsentResponses[keyof GetMyConsentResponses];
+
+export type AgreeAgainData = {
+    body: AgreeingAgain;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/consent';
+};
+
+export type AgreeAgainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AgreeAgainError = AgreeAgainErrors[keyof AgreeAgainErrors];
+
+export type AgreeAgainResponses = {
+    /**
+     * Which text this customer agreed to
+     */
+    200: ConsentOfMe;
+};
+
+export type AgreeAgainResponse = AgreeAgainResponses[keyof AgreeAgainResponses];
+
 export type CreateQuoteData = {
     body: NewQuote;
     headers: {
@@ -8666,6 +9098,362 @@ export type ShowLostItemNumberResponses = {
 };
 
 export type ShowLostItemNumberResponse = ShowLostItemNumberResponses[keyof ShowLostItemNumberResponses];
+
+export type ReadSignalsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/signals';
+};
+
+export type ReadSignalsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadSignalsError = ReadSignalsErrors[keyof ReadSignalsErrors];
+
+export type ReadSignalsResponses = {
+    /**
+     * The page «الإشارات»
+     */
+    200: Signals;
+};
+
+export type ReadSignalsResponse = ReadSignalsResponses[keyof ReadSignalsResponses];
+
+export type ReadSignalData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/signals/{id}';
+};
+
+export type ReadSignalErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadSignalError = ReadSignalErrors[keyof ReadSignalErrors];
+
+export type ReadSignalResponses = {
+    /**
+     * The signal as it is now
+     */
+    200: SignalPage;
+};
+
+export type ReadSignalResponse = ReadSignalResponses[keyof ReadSignalResponses];
+
+export type AskAboutSignalData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/signals/{id}/ask';
+};
+
+export type AskAboutSignalErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AskAboutSignalError = AskAboutSignalErrors[keyof AskAboutSignalErrors];
+
+export type AskAboutSignalResponses = {
+    /**
+     * The signal as it is now
+     */
+    200: SignalPage;
+};
+
+export type AskAboutSignalResponse = AskAboutSignalResponses[keyof AskAboutSignalResponses];
+
+export type WarnFromSignalData = {
+    body: SignalWarning;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/signals/{id}/warning';
+};
+
+export type WarnFromSignalErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WarnFromSignalError = WarnFromSignalErrors[keyof WarnFromSignalErrors];
+
+export type WarnFromSignalResponses = {
+    /**
+     * The signal as it is now
+     */
+    200: SignalPage;
+};
+
+export type WarnFromSignalResponse = WarnFromSignalResponses[keyof WarnFromSignalResponses];
+
+export type CloseSignalData = {
+    body: ClosingSignal;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/signals/{id}/close';
+};
+
+export type CloseSignalErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CloseSignalError = CloseSignalErrors[keyof CloseSignalErrors];
+
+export type CloseSignalResponses = {
+    /**
+     * The signal as it is now
+     */
+    200: SignalPage;
+};
+
+export type CloseSignalResponse = CloseSignalResponses[keyof CloseSignalResponses];
+
+export type FindCustomersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        find?: string;
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/customers';
+};
+
+export type FindCustomersErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type FindCustomersError = FindCustomersErrors[keyof FindCustomersErrors];
+
+export type FindCustomersResponses = {
+    /**
+     * At most 50
+     */
+    200: CustomerList;
+};
+
+export type FindCustomersResponse = FindCustomersResponses[keyof FindCustomersResponses];
+
+export type ReadCustomerData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/customers/{id}';
+};
+
+export type ReadCustomerErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCustomerError = ReadCustomerErrors[keyof ReadCustomerErrors];
+
+export type ReadCustomerResponses = {
+    /**
+     * The page «ملف زبون»
+     */
+    200: CustomerFile;
+};
+
+export type ReadCustomerResponse = ReadCustomerResponses[keyof ReadCustomerResponses];
+
+export type SuspendCustomerData = {
+    body: SuspendingCustomer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/customers/{id}/suspend';
+};
+
+export type SuspendCustomerErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SuspendCustomerError = SuspendCustomerErrors[keyof SuspendCustomerErrors];
+
+export type SuspendCustomerResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type SuspendCustomerResponse = SuspendCustomerResponses[keyof SuspendCustomerResponses];
+
+export type RestoreCustomerData = {
+    body: RestoringCustomer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/customers/{id}/restore';
+};
+
+export type RestoreCustomerErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RestoreCustomerError = RestoreCustomerErrors[keyof RestoreCustomerErrors];
+
+export type RestoreCustomerResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type RestoreCustomerResponse = RestoreCustomerResponses[keyof RestoreCustomerResponses];
+
+export type EndCustomerPhoneData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/customers/{id}/lost-phone';
+};
+
+export type EndCustomerPhoneErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndCustomerPhoneError = EndCustomerPhoneErrors[keyof EndCustomerPhoneErrors];
+
+export type EndCustomerPhoneResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type EndCustomerPhoneResponse = EndCustomerPhoneResponses[keyof EndCustomerPhoneResponses];
+
+export type EndCaptainPhoneData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/captains/{id}/lost-phone';
+};
+
+export type EndCaptainPhoneErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndCaptainPhoneError = EndCaptainPhoneErrors[keyof EndCaptainPhoneErrors];
+
+export type EndCaptainPhoneResponses = {
+    /**
+     * It is so now
+     */
+    204: void;
+};
+
+export type EndCaptainPhoneResponse = EndCaptainPhoneResponses[keyof EndCaptainPhoneResponses];
 
 export type ReadApplicationsData = {
     body?: never;

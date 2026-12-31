@@ -115,14 +115,18 @@ export class CaptainRides {
   }
 
   /** Where the car is. Outside the work nobody is followed, so that is thrown away. */
-  async position(captainId: string, sent: Sent & { place: Point }): Promise<void> {
-    const { place, accuracy } = sent;
+  async position(
+    captainId: string,
+    sent: Sent & { place: Point; isFaked?: boolean | undefined },
+  ): Promise<void> {
+    const { place, accuracy, isFaked } = sent;
     const asksArrival = await this.#database.transaction().execute(async (trx) => {
       const found = await activeRideOf(trx, captainId);
       const ride = found && (await lockRide(trx, found));
       const now = await clockOf(trx);
       const takenAt = ourTime(now, sent.happenedAt, sent.sentAt);
       await this.#hear(trx, captainId);
+      if (isFaked) await sql`select note_a_faked_place(${captainId})`.execute(trx);
       const saved = await trx
         .updateTable('captain_work')
         .set({ place: pointIn(place), accuracy, place_at: takenAt })

@@ -45,6 +45,7 @@ class AccountPage extends StatelessWidget {
     required this.onRides,
     required this.onAboutApp,
     required this.onSignOut,
+    required this.onDelete,
     super.key,
   });
 
@@ -57,6 +58,7 @@ class AccountPage extends StatelessWidget {
   final VoidCallback onRides;
   final VoidCallback onAboutApp;
   final VoidCallback onSignOut;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +139,11 @@ class AccountPage extends StatelessWidget {
               // The red one is in the sheet that asks.
               kind: ButtonKind.secondary,
               onPress: () => unawaited(_leave(context)),
+            ),
+          ),
+          one(
+            Group(
+              children: [LineRow(icon: LookIcons.delete, title: texts.deleteAccount, onPress: onDelete)],
             ),
           ),
         ],

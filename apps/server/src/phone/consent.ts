@@ -5,4 +5,8 @@
  */
 export const CONSENTS: Readonly<Record<string, string>> = {
   '2026-12-26': 'أوافق أن تحفظ نوينا بياناتي ورحلاتي لتقديم الخدمة.',
+  // The same sentence. What we keep and how long says more than before: chats, complaints, calls, and after a deletion.
+  '2026-12-31': 'أوافق أن تحفظ نوينا بياناتي ورحلاتي لتقديم الخدمة.',
 };
+/** Whoever agreed to an older one is asked again. */
+export const NEWEST_CONSENT = '2026-12-31';

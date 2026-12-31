@@ -382,7 +382,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
         marks: ride.marks,
         customer: {
           name: fullName(ride.first_name, ride.last_name),
-          hiddenNumber: hidden(ride.customer_number),
+          hiddenNumber: hidden(ride.customer_number ?? ''),
         },
         captain: ride.captain_id
           ? {

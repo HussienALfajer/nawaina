@@ -3,7 +3,7 @@
 // whatever this code does stands in migration 0016.
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { z } from 'zod';
-import { hidden } from '../captains/shapes.ts';
+import { fullName, hidden } from '../captains/shapes.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import { postDiscountGrant, postManualAdjustment, postReversal, toAmount } from '../ledger/ledger.ts';
@@ -462,9 +462,7 @@ export async function waitingCorrections(
     ...{ id: row.id, kind: KIND[(row.handed ?? row.kind) as keyof typeof KIND] ?? (row.kind as 'amount') },
     ...{ amount: toAmount(row.amount), reason: row.reason, at: row.asked_at.toISOString() },
     by: { id: row.asked_by, name: row.name },
-    captain: row.captain_id
-      ? { id: row.captain_id, name: `${row.first_name ?? ''} ${row.last_name ?? ''}` }
-      : null,
+    captain: row.captain_id ? { id: row.captain_id, name: fullName(row.first_name, row.last_name) } : null,
     agent: row.agent_id && !about.withoutAgents ? { id: row.agent_id, name: row.shop ?? '' } : null,
     ride: row.ride_id ? { id: row.ride_id, number: numberOf(row.number ?? '') } : null,
     handoverId: row.handover_id,
@@ -511,7 +509,7 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
       },
       commission: toAmount(row.commission),
       needsSecond: toAmount(row.commission) > toAmount(row.alone),
-      captain: { id: row.captain_id, name: `${row.first_name} ${row.last_name}` },
+      captain: { id: row.captain_id, name: fullName(row.first_name, row.last_name) },
       customer: { firstName: row.customer, hiddenNumber: hidden(row.ends) },
     })),
     limit,

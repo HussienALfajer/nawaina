@@ -9,6 +9,9 @@ class NewSuspension {
 
     /// Which one has ended, when it is for that.
     required this.paper,
+
+    /// The signal that this decides.
+    this.signalId,
     this.additionalProperties = const {},
   });
 
@@ -21,6 +24,9 @@ class NewSuspension {
       paper: json["paper"] == null
           ? null
           : NewSuspensionPaper.fromJson(json["paper"]),
+      signalId: json.containsKey("signalId")
+          ? json["signalId"] as String
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,7 +40,10 @@ class NewSuspension {
   /// Which one has ended, when it is for that.
   final NewSuspensionPaper? paper;
 
-  static const _knownKeys = <String>{"reason", "paper"};
+  /// The signal that this decides.
+  final String? signalId;
+
+  static const _knownKeys = <String>{"reason", "paper", "signalId"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -43,5 +52,6 @@ class NewSuspension {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "reason": this.reason,
     "paper": this.paper?.toJson(),
+    if (this.signalId != null) "signalId": this.signalId,
   };
 }

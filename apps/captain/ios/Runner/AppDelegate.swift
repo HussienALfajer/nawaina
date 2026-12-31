@@ -26,6 +26,9 @@ import UIKit
           UIApplication.shared.open(page) { isOpen in
             result(isOpen ? nil : FlutterError(code: "no_phone", message: nil, details: nil))
           }
+        // iOS gives it to our apps alone, and a new one after they were all deleted.
+        case "id":
+          result(UIDevice.current.identifierForVendor?.uuidString)
         case "version":
           result(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString"))
         default: result(FlutterMethodNotImplemented)

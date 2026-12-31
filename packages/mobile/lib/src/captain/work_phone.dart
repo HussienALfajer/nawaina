@@ -7,7 +7,7 @@ import '../customer/map_scene.dart';
 typedef Allowed = ({String location, bool notifications, bool battery});
 
 /// Where the phone found itself, within [accuracy] metres.
-typedef Found = ({Spot spot, double accuracy, DateTime at});
+typedef Found = ({Spot spot, double accuracy, DateTime at, bool isFaked});
 
 /// What only the phone itself can do for a captain at work: stay awake, say where it is, and ring on a locked
 /// screen. The other side is in the captain app, for Android and for the iPhone.
@@ -16,7 +16,8 @@ class WorkPhone {
 
   static const _channel = MethodChannel('nawaina/work');
 
-  final void Function(Spot spot, double accuracy, Duration age) onFound;
+  /// `isFaked`: the system of the phone says that another program made this place up.
+  final void Function(Spot spot, double accuracy, Duration age, {bool isFaked}) onFound;
 
   /// Something was switched on or off outside the app.
   final VoidCallback onChanged;
@@ -32,6 +33,7 @@ class WorkPhone {
           ),
           (found['accuracy']! as num).toDouble(),
           Duration(milliseconds: (found['age'] as num?)?.toInt() ?? 0),
+          isFaked: found['isFaked'] as bool? ?? false,
         );
       case 'changed':
         onChanged();

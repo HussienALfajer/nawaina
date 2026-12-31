@@ -170,6 +170,7 @@ class WorkPhone: NSObject, CLLocationManagerDelegate, UNUserNotificationCenterDe
         "longitude": found.coordinate.longitude, "latitude": found.coordinate.latitude,
         "accuracy": found.horizontalAccuracy,
         "age": Int(max(0, -found.timestamp.timeIntervalSinceNow) * 1000),
+        "isFaked": found.sourceInformation?.isSimulatedBySoftware ?? false,
       ])
   }
 

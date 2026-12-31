@@ -14,6 +14,9 @@ class NewPosition {
 
     /// When the phone sends this, by its own clock, which may be wrong.
     required this.sentAt,
+
+    /// The system of the phone says that a program made this place up.
+    this.isFaked,
     this.additionalProperties = const {},
   });
 
@@ -26,6 +29,7 @@ class NewPosition {
       accuracy: json["accuracy"] as num?,
       takenAt: DateTime.parse(json["takenAt"] as String).toUtc(),
       sentAt: DateTime.parse(json["sentAt"] as String).toUtc(),
+      isFaked: json.containsKey("isFaked") ? json["isFaked"] as bool : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -44,7 +48,16 @@ class NewPosition {
   /// When the phone sends this, by its own clock, which may be wrong.
   final DateTime sentAt;
 
-  static const _knownKeys = <String>{"place", "accuracy", "takenAt", "sentAt"};
+  /// The system of the phone says that a program made this place up.
+  final bool? isFaked;
+
+  static const _knownKeys = <String>{
+    "place",
+    "accuracy",
+    "takenAt",
+    "sentAt",
+    "isFaked",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -55,5 +68,6 @@ class NewPosition {
     "accuracy": this.accuracy,
     "takenAt": this.takenAt.toUtc().toIso8601String(),
     "sentAt": this.sentAt.toUtc().toIso8601String(),
+    if (this.isFaked != null) "isFaked": this.isFaked,
   };
 }

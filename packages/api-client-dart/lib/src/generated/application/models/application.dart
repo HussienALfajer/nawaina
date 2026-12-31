@@ -10,6 +10,7 @@ import 'application_paper.dart';
 import 'application_stage.dart';
 import 'application_state.dart';
 import 'other_captain.dart';
+import 'suspended_before.dart';
 
 class Application {
   const Application({
@@ -49,6 +50,9 @@ class Application {
     required this.agreement,
     required this.decision,
     required this.captainId,
+
+    /// An account of this number was suspended and then deleted, less than a year ago (D-079).
+    required this.suspendedBefore,
 
     /// In Syria.
     required this.today,
@@ -140,6 +144,9 @@ class Application {
               json["decision"] as Map<String, Object?>,
             ),
       captainId: json["captainId"] as String?,
+      suspendedBefore: (json["suspendedBefore"] as List<Object?>)
+          .map((item) => SuspendedBefore.fromJson(item as Map<String, Object?>))
+          .toList(),
       today: json["today"] as String,
       oldestRecord: json["oldestRecord"] as String,
       additionalProperties: {
@@ -200,6 +207,9 @@ class Application {
 
   final String? captainId;
 
+  /// An account of this number was suspended and then deleted, less than a year ago (D-079).
+  final List<SuspendedBefore> suspendedBefore;
+
   /// In Syria.
   final String today;
 
@@ -229,6 +239,7 @@ class Application {
     "agreement",
     "decision",
     "captainId",
+    "suspendedBefore",
     "today",
     "oldestRecord",
   };
@@ -260,6 +271,9 @@ class Application {
     "agreement": this.agreement?.toJson(),
     "decision": this.decision?.toJson(),
     "captainId": this.captainId,
+    "suspendedBefore": this.suspendedBefore
+        .map((item) => item.toJson())
+        .toList(),
     "today": this.today,
     "oldestRecord": this.oldestRecord,
   };

@@ -443,6 +443,35 @@ void main() {
       expect(keys.toSet(), hasLength(4));
     });
 
+    testWidgets('AC-1 of S-027 the phone says which one it is, and signing in works without it', (
+      tester,
+    ) async {
+      Future<Map<String, dynamic>> sent(String? id) async {
+        const channel = MethodChannel('nawaina/phone');
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          (call) async => call.method == 'id' ? id ?? (throw PlatformException(code: 'none')) : null,
+        );
+        addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+        final server = await open(
+          tester,
+          answers: {
+            'POST sign-in/codes': [() => _sent],
+            'POST sign-in/sessions': [() => _problem(401, 'code_expired')],
+          },
+        );
+        await askForCode(tester);
+        await _code(tester, '111111');
+        await _wait(tester, 900);
+        final body = server.bodyOf(server.to('sign-in/sessions').single);
+        await tester.pumpWidget(const SizedBox());
+        return body;
+      }
+
+      expect(await sent('9774d56d682e549c'), containsPair('phoneId', '9774d56d682e549c'));
+      expect(await sent(null), isNot(contains('phoneId')));
+    });
+
     testWidgets('AC-3 a code that is too old is said, and a new one can be asked for', (tester) async {
       final server = await open(
         tester,
@@ -507,7 +536,7 @@ void main() {
         'firstName': 'خالد',
         'lastName': 'الحسن',
         'gender': 'man',
-        'consentVersion': '2026-12-26',
+        'consentVersion': '2026-12-31',
       });
       await _account(tester);
       expect(_screen(tester), contains('خالد الحسن'));

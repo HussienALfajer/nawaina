@@ -59,6 +59,9 @@ import UIKit
             x: page.view.bounds.midX, y: page.view.bounds.maxY, width: 0, height: 0)
           page.present(list, animated: true)
           result(nil)
+        // iOS gives it to our apps alone, and a new one after they were all deleted.
+        case "id":
+          result(UIDevice.current.identifierForVendor?.uuidString)
         case "version":
           result(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString"))
         default: result(FlutterMethodNotImplemented)

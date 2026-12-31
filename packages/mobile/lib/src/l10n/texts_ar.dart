@@ -1823,6 +1823,11 @@ class TextsAr extends Texts {
   String get yesterday => 'أمس';
 
   @override
+  String dateAndTime(String date, String time) {
+    return '$date، الساعة $time';
+  }
+
+  @override
   String dayAndTime(String day, String time) {
     return '$day $time';
   }
@@ -4903,6 +4908,11 @@ class TextsAr extends Texts {
   String get readBeforeNext => 'اقرأه قبل رحلتك القادمة';
 
   @override
+  String warningByAlone(String name, String when) {
+    return 'من $name، $when.';
+  }
+
+  @override
   String warningBy(String name, String when, String number) {
     return 'من $name، $when، عن رحلة $number.';
   }
@@ -5171,10 +5181,10 @@ class TextsAr extends Texts {
   String get shownAsKept => 'هذا آخر ما وصل إلى هاتفك.';
 
   @override
-  String get keepChat => 'محادثة الرحلة';
+  String get keepChat => 'محادثتك مع الكابتن';
 
   @override
-  String get keepChatFor => 'نمحوها بعد 30 يومًا. وإن كانت عنها شكوى، فبعد 90 يومًا من إغلاقها';
+  String get keepChatFor => '30 يومًا، ثم تُمحى';
 
   @override
   String priceLessDiscount(String price, String discount) {
@@ -5193,4 +5203,249 @@ class TextsAr extends Texts {
   String complaintAnsweredNotice(String number) {
     return 'وصل جوابنا عن شكواك $number.';
   }
+
+  @override
+  String get deleteAccount => 'احذف حسابي';
+
+  @override
+  String get deleteAccountQuestion => 'تحذف حسابك؟';
+
+  @override
+  String get cannotDeleteNow => 'لا يمكن الحذف الآن';
+
+  @override
+  String weReturnFirst(String amount) {
+    return 'نعيد إليك $amount أولًا';
+  }
+
+  @override
+  String get fetchItFirst =>
+      'تعال إلى مكتبنا وخذها نقدًا، وأكّد على هاتفك أنك استلمتها. ثم ارجع إلى هنا واحذف حسابك.';
+
+  @override
+  String get balanceOnly => 'رصيدك';
+
+  @override
+  String get comesBackInCash => 'يعود إليك نقدًا';
+
+  @override
+  String get giftsNoCash => 'هدايا نوينا، لا تصير نقدًا';
+
+  @override
+  String get tooSmallForCash => 'أقل من 10 ليرات، لا نردّه نقدًا';
+
+  @override
+  String get officeHours => 'الدوام';
+
+  @override
+  String get iWillComeBy => 'فهمت، سأمرّ على المكتب';
+
+  @override
+  String get rideStillOn => 'رحلتك ما زالت جارية. احذف حسابك بعد أن تصل.';
+
+  @override
+  String get rideStillOnCaptain => 'رحلتك ما زالت جارية. احذف حسابك بعد أن تنتهي.';
+
+  @override
+  String get openTheRide => 'افتح الرحلة';
+
+  @override
+  String get alarmStillOpen => 'طلبك للمساعدة ما زال مفتوحًا. أنهه أولًا، ثم احذف حسابك.';
+
+  @override
+  String get amountWaits => 'عندك مبلغ ينتظر التأكيد. أجب عنه أولًا.';
+
+  @override
+  String get openTheAmount => 'افتح المبلغ';
+
+  @override
+  String get amountUnderReview => 'نراجع الآن مبلغًا يخصّ حسابك. جرّب بعد أن يصلك جوابنا.';
+
+  @override
+  String lastRideRecent(String day, int days, String until) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يومًا',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return 'كانت آخر رحلة لك $day، وقد يكتب لنا زبون عنها خلال $_temp0. تستطيع الحذف بعد $until.';
+  }
+
+  @override
+  String get somethingToFinish => 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. جرّب بعد قليل.';
+
+  @override
+  String somethingToFinishUntil(String until) {
+    return 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد $until.';
+  }
+
+  @override
+  String ownComplaintOpen(String number) {
+    return 'شكواك $number مفتوحة، ونحتاج إليك حتى نجيب.';
+  }
+
+  @override
+  String complaintOnRide(String number) {
+    return 'على رحلتك $number شكوى مفتوحة.';
+  }
+
+  @override
+  String weAnswerBefore(String when) {
+    return 'نجيب عنها قبل $when.';
+  }
+
+  @override
+  String weAnswerYouBefore(String when) {
+    return 'نجيبك قبل $when.';
+  }
+
+  @override
+  String weDecideBefore(String when) {
+    return 'ننتظر جوابك، ثم نقرر قبل $when.';
+  }
+
+  @override
+  String get weDecideAfterYou => 'ننتظر جوابك، ثم نقرر.';
+
+  @override
+  String get weAnswerSoon => 'نجيب عنها في أقرب وقت.';
+
+  @override
+  String thenAfter(String when) {
+    return 'وتستطيع الحذف بعد $when، إن أُغلقت.';
+  }
+
+  @override
+  String get answerTheComplaint => 'أجب عنها';
+
+  @override
+  String get deleteWhat =>
+      'نحذف اسمك ورقمك وصورتك وأماكنك نهائيًا، ولا نستطيع إعادتها. نحتفظ بوصولات الرحلات بلا اسمك، لأن الكابتن يحتاجها.';
+
+  @override
+  String get deleteWhatCaptain =>
+      'تتوقف عن العمل معنا، ونحذف اسمك ورقمك ووثائقك وصور سيارتك نهائيًا. نحتفظ بسجل الرحلات والحساب بلا اسمك.';
+
+  @override
+  String get onlyThisApp => 'يُحذف حسابك في هذا التطبيق فقط. إن كنت كابتن أيضًا، يبقى حسابك هناك.';
+
+  @override
+  String get onlyThisAppCaptain => 'يُحذف حسابك في هذا التطبيق فقط. إن كنت زبونًا أيضًا، يبقى حسابك هناك.';
+
+  @override
+  String discountIsLost(String amount) {
+    return 'عندك خصم $amount. يضيع مع الحساب.';
+  }
+
+  @override
+  String giftsAreLost(String amount) {
+    return 'عندك من هدايا نوينا $amount. تضيع مع الحساب.';
+  }
+
+  @override
+  String restIsLost(String amount) {
+    return 'يبقى لك $amount من نقودك. نردّ النقود بالعشرات فقط، فتضيع مع الحساب.';
+  }
+
+  @override
+  String debtStays(String amount) {
+    return 'عليك $amount لنوينا. ادفعها عند أي وكيل. وإن حذفت قبلها، تبقى مسجلة عندنا بلا اسمك.';
+  }
+
+  @override
+  String get suspensionStays => 'حسابك موقوف. نحفظ علامة لا تُقرأ من رقمك لمدة سنة، فيبقى موقوفًا إن عدت به.';
+
+  @override
+  String get suspensionStaysCaptain =>
+      'حسابك موقوف. نحفظ علامة لا تُقرأ من رقمك لمدة سنة، ويرى فريقنا السبب إن عدت به.';
+
+  @override
+  String get deletionUnsureTitle => 'لا نعرف هل حُذف حسابك';
+
+  @override
+  String get deletionUnsure =>
+      'انقطع الاتصال قبل أن يصل الجواب إلى هاتفك. ربما حُذف حسابك. حين يعود الإنترنت، اضغط «احذف حسابي» مرة أخرى لتتأكد.';
+
+  @override
+  String get keepAccount => 'لا، أبقِه';
+
+  @override
+  String get accountGone => 'حُذف حسابك';
+
+  @override
+  String get goneCustomer => 'محونا اسمك ورقمك وصورتك وأماكنك. إن عدت يومًا، تبدأ حسابًا جديدًا.';
+
+  @override
+  String get goneSuspended => 'محونا اسمك ورقمك وصورتك وأماكنك. وبقي الإيقاف سنة على هذا الرقم.';
+
+  @override
+  String get goneCaptain => 'محونا اسمك ورقمك ووثائقك. شكرًا لكل رحلة معنا.';
+
+  @override
+  String get weSuspendedYou => 'أوقفنا حسابك';
+
+  @override
+  String get weSuspendedYouWhat => 'لا تستطيع طلب رحلة الآن. زر الطوارئ يبقى معك دائمًا.';
+
+  @override
+  String get reasonOfTeam => 'السبب، كما كتبه فريق نوينا';
+
+  @override
+  String get howItComesBack => 'ليعود حسابك، اتصل بنا أو اكتب لنا، ونتفق على ما بقي. وإن رأيت خطأ، قل لنا.';
+
+  @override
+  String get cannotOrderSuspended => 'أوقفنا حسابك. اتصل بنا أو اكتب لنا لتعرف السبب.';
+
+  @override
+  String get keepComplaint => 'إن كانت لها شكوى';
+
+  @override
+  String get keepComplaintFor => '90 يومًا بعد إغلاقها';
+
+  @override
+  String get keepCalls => 'المكالمات';
+
+  @override
+  String get keepCallsFor => 'لا نسجّلها أبدًا';
+
+  @override
+  String get keepPhone => 'جهازك';
+
+  @override
+  String get keepPhoneFor => 'نعرف إن دخلت منه حسابات كثيرة';
+
+  @override
+  String get keepCode => 'رمز الدخول ورقمك معه';
+
+  @override
+  String get keepCodeFor => 'يومان، ثم يُمحيان';
+
+  @override
+  String get keepAfter => 'بعد حذف الحساب';
+
+  @override
+  String get keepAfterFor => 'الرحلات بلا اسمك';
+
+  @override
+  String get keepAfterSuspended => 'إن حذفت حسابًا موقوفًا';
+
+  @override
+  String get keepAfterSuspendedFor => 'يبقى رقمك موقوفًا سنة';
+
+  @override
+  String get agreeAgain => 'نحتاج موافقتك من جديد';
+
+  @override
+  String get agreeAgainWhat =>
+      'أضفنا كم يومًا نحفظ محادثاتك وشكاواك، وماذا يبقى عندنا إن حذفت حسابك. اقرأ، ثم اضغط «أوافق». وإن ضغطت «لاحقًا»، نسألك حين تفتح التطبيق مرة أخرى.';
+
+  @override
+  String get iAgree => 'أوافق';
+
+  @override
+  String get askMeLater => 'لاحقًا';
 }

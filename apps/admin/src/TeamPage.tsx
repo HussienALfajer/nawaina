@@ -346,6 +346,8 @@ const SWITCHED = [
   'followAlarms',
   'answerPeople',
   'decideComplaints',
+  'readSignals',
+  'suspendCustomers',
   'readRides',
   'readCaptains',
   'reviewCaptains',

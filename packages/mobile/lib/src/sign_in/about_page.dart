@@ -4,6 +4,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../customer/pieces.dart' show NameAndValue;
 import '../field.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -88,8 +89,8 @@ void keepWithin(TextEditingController field, int most) => field.addListener(() {
 });
 
 /// Of the text `consent` and of the sheet `whatWeKeep`. Whoever changes one of them raises it,
-/// here and in the server. Before the first release nobody has agreed to anything, so until then it stays.
-const consentVersion = '2026-12-26';
+/// here and in the server. Whoever agreed to an older one is asked again.
+const consentVersion = '2026-12-31';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({
@@ -316,29 +317,16 @@ void showWhatWeKeep(BuildContext context) {
           (texts.keepBirthDate, texts.keepBirthDateFor),
           (texts.keepRides, texts.keepRidesFor),
           (texts.keepChat, texts.keepChatFor),
+          (texts.keepComplaint, texts.keepComplaintFor),
+          (texts.keepCalls, texts.keepCallsFor),
           (texts.yourPhoto, texts.keepPhotoFor),
           (texts.keepPlaces, texts.keepPlacesFor),
+          (texts.keepPhone, texts.keepPhoneFor),
+          (texts.keepCode, texts.keepCodeFor),
+          (texts.keepAfter, texts.keepAfterFor),
+          (texts.keepAfterSuspended, texts.keepAfterSuspendedFor),
         ])
-          MergeSemantics(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: LookSpace.close,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(what, style: LookType.text.copyWith(color: colours.soft)),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    why,
-                    textAlign: TextAlign.end,
-                    style: LookType.strong.copyWith(color: colours.ink),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          NameAndValue(what, why),
         Text(texts.weDoNotSell, style: LookType.text.copyWith(color: colours.soft)),
         Button(
           text: texts.understood,

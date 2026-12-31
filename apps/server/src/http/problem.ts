@@ -78,8 +78,11 @@ export type RefusalCode =
   | 'chat_closed'
   | 'rating_closed'
   | 'complaint_closed'
+  | 'deletion_blocked'
   | 'complaint_exists'
-  | 'discount_in_use';
+  | 'discount_in_use'
+  | 'signal_closed'
+  | 'account_suspended';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

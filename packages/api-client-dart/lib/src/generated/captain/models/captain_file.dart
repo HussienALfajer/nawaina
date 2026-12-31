@@ -20,6 +20,9 @@ class CaptainFile {
     required this.rides,
     required this.since,
     required this.colour,
+
+    /// The account was deleted. Rides and money are left, without a name.
+    required this.isGone,
     required this.hiddenNumber,
 
     /// Null for the invented ones of development.
@@ -43,6 +46,7 @@ class CaptainFile {
       rides: _readJsonInteger(json["rides"]),
       since: DateTime.parse(json["since"] as String).toUtc(),
       colour: json["colour"] as String,
+      isGone: json["isGone"] as bool,
       hiddenNumber: json["hiddenNumber"] as String,
       activatedBy: json["activatedBy"] as String?,
       sameCar: (json["sameCar"] as List<Object?>)
@@ -77,6 +81,9 @@ class CaptainFile {
 
   final String colour;
 
+  /// The account was deleted. Rides and money are left, without a name.
+  final bool isGone;
+
   final String hiddenNumber;
 
   /// Null for the invented ones of development.
@@ -95,6 +102,7 @@ class CaptainFile {
     "rides",
     "since",
     "colour",
+    "isGone",
     "hiddenNumber",
     "activatedBy",
     "sameCar",
@@ -115,6 +123,7 @@ class CaptainFile {
     "rides": this.rides,
     "since": this.since.toUtc().toIso8601String(),
     "colour": this.colour,
+    "isGone": this.isGone,
     "hiddenNumber": this.hiddenNumber,
     "activatedBy": this.activatedBy,
     "sameCar": this.sameCar.map((item) => item.toJson()).toList(),

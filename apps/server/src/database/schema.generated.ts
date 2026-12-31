@@ -162,10 +162,11 @@ export interface Captains {
   colour: string;
   created_at: Generated<Timestamp>;
   first_name: string;
+  gone_at: Timestamp | null;
   id: Generated<string>;
   last_name: string;
   model: string;
-  number: string;
+  number: string | null;
   plate: string;
   short_number: Generated<Int8>;
   vehicle_type: string;
@@ -332,10 +333,23 @@ export interface Customers {
   birth_date: Timestamp | null;
   created_at: Generated<Timestamp>;
   first_name: string;
-  gender: string;
+  gender: string | null;
+  gone_at: Timestamp | null;
   id: Generated<string>;
   last_name: string;
-  number: string;
+  number: string | null;
+}
+
+export interface CustomerSuspensions {
+  chain: Generated<string | null>;
+  customer_id: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  id: Generated<string>;
+  reason: string;
+  suspended_at: Generated<Timestamp>;
+  suspended_by: string | null;
+  until: Timestamp | null;
 }
 
 export interface Departures {
@@ -483,6 +497,15 @@ export interface NonPaymentReports {
   words: string | null;
 }
 
+export interface PhoneMarks {
+  captain_id: string | null;
+  customer_id: string | null;
+  fingerprint: Buffer;
+  first_seen: Generated<Timestamp>;
+  id: Generated<Int8>;
+  last_seen: Generated<Timestamp>;
+}
+
 export interface PhoneRequests {
   asked_hash: Buffer | null;
   key: string;
@@ -500,6 +523,7 @@ export interface PhoneSessions {
   ended_at: Timestamp | null;
   ended_why: string | null;
   id: string;
+  phone_mark: Buffer | null;
   token_hash: Buffer;
 }
 
@@ -741,6 +765,38 @@ export interface ShareLinks {
   token_hash: Buffer;
 }
 
+export interface SignalFacts {
+  at: Generated<Timestamp>;
+  captain_id: string;
+  id: Generated<Int8>;
+  is_faked: Generated<boolean>;
+  kmh: number | null;
+  metres: number | null;
+  pattern: string;
+  ride_id: string | null;
+  until: Timestamp | null;
+  whole_metres: number | null;
+}
+
+export interface Signals {
+  asked_at: Timestamp | null;
+  asked_by: string | null;
+  captain_id: string | null;
+  customer_id: string | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  evidence: Json;
+  found_at: Generated<Timestamp>;
+  id: Generated<string>;
+  newest_at: Timestamp;
+  pattern: string;
+  person_id: Generated<string>;
+  phone: Buffer | null;
+  reason: string | null;
+  short_number: Generated<Int8>;
+  state: Generated<string>;
+}
+
 export interface SignInCodes {
   app: string;
   code_hash: Buffer;
@@ -752,6 +808,7 @@ export interface SignInCodes {
   idempotency_key: string;
   last_key: string | null;
   number: string;
+  phone_mark: Buffer | null;
   purpose: Generated<string>;
   sign_up_hash: Buffer | null;
   sign_up_until: Timestamp | null;
@@ -827,6 +884,14 @@ export interface StaffTries {
   tries: number;
 }
 
+export interface SuspendedNumbers {
+  app: string;
+  chain: Generated<string>;
+  fingerprint: Buffer;
+  reason: string;
+  until: Timestamp;
+}
+
 export interface Suspensions {
   captain_id: string;
   ended_at: Timestamp | null;
@@ -871,11 +936,12 @@ export interface Tariffs {
 
 export interface Warnings {
   captain_id: string;
-  complaint_id: string;
+  complaint_id: string | null;
   id: Generated<string>;
   read_at: Timestamp | null;
   sent_at: Generated<Timestamp>;
   sent_by: string;
+  signal_id: string | null;
   words: string;
 }
 
@@ -900,6 +966,7 @@ export interface DB {
   conversations: Conversations;
   corrections: Corrections;
   customer_photos: CustomerPhotos;
+  customer_suspensions: CustomerSuspensions;
   customers: Customers;
   departure_seats: DepartureSeats;
   departures: Departures;
@@ -916,6 +983,7 @@ export interface DB {
   lost_items: LostItems;
   messages: Messages;
   non_payment_reports: NonPaymentReports;
+  phone_marks: PhoneMarks;
   phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;
   photos: Photos;
@@ -938,12 +1006,15 @@ export interface DB {
   share_links: ShareLinks;
   sign_in_codes: SignInCodes;
   sign_in_messages: SignInMessages;
+  signal_facts: SignalFacts;
+  signals: Signals;
   staff: Staff;
   staff_links: StaffLinks;
   staff_paper_codes: StaffPaperCodes;
   staff_presence: StaffPresence;
   staff_sessions: StaffSessions;
   staff_tries: StaffTries;
+  suspended_numbers: SuspendedNumbers;
   suspensions: Suspensions;
   tariff_periods: TariffPeriods;
   tariff_rates: TariffRates;

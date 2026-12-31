@@ -54,6 +54,9 @@ class LogPageLinesItem {
     /// S-207. With everything that was done about one.
     this.complaint,
 
+    /// G-12. With everything that was done about one.
+    this.signal,
+
     /// With number_shown and alarm_number_shown: customer or captain.
     this.whose,
 
@@ -115,6 +118,7 @@ class LogPageLinesItem {
       complaint: json.containsKey("complaint")
           ? json["complaint"] as String
           : null,
+      signal: json.containsKey("signal") ? json["signal"] as String : null,
       whose: json.containsKey("whose") ? json["whose"] as String : null,
       amount: json.containsKey("amount")
           ? _readJsonInteger(json["amount"])
@@ -204,6 +208,9 @@ class LogPageLinesItem {
   /// S-207. With everything that was done about one.
   final String? complaint;
 
+  /// G-12. With everything that was done about one.
+  final String? signal;
+
   /// With number_shown and alarm_number_shown: customer or captain.
   final String? whose;
 
@@ -245,6 +252,7 @@ class LogPageLinesItem {
     "reason",
     "ride",
     "complaint",
+    "signal",
     "whose",
     "amount",
     "corrected",
@@ -281,6 +289,7 @@ class LogPageLinesItem {
     if (this.reason != null) "reason": this.reason,
     if (this.ride != null) "ride": this.ride,
     if (this.complaint != null) "complaint": this.complaint,
+    if (this.signal != null) "signal": this.signal,
     if (this.whose != null) "whose": this.whose,
     if (this.amount != null) "amount": this.amount,
     if (this.corrected != null) "corrected": this.corrected,

@@ -4,6 +4,7 @@ import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import { holdCaptain, lockCaptain, withCaptain } from '../rides/hold-captain.ts';
+import { decideSignal } from '../signals/deciding.ts';
 import { Secrets } from '../staff/secrets.ts';
 import type { Person } from '../staff/sessions.ts';
 import { changed, refused } from './applications.ts';
@@ -35,10 +36,10 @@ export class Watch {
   /** From this moment no offer comes. A ride that is on runs to its end, and the database ends the work then. */
   suspend(
     captain: string,
-    { reason, paper }: { reason: string; paper: PaperKind | null },
+    { reason, paper, signalId }: { reason: string; paper: PaperKind | null; signalId?: string | undefined },
     request: Request,
   ): Promise<void> {
-    return this.#decide(captain, request, { suspend: reason, paper }, async (trx, { isOnRide }) => {
+    return this.#decide(captain, request, { suspend: reason, paper, signalId }, async (trx, { isOnRide }) => {
       if (await openSuspension(trx, captain)) throw changed();
       const { id } = await trx
         .insertInto('suspensions')
@@ -46,6 +47,7 @@ export class Watch {
         .returning('id')
         .executeTakeFirstOrThrow();
       if (!isOnRide) await sql`select take_off_work(${captain})`.execute(trx);
+      if (signalId) await decideSignal(trx, signalId, 'suspended', reason, request.person, captain);
       await logAs(trx, request.person, {
         ...{ action: 'captain_suspended', subject: captain, new: { suspension: id } },
       });

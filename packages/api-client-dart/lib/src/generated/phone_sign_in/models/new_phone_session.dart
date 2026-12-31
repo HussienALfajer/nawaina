@@ -8,6 +8,9 @@ class NewPhoneSession {
     required this.number,
     required this.app,
     required this.code,
+
+    /// What the system calls this phone for our app. Kept only as a mark that nobody can read.
+    this.phoneId,
     this.additionalProperties = const {},
   });
 
@@ -16,6 +19,7 @@ class NewPhoneSession {
         number: json["number"] as String,
         app: NewPhoneSessionApp.fromJson(json["app"]),
         code: json["code"] as String,
+        phoneId: json.containsKey("phoneId") ? json["phoneId"] as String : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -29,7 +33,10 @@ class NewPhoneSession {
 
   final String code;
 
-  static const _knownKeys = <String>{"number", "app", "code"};
+  /// What the system calls this phone for our app. Kept only as a mark that nobody can read.
+  final String? phoneId;
+
+  static const _knownKeys = <String>{"number", "app", "code", "phoneId"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -39,5 +46,6 @@ class NewPhoneSession {
     "number": this.number,
     "app": this.app.toJson(),
     "code": this.code,
+    if (this.phoneId != null) "phoneId": this.phoneId,
   };
 }

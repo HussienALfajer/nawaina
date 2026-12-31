@@ -83,6 +83,9 @@ class KeptCaptain implements Kept {
   VoiceChoice voice = VoiceChoice.all;
 
   @override
+  bool get isSuspended => account.suspension != null;
+
+  @override
   KeptCaptain fresh() => KeptCaptain._(_open)
     ..home = home
     ..landmarks = landmarks

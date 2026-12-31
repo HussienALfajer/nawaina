@@ -8,6 +8,7 @@ class ConversationPage {
     required this.id,
     required this.now,
     required this.side,
+    required this.personId,
     required this.name,
     required this.firstName,
     required this.waitsSince,
@@ -26,6 +27,7 @@ class ConversationPage {
       id: json["id"] as String,
       now: DateTime.parse(json["now"] as String).toUtc(),
       side: ConversationPageSide.fromJson(json["side"]),
+      personId: json["personId"] as String,
       name: json["name"] as String,
       firstName: json["firstName"] as String,
       waitsSince: json["waitsSince"] == null
@@ -51,6 +53,8 @@ class ConversationPage {
 
   final ConversationPageSide side;
 
+  final String personId;
+
   final String name;
 
   final String firstName;
@@ -66,6 +70,7 @@ class ConversationPage {
     "id",
     "now",
     "side",
+    "personId",
     "name",
     "firstName",
     "waitsSince",
@@ -81,6 +86,7 @@ class ConversationPage {
     "id": this.id,
     "now": this.now.toUtc().toIso8601String(),
     "side": this.side.toJson(),
+    "personId": this.personId,
     "name": this.name,
     "firstName": this.firstName,
     "waitsSince": this.waitsSince?.toUtc().toIso8601String(),

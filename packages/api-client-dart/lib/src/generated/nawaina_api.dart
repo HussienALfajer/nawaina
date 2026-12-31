@@ -14,6 +14,7 @@ import 'exports.dart'
         CaptainMoneyClient,
         CaptainRideClient,
         CorrectionsClient,
+        CustomerFileClient,
         CustomerRideClient,
         DocumentClient,
         DutyClient,
@@ -21,6 +22,7 @@ import 'exports.dart'
         JoiningClient,
         LandmarkClient,
         LandmarkReviewClient,
+        LeavingClient,
         LogClient,
         MoneyClient,
         PanelCaseClient,
@@ -33,6 +35,7 @@ import 'exports.dart'
         RideAdminClient,
         SettingsClient,
         SharingClient,
+        SignalClient,
         StaffClient,
         TariffClient,
         TeamClient,
@@ -103,6 +106,12 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.CustomerFileClient customerFile =
+      clients.CustomerFileClient(
+        _client,
+        baseUrl: baseUrl,
+        prepareRequest: prepareRequest,
+      );
   late final clients.CustomerRideClient customerRide =
       clients.CustomerRideClient(
         _client,
@@ -140,6 +149,11 @@ final class NawainaApi {
         baseUrl: baseUrl,
         prepareRequest: prepareRequest,
       );
+  late final clients.LeavingClient leaving = clients.LeavingClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.LogClient log = clients.LogClient(
     _client,
     baseUrl: baseUrl,
@@ -196,6 +210,11 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.SharingClient sharing = clients.SharingClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.SignalClient signal = clients.SignalClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

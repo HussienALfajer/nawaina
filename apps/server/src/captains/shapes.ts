@@ -4,16 +4,18 @@ import { z } from 'zod';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import { Name } from '../phone/name.ts';
+import { suspendedBefore } from '../phone/suspended-numbers.ts';
 import type { VehicleType as Type } from '../prices/price.ts';
 import { VehicleType, Words } from '../rides/shapes.ts';
+import type { Secrets } from '../staff/secrets.ts';
 import { PAPERS, PaperKind } from './papers.ts';
 import { mayKeepRecord } from './storing.ts';
 
 export const Moment = z.iso.datetime();
 export const applicationNumber = (number: string | number) => `J-${number}`;
 export const captainNumber = (number: string | number) => `C-${number}`;
-/** Of a phone number only the end, to tell two people apart. */
-export const hidden = (number: string) => `+963 ••• ••• ${number.slice(-3)}`;
+/** Of a phone number only the end, to tell two people apart. Nothing of somebody who deleted the account. */
+export const hidden = (number: string) => (number ? `+963 ••• ••• ${number.slice(-3)}` : '');
 export const notFound = () => new ProblemError(404, 'not_found', 'Nothing has this ID');
 export const idIn = (id: string): string => {
   if (!z.uuid().safeParse(id).success) throw notFound();
@@ -83,6 +85,13 @@ export const Application = z
     agreement: Done.nullable(),
     decision: Done.extend({ reason: z.string().nullable() }).nullable(),
     captainId: z.uuid().nullable(),
+    suspendedBefore: z
+      .array(
+        z
+          .object({ app: z.enum(['customer', 'captain']), reason: z.string(), until: Moment })
+          .meta({ id: 'SuspendedBefore' }),
+      )
+      .describe('An account of this number was suspended and then deleted, less than a year ago (D-079).'),
     today: z.iso.date().describe('In Syria.'),
     oldestRecord: z.iso.date().describe('A criminal record that was issued earlier is too old.'),
   })
@@ -163,6 +172,7 @@ export async function sameCar(
     .selectFrom('captains')
     .select(['id', 'first_name', 'last_name', 'created_at'])
     .where('vehicle_type', '=', type)
+    .where('gone_at', 'is', null)
     .where(sql`plate_key(plate)`, '=', sql`plate_key(${plate})`)
     .$if(besides !== undefined, (query) => query.where('id', '!=', besides as string))
     .orderBy('created_at')
@@ -173,7 +183,7 @@ export async function sameCar(
 }
 
 /** One application as it is at this moment. */
-export const readApplication = (database: Kysely<DB>, id: string): Promise<Application> =>
+export const readApplication = (database: Kysely<DB>, secrets: Secrets, id: string): Promise<Application> =>
   database
     .transaction()
     .setIsolationLevel('repeatable read')
@@ -249,6 +259,12 @@ export const readApplication = (database: Kysely<DB>, id: string): Promise<Appli
         agreement: agreement ? done(agreement.name, agreement.decided_at) : null,
         decision: decision && { ...decision, reason: row.reason },
         captainId: row.captain_id,
+        suspendedBefore: row.phone
+          ? (await suspendedBefore(db, secrets, row.phone)).map((one) => ({
+              ...one,
+              until: one.until.toISOString(),
+            }))
+          : [],
         today: row.today,
         oldestRecord: row.oldest_record,
       };

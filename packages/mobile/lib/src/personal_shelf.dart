@@ -9,6 +9,9 @@ abstract interface class Kept {
   /// For the next person on this phone: nothing of the one before.
   Kept fresh();
 
+  /// The team has stopped this account. Read before the phone forgets it.
+  bool get isSuspended;
+
   /// The person left. What is still on its way to the storage must not arrive after it was emptied.
   Future<void> end();
 }

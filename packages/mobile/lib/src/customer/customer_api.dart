@@ -32,6 +32,28 @@ class CustomerApi extends PersonApi {
     },
   );
 
+  /// Which text about their data they agreed to, and which one stands now.
+  Future<Answer<ConsentOfMe>> consent() => ask(
+    (givenUp) => api.server.leaving.getMyConsent(abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetMyConsent200(:final value) => Got(value),
+      GetMyConsentDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<ConsentOfMe>> agreeAgain(String version, {required String key}) => ask(
+    (givenUp) => api.server.leaving.agreeAgain(
+      idempotencyKey: key,
+      body: AgreeingAgain(version: version),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      AgreeAgain200(:final value) => Got(value),
+      AgreeAgainDefault(:final value) => Refused(value),
+    },
+  );
+
   Future<Answer<List<int>>> myPhoto() => ask(
     (givenUp) => api.server.about.getMyPhoto(abortTrigger: givenUp, options: options),
     (result) => switch (result) {

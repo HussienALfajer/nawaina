@@ -99,14 +99,14 @@ Future<void> showWarning(BuildContext context, WhoHasCases who, CasesWarning war
         ),
         child: Text(warning.words, style: LookType.cardTitle.copyWith(color: coloursOf(context).ink)),
       ),
-      Text(
-        texts.warningBy(
-          warning.by,
-          texts.dayAndTime(syrianDay(texts, warning.at, who.now), syrianTime(warning.at)),
-          ltr(warning.ride),
-        ),
-        style: LookType.label.copyWith(color: coloursOf(context).soft),
-      ),
+      Text(switch ((
+        texts.dayAndTime(syrianDay(texts, warning.at, who.now), syrianTime(warning.at)),
+        warning.ride,
+      )) {
+        (final at, final ride?) => texts.warningBy(warning.by, at, ltr(ride)),
+        // The team saw something by itself, and no complaint led to it.
+        (final at, null) => texts.warningByAlone(warning.by, at),
+      }, style: LookType.label.copyWith(color: coloursOf(context).soft)),
       ListenableBuilder(
         listenable: who,
         builder: (context, _) => Column(

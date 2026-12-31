@@ -34,6 +34,7 @@ class ComplaintPage {
     required this.ride,
     required this.customer,
     required this.captain,
+    required this.customerId,
 
     /// Earlier complaints about the same person.
     required this.before,
@@ -103,6 +104,7 @@ class ComplaintPage {
       ride: ComplaintRide.fromJson(json["ride"] as Map<String, Object?>),
       customer: CasePerson.fromJson(json["customer"] as Map<String, Object?>),
       captain: CasePerson.fromJson(json["captain"] as Map<String, Object?>),
+      customerId: json["customerId"] as String,
       before: _readJsonInteger(json["before"]),
       own: EarlierComplaints.fromJson(json["own"] as Map<String, Object?>),
       asked: json["asked"] == null
@@ -166,6 +168,8 @@ class ComplaintPage {
 
   final CasePerson captain;
 
+  final String customerId;
+
   /// Earlier complaints about the same person.
   final int before;
 
@@ -210,6 +214,7 @@ class ComplaintPage {
     "ride",
     "customer",
     "captain",
+    "customerId",
     "before",
     "own",
     "asked",
@@ -243,6 +248,7 @@ class ComplaintPage {
     "ride": this.ride.toJson(),
     "customer": this.customer.toJson(),
     "captain": this.captain.toJson(),
+    "customerId": this.customerId,
     "before": this.before,
     "own": this.own.toJson(),
     "asked": this.asked?.toJson(),

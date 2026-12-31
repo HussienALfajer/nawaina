@@ -8,6 +8,7 @@ import android.content.IntentFilter
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -162,8 +163,17 @@ object WorkPhone {
                     "latitude" to location.latitude,
                     "accuracy" to location.accuracy.toDouble(),
                     "age" to age,
+                    "isFaked" to isFaked(location),
                 ),
             )
+        }
+
+        /** Another program made it up, as Android itself says. */
+        private fun isFaked(location: Location) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            location.isMock
+        } else {
+            @Suppress("DEPRECATION")
+            location.isFromMockProvider
         }
 
         // Older Android calls these, and has no body of its own for them.

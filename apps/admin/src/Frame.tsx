@@ -20,6 +20,7 @@ import { ConversationsProvider, useAskedConversations } from './conversations.ts
 import { countOf, DecisionsProvider, useAskedDecisions } from './decisions.ts';
 import { type Page, pagesOf } from './pages.ts';
 import { Avatar, OfflineBar, useToast } from './parts.tsx';
+import { SignalsProvider, useAskedSignals } from './signals.ts';
 import { Text, textOf } from './texts.ts';
 
 /** As many as the bar of a phone has room for, beside «المزيد». */
@@ -46,10 +47,13 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const unanswered = conversations.data?.waiting ?? 0;
   const complaints = useAskedComplaints(person, onEnded);
   const undecided = complaints.data?.waiting ?? 0;
+  const signals = useAskedSignals(person, onEnded);
+  const fresh = signals.data?.fresh ?? 0;
   const { say, toast } = useToast();
   const page =
     pages.find(({ path, Ones }) => path === pathname || (Ones && pathname.startsWith(`${path}/`))) ??
     pages.find(({ path }) => path === '/rides') ??
+    pages.find(({ path }) => path === '/captains') ??
     pages[0];
   /** Which of its things, from the address. `/rides/` names none. */
   const below = page && pathname.startsWith(`${page.path}/`) ? pathname.slice(page.path.length + 1) : '';
@@ -104,6 +108,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
       )}
       {one.path === '/conversations' && unanswered > 0 && <b className="count waiting">{unanswered}</b>}
       {one.path === '/complaints' && undecided > 0 && <b className="count waiting">{undecided}</b>}
+      {one.path === '/signals' && fresh > 0 && <b className="count waiting">{fresh}</b>}
       {one.path === '/money' && waiting > 0 && <b className="count waiting">{waiting}</b>}
     </button>
   );
@@ -154,7 +159,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
               {One && named?.place === place ? (
                 named?.title
               ) : page ? (
-                <Text id={One?.name ?? page.name} />
+                <Text id={One?.name ?? page.title ?? page.name} />
               ) : (
                 sharedTextOf('admin')
               )}
@@ -167,14 +172,18 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
             {One && page ? (
               <DecisionsProvider value={decisions}>
                 <ComplaintsProvider value={complaints}>
-                  <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
+                  <SignalsProvider value={signals}>
+                    <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
+                  </SignalsProvider>
                 </ComplaintsProvider>
               </DecisionsProvider>
             ) : page ? (
               <DecisionsProvider value={decisions}>
                 <ConversationsProvider value={conversations}>
                   <ComplaintsProvider value={complaints}>
-                    <page.Content onEnded={onEnded} person={person} />
+                    <SignalsProvider value={signals}>
+                      <page.Content onEnded={onEnded} person={person} />
+                    </SignalsProvider>
                   </ComplaintsProvider>
                 </ConversationsProvider>
               </DecisionsProvider>

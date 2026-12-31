@@ -25,6 +25,9 @@ const PURPOSES = [
   // Of applications (captains/): pictures of papers, and what a request of the panel asked for.
   'document',
   'request',
+  // What the system of a phone calls it, and the number of whoever was suspended and left.
+  'phoneMark',
+  'suspendedNumber',
 ] as const;
 type Purpose = (typeof PURPOSES)[number];
 /** What is read again later. Everything else is only compared. */

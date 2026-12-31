@@ -13,7 +13,7 @@ export const BEFORE = /^\d{1,15}$/;
 const KIND: Record<EntryKind, AgentLine['kind']> = {
   ...{ top_up: 'topUp', agent_share: 'topUp', settlement: 'settlement', commission: 'commission' },
   ...{ manual_adjustment: 'correction', reversal: 'correction', payout: 'payout' },
-  ...{ discount_granted: 'refund', discount_used: 'discount' },
+  ...{ discount_granted: 'refund', discount_used: 'discount', discount_lapsed: 'discount' },
 };
 
 /** Entries under one key are one thing for a person: a top-up and its share are one line. */
@@ -55,7 +55,7 @@ async function linesOf(
       from mine group by idempotency_key, source_id
     )
     select coalesce(t.number, 0) as number, t.amount, t.balance, t.kind, t.at, h.amount as handed, h.share_rate,
-      g.shop, k.first_name || ' ' || k.last_name as captain, s.name as by,
+      g.shop, rtrim(k.first_name || ' ' || k.last_name) as captain, s.name as by,
       case when t.kind = 'commission' or c.kind = 'commission' then (
         select commission_shown(m.price, m.terms_id, m.room_day, m.room_month)
           || jsonb_build_object('id', r.id, 'to', r.to_name, 'price', m.price)

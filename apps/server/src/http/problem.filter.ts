@@ -1,6 +1,7 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { isDatabaseUnavailable } from '../database/is-database-unavailable.ts';
+import { refusedByDatabase } from '../database/refusal.ts';
 import { type Problem, ProblemError } from './problem.ts';
 import { requestIdOf } from './request-id.ts';
 
@@ -25,6 +26,8 @@ export class ProblemFilter implements ExceptionFilter {
 
 function asProblem(error: unknown): ProblemError {
   if (error instanceof ProblemError) return error;
+  const refused = refusedByDatabase(error);
+  if (refused) return refused;
   if (isDatabaseUnavailable(error)) {
     return new ProblemError(503, 'database_unavailable', 'The database cannot be reached');
   }

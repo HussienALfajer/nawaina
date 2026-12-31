@@ -378,7 +378,8 @@ test('`pnpm play` finds its people again, changes no prices that are there, and 
     ...before,
     // Those who drive, and four about whom the office has to look at something.
     captains: (before.captains ?? 0) + people.captains.length + 4,
-    customers: (before.customers ?? 0) + people.customers.length,
+    // Those who order, five on two phones for the signals, and a suspended one.
+    customers: (before.customers ?? 0) + people.customers.length + 6,
   });
   const refused = prepare({ NAWAINA_DEVELOPMENT: '' });
   expect(refused.status).toBe(1);

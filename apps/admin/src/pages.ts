@@ -11,6 +11,8 @@ import { CaptainsPage } from './CaptainsPage.tsx';
 import { ComplaintPage } from './ComplaintPage.tsx';
 import { ComplaintsPage } from './ComplaintsPage.tsx';
 import { ConversationsPage } from './ConversationsPage.tsx';
+import { CustomerPage } from './CustomerPage.tsx';
+import { CustomersPage } from './CustomersPage.tsx';
 import { LogPage } from './LogPage.tsx';
 import { LostItemPage } from './LostItemPage.tsx';
 import { MoneyPage } from './MoneyPage.tsx';
@@ -20,6 +22,8 @@ import { PricesPage } from './PricesPage.tsx';
 import { RidePage } from './RidePage.tsx';
 import { RidesPage } from './RidesPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
+import { SignalPage } from './SignalPage.tsx';
+import { SignalsPage } from './SignalsPage.tsx';
 import { TeamPage } from './TeamPage.tsx';
 import type { TextId } from './texts.ts';
 
@@ -38,6 +42,8 @@ export type OnePageProps = PersonalPageProps & {
 export type Page = {
   path: string;
   name: TextId;
+  /** What stands above it, when the menu says it shorter. */
+  title?: TextId;
   icon: IconName;
   /** Without it the server refuses what the page asks for, so the page is not in the menu. */
   permission: StaffPerson['permissions'][number];
@@ -73,10 +79,21 @@ const PAGES: Page[] = [
       { name: 'complaint', Content: ComplaintPage },
     ],
   },
+  {
+    ...{ path: '/signals', name: 'signalsPage', icon: 'attention', permission: 'readSignals' },
+    title: 'signalsToLookAt',
+    Content: SignalsPage,
+    Ones: [{ name: 'signalPage', Content: SignalPage }],
+  },
   { path: '/now', name: 'nowPage', icon: 'whole-way', permission: 'readRides', Content: NowPage },
   {
     ...{ path: '/rides', name: 'ridesPage', icon: 'rides', permission: 'readRides', Content: RidesPage },
     Ones: [{ name: 'ridePage', Content: RidePage }],
+  },
+  {
+    ...{ path: '/customers', name: 'customersPage', icon: 'account', permission: 'suspendCustomers' },
+    Content: CustomersPage,
+    Ones: [{ name: 'customerPage', Content: CustomerPage }],
   },
   {
     ...{ path: '/captains', name: 'captainsPage', icon: 'captain', permission: 'readCaptains' },

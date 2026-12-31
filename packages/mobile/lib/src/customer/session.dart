@@ -13,6 +13,7 @@ import '../live_line.dart';
 import '../safety/alarm.dart';
 import '../safety/help.dart';
 import '../safety/share.dart';
+import '../sign_in/about_page.dart' show consentVersion;
 import '../writing/writing.dart';
 import 'customer_api.dart';
 import 'kept.dart';
@@ -272,7 +273,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     // What decides about the first page comes before what only completes it.
     await [_askRide(), _askHome(), _askAbout(), askRides()].wait;
     if (_isOver) return;
-    await _askLandmarks();
+    // Afterwards, because nobody is asked during a ride.
+    await [_askLandmarks(), _askConsent()].wait;
   }
 
   Future<void> locate() async {
@@ -361,6 +363,23 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     _tell();
   }
 
+  /// They agreed to an older text about their data, and this app knows the newer one (AC-16 of S-027). Asked once
+  /// each time the app is opened, until they agree.
+  bool asksConsent = false;
+  bool _knowsConsent = false;
+
+  Future<void> _askConsent() async {
+    if (_knowsConsent) return;
+    if (await api.consent() case Got(:final value) when !_isOver) {
+      _knowsConsent = true;
+      asksConsent = value.current == consentVersion && value.agreed.compareTo(consentVersion) < 0;
+      if (asksConsent) _tell();
+    }
+  }
+
+  Future<Answer<void>> agreeAgain({required String key}) async =>
+      _heard(await api.agreeAgain(consentVersion, key: key));
+
   Future<void> _askPhoto(String? version) async {
     if (version == null) {
       unawaited(kept.keepPhoto(null, null));
@@ -407,7 +426,9 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
 
   /// Whoever is on a ride hears it with the ride. The others have no open line, so the phone asks.
   void _listenForCases() {
-    final every = _isOver || _isAway || _isWatching || isOffline ? null : cases.asksAgain;
+    // Whoever is suspended waits for the end of it on the same page.
+    final waits = cases.asksAgain ?? (kept.isSuspended ? const Duration(seconds: 30) : null);
+    final every = _isOver || _isAway || _isWatching || isOffline ? null : waits;
     if (every == _caseEvery) return;
     _caseEvery = every;
     _caseTimer?.cancel();
@@ -460,6 +481,10 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     if (_isOver) return;
     kept.ahead = present.now.difference(clock.now());
     if (cases.take(present.cases, discount: present.discount)) _tell();
+    if (present.suspension?.at != kept.suspension?.at) {
+      unawaited(kept.keepSuspension(present.suspension));
+      _tell();
+    }
     final (old, now) = (ride, present.ride);
     final sent = order;
     if (sent != null) {
@@ -648,6 +673,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
           hadRideAlready = ride?.stage.isOn ?? false;
         }
         if (problem.code == 'orders_paused') unawaited(_askHome());
+        // Its reason comes with the question about the ride.
+        if (problem.code == 'account_suspended') await _askRide();
         refusal = Refused(problem);
         refused = sent;
         _keepBeating();

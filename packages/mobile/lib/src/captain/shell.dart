@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainMoneyHandover, RideSummary;
+import 'package:nawaina_api_client/nawaina_api_client.dart'
+    show CaptainMoneyHandover, DeletionBlocked2, RideSummary;
 
 import '../api.dart';
 import '../arrive.dart';
@@ -19,6 +20,7 @@ import '../customer/turning.dart';
 import '../floating_bar.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
+import '../leaving/leave_sheet.dart';
 import '../look_choice.dart';
 import '../notice.dart';
 import '../pressable.dart';
@@ -158,6 +160,7 @@ class CaptainShell extends StatefulWidget {
     required this.isLeaving,
     required this.onSignedOut,
     required this.onSignOut,
+    required this.onGone,
     super.key,
   });
 
@@ -176,6 +179,9 @@ class CaptainShell extends StatefulWidget {
   /// The server does not know this phone any more.
   final VoidCallback onSignedOut;
   final VoidCallback onSignOut;
+
+  /// They deleted the account.
+  final void Function({required bool wasSuspended}) onGone;
 
   @override
   State<CaptainShell> createState() => _CaptainShellState();
@@ -654,6 +660,52 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     if ((sends ?? false) && mounted && !widget.isLeaving) _photograph(PaperKind.portrait);
   }
 
+  // --- leaving for good
+
+  Future<void> _delete() async {
+    final hasUnsent = ValueNotifier(_session.hasUnsent);
+    void follow() => hasUnsent.value = _session.hasUnsent;
+    _session.addListener(follow);
+    final how = await askToLeave(
+      context,
+      _session.api,
+      isCustomer: false,
+      now: () => _session.now,
+      office: _session.kept.home?.office,
+      hasUnsent: hasUnsent,
+      knowsRide: (id) => _session.kept.rides.any((one) => one.id == id),
+    );
+    _session.removeListener(follow);
+    hasUnsent.dispose();
+    if (!mounted || widget.isLeaving) return;
+    switch (how) {
+      case Gone(:final wasSuspended):
+        widget.onGone(wasSuspended: wasSuspended);
+      case Opens(:final what):
+        _openWhatWaits(what);
+      case null:
+        break;
+    }
+  }
+
+  void _openWhatWaits(DeletionBlocked2 what) {
+    final ride = _session.kept.rides.where((one) => one.id == what.rideId).firstOrNull;
+    switch (what.reason.toJson()) {
+      case 'ride':
+        _choose(CaptainTab.home);
+        _session.wake();
+      case 'alarm':
+        if (_session.alarm.isOpen) _openHelp();
+      case 'handover':
+        _open(const _Balance());
+        _session.purse.askAgain();
+      case _ when (what.isMine ?? false) || (what.canAnswer ?? false):
+        _openCase(what.caseId!);
+      case _ when ride != null:
+        _open(_Before(ride));
+    }
+  }
+
   void _choose(CaptainTab tab) {
     setState(() {
       _after = Duration.zero;
@@ -771,6 +823,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         onVoice: () => _open(const _Voice()),
         onAboutApp: () => _open(const _AboutApp()),
         onSignOut: widget.onSignOut,
+        onDelete: () => unawaited(_delete()),
       ),
       _ => switch (_stack.last) {
         _Before(:final ride) => RideOfCaptain(

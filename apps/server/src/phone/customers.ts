@@ -3,10 +3,11 @@ import type { Kysely } from 'kysely';
 import { type Joining, joiningOf } from '../captains/joining-shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
-import { hashOf } from '../staff/secrets.ts';
+import { hashOf, Secrets } from '../staff/secrets.ts';
 import type { PhoneApp } from './channel.ts';
 import { Codes, openApplicationOf } from './codes.ts';
 import { type PhonePerson, PhoneSessions, signedOut } from './sessions.ts';
+import { suspendAsBefore } from './suspended-numbers.ts';
 
 export type AboutCustomer = {
   firstName: string;
@@ -14,6 +15,7 @@ export type AboutCustomer = {
   gender: 'man' | 'woman';
   birthDate?: string | undefined;
   consentVersion: string;
+  phoneId?: string | undefined;
 };
 /** Without a person and an application the token opens only the form about them, or a new application. */
 export type Entered = { token: string; person: PhonePerson | null; joining?: Joining | undefined };
@@ -23,29 +25,44 @@ export class Customers {
   readonly #database: Database;
   readonly #codes: Codes;
   readonly #sessions: PhoneSessions;
+  readonly #secrets: Secrets;
 
   constructor(
     @Inject(Database) database: Database,
     @Inject(Codes) codes: Codes,
     @Inject(PhoneSessions) sessions: PhoneSessions,
+    @Inject(Secrets) secrets: Secrets,
   ) {
     this.#database = database;
     this.#codes = codes;
     this.#sessions = sessions;
+    this.#secrets = secrets;
   }
 
   /** With the right code somebody we know comes in. Who is new says who they are, or applies as a captain. */
-  enter(typed: { number: string; app: PhoneApp; code: string }, key: string): Promise<Entered> {
+  enter(
+    typed: { number: string; app: PhoneApp; code: string; phoneId?: string | undefined },
+    key: string,
+  ): Promise<Entered> {
     return this.#codes.take(typed, key, async (db, { codeId, signUpToken }) => {
       // Held before the captains are looked at, so that an activation at this moment is not missed.
       const application = typed.app === 'captain' && (await openApplicationOf(db, typed.number, true));
       const person = await findPerson(db, typed.number, typed.app);
-      if (person) return { token: await this.#sessions.open(db, person, codeId), person };
+      const mark = this.#sessions.phoneMark(typed.phoneId);
+      if (person) {
+        await this.#sessions.mark(db, { id: person.id, app: typed.app }, mark);
+        return { token: await this.#sessions.open(db, person, codeId), person };
+      }
       if (application) {
-        const token = await this.#sessions.open(db, { id: application.id, app: 'applicant' }, codeId);
+        const token = await this.#sessions.open(db, { id: application.id, app: 'applicant' }, codeId, mark);
         return { token, person: null, joining: await joiningOf(db, application.id) };
       }
-      await this.#codes.offerSignUp(db, codeId, hashOf(signUpToken));
+      await this.#codes.offerSignUp(
+        db,
+        codeId,
+        hashOf(signUpToken),
+        typed.app === 'captain' ? mark : undefined,
+      );
       return { token: signUpToken, person: null };
     });
   }
@@ -71,8 +88,15 @@ export class Customers {
           .returning('id')
           .executeTakeFirstOrThrow();
         await db.insertInto('consents').values({ customer_id: id, version: consentVersion }).execute();
+        // Whoever was suspended and left does not begin anew with the same number (D-079).
+        await suspendAsBefore(db, this.#secrets, id, number);
         person = { id, app: 'customer', firstName, lastName, number };
       }
+      await this.#sessions.mark(
+        db,
+        { id: person.id, app: 'customer' },
+        this.#sessions.phoneMark(about.phoneId),
+      );
       return { token: await this.#sessions.open(db, person, codeId), person };
     });
   }
@@ -87,6 +111,8 @@ export async function findPerson(
     .selectFrom(app === 'customer' ? 'customers' : 'captains')
     .select(['id', 'first_name', 'last_name'])
     .where('number', '=', number)
+    // After a deletion that is under way, and then there is nobody.
+    .forKeyShare()
     .executeTakeFirst();
   return row && { id: row.id, app, firstName: row.first_name, lastName: row.last_name, number };
 }

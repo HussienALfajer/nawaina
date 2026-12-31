@@ -114,7 +114,7 @@ class CaptainPhone {
   }
 
   /// The phone found itself here, as it does all the time.
-  Future<void> standAt(Json place, {double accuracy = 8}) async {
+  Future<void> standAt(Json place, {double accuracy = 8, bool? isFaked}) async {
     await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
       _channel.name,
       _channel.codec.encodeMethodCall(
@@ -123,6 +123,7 @@ class CaptainPhone {
           'latitude': place['latitude'],
           'accuracy': accuracy,
           'age': 0,
+          'isFaked': ?isFaked,
         }),
       ),
       (_) {},

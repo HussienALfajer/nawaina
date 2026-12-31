@@ -12,15 +12,16 @@ export type OwnedAccount = {
 };
 /** One of Nawaina's own accounts, of which there is one each. */
 export type NawainaAccount = {
-  kind: 'commission_earned' | 'cash_received' | 'support_cost' | 'agent_shares';
+  kind: 'commission_earned' | 'cash_received' | 'support_cost' | 'agent_shares' | 'lapsed_discounts';
 };
 export type Account = OwnedAccount | NawainaAccount;
 
 export type EntryKind =
   | ('top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal' | 'agent_share' | 'payout')
-  | ('discount_granted' | 'discount_used');
+  // The last one is posted by the database alone, when a customer deletes the account (0020).
+  | ('discount_granted' | 'discount_used' | 'discount_lapsed');
 export type Source = {
-  type: 'ride' | 'seat_booking' | 'top_up' | 'settlement' | 'support_case' | 'payout';
+  type: 'ride' | 'seat_booking' | 'top_up' | 'settlement' | 'support_case' | 'payout' | 'deletion';
   id: string;
 };
 
@@ -133,7 +134,10 @@ type Entry = {
 
 /** On these a credit is what the owner of the account counts as more. */
 export const isCreditAccount = (kind: Account['kind']) =>
-  kind === 'captain_balance' || kind === 'commission_earned' || kind === 'customer_discount';
+  kind === 'captain_balance' ||
+  kind === 'commission_earned' ||
+  kind === 'customer_discount' ||
+  kind === 'lapsed_discounts';
 /** Between a line and what is shown, in both directions. Subtracting avoids a zero below zero. */
 const shown = (kind: Account['kind'], amount: number) => (isCreditAccount(kind) ? 0 - amount : amount);
 

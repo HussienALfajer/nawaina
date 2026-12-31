@@ -63,7 +63,11 @@ export class ByTime implements OnApplicationBootstrap, OnModuleDestroy {
     const { rows } = await sql<{ erased: number }>`select erase_old_messages() as erased`.execute(
       this.#database,
     );
+    const { rows: gone } = await sql<{
+      erased: number;
+    }>`select erase_what_is_left_of_the_gone() as erased`.execute(this.#database);
     this.#erasedAt = performance.now();
+    if (gone[0]?.erased) this.#logger.log({ message: 'Kept numbers were erased by time', ...gone[0] });
     if (rows[0]?.erased) this.#logger.log({ message: 'Messages were erased by time', ...rows[0] });
   }
 

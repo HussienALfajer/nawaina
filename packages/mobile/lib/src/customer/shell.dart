@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart'
-    show AboutMe, NamedPlace, NewSavedPlace, NewSavedPlaceKind, RideSummary;
+    show AboutMe, DeletionBlocked2, NamedPlace, NewSavedPlace, NewSavedPlaceKind, RideSummary;
 
 import '../amount.dart';
 import '../api.dart';
@@ -14,6 +14,8 @@ import '../cases/lost_item.dart';
 import '../floating_bar.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
+import '../leaving/agree_again.dart';
+import '../leaving/leave_sheet.dart';
 import '../look_choice.dart';
 import '../noon.dart';
 import '../number.dart';
@@ -40,6 +42,7 @@ import 'ride_page.dart';
 import 'rides_page.dart';
 import 'search_page.dart';
 import 'session.dart';
+import 'suspended_page.dart';
 import 'turning.dart';
 
 enum CustomerTab { home, rides, help, account }
@@ -127,6 +130,7 @@ class CustomerShell extends StatefulWidget {
     required this.onPerson,
     required this.onSignedOut,
     required this.onSignOut,
+    required this.onGone,
     super.key,
   });
 
@@ -146,6 +150,9 @@ class CustomerShell extends StatefulWidget {
   /// The server does not know this phone any more.
   final VoidCallback onSignedOut;
   final VoidCallback onSignOut;
+
+  /// They deleted the account.
+  final void Function({required bool wasSuspended}) onGone;
 
   @override
   State<CustomerShell> createState() => _CustomerShellState();
@@ -263,8 +270,13 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _rideBefore = ride?.id;
     _wasSent = isSent;
     if (_session.refusal case final refusal?) {
-      if (refusal.problem.code == 'ride_active') {
+      final code = refusal.problem.code;
+      if (code == 'ride_active') {
         _session.takeRefusal();
+      } else if (code == 'account_suspended' && _session.kept.isSuspended) {
+        // The first page says why.
+        _session.takeRefusal();
+        _toFirst();
       } else if (!_hasOrder) {
         // The page of the price was left when nobody answered. Now it has to say why.
         final sent = _session.refused!;
@@ -282,8 +294,11 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     // Closed while nobody looked at its page: the red line goes away with it.
     if (_session.alarm.isClosed && !_showsHelp) return _session.alarm.forget();
     if (_showsHelp && !_session.alarm.isOpen && !_session.alarm.isClosed) _showsHelp = false;
+    // Suspended while they looked for a way: nothing of it can be ordered.
+    if (_session.kept.isSuspended && _stack.any((page) => page is _Order || page is _Search)) _toFirst();
     _tellPerson(_session.kept.about);
     _followPhone();
+    _followConsent();
     setState(() {});
   }
 
@@ -307,6 +322,61 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       _stack
         ..removeLast()
         ..add(_Pin(PinFor.meeting));
+    }
+  }
+
+  void _toFirst() {
+    _closeSheets();
+    _isBack = true;
+    _stack.clear();
+    _tab = CustomerTab.home;
+    _forgetDraft();
+  }
+
+  /// Rises over the first page alone, never over a ride, a call for help or something they are doing.
+  void _followConsent() {
+    final isFirst = _stack.isEmpty && _tab == CustomerTab.home && !_showsHelp && !_session.alarm.isOpen;
+    final hasRide = _session.waitingOrder != null || _session.ride != null;
+    if (!_session.asksConsent || !isFirst || hasRide || _session.kept.isSuspended || widget.isLeaving) return;
+    _session.asksConsent = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(askToAgreeAgain(context, _session));
+    });
+  }
+
+  // --- leaving for good
+
+  Future<void> _delete() async {
+    final how = await askToLeave(
+      context,
+      _session.api,
+      isCustomer: true,
+      now: () => _session.now,
+      knowsRide: (id) => _session.rides.any((one) => one.id == id),
+    );
+    if (!mounted || widget.isLeaving) return;
+    switch (how) {
+      case Gone(:final wasSuspended):
+        widget.onGone(wasSuspended: wasSuspended);
+      case Opens(:final what):
+        _openWhatWaits(what);
+      case null:
+        break;
+    }
+  }
+
+  void _openWhatWaits(DeletionBlocked2 what) {
+    final ride = _session.rides.where((one) => one.id == what.rideId).firstOrNull;
+    switch (what.reason.toJson()) {
+      case 'ride':
+        setState(() => _isAway = false);
+        unawaited(_session.refresh());
+      case 'alarm':
+        setState(() => _showsHelp = _session.alarm.isOpen);
+      case _ when (what.isMine ?? false) || (what.canAnswer ?? false):
+        _open(_Case(what.caseId!));
+      case _ when ride != null:
+        _openRide(ride);
     }
   }
 
@@ -396,6 +466,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   OrderDraft Function(Place from)? _goal;
 
   void _showOrder(OrderDraft draft) {
+    // Also from an earlier ride: the first page says why nothing can be ordered.
+    if (_session.kept.isSuspended) return _toFirst();
     _draft = draft;
     // Back from the price leads to where the place was found, never to a price of before.
     _stack
@@ -486,6 +558,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   }
 
   void _orderAfterEnd(CustomerRide ride, {CarType? type, bool isFromHere = true}) {
+    if (_session.kept.isSuspended) return _closeEnd();
     final here = isFromHere ? _session.pickupOfNow : null;
     final from = !isFromHere
         ? ride.from
@@ -593,6 +666,20 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final name = _session.kept.about?.firstName ?? widget.person.firstName;
     return switch (_stack.lastOrNull) {
       null => switch (_tab) {
+        CustomerTab.home when _session.kept.isSuspended => (
+          'home:stopped',
+          SuspendedPage(
+            session: _session,
+            suspension: _session.kept.suspension!,
+            hasBanner: hasBanner,
+            onHelp: () => unawaited(_help()),
+            onCase: (id) => _open(_Case(id)),
+            onTeam: () => _open(const _Team()),
+            onRides: () => _choose(CustomerTab.rides),
+            onDelete: () => unawaited(_delete()),
+          ),
+          true,
+        ),
         CustomerTab.home => (
           'home:home',
           HomePage(
@@ -642,6 +729,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             onRides: () => _choose(CustomerTab.rides),
             onAboutApp: () => _open(const _AboutApp()),
             onSignOut: widget.onSignOut,
+            onDelete: () => unawaited(_delete()),
           ),
           true,
         ),
@@ -848,7 +936,11 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (from == 'sub:team' && b == 'done') return Turn.pop;
     if (b == 'searching') return Turn.circle;
     if (b == 'ride' || b == 'done') return a == 'home' ? Turn.rise : Turn.circle;
-    if (a == 'home' && b == 'home') return tabs.indexOf(to) > tabs.indexOf(from) ? Turn.push : Turn.pop;
+    if (a == 'home' && b == 'home') {
+      int order(String page) => page == 'home:stopped' ? 0 : tabs.indexOf(page);
+      final (i, j) = (order(from), order(to));
+      return i == j ? Turn.fade : (j > i ? Turn.push : Turn.pop);
+    }
     if (a == 'sub' || b == 'sub') return _isBack ? Turn.pop : Turn.push;
     if (a == 'done' || a == 'searching' || a == 'ride') return Turn.drop;
     if (from == 'home:home' && b == 'search' || a == 'search' && to == 'home:home') return Turn.fade;
@@ -890,7 +982,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final isOnRide = id == 'searching' || id == 'ride' || id == 'pin:ride';
     final bottom = MediaQuery.paddingOf(context).bottom;
     return PopScope(
-      canPop: id == 'home:home' || widget.isLeaving,
+      canPop: id == 'home:home' || id == 'home:stopped' || widget.isLeaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (id == 'sos') {

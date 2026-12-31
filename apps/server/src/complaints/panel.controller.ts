@@ -3,7 +3,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@ne
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { z } from 'zod';
-import { hidden } from '../captains/shapes.ts';
+import { fullName, hidden } from '../captains/shapes.ts';
 import { CityPlace } from '../city/place.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
@@ -95,6 +95,7 @@ const ComplaintPage = z
       })
       .meta({ id: 'ComplaintRide' }),
     ...{ customer: CasePerson, captain: CasePerson },
+    customerId: z.uuid(),
     before: z.int().describe('Earlier complaints about the same person.'),
     own: z
       .object({
@@ -418,13 +419,14 @@ export class PanelCaseController {
       .select(['c.number as customer', 'k.number as captain'])
       .where('x.id', '=', idIn(id))
       .executeTakeFirst();
-    if (!row) throw noCase();
+    const number = row?.[whose];
+    if (!row || !number) throw noCase();
     // Without the number in the answer that is saved, or it would stay there for ever.
     await this.#once(key, person, { numberOfLostItem: id, whose }, async (trx) => {
       const shown = { ride: numberOf(row.ride), whose, person: row[`${whose}_id`] };
       await writeLog(trx, { action: 'number_shown', subject: row.ride_id, new: shown, ...by(person) });
     });
-    return { number: row[whose] };
+    return { number };
   }
 
   async #complaint(id: string) {
@@ -618,8 +620,9 @@ async function complaintPage(db: Kysely<DB>, id: string, person: Person): Promis
       ...{ price: toAmount(row.price), cashDue: toAmount(row.due), discount: toAmount(row.discount) },
       ...{ received: row.received === null ? null : toAmount(row.received), line: lineIn(row.line) },
     },
-    customer: { name: `${row.customer_first} ${row.customer_last}`, firstName: row.customer_first },
-    captain: { name: `${row.captain_first} ${row.captain_last}`, firstName: row.captain_first },
+    customer: { name: fullName(row.customer_first, row.customer_last), firstName: row.customer_first },
+    customerId: row.customer_id,
+    captain: { name: fullName(row.captain_first, row.captain_last), firstName: row.captain_first },
     ...{ before: row.before, own: row.own },
     asked:
       row.asked_at && row.answer_until
@@ -666,12 +669,12 @@ async function lostItemPage(db: Kysely<DB>, id: string): Promise<LostItemPage> {
     ...{ askedAt: row.asked_at.toISOString(), callAt: row.call_at.toISOString() },
     ride: { id: row.ride_id, number: numberOf(row.ride), endedAt: row.state_since.toISOString() },
     customer: {
-      ...{ name: `${row.customer_first} ${row.customer_last}`, firstName: row.customer_first },
-      hiddenNumber: hidden(row.customer),
+      ...{ name: fullName(row.customer_first, row.customer_last), firstName: row.customer_first },
+      hiddenNumber: hidden(row.customer ?? ''),
     },
     captain: {
-      ...{ name: `${row.captain_first} ${row.captain_last}`, firstName: row.captain_first },
-      hiddenNumber: hidden(row.captain),
+      ...{ name: fullName(row.captain_first, row.captain_last), firstName: row.captain_first },
+      hiddenNumber: hidden(row.captain ?? ''),
     },
     ...{ answeredAt: iso(row.answered_at), answeredBy: firstOf(row.answered) },
     ...{ returnedAt: iso(row.returned_at), returnedBy: firstOf(row.returned) },

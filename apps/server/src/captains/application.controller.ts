@@ -22,6 +22,7 @@ import { Number_ } from '../phone/sign-in.ts';
 import { ShownNumber } from '../rides/admin.ts';
 import { Words } from '../rides/shapes.ts';
 import { Staff, StaffOnly } from '../staff/gate.ts';
+import { Secrets } from '../staff/secrets.ts';
 import type { Person } from '../staff/sessions.ts';
 import { Applications } from './applications.ts';
 import { DocumentKind } from './papers.ts';
@@ -110,8 +111,14 @@ const Step = (operationId: string, description: string) =>
 export class ApplicationController {
   readonly #database: Database;
   readonly #applications: Applications;
+  readonly #secrets: Secrets;
 
-  constructor(@Inject(Database) database: Database, @Inject(Applications) applications: Applications) {
+  constructor(
+    @Inject(Database) database: Database,
+    @Inject(Applications) applications: Applications,
+    @Inject(Secrets) secrets: Secrets,
+  ) {
+    this.#secrets = secrets;
     this.#database = database;
     this.#applications = applications;
   }
@@ -278,7 +285,7 @@ export class ApplicationController {
   }
 
   #show(id: string): Promise<Application> {
-    return readApplication(this.#database, id);
+    return readApplication(this.#database, this.#secrets, id);
   }
 }
 
@@ -287,8 +294,14 @@ export class ApplicationController {
 export class DocumentController {
   readonly #database: Database;
   readonly #applications: Applications;
+  readonly #secrets: Secrets;
 
-  constructor(@Inject(Database) database: Database, @Inject(Applications) applications: Applications) {
+  constructor(
+    @Inject(Database) database: Database,
+    @Inject(Applications) applications: Applications,
+    @Inject(Secrets) secrets: Secrets,
+  ) {
+    this.#secrets = secrets;
     this.#database = database;
     this.#applications = applications;
   }
@@ -306,7 +319,7 @@ export class DocumentController {
   ): Promise<Application> {
     const bytes = Buffer.from(picture, 'base64');
     await this.#applications.photograph({ id: applicationId, kind, part, picture: bytes }, { key, person });
-    return readApplication(this.#database, applicationId);
+    return readApplication(this.#database, this.#secrets, applicationId);
   }
 
   @Get(':id')
@@ -334,7 +347,7 @@ export class DocumentController {
     @Body({ schema: AcceptedPaper }) { version, date }: AcceptedPaper,
   ): Promise<Application> {
     const application = await this.#applications.accept(idIn(id), version, date, { key, person });
-    return readApplication(this.#database, application);
+    return readApplication(this.#database, this.#secrets, application);
   }
 
   @Post(':id/send-back')
@@ -346,6 +359,6 @@ export class DocumentController {
     @Body({ schema: Refusal }) { version, reason }: Refusal,
   ): Promise<Application> {
     const application = await this.#applications.sendBack(idIn(id), version, reason, { key, person });
-    return readApplication(this.#database, application);
+    return readApplication(this.#database, this.#secrets, application);
   }
 }

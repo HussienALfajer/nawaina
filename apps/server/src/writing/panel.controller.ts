@@ -4,6 +4,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@ne
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
+import { fullName } from '../captains/shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
@@ -48,6 +49,7 @@ const ConversationPage = z
     id: z.uuid(),
     now: Moment,
     side: z.enum(SIDES),
+    personId: z.uuid(),
     name: z.string(),
     firstName: z.string(),
     waitsSince: Moment.nullable(),
@@ -88,7 +90,15 @@ const people = (db: Kysely<DB>) =>
     // The chat of a ride is never among them, whoever asks and with whichever ID.
     .where('c.ride_id', 'is', null)
     .select([
-      ...(['c.id', 'c.customer_id', 'c.last_at', 'c.opened_at', 'c.waits_since', 'c.last_number'] as const),
+      ...([
+        'c.id',
+        'c.customer_id',
+        'c.captain_id',
+        'c.last_at',
+        'c.opened_at',
+        'c.waits_since',
+        'c.last_number',
+      ] as const),
       sql<string>`coalesce(u.first_name, k.first_name)`.as('first_name'),
       sql<string>`coalesce(u.last_name, k.last_name)`.as('last_name'),
       sql<Date>`clock_timestamp()`.as('now'),
@@ -150,7 +160,7 @@ export class PanelChatController {
       conversations: all.map((row) => ({
         id: row.id,
         side: row.customer_id ? 'customer' : 'captain',
-        name: `${row.first_name} ${row.last_name}`,
+        name: fullName(row.first_name, row.last_name),
         text: row.text,
         isOurs: row.writer === 'staff',
         lastAt: (row.last_at ?? row.opened_at).toISOString(),
@@ -275,7 +285,8 @@ export class PanelChatController {
     return {
       ...{ id, now: row.now.toISOString() },
       side: row.customer_id ? 'customer' : 'captain',
-      ...{ name: `${row.first_name} ${row.last_name}`, firstName: row.first_name },
+      personId: (row.customer_id ?? row.captain_id) as string,
+      ...{ name: fullName(row.first_name, row.last_name), firstName: row.first_name },
       waitsSince: row.waits_since?.toISOString() ?? null,
       messages: last
         .slice(0, PAGE)

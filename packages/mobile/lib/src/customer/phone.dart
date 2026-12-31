@@ -25,6 +25,17 @@ Future<bool> shareText(String text) async {
   }
 }
 
+/// What the phone calls itself for our app alone. The server keeps only a mark of it that nobody can read, to see when
+/// one phone holds many accounts (S-027). Null where the phone does not say it.
+Future<String?> phoneId() async {
+  try {
+    return await _phone.invokeMethod<String>('id');
+  } on Object catch (error) {
+    debugPrint('The phone has no name: ${error.runtimeType}');
+    return null;
+  }
+}
+
 /// Which version of the app this is. Null where nobody can say it.
 Future<String?> appVersion() async {
   try {

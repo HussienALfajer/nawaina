@@ -17,6 +17,7 @@ import { PhoneModule } from './phone/sign-in.ts';
 import { RidesModule } from './rides/rides.module.ts';
 import { SafetyModule } from './safety/safety.module.ts';
 import { SettingsModule } from './settings/settings.module.ts';
+import { SignalsModule } from './signals/signals.module.ts';
 import { StaffModule } from './staff/staff.ts';
 import { WritingModule } from './writing/writing.module.ts';
 
@@ -33,6 +34,7 @@ import { WritingModule } from './writing/writing.module.ts';
     SafetyModule,
     WritingModule,
     ComplaintsModule,
+    SignalsModule,
     CaptainsModule,
     MoneyModule,
   ],

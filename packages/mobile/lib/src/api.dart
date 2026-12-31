@@ -5,6 +5,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart';
 import 'package:uuid/uuid.dart';
 
 import 'app.dart';
+import 'customer/phone.dart' show phoneId;
 import 'l10n/texts.dart';
 
 const giveUpAfter = Duration(seconds: 15);
@@ -77,11 +78,16 @@ class Intention {
 
 /// Every request of the apps, with the time limit they share.
 class Api {
-  Api(this.client, this.app);
+  Api(this.client, this.app) {
+    unawaited(phoneId().then((id) => _phoneId = id));
+  }
 
   final http.Client client;
   final MobileApp app;
   late final server = NawainaApi(client, baseUrl: Uri.parse(apiUrl));
+
+  /// Asked at the start, and nobody ever waits for it: a phone that does not say it signs in as well.
+  String? _phoneId;
 
   /// Every request goes through here, so that each has a time limit and none throws.
   Future<Answer<Value>> ask<Result, Value>(
@@ -132,6 +138,7 @@ class Api {
           MobileApp.captain => NewPhoneSessionApp.captain,
         },
         code: code,
+        phoneId: _phoneId,
       ),
     ),
     (result) => switch (result) {
@@ -145,7 +152,7 @@ class Api {
       idempotencyKey: key,
       abortTrigger: givenUp,
       options: asPerson(token),
-      body: about,
+      body: NewCustomer.fromJson({...about.toJson(), 'phoneId': ?_phoneId}),
     ),
     (result) => switch (result) {
       CreateCustomer201(:final value) => Got(value),

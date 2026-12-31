@@ -21,8 +21,13 @@ type NewSignInCode = z.infer<typeof NewSignInCode>;
 const SignInCode = z.object({ number: z.string(), expiresAt: z.iso.datetime() }).meta({ id: 'SignInCode' });
 type SignInCode = z.infer<typeof SignInCode>;
 
+const PhoneId = z
+  .string()
+  .regex(/^[\w-]{8,64}$/)
+  .optional()
+  .describe('What the system calls this phone for our app. Kept only as a mark that nobody can read.');
 const NewPhoneSession = z
-  .object({ number: Number_, app: App, code: z.string().regex(/^\d{6}$/) })
+  .object({ number: Number_, app: App, code: z.string().regex(/^\d{6}$/), phoneId: PhoneId })
   .meta({ id: 'NewPhoneSession' });
 type NewPhoneSession = z.infer<typeof NewPhoneSession>;
 const Me = z.object({ firstName: z.string(), lastName: z.string(), number: z.string() }).meta({ id: 'Me' });
@@ -52,6 +57,7 @@ const NewCustomer = z
       .string()
       .refine((version) => Object.hasOwn(CONSENTS, version), 'No consent has this version')
       .describe('Of the text that the person has agreed to.'),
+    phoneId: PhoneId,
   })
   .meta({ id: 'NewCustomer' });
 type NewCustomer = z.infer<typeof NewCustomer>;

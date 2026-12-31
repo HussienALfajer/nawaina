@@ -163,10 +163,10 @@ try {
   await end(`The map could not be made: ${error.message}\n${AGAIN}`);
 }
 // UDP and TCP on the same port, so Docker cannot choose it. `RELAY_PORT` and `RELAY_URL` are for an emulator,
-// which finds this computer under another address.
+// which finds this computer under another address, or together with `RELAY_SECRET` for a relay that runs elsewhere.
 env.RELAY_PORT ||= String(await freePort());
 env.RELAY_URL ||= `turn:127.0.0.1:${env.RELAY_PORT}`;
-env.RELAY_SECRET = randomBytes(24).toString('hex');
+env.RELAY_SECRET ||= randomBytes(24).toString('hex');
 databaseStarted = true;
 if (!(await compose(['up', '--detach', '--wait']))) {
   await end(`The database, the routing server or the relay of the calls did not start. ${AGAIN}`);

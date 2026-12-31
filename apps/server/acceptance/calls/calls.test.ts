@@ -18,18 +18,22 @@ import {
 } from '@nawaina/test-environment/calls';
 import { ask } from '@nawaina/test-environment/phones';
 import {
+  accept,
   act,
   type Captain,
   type Customer,
   cancel,
   clearStreets,
   good,
+  HERE,
   newCaptain,
   newCustomer,
   rideIn,
+  ring,
   sleep,
   THERE,
   until,
+  works,
 } from '@nawaina/test-environment/rides';
 import { readChat } from '@nawaina/test-environment/writing';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
@@ -234,6 +238,38 @@ test('AC-6 a new captain of the ride gets no call that was meant for the one bef
   expect(await call(nawaina, khaled, rideId, { conversationId })).toMatchObject({ status: 409 });
 });
 
+test('AC-6 a captain who left the ride learns nothing of the calls of the next one, whatever they send again', async () => {
+  const { nawaina } = world;
+  const key = randomUUID();
+  const { id: conversationId } = await readChat(nawaina, ahmad, rideId);
+  const press = () =>
+    ask(nawaina, 'POST', `rides/${rideId}/calls`, { token: ahmad.token, body: { conversationId }, key });
+  good(await press());
+  good(await act(nawaina, ahmad, rideId, 'withdraw'));
+  const next = await newCaptain(nawaina);
+  await works(nawaina, next, HERE);
+  good(await accept(nawaina, next, (await ring(nawaina, next)).id));
+  const { id } = good(await call(nawaina, khaled, rideId)) as Call;
+  const again = await press();
+  expect(again.status).toBe(404);
+  expect(JSON.stringify(again.body)).not.toContain(id);
+});
+
+test('calls and cancellations at the same moment, many times: nobody waits for the other, and none fails', async () => {
+  const { nawaina } = world;
+  for (let round = 0; round < 12; round += 1) {
+    const [customer, captain] = await Promise.all([newCustomer(nawaina), newCaptain(nawaina)]);
+    const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
+    const { id: conversationId } = await readChat(nawaina, captain, id);
+    const [rung, left] = await Promise.all([
+      call(nawaina, captain, id, { conversationId }),
+      cancel(nawaina, customer, id),
+    ]);
+    good(left);
+    expect([201, 409]).toContain(rung.status);
+  }
+});
+
 test('AC-7 what is kept is who, when, how long and how it ended, and the set-up is gone', async () => {
   const { nawaina } = world;
   const id = await talk(nawaina, khaled, ahmad, rideId);
@@ -349,6 +385,17 @@ test('AC-2 a message with something in it that nobody knows does not reach the o
   await signal(nawaina, khaled, id, { kind: 'again', text: PUBLIC });
   const all = JSON.stringify(await callSeen(nawaina, ahmad, rideId));
   for (const secret of [PUBLIC, SIX, HOME]) expect(all).not.toContain(secret);
+});
+
+test('a line of digits without an end costs the server no time', async () => {
+  const { nawaina } = world;
+  const { id } = good(await call(nawaina, khaled, rideId)) as Call;
+  const since = performance.now();
+  for (const digits of ['1'.repeat(60), '1'.repeat(9_000), '11 '.repeat(3_000)]) {
+    const text = `m=audio 9 UDP/TLS/RTP/SAVPF ${digits}x`;
+    expect((await signal(nawaina, khaled, id, { kind: 'offer', text })).status).toBe(400);
+  }
+  expect(performance.now() - since).toBeLessThan(2_000);
 });
 
 test('AC-2 with a new offer the old set-up is gone, and a phone that asks again gets the present one', async () => {

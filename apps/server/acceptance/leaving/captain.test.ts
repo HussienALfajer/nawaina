@@ -16,6 +16,7 @@ import { ask, askForCode, newCustomer as customerWith } from '@nawaina/test-envi
 import {
   accept,
   act,
+  cancel,
   good,
   HERE,
   newCaptain,
@@ -112,6 +113,40 @@ test('AC-7, AC-8 and AC-14 nothing holds the name, the number, the papers or the
   expect(await askForCode(nawaina, captain.number, 'captain')).toMatchObject({
     ...{ status: 403, body: { code: 'not_a_captain' } },
   });
+});
+
+test('AC-7 nor does what the team passed on, also when the captain had given that ride back', async () => {
+  const { nawaina, support } = world;
+  const captain = await world.working();
+  const customer = await newCustomer(nawaina);
+  const { id: rideId } = await rideIn(nawaina, 'accepted', { customer, captain });
+  good(
+    await office(nawaina, support, 'POST', `rides/${rideId}/passed-on`, {
+      ...{ captainId: captain.id, words: `${NAMES.firstName} على الطريق، ${MARK}` },
+    }),
+  );
+  good(await act(nawaina, captain, rideId, 'withdraw'));
+  // Somebody else has the ride by the time that these words are kept, and they are still about the first one.
+  const next = await world.working();
+  await works(nawaina, next, HERE);
+  good(await accept(nawaina, next, (await ring(nawaina, next)).id));
+  good(
+    await office(nawaina, support, 'POST', `rides/${rideId}/passed-on`, {
+      ...{ captainId: captain.id, words: `سيتأخر ${NAMES.firstName}، ${MARK}` },
+    }),
+  );
+  const stranger = await world.working();
+  expect(
+    await office(nawaina, support, 'POST', `rides/${rideId}/passed-on`, {
+      ...{ captainId: stranger.id, words: 'كلام عن كابتن لم يأخذ الرحلة' },
+    }),
+  ).toMatchObject({ status: 404 });
+  good(await cancel(nawaina, customer, rideId));
+  // The next test wants the requests for itself.
+  good(await setAtWork(nawaina, next, false));
+  await letTheWorldAge(nawaina, 8 * DAY);
+  good(await deleteAccount(nawaina, captain));
+  expect(await rowsWith(nawaina, [MARK])).toEqual([]);
 });
 
 test('AC-9 refused until seven days after the last ride, with the day from which it works', async () => {

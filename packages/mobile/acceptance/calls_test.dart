@@ -1,5 +1,7 @@
 // S-025, AC-4 to AC-6, AC-8, AC-9, AC-11 and AC-12: customer and captain call each other inside the app. Sentences 14
 // and 15 of what the owner approved. That two phones hear each other is proved in apps/server/acceptance/calls.
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nawaina_mobile/nawaina_mobile.dart';
@@ -64,6 +66,7 @@ void main() {
       await soon(tester);
       expect(line.heard, ['1 answer an answer']);
       expect(line.isRingingBack, isTrue);
+      expect(screen(tester), contains('يرن الآن…'));
       expect(line.speaks, isFalse, reason: 'nobody is heard before the answer');
       world.otherAnswers();
       await soon(tester);
@@ -104,7 +107,8 @@ void main() {
         ..ends('no_answer');
       await soon(tester);
       expect(screen(tester), contains('لا يوجد رد'));
-      expect(screen(tester), contains('ستظهر مكالمة فائتة عند أحمد.'));
+      // Also true for whoever was refused, which the caller is never told.
+      expect(screen(tester), contains('أعد الاتصال بعد قليل أو أرسل رسالة.'));
       expect(shows(_team), findsOneWidget);
       await press(tester, 'أعد الاتصال');
       expect(screen(tester), contains(_calling));
@@ -213,6 +217,46 @@ void main() {
     });
   });
 
+  group('a server that cannot at the moment', () {
+    testWidgets('the end is told again until it has arrived, and the next call goes through', (tester) async {
+      final (world, _, _) = await khaledCalls(tester);
+      world.failsOnce.add('end');
+      await press(tester, _end);
+      expect(world.call!['endedAt'], isNull);
+      await wait(tester, 4000);
+      expect(world.callSteps, ['end done']);
+      expect(world.call!['endedAt'], isNotNull);
+      await press(tester, _call);
+      expect(screen(tester), contains(_calling));
+    });
+
+    testWidgets('«رد» and the ringing are told again too, and the call begins', (tester) async {
+      final phone = inventedPhone();
+      final (world, _) = await khaledWaits(tester);
+      world.failsOnce.addAll(['rings', 'answer']);
+      world.isCalled();
+      await wait(tester, 5000);
+      expect(world.callSteps, ['rings']);
+      await press(tester, 'رد');
+      await wait(tester, 2000);
+      expect(world.callSteps, ['rings', 'answer']);
+      expect(phone.line.isClosed, isFalse);
+      expect(shows(_end), findsOneWidget);
+    });
+
+    testWidgets('«رد» that never arrives ends with words, and not with a page that is gone', (tester) async {
+      final phone = inventedPhone();
+      final (world, _) = await khaledWaits(tester);
+      world.isCalled();
+      await soon(tester);
+      world.isCut = true;
+      await press(tester, 'رد');
+      await wait(tester, 50000);
+      expect(screen(tester), contains('انقطع الاتصال'));
+      expect(phone.line.isClosed, isTrue);
+    });
+  });
+
   group('somebody calls', () {
     testWidgets('AC-5 the phone rings, says who it is, and tells the caller that it rings', (tester) async {
       final phone = inventedPhone();
@@ -277,6 +321,92 @@ void main() {
         expect(screen(tester), isNot(contains('مكالمة فائتة')));
       });
     }
+
+    testWidgets('a missed call is put away, and a message answers it too', (tester) async {
+      inventedPhone();
+      final (world, _) = await khaledWaits(tester);
+      Future<void> miss() async {
+        world.isCalled();
+        await soon(tester);
+        world.ends('withdrawn');
+        await soon(tester);
+        expect(screen(tester), contains('مكالمة فائتة من أحمد'));
+      }
+
+      await miss();
+      await press(tester, 'إغلاق');
+      expect(screen(tester), isNot(contains('مكالمة فائتة')));
+      await miss();
+      await press(tester, 'راسله');
+      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+      await tester.binding.handlePopRoute();
+      await soon(tester);
+      expect(screen(tester), isNot(contains('مكالمة فائتة')));
+    });
+
+    testWidgets('the page of an alarm stays in front, and the call has a line above it', (tester) async {
+      final phone = inventedPhone();
+      final (world, _) = await khaledWaits(tester);
+      await pressHelp(tester);
+      await press(tester, 'اتصل بالشرطة');
+      world.isCalled();
+      await soon(tester);
+      expect(screen(tester), contains('لا نخبر الكابتن بذلك'));
+      expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+      expect(screen(tester), contains('مكالمة واردة من الكابتن'));
+      await press(tester, 'رد');
+      expect(phone.line.speaks, isTrue);
+      expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+      await press(tester, _end);
+      expect(phone.line.isClosed, isTrue);
+    });
+
+    testWidgets('AC-4 that line says how the call stands, and that it is over', (tester) async {
+      final phone = inventedPhone();
+      final (world, _) = await khaledWaits(tester);
+      await pressHelp(tester);
+      await press(tester, 'اتصل بالشرطة');
+      world.isCalled();
+      await soon(tester);
+      await press(tester, 'رد');
+      phone.line.listener.onSound(CallSound.gone);
+      await wait(tester, 500);
+      expect(screen(tester), contains('جارٍ إعادة الاتصال'));
+      await wait(tester, 21000);
+      expect(screen(tester), contains('انقطع الاتصال'));
+      expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+      await press(tester, 'إغلاق');
+      expect(screen(tester), isNot(contains('انقطع الاتصال')));
+      expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('AC-9 a message instead, from the page of an alarm: refused, and the words can be written', (
+      tester,
+    ) async {
+      inventedPhone().allows = false;
+      final (world, _) = await khaledWaits(tester);
+      await pressHelp(tester);
+      await press(tester, 'اتصل بالشرطة');
+      world.isCalled();
+      await soon(tester);
+      await press(tester, 'رد');
+      await press(tester, 'أرسل رسالة');
+      expect(world.callSteps, ['rings', 'refuse']);
+      expect(find.byType(EditableText).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('and for the captain', (tester) async {
+      inventedPhone();
+      final (world, _) = await ahmadComes(tester);
+      await pressHelp(tester);
+      await press(tester, 'اتصل بالشرطة');
+      world.isCalled();
+      await soon(tester);
+      expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+      await press(tester, 'رفض');
+      expect(world.callSteps.last, 'refuse');
+      expect(shows('اتصل بالشرطة').hitTestable(), findsOneWidget);
+    });
 
     testWidgets('a call that runs and of which this app knows nothing any more is ended', (tester) async {
       inventedPhone();
@@ -351,12 +481,64 @@ void main() {
       expect(world.callSteps, isEmpty);
     });
 
-    testWidgets('AC-9 an ordinary call ends ours', (tester) async {
+    testWidgets('AC-8 muted before the other phone is there: it stays muted', (tester) async {
+      final phone = inventedPhone();
+      final (world, _) = await khaledWaits(tester);
+      world.holdsCall = Completer<void>();
+      await tester.tap(shows(_call).last);
+      await soon(tester);
+      expect(phone.lines, isEmpty);
+      await press(tester, 'كتم الصوت');
+      await press(tester, 'مكبر الصوت');
+      world.holdsCall!.complete();
+      await soon(tester);
+      expect(phone.line.isMuted, isTrue);
+      expect(phone.line.setUp.isLoud, isTrue);
+      expect(_isOn('كتم الصوت'), isTrue);
+    });
+
+    testWidgets('AC-9 an ordinary call ends ours, and the page says so', (tester) async {
       final (world, _, phone) = await theyTalk(tester);
       phone.line.listener.onOrdinaryCall();
-      await soon(tester);
+      await wait(tester, 1000);
       expect(world.callSteps, ['end phone_call']);
       expect(phone.line.isClosed, isTrue);
+      expect(screen(tester), contains('انتهت المكالمة'));
+      expect(screen(tester), contains('وردت مكالمة هاتفية عادية.'));
+      await wait(tester, 2500);
+      expect(screen(tester), isNot(contains('انتهت المكالمة')));
+    });
+
+    testWidgets('AC-9 an ordinary call before anybody answered: the page says why ours is gone', (
+      tester,
+    ) async {
+      final (world, _, phone) = await khaledCalls(tester);
+      phone.line.listener.onOrdinaryCall();
+      await wait(tester, 1000);
+      expect(world.callSteps, ['end phone_call']);
+      expect(screen(tester), contains('وردت مكالمة هاتفية عادية.'));
+      await wait(tester, 2500);
+      expect(screen(tester), isNot(contains('وردت مكالمة هاتفية عادية.')));
+    });
+
+    testWidgets('the other one hangs up: the page says so for a moment and leaves by itself', (tester) async {
+      final (world, _, _) = await theyTalk(tester);
+      world.ends('done');
+      await _until(tester, () => screen(tester).contains('انتهت المكالمة'));
+      await wait(tester, 3000);
+      expect(shows('راسله').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a voice that is late after «رد» is on its way, and the page says so', (tester) async {
+      final (world, _, phone) = await khaledCalls(tester);
+      world
+        ..otherRings()
+        ..otherAnswers();
+      await wait(tester, 2000);
+      expect(screen(tester), contains('جارٍ توصيل الصوت…'));
+      phone.line.listener.onSound(CallSound.clear);
+      await wait(tester, 500);
+      expect(screen(tester), isNot(contains('جارٍ توصيل الصوت…')));
     });
 
     testWidgets('AC-9 without the microphone it says where to allow it, and calls nobody', (tester) async {
@@ -385,6 +567,17 @@ void main() {
       await comeBack(tester);
       await press(tester, 'رد');
       expect(world.callSteps, ['rings', 'answer']);
+    });
+
+    testWidgets('«أرسل رسالة» on that sheet refuses the call and opens the conversation', (tester) async {
+      inventedPhone().allows = false;
+      final (world, _) = await khaledWaits(tester);
+      world.isCalled();
+      await soon(tester);
+      await press(tester, 'رد');
+      await press(tester, 'أرسل رسالة');
+      expect(world.callSteps, ['rings', 'refuse']);
+      expect(find.byType(EditableText).hitTestable(), findsOneWidget);
     });
 
     testWidgets('AC-9 behind a dark screen the call goes on', (tester) async {
@@ -491,6 +684,22 @@ void main() {
         await complete(tester, 'without internet');
       });
 
+      testWidgets('a call over the page of an alarm, ${setting.name}, text × $textSize', (tester) async {
+        final phone = inventedPhone();
+        final (world, _) = await khaledWaits(tester, setting: setting, textSize: textSize, still: true);
+        await pressHelp(tester);
+        await press(tester, 'اتصل بالشرطة');
+        world.isCalled();
+        await soon(tester);
+        await complete(tester, 'a call during an alarm');
+        await press(tester, 'رد');
+        phone.line.listener.onSound(CallSound.gone);
+        await wait(tester, 500);
+        await complete(tester, 'the voice is gone during an alarm');
+        await wait(tester, 21000);
+        await complete(tester, 'cut during an alarm');
+      });
+
       testWidgets('of a call of the captain, ${setting.name}, text × $textSize', (tester) async {
         final phone = inventedPhone();
         final (world, _) = await ahmadComes(tester, setting: setting, textSize: textSize, still: true);
@@ -509,12 +718,23 @@ void main() {
         await wait(tester, 500);
         await complete(tester, 'talking to the customer');
         world.ends('done');
-        await soon(tester);
+        await _until(tester, () => screen(tester).contains('انتهت المكالمة'));
+        await wait(tester, 400);
+        await complete(tester, 'the other one hung up');
+        await wait(tester, 2500);
         await press(tester, 'راسله');
         await complete(tester, 'the call beside the conversation');
       });
     }
   });
+}
+
+/// What stands there for a moment alone is looked for in small steps.
+Future<void> _until(WidgetTester tester, bool Function() isThere) async {
+  for (var step = 0; step < 40 && !isThere(); step += 1) {
+    await wait(tester, 100);
+  }
+  expect(isThere(), isTrue, reason: screen(tester));
 }
 
 /// Whoever comes back finds the ride, and a sheet that is still open goes with the button of the phone.

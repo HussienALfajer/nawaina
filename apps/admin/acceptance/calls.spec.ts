@@ -133,6 +133,24 @@ test('AC-11 it stays after the ride, when nobody has to be reached any more', as
   await expect(button(page, 'اكتب ما نقلته')).toHaveCount(0);
 });
 
+test('AC-11 the captain gives the ride back while somebody writes: the words are still there, and are kept', async ({
+  page,
+  nawaina,
+  inside,
+  ahmad,
+  ride,
+}) => {
+  await inside('support', `/rides/${ride.id}`, 'ريم المجرّبة');
+  await button(page, 'اكتب ما نقلته').click();
+  const sheet = dialog(page, 'ماذا نقلت بينهما؟');
+  await sheet.getByRole('textbox').fill('ينتظر خالد عند الباب الثاني');
+  good(await act(nawaina, ahmad, ride.id, 'withdraw'));
+  await expect(page.getByText('لا يصل أحدهما إلى الآخر؟')).toHaveCount(0, SOON);
+  await expect(sheet.getByRole('textbox')).toHaveValue('ينتظر خالد عند الباب الثاني');
+  await button(page, 'احفظ').click();
+  await expect(page.getByRole('main')).toContainText('ينتظر خالد عند الباب الثاني', SOON);
+});
+
 test('AC-11 whoever may not see the rides writes nothing', async ({ nawaina, ride }) => {
   const reviewer = await openAccount(nawaina, 'captainReviewer', 'مراجع مخترع');
   const answer = await panelSays(nawaina, reviewer, 'POST', `rides/${ride.id}/passed-on`, { words: 'كلام' });

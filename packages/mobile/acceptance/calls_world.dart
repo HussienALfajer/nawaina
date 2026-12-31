@@ -1,5 +1,6 @@
 // S-025: a call inside the app, as the small Nawainas of these tests answer it, and an invented phone that rings and
 // holds the line. The real server is in apps/server/acceptance/calls, the real line in the Notes of the slice.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -102,6 +103,12 @@ mixin Calls on Writes {
   final toOther = <String>[];
   final _done = <String, (int, Object?)>{};
 
+  /// The next one of these steps finds a server without its database.
+  final failsOnce = <String>{};
+
+  /// «اتصل» waits here for its answer.
+  Completer<void>? holdsCall;
+
   Json? withCall(Json? ride) => ride == null
       ? null
       : {
@@ -171,6 +178,14 @@ mixin Calls on Writes {
         .firstWhere((header) => header.key.toLowerCase() == 'idempotency-key')
         .value;
     final said = bytes.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(bytes)) as Json;
+    if (request.url.pathSegments.last == 'calls') await holdsCall?.future;
+    if (failsOnce.remove(request.url.pathSegments.last)) {
+      final answer = Writes.json(503, {
+        ...{'type': 'about:blank', 'title': 'no', 'status': 503, 'requestId': requestId},
+        'code': 'database_unavailable',
+      });
+      return http.StreamedResponse(Stream.value(answer.bodyBytes), answer.statusCode);
+    }
     final (status, shown) = _done[key] ?? _of(request.url.pathSegments.last, said);
     if (status < 300) _done[key] = (status, shown);
     if (losesAnswer == Writes.nameOf(request)) {

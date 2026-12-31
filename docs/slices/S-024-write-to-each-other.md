@@ -85,6 +85,8 @@ Compared with the drawing and staying true: «12 رحلة معنا» on the offe
 - A message that waited when its conversation went away is asked for once more with its key, and only when the server says that it did not arrive, it is named: on the search for the next car, on the next ride and on the page of the end. It vanished without a word before, and the first repair called some lost that had arrived. The captain who finishes without internet reads what still waits.
 - A repeat of the request that reads the chat from an alarm shows no more than the look that stands in the log. It showed new messages without a new line.
 
+- After the merge `main` failed once: the server worked out the averages behind its start and answered before it had them, so on GitHub's slow computer AC-11 read none. The server now answers only after the averages of the day. Seen again and proved repaired with a database that took 3 seconds for it. A build has to be made by hand before such a trial: one that ran on a stale `dist` passed and proved nothing.
+
 **Different from the drawing:**
 
 - «يبقى محفوظًا» in the conversation with the team became «تُمحى كل رسالة بعد …», because its messages are erased after `teamChatDays`.

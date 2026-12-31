@@ -1,6 +1,6 @@
 # S-025: Customer and captain call each other inside the app
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.4
 - **Features:** F011
 - **Rules:** RIDE-35, RIDE-36, RIDE-40, INV-11, INV-12
@@ -50,3 +50,7 @@ The phone is used in this slice alone (D-083). The lines of the slices before it
 - Needs two phones on Syrian mobile internet for AC-1; the owner arranges them.
 - S-027 was built before it, so `calls` and `call_signals` have to be brought into the deletion of an account. The test of AC-7 there finds them if that is forgotten.
 - What was tried before, and the settings that worked: "The trial of calls" in the spec.
+- **State on 2026-12-31:** nothing of the app is built, because AC-1 comes first. A page for the trial call is ready: it opens from a link in the browser of any phone, needs no app, keeps no sound and writes down delay, sound filled in, way and answer of both people. It is thrown away afterwards and is not in the repository. What it needs is a relay with a public address and two phones on Syrian mobile internet. It proves network and voice; microphone, loudspeaker and headset of our own app stay with AC-8, AC-9 and the walk.
+- **Measured with it on one computer** (two browsers, a minute each, one relay per network): 300 ms, 8% lost and 64 kbit/s gave 10 to 13% filled in and about 1.3 s from mouth to ear; a network that lets no UDP through connected after 9 s with 0.4% filled in.
+- **Offer the relay over UDP alone first.** With UDP and TCP offered together the browser took TCP nearly every time: nothing was lost, but the voice came 2.4 to 4.2 s late on the weak network. The page adds TCP with a new start of the connection when there is none after 8 s. The app has to do the same.
+- **The relay needs one open port.** Both sides meet inside it, so its own ports stay closed to the outside, and it refuses every other address, which is what AC-10 asks. A limit of 4 reservations per person looked too low, because a phone reserves once per network and way; the page used 16.

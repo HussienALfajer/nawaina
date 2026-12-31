@@ -77,6 +77,8 @@ class _ButtonState extends State<Button> {
       ButtonKind.quiet => (Colors.transparent, colours.ink),
     };
     final hasCircle = reason == null && (busy || !quiet);
+    // It grows with the letters: the dots below the last line would otherwise lie outside of the colour.
+    final above = MediaQuery.textScalerOf(context).scale(LookSpace.tight);
     final text = Text(
       reason ?? widget.text,
       textAlign: hasCircle ? TextAlign.start : TextAlign.center,
@@ -113,9 +115,9 @@ class _ButtonState extends State<Button> {
             padding: WidgetStatePropertyAll(
               EdgeInsetsDirectional.fromSTEB(
                 LookSpace.edge,
-                LookSpace.tight,
+                above,
                 hasCircle ? LookSize.circleInset : LookSpace.edge,
-                LookSpace.tight,
+                above,
               ),
             ),
             backgroundColor: WidgetStatePropertyAll(ground),

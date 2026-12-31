@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { fadi, openApplication, readApplication } from '@nawaina/test-environment/captains';
 import { comesBack, deleteAccount, leavingOf, rowsWith } from '@nawaina/test-environment/leaving';
-import { inventedNumber } from '@nawaina/test-environment/phones';
+import { ask, codeFor, inventedNumber } from '@nawaina/test-environment/phones';
 import { good, newCaptain, order, orderNow, quoteFor } from '@nawaina/test-environment/rides';
 import {
   DAY,
@@ -51,6 +51,72 @@ test('AC-12 the same number within a year is suspended with the old reason, anot
   await restoreCustomer(nawaina, support, back);
   good(await deleteAccount(nawaina, back));
   expect(await suspensionAt(nawaina, await comesBack(nawaina, number))).toBeNull();
+});
+
+/** «غيّر رقمك», with the code that comes to the new number. */
+async function changes(customer: { token: string }, number: string) {
+  const { nawaina } = world;
+  const body = { number, code: await codeFor(nawaina, number) };
+  good(await ask(nawaina, 'PUT', 'me/phone', { token: customer.token, body }));
+}
+
+test('AC-12 the suspension also comes back when somebody signs up with another number and changes to this one', async () => {
+  const { nawaina, support } = world;
+  const { number } = await leaves();
+  const other = await comesBack(nawaina, inventedNumber());
+  expect(await suspensionAt(nawaina, other)).toBeNull();
+  await changes(other, number);
+  expect(await suspensionAt(nawaina, other)).toMatchObject({ reason: REASON });
+  const quote = good(await quoteFor(nawaina, other));
+  expect(await order(nawaina, other, quote.id)).toMatchObject({
+    ...{ status: 403, body: { code: 'account_suspended' } },
+  });
+  // Given back with yet another number, the first one is free, too.
+  await changes(other, inventedNumber());
+  expect((await restoreCustomer(nawaina, support, other)).status).toBe(204);
+  good(await deleteAccount(nawaina, other));
+  expect(await suspensionAt(nawaina, await comesBack(nawaina, number))).toBeNull();
+});
+
+test('AC-12 changing the number before the deletion does not free the old one, until the team gives the account back', async () => {
+  const { nawaina, support } = world;
+  const customer = await comesBack(nawaina, inventedNumber());
+  expect((await suspendCustomer(nawaina, support, customer, REASON)).status).toBe(204);
+  const second = inventedNumber();
+  await changes(customer, second);
+  good(await deleteAccount(nawaina, customer));
+  const third = inventedNumber();
+  const back = await comesBack(nawaina, second);
+  expect(await suspensionAt(nawaina, back)).toMatchObject({ reason: REASON });
+  await changes(back, third);
+  good(await deleteAccount(nawaina, back));
+  // All three belong to one suspension, and one decision ends it for all of them.
+  const returned = await comesBack(nawaina, customer.number);
+  expect(await suspensionAt(nawaina, returned)).toMatchObject({ reason: REASON });
+  expect((await restoreCustomer(nawaina, support, returned)).status).toBe(204);
+  for (const number of [second, third]) {
+    expect(await suspensionAt(nawaina, await comesBack(nawaina, number))).toBeNull();
+  }
+  await changes(returned, inventedNumber());
+  expect(await suspensionAt(nawaina, await comesBack(nawaina, customer.number))).toBeNull();
+  good(await deleteAccount(nawaina, returned));
+});
+
+test('AC-12 changing the number and deleting again does not extend the year either', async () => {
+  const { nawaina } = world;
+  const { number } = await leaves();
+  await letTheWorldAge(nawaina, 200 * DAY);
+  const back = await comesBack(nawaina, number);
+  const second = inventedNumber();
+  await changes(back, second);
+  good(await deleteAccount(nawaina, back));
+  const returned = await comesBack(nawaina, second);
+  expect(await suspensionAt(nawaina, returned)).toMatchObject({ reason: REASON });
+  good(await deleteAccount(nawaina, returned));
+  await letTheWorldAge(nawaina, 166 * DAY);
+  for (const one of [number, second]) {
+    expect(await suspensionAt(nawaina, await comesBack(nawaina, one))).toBeNull();
+  }
 });
 
 test('AC-12 the suspension ends a year after the first deletion, and deleting again does not extend it', async () => {

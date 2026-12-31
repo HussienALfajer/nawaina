@@ -29,6 +29,8 @@ import {
 import {
   accept,
   act,
+  type Captain,
+  type Customer,
   good,
   HERE,
   listen,
@@ -94,16 +96,22 @@ test('AC-7 and AC-8 nothing in the database holds the name, the number or the wo
   const { id: lostId } = good(await lose(nawaina, customer, rideId, `حقيبة ${MARK}`));
   good(await sayFound(nawaina, captain, String(lostId), false));
   good(await writeToTeam(nawaina, customer, `اسمي ${NAMES.lastName}`));
+  expect((await familySees(nawaina, url)).status).toBe(200);
+  // The team has a day to reach both sides of a ride (D-086).
+  await letTheWorldAge(nawaina, DAY + 60);
   // A price that nobody used.
   good(await quoteFor(nawaina, customer, { from: north(HERE, 211) }));
   // The search does find what is there.
   expect((await everythingOf(nawaina, customer.number)).length).toBeGreaterThan(5);
-  expect((await familySees(nawaina, url)).status).toBe(200);
 
   const before = await booksOf(nawaina);
   expect(await leavingOf(nawaina, customer)).toMatchObject({ blocked: null, discount: 50_00 });
+  // The link has run out by now, so the page alone would not show that it has gone.
+  const links = () => nawaina.query('select 1 from share_links where ride_id = $1', [rideId]);
+  expect(await links()).toHaveLength(1);
   const connection = await listen(nawaina, customer);
   expect((await deleteAccount(nawaina, customer)).status).toBe(200);
+  expect(await links()).toEqual([]);
 
   expect(await everythingOf(nawaina, customer.number)).toEqual([]);
   expect(await rowsWith(nawaina, [phoneId, '1990-03-02'])).toEqual([]);
@@ -133,6 +141,11 @@ test('AC-7 and AC-8 nothing in the database holds the name, the number or the wo
   for (const path of ['captain/work', 'captain/balance', `rides/${rideId}/messages`]) {
     expect((await ask(nawaina, 'GET', path, { token: captain.token })).status).toBe(200);
   }
+  // The list shows the rides of today, and this one was moved into yesterday.
+  await nawaina.query(
+    `set session_replication_role = replica; update rides set created_at = clock_timestamp() where id = '${rideId}';
+     reset session_replication_role`,
+  );
   for (const path of ['rides', `rides/${rideId}`, 'complaints', `complaints/${complaintId}`]) {
     const page = await office(nawaina, support, 'GET', path);
     expect([path, page.status]).toEqual([path, 200]);
@@ -145,6 +158,7 @@ test('AC-11 the discount is named, lapses with the account, and the same number 
   const { nawaina } = world;
   const customer = await newCustomer(nawaina);
   await world.discount(customer, 40_00);
+  await letTheWorldAge(nawaina, DAY + 60);
   expect(await discountOf(nawaina, customer)).toBe(40_00);
   expect((await leavingOf(nawaina, customer)).discount).toBe(40_00);
   good(await deleteAccount(nawaina, customer));
@@ -185,13 +199,89 @@ test('AC-9 a ride, an open complaint and an open alarm stand in the way, and the
   );
   await refusedFor('complaint');
   await office(nawaina, support, 'POST', `complaints/${complaint.id}/close`, { reason: 'تكلمنا معه' });
+  await refusedFor('recent_ride');
+  await letTheWorldAge(nawaina, DAY + 60);
   expect((await leavingOf(nawaina, customer)).blocked).toBeNull();
   good(await deleteAccount(nawaina, customer));
 });
 
+test('AC-9 whether the other side has pressed the button is not to be seen from the sheet, neither on the day of the ride nor afterwards', async () => {
+  const { nawaina } = world;
+  const people: { customer: Customer; captain: Captain }[] = [];
+  for (const presses of [true, false]) {
+    const [customer, captain, second] = [
+      await newCustomer(nawaina),
+      await newCaptain(nawaina),
+      await newCaptain(nawaina),
+    ];
+    // This one gives the ride back, and somebody else drives it.
+    const { id, price: first } = await rideIn(nawaina, 'accepted', { customer, captain: second });
+    if (presses) good(await press(nawaina, customer, { rideId: id, plate: second.plate }));
+    await works(nawaina, captain, HERE);
+    good(await act(nawaina, second, id, 'withdraw', { reason: 'car_broken' }));
+    await setAtWork(nawaina, second, false);
+    good(await accept(nawaina, captain, (await ring(nawaina, captain)).id));
+    good(await act(nawaina, captain, id, 'arrive'));
+    const { code } = good(await rideOf(nawaina, customer, id));
+    good(await act(nawaina, captain, id, 'start', { code }));
+    good(await act(nawaina, captain, id, 'finish', { place: THERE, received: first }));
+    const other = await newCustomer(nawaina);
+    const { id: ride, price } = await rideIn(nawaina, 'in_progress', { customer: other, captain });
+    if (presses) good(await press(nawaina, captain, { rideId: ride, plate: captain.plate }));
+    good(await act(nawaina, captain, ride, 'finish', { place: THERE, received: price }));
+    await setAtWork(nawaina, captain, false);
+    people.push({ customer: other, captain: second });
+  }
+  const sheets = async () => {
+    const all = [];
+    for (const { customer, captain } of people) {
+      for (const one of [customer, captain]) all.push((await leavingOf(nawaina, one)).blocked);
+    }
+    return all;
+  };
+  const [pressed, alsoPressed, ...quiet] = await sheets();
+  for (const blocked of [pressed, alsoPressed, ...quiet]) {
+    expect(blocked).toMatchObject({ reason: 'recent_ride', from: expect.any(String) });
+    expect(blocked?.rideAt ?? null).toBeNull();
+    const wait = new Date(String(blocked?.from)).getTime() - Date.now();
+    expect(wait).toBeGreaterThan((DAY - 120) * 1_000);
+    expect(wait).toBeLessThanOrEqual(DAY * 1_000);
+  }
+  await letTheWorldAge(nawaina, DAY + 60);
+  // Both alarms are still open, and nobody hears of it.
+  expect(await sheets()).toEqual([null, null, null, null]);
+  for (const { customer, captain } of people) {
+    good(await deleteAccount(nawaina, customer));
+    good(await deleteAccount(nawaina, captain));
+  }
+});
+
+test('AC-8 the captain still reads the landmark on the receipt that the customer had saved, and not what the customer called it', async () => {
+  const { nawaina } = world;
+  const [customer, captain] = [await newCustomer(nawaina), await newCaptain(nawaina)];
+  const { token } = customer;
+  const [landmark, own] = ['قرب مشفى المثال', `عند ${MARK}`];
+  const place = { kind: 'other', name: own, place: { ...HERE, name: landmark } };
+  good(await ask(nawaina, 'POST', 'me/places', { token, body: place }));
+  await works(nawaina, captain, HERE);
+  const body = { from: { ...HERE, name: landmark }, to: { ...THERE, name: own }, vehicleType: 'taxi' };
+  const quote = good(await ask(nawaina, 'POST', 'quotes', { token, body }));
+  const { id } = good(await order(nawaina, customer, quote.id));
+  good(await accept(nawaina, captain, (await ring(nawaina, captain)).id));
+  good(await act(nawaina, captain, String(id), 'arrive'));
+  const { code } = good(await rideOf(nawaina, customer, id));
+  good(await act(nawaina, captain, String(id), 'start', { code }));
+  good(await act(nawaina, captain, String(id), 'finish', { place: THERE, received: Number(quote.price) }));
+  await setAtWork(nawaina, captain, false);
+  await letTheWorldAge(nawaina, DAY + 60);
+  good(await deleteAccount(nawaina, customer));
+  const rides = JSON.stringify(good(await ask(nawaina, 'GET', 'captain/rides', { token: captain.token })));
+  expect(rides).toContain(landmark);
+  expect(rides).not.toContain(MARK);
+});
+
 test('AC-9 of an order and a deletion at the same moment exactly one wins, never both', async () => {
   const { nawaina } = world;
-  const won = { order: 0, deletion: 0 };
   for (let round = 0; round < 12; round += 1) {
     const customer = await newCustomer(nawaina);
     const quote = good(await quoteFor(nawaina, customer));
@@ -202,20 +292,73 @@ test('AC-9 of an order and a deletion at the same moment exactly one wins, never
     ]);
     const rides = await nawaina.query('select 1 from rides where customer_id = $1', [customer.id]);
     if (ordered.status === 201) {
-      won.order += 1;
       expect(deleted).toMatchObject({ status: 409, body: { code: 'deletion_blocked', reason: 'ride' } });
       expect(rides).toHaveLength(1);
       good(
         await ask(nawaina, 'POST', `rides/${ordered.body.id}/cancel`, { token: customer.token, body: {} }),
       );
     } else {
-      won.deletion += 1;
       expect(deleted.status).toBe(200);
       expect(ordered.status).toBeLessThan(500);
       expect(rides).toEqual([]);
     }
   }
-  expect(won.order + won.deletion).toBe(12);
+});
+
+test('AC-9 whichever of an order and a deletion came first, the other one waits for it and is refused', async () => {
+  const { nawaina } = world;
+  /** The database is slow at this one step, so that the other request surely comes in the middle of it. */
+  const slowly = async (step: string, first: () => Promise<Reply>, then: () => Promise<Reply>) => {
+    await nawaina.query(`create function take_time() returns trigger language plpgsql as
+      $$ begin perform pg_sleep(1); return null; end $$`);
+    await nawaina.query(`create trigger take_time after ${step} for each row execute function take_time()`);
+    try {
+      const begun = first();
+      await new Promise((done) => setTimeout(done, 400));
+      return await Promise.all([begun, then()]);
+    } finally {
+      await nawaina.query('drop function take_time cascade');
+    }
+  };
+  type Reply = Awaited<ReturnType<typeof order>>;
+  const customer = await newCustomer(nawaina);
+  const quote = good(await quoteFor(nawaina, customer));
+  const [ordered, refused] = await slowly(
+    'insert on rides',
+    () => order(nawaina, customer, quote.id),
+    () => deleteAccount(nawaina, customer),
+  );
+  expect(ordered.status).toBe(201);
+  expect(refused).toMatchObject({ status: 409, body: { code: 'deletion_blocked', reason: 'ride' } });
+  good(await ask(nawaina, 'POST', `rides/${ordered.body.id}/cancel`, { token: customer.token, body: {} }));
+
+  const again = good(await quoteFor(nawaina, customer));
+  const [deleted, late] = await slowly(
+    'update of gone_at on customers',
+    () => deleteAccount(nawaina, customer),
+    () => order(nawaina, customer, again.id),
+  );
+  expect(deleted.status).toBe(200);
+  // The price it was ordered at has gone with the account, and whatever the phone asks next says so.
+  expect([401, 404]).toContain(late.status);
+  expect(await ask(nawaina, 'GET', 'me', { token: customer.token })).toMatchObject({
+    ...{ status: 401, body: { code: 'signed_out', reason: 'account_deleted' } },
+  });
+  expect(await nawaina.query('select 1 from rides where customer_id = $1', [customer.id])).toHaveLength(1);
+});
+
+test('AC-15 a sign-in from before the deletion, sent once more, does not open the account that came after it', async () => {
+  const { nawaina } = world;
+  const number = inventedNumber();
+  await comesBack(nawaina, number);
+  const [key, code] = [randomUUID(), await codeFor(nawaina, number)];
+  const signIn = { key, body: { number, app: 'customer', code } };
+  const { token } = good(await ask(nawaina, 'POST', 'sign-in/sessions', signIn));
+  good(await deleteAccount(nawaina, { token: String(token) }));
+  const back = await comesBack(nawaina, number);
+  expect(back.isNew).toBe(true);
+  expect((await ask(nawaina, 'POST', 'sign-in/sessions', signIn)).status).toBe(401);
+  expect((await ask(nawaina, 'GET', 'me', { token: back.token })).status).toBe(200);
 });
 
 test('AC-7 a request that is on its way when the account goes writes nothing about its person any more', async () => {

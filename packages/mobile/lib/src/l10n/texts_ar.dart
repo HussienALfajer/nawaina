@@ -5214,7 +5214,8 @@ class TextsAr extends Texts {
   }
 
   @override
-  String get fetchItFirst => 'تعال إلى مكتبنا وخذها نقدًا، ثم نحذف حسابك.';
+  String get fetchItFirst =>
+      'تعال إلى مكتبنا وخذها نقدًا، وأكّد على هاتفك أنك استلمتها. ثم ارجع إلى هنا واحذف حسابك.';
 
   @override
   String get balanceOnly => 'رصيدك';
@@ -5224,6 +5225,9 @@ class TextsAr extends Texts {
 
   @override
   String get giftsNoCash => 'هدايا نوينا، لا تصير نقدًا';
+
+  @override
+  String get tooSmallForCash => 'أقل من 10 ليرات، لا نردّه نقدًا';
 
   @override
   String get officeHours => 'الدوام';
@@ -5253,12 +5257,26 @@ class TextsAr extends Texts {
   String get amountUnderReview => 'نراجع الآن مبلغًا يخصّ حسابك. جرّب بعد أن يصلك جوابنا.';
 
   @override
-  String lastRideRecent(String day, String until) {
-    return 'كانت آخر رحلة لك $day، وقد يكتب لنا زبون عنها خلال 7 أيام. تستطيع الحذف بعد $until.';
+  String lastRideRecent(String day, int days, String until) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يومًا',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return 'كانت آخر رحلة لك $day، وقد يكتب لنا زبون عنها خلال $_temp0. تستطيع الحذف بعد $until.';
   }
 
   @override
   String get somethingToFinish => 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. جرّب بعد قليل.';
+
+  @override
+  String somethingToFinishUntil(String until) {
+    return 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد $until.';
+  }
 
   @override
   String ownComplaintOpen(String number) {
@@ -5279,6 +5297,14 @@ class TextsAr extends Texts {
   String weAnswerYouBefore(String when) {
     return 'نجيبك قبل $when.';
   }
+
+  @override
+  String weDecideBefore(String when) {
+    return 'ننتظر جوابك، ثم نقرر قبل $when.';
+  }
+
+  @override
+  String get weDecideAfterYou => 'ننتظر جوابك، ثم نقرر.';
 
   @override
   String get weAnswerSoon => 'نجيب عنها في أقرب وقت.';
@@ -5316,6 +5342,11 @@ class TextsAr extends Texts {
   }
 
   @override
+  String restIsLost(String amount) {
+    return 'يبقى لك $amount من نقودك. نردّ النقود بالعشرات فقط، فتضيع مع الحساب.';
+  }
+
+  @override
   String debtStays(String amount) {
     return 'عليك $amount لنوينا. ادفعها عند أي وكيل. وإن حذفت قبلها، تبقى مسجلة عندنا بلا اسمك.';
   }
@@ -5328,7 +5359,11 @@ class TextsAr extends Texts {
       'حسابك موقوف. نحفظ علامة لا تُقرأ من رقمك لمدة سنة، ويرى فريقنا السبب إن عدت به.';
 
   @override
-  String get deletionUnsure => 'لم يصلنا جواب، ولا نعرف هل حُذف حسابك. اضغط مرة أخرى حين يعود الإنترنت.';
+  String get deletionUnsureTitle => 'لا نعرف هل حُذف حسابك';
+
+  @override
+  String get deletionUnsure =>
+      'انقطع الاتصال قبل أن يصل الجواب إلى هاتفك. ربما حُذف حسابك. حين يعود الإنترنت، اضغط «احذف حسابي» مرة أخرى لتتأكد.';
 
   @override
   String get keepAccount => 'لا، أبقِه';
@@ -5373,10 +5408,16 @@ class TextsAr extends Texts {
   String get keepCallsFor => 'لا نسجّلها أبدًا';
 
   @override
-  String get keepPhone => 'هاتفك';
+  String get keepPhone => 'جهازك';
 
   @override
-  String get keepPhoneFor => 'علامة لا تُقرأ، لنكشف التحايل';
+  String get keepPhoneFor => 'نعرف إن دخلت منه حسابات كثيرة';
+
+  @override
+  String get keepCode => 'رمز الدخول ورقمك معه';
+
+  @override
+  String get keepCodeFor => 'يومان، ثم يُمحيان';
 
   @override
   String get keepAfter => 'بعد حذف الحساب';
@@ -5385,11 +5426,17 @@ class TextsAr extends Texts {
   String get keepAfterFor => 'الرحلات بلا اسمك';
 
   @override
-  String get agreeAgain => 'زدنا ما نقوله عن بياناتك';
+  String get keepAfterSuspended => 'إن حذفت حسابًا موقوفًا';
+
+  @override
+  String get keepAfterSuspendedFor => 'يبقى رقمك موقوفًا سنة';
+
+  @override
+  String get agreeAgain => 'نحتاج موافقتك من جديد';
 
   @override
   String get agreeAgainWhat =>
-      'كتبنا كم نحفظ المحادثات والشكاوى، وماذا يبقى إن حذفت حسابك. اقرأه، ثم وافق مرة أخرى.';
+      'أضفنا كم يومًا نحفظ محادثاتك وشكاواك، وماذا يبقى عندنا إن حذفت حسابك. اقرأ، ثم اضغط «أوافق». وإن ضغطت «لاحقًا»، نسألك حين تفتح التطبيق مرة أخرى.';
 
   @override
   String get iAgree => 'أوافق';

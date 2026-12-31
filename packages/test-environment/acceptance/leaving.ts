@@ -12,6 +12,8 @@ export type Blocked = Json & {
   reason: 'ride' | 'alarm' | 'handover' | 'correction' | 'complaint' | 'recent_ride' | 'balance';
   /** From when it works, with `recent_ride`. */
   from?: string | null;
+  /** When the last ride of a captain ended, while a customer may still complain about it. */
+  rideAt?: string | null;
 };
 /** What the sheet says before somebody decides. Amounts are minor units. */
 export type Leaving = Json & {
@@ -20,6 +22,8 @@ export type Leaving = Json & {
   discount: number;
   /** Of a captain: what comes back in cash, what does not, and what they owe. */
   refund: number;
+  /** Below a whole ten of the own cash. */
+  rest: number;
   gifts: number;
   debt: number;
   isSuspended: boolean;

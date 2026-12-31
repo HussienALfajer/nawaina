@@ -214,6 +214,18 @@ test('AC-8 whoever deleted the account has no name, no number and no button any 
   await expect(button(page, 'أوقفه')).toHaveCount(0);
   await expect(button(page, 'ضاع هاتفه')).toHaveCount(0);
 
+  // Nobody is left to be asked or suspended, and the signal can still be closed.
+  const about = await signal(nawaina, 'average', { customer }, [{ at: null, average: 3.4, counted: 27 }]);
+  await inside('support', `/signals/${about}`, 'ريم المجرّبة');
+  await expect(main(page)).toContainText('حذف صاحبها حسابه، فلا يمكن سؤاله ولا إيقافه.');
+  await expect(button(page, 'اسأله في المحادثة')).toHaveCount(0);
+  await expect(button(page, 'أوقفه')).toHaveCount(0);
+  await expect(button(page, 'لا شيء فيها')).toBeVisible();
+
+  await inside('accountant', `/captains/${captain.id}?show=balance`, 'سهى المجرّبة');
+  await expect(main(page)).toContainText('كابتن سابق');
+  await expect(button(page, 'أضف أو اخصم')).toHaveCount(0);
+
   await inside('captainReviewer', `/captains/${captain.id}`, 'جمال');
   await expect(main(page)).toContainText('كابتن سابق');
   await expect(main(page)).toContainText('حُذف الحساب');

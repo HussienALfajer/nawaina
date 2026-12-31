@@ -8,6 +8,9 @@ class DeletionBlocked2 {
     /// Treat an unknown one like `recent_ride` without a day.
     required this.reason,
 
+    /// When the last ride ended, if a customer may still complain about it. Without it something else has to end first.
+    this.rideAt,
+
     /// From when it works, as far as this is known.
     this.from,
     this.rideId,
@@ -35,6 +38,11 @@ class DeletionBlocked2 {
   factory DeletionBlocked2.fromJson(Map<String, Object?> json) =>
       DeletionBlocked2(
         reason: DeletionBlocked2Reason.fromJson(json["reason"]),
+        rideAt: json.containsKey("rideAt")
+            ? json["rideAt"] == null
+                  ? null
+                  : DateTime.parse(json["rideAt"] as String).toUtc()
+            : null,
         from: json.containsKey("from")
             ? json["from"] == null
                   ? null
@@ -62,6 +70,9 @@ class DeletionBlocked2 {
   /// Treat an unknown one like `recent_ride` without a day.
   final DeletionBlocked2Reason reason;
 
+  /// When the last ride ended, if a customer may still complain about it. Without it something else has to end first.
+  final DateTime? rideAt;
+
   /// From when it works, as far as this is known.
   final DateTime? from;
 
@@ -87,6 +98,7 @@ class DeletionBlocked2 {
 
   static const _knownKeys = <String>{
     "reason",
+    "rideAt",
     "from",
     "rideId",
     "ride",
@@ -103,6 +115,7 @@ class DeletionBlocked2 {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "reason": this.reason.toJson(),
+    if (this.rideAt != null) "rideAt": this.rideAt?.toUtc().toIso8601String(),
     if (this.from != null) "from": this.from?.toUtc().toIso8601String(),
     if (this.rideId != null) "rideId": this.rideId,
     if (this.ride != null) "ride": this.ride,

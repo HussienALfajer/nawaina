@@ -221,24 +221,24 @@ void main() {
     ) async {
       final world = await opened(tester, CustomerLeaving()..agreed = '2026-12-26');
       await wait(tester, 1000);
-      expect(screen(tester), contains('زدنا ما نقوله عن بياناتك'));
+      expect(screen(tester), contains('نحتاج موافقتك من جديد'));
       await press(tester, 'لاحقًا');
       expect(world.sent(agree), isEmpty);
       await press(tester, 'رحلاتي');
       await press(tester, 'الرئيسية');
-      expect(shows('زدنا ما نقوله عن بياناتك'), findsNothing);
+      expect(shows('نحتاج موافقتك من جديد'), findsNothing);
       await close(tester);
       await opened(tester, world, again: true);
       await wait(tester, 1000);
       await press(tester, 'أوافق');
       expect(world.bodyOfSent(agree), {'version': '2026-12-31'});
-      expect(shows('زدنا ما نقوله عن بياناتك'), findsNothing);
+      expect(shows('نحتاج موافقتك من جديد'), findsNothing);
     });
 
     testWidgets('AC-16 nobody is asked who agreed to this one, nor during a ride', (tester) async {
       await opened(tester, CustomerLeaving());
       await wait(tester, 1000);
-      expect(shows('زدنا ما نقوله عن بياناتك'), findsNothing);
+      expect(shows('نحتاج موافقتك من جديد'), findsNothing);
       await close(tester);
       final riding = CustomerLeaving()..agreed = '2026-12-26';
       riding
@@ -246,7 +246,7 @@ void main() {
         ..accept();
       await opened(tester, riding);
       await wait(tester, 3000);
-      expect(shows('زدنا ما نقوله عن بياناتك'), findsNothing);
+      expect(shows('نحتاج موافقتك من جديد'), findsNothing);
     });
 
     testWidgets('AC-16 it says how long each thing stays', (tester) async {
@@ -258,6 +258,7 @@ void main() {
       for (final line in [
         ...['محادثتك مع الكابتن', '30 يومًا، ثم تُمحى', 'إن كانت لها شكوى', '90 يومًا بعد إغلاقها'],
         ...['المكالمات', 'لا نسجّلها أبدًا', 'بعد حذف الحساب', 'الرحلات بلا اسمك'],
+        ...['رمز الدخول ورقمك معه', 'يومان', 'إن حذفت حسابًا موقوفًا', 'يبقى رقمك موقوفًا سنة'],
       ]) {
         expect(page, contains(line));
       }
@@ -295,11 +296,49 @@ void main() {
 
     testWidgets('AC-9 the last ride was yesterday: it says from when', (tester) async {
       final world = CaptainLeaving();
-      world.blockedBy('recent_ride', {'from': world.at(const Duration(days: 6))});
+      world.blockedBy('recent_ride', {
+        ...{'from': world.at(const Duration(days: 6)), 'rideAt': world.at(const Duration(days: -1))},
+      });
       await captain(tester, world);
       await toDeletion(tester);
       expect(screen(tester), contains('كانت آخر رحلة لك أمس'));
+      expect(screen(tester), contains('خلال 7 أيام'));
       expect(shows('فهمت'), findsOneWidget);
+      // The days are a setting of the server.
+      await back(tester);
+      world.blockedBy('recent_ride', {
+        ...{'from': world.at(const Duration(days: 11)), 'rideAt': world.at(const Duration(days: -1))},
+      });
+      await press(tester, _delete);
+      expect(screen(tester), contains('خلال 12 يومًا'));
+    });
+
+    testWidgets('AC-10 what is left below ten is named as the own money, and not as a gift', (tester) async {
+      final world = CaptainLeaving(balance: 96_50)
+        ..leaving = {...nothingLost, 'refund': 90_00, 'rest': 6_50}
+        ..blockedBy('balance');
+      await captain(tester, world);
+      await toDeletion(tester);
+      expect(screen(tester), contains('أقل من 10 ليرات، لا نردّه نقدًا'));
+      expect(screen(tester), isNot(contains('هدايا نوينا')));
+      await back(tester);
+      world.leaving = {'blocked': null, ...nothingLost, 'rest': 6_50};
+      await press(tester, _delete);
+      expect(screen(tester), contains('من نقودك. نردّ النقود بالعشرات فقط'));
+      expect(screen(tester), isNot(contains('هدايا نوينا')));
+    });
+
+    testWidgets('AC-9 a complaint that waits for this captain says so', (tester) async {
+      final world = CaptainLeaving();
+      world.blockedBy('complaint', {
+        ...{'caseId': id(20208), 'case': 'S-208', 'isMine': false, 'canAnswer': true},
+        ...{'rideId': id(1041), 'ride': 'N-1041', 'answerBy': world.at(const Duration(hours: 30))},
+      });
+      await captain(tester, world);
+      await toDeletion(tester);
+      expect(screen(tester), contains('ننتظر جوابك، ثم نقرر قبل'));
+      expect(screen(tester), isNot(contains('نجيب عنها')));
+      expect(shows('أجب عنها'), findsOneWidget);
     });
 
     testWidgets('AC-9 an amount that waits opens from there', (tester) async {
@@ -387,7 +426,7 @@ void main() {
         await blocked(tester, 'complaint of the captain');
         world.blockedBy('alarm');
         await blocked(tester, 'an alarm');
-        world.blockedBy('recent_ride');
+        world.blockedBy('recent_ride', {'from': world.at(const Duration(hours: 20))});
         await blocked(tester, 'something to finish');
         world.isCut = true;
         await press(tester, _delete);
@@ -398,8 +437,17 @@ void main() {
           ..isCut = false
           ..leaving = {'blocked': null, ...nothingLost};
         await press(tester, _delete);
-        world.losesAnswerOf = deleteMe;
+        world.refusesCase[deleteMe] = (500, {'code': 'internal'});
         await press(tester, _delete);
+        await complete(tester, 'it did not work');
+        world
+          ..refusesCase.clear()
+          ..takesLong[deleteMe] = const Duration(seconds: 3)
+          ..losesAnswerOf = deleteMe;
+        await press(tester, _delete);
+        await picture(tester, 'it is being deleted');
+        await wait(tester, 3000);
+        world.takesLong.clear();
         await complete(tester, 'nobody answered');
         await press(tester, _delete);
         await wait(tester, 1500);
@@ -422,7 +470,9 @@ void main() {
         world.leaving = {...nothingLost, 'refund': 260_00, 'gifts': 52_00};
         world.blockedBy('balance');
         await blocked(tester, 'captain: money comes back first');
-        world.blockedBy('recent_ride', {'from': world.at(const Duration(days: 6))});
+        world.blockedBy('recent_ride', {
+          ...{'from': world.at(const Duration(days: 6)), 'rideAt': world.at(const Duration(days: -1))},
+        });
         await blocked(tester, 'captain: a ride yesterday');
         world.blockedBy('handover');
         await blocked(tester, 'captain: an amount waits');
@@ -432,6 +482,10 @@ void main() {
           'from': world.at(const Duration(days: 5)),
         });
         await blocked(tester, 'captain: a complaint');
+        world.leaving = {'blocked': null, ...nothingLost, 'rest': 6_50, 'gifts': 52_00, 'isSuspended': true};
+        await press(tester, _delete);
+        await complete(tester, 'captain: suspended, and gifts are lost');
+        await back(tester);
         world.leaving = {'blocked': null, ...nothingLost, 'debt': 80_00};
         await press(tester, _delete);
         await complete(tester, 'captain: the question');

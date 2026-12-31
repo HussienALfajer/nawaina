@@ -416,7 +416,8 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
               )
             )}
           </div>
-          {(mayCorrect || mayPay) && (
+          {/* Nobody is left to receive anything. A wrong line can still be taken back. */}
+          {(mayCorrect || mayPay) && !captain.isGone && (
             <div className="card roomy">
               <b>
                 <Text id="changeHisBalance" />

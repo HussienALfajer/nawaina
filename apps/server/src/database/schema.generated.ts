@@ -341,6 +341,7 @@ export interface Customers {
 }
 
 export interface CustomerSuspensions {
+  chain: Generated<string | null>;
   customer_id: string;
   ended_at: Timestamp | null;
   ended_by: string | null;
@@ -522,6 +523,7 @@ export interface PhoneSessions {
   ended_at: Timestamp | null;
   ended_why: string | null;
   id: string;
+  phone_mark: Buffer | null;
   token_hash: Buffer;
 }
 
@@ -806,6 +808,7 @@ export interface SignInCodes {
   idempotency_key: string;
   last_key: string | null;
   number: string;
+  phone_mark: Buffer | null;
   purpose: Generated<string>;
   sign_up_hash: Buffer | null;
   sign_up_until: Timestamp | null;
@@ -883,6 +886,7 @@ export interface StaffTries {
 
 export interface SuspendedNumbers {
   app: string;
+  chain: Generated<string>;
   fingerprint: Buffer;
   reason: string;
   until: Timestamp;

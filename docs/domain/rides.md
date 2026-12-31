@@ -74,4 +74,4 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-36 | A | Neither sees the other's number, and contact closes some time after the ride (D-052). A customer who ordered by phone has no app: how the captain reaches them is part of Q-21 |
 | RIDE-38 | A | Whoever paid more than the locked price gets the difference as a discount on the next ride, from the balance of the captain at fault (D-075, MON-20) |
 | RIDE-40 | A | When a call in the app cannot reach the other one, the team connects them by ordinary phone. Calls are never recorded. The chat of a ride is erased after 30 days, or 90 days after a complaint on it was closed (D-077) |
-| RIDE-41 | A | An account cannot be deleted during a ride or with an open complaint. Rides and ledger stay without the name (D-079) |
+| RIDE-41 | A | An account cannot be deleted during a ride or with an open complaint, nor within 24 hours after a ride that a captain had accepted (D-086). Rides and ledger stay without the name (D-079) |

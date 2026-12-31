@@ -70,6 +70,8 @@ export async function suspensionsNow(db: Kysely<DB>, captainId?: string): Promis
     .select(sql<boolean>`is_with_owner(s.id)`.as('is_with_owner'))
     .select(sql<boolean>`coalesce(a.answered_at, clock_timestamp()) >= a.answer_by`.as('is_late'))
     .where('s.ended_at', 'is', null)
+    // Nobody is left to read an answer.
+    .where('k.gone_at', 'is', null)
     .$if(captainId !== undefined, (query) => query.where('s.captain_id', '=', captainId as string))
     .orderBy(sql`a.id is null or a.answered_at is not null`)
     .orderBy(sql`case when a.answered_at is null then a.created_at end`)

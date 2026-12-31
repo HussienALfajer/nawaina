@@ -113,8 +113,15 @@ export type MoneyPage = z.infer<typeof MoneyPage>;
 
 export async function moneyPage(db: Kysely<DB>, { find, show, before }: MoneyQuery): Promise<MoneyPage> {
   // Below zero also says so while nothing is taken, because what is owed is owed.
-  const rank = sql<number>`case when s.state = 'paused' then 0 when s.balance < 0 then 1 when s.state = 'low' then 2
+  // Nobody waits for a captain who has left, so nothing of theirs is low or paused.
+  const state = sql<
+    Standing['state']
+  >`case when k.gone_at is null then s.state when s.balance < 0 then 'belowZero'
+    else 'enough' end`;
+  const rank = sql<number>`case when ${state} = 'paused' then 0 when s.balance < 0 then 1 when ${state} = 'low' then 2
     else 3 end`;
+  /** Whoever has left stays in the sums, and in the list only as long as something is on the account. */
+  const isListed = sql<boolean>`(k.gone_at is null or s.balance <> 0)`;
   const standing = db
     .selectFrom('captains as k')
     .innerJoinLateral(
@@ -125,7 +132,8 @@ export async function moneyPage(db: Kysely<DB>, { find, show, before }: MoneyQue
   const [found, sums, check, agents] = await Promise.all([
     standing
       .select(['k.id', 'k.short_number', 'k.first_name', 'k.last_name', 'k.model', 'k.plate'])
-      .select(['s.balance', 's.state', rank.as('rank')])
+      .select(['s.balance', state.as('state'), rank.as('rank')])
+      .where(isListed)
       .select([
         sql<string>`commissions_between(k.id, ${today}, ${today}, false)`.as('commission_today'),
         sql<Date | null>`(select max(h.answered_at) from cash_handovers h
@@ -148,7 +156,7 @@ export async function moneyPage(db: Kysely<DB>, { find, show, before }: MoneyQue
     standing
       .select([
         sql<string>`coalesce(sum(s.balance), 0)`.as('captains'),
-        sql<number>`count(*)::int`.as('all'),
+        sql<number>`(count(*) filter (where ${isListed}))::int`.as('all'),
         sql<number>`(count(*) filter (where ${rank} = 0))::int`.as('paused'),
         sql<number>`(count(*) filter (where ${rank} = 1))::int`.as('below_zero'),
         sql<number>`(count(*) filter (where ${rank} = 2))::int`.as('low'),

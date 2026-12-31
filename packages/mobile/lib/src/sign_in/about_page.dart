@@ -4,6 +4,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../customer/pieces.dart' show NameAndValue;
 import '../field.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -321,28 +322,11 @@ void showWhatWeKeep(BuildContext context) {
           (texts.yourPhoto, texts.keepPhotoFor),
           (texts.keepPlaces, texts.keepPlacesFor),
           (texts.keepPhone, texts.keepPhoneFor),
+          (texts.keepCode, texts.keepCodeFor),
           (texts.keepAfter, texts.keepAfterFor),
+          (texts.keepAfterSuspended, texts.keepAfterSuspendedFor),
         ])
-          MergeSemantics(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: LookSpace.close,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(what, style: LookType.text.copyWith(color: colours.soft)),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    why,
-                    textAlign: TextAlign.end,
-                    style: LookType.strong.copyWith(color: colours.ink),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          NameAndValue(what, why),
         Text(texts.weDoNotSell, style: LookType.text.copyWith(color: colours.soft)),
         Button(
           text: texts.understood,

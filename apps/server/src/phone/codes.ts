@@ -253,11 +253,11 @@ export class Codes {
     return this.#secrets.keyed('signUp', codeId).toString('base64url');
   }
 
-  /** Lets whoever holds the token fill in the form about them, once and for half an hour. */
-  async offerSignUp(db: Kysely<DB>, codeId: string, tokenHash: Buffer): Promise<void> {
+  /** Lets whoever holds the token fill in the form about them, once and for half an hour. `phoneMark`: of an applicant. */
+  async offerSignUp(db: Kysely<DB>, codeId: string, tokenHash: Buffer, phoneMark?: Buffer): Promise<void> {
     await db
       .updateTable('sign_in_codes')
-      .set({ sign_up_hash: tokenHash, sign_up_until: SIGN_UP })
+      .set({ sign_up_hash: tokenHash, sign_up_until: SIGN_UP, phone_mark: phoneMark ?? null })
       .where('id', '=', codeId)
       .where('sign_up_hash', 'is', null)
       .execute();
@@ -272,7 +272,7 @@ export class Codes {
     token: string,
     app: App,
     key: string,
-  ): Promise<{ id: string; number: string }> {
+  ): Promise<{ id: string; number: string; phoneMark: Buffer | null }> {
     const mine = db
       .selectFrom('sign_in_codes')
       .where('sign_up_hash', '=', hashOf(token))
@@ -281,16 +281,18 @@ export class Codes {
     if (!found) throw signedOut();
     await lockFor(db, 'number', found.number);
     const code = await mine
-      .select(['id', 'number', 'signed_up_key'])
+      .select(['id', 'number', 'signed_up_key', 'phone_mark'])
       .select(sql<boolean>`sign_up_until > clock_timestamp()`.as('in_time'))
       .executeTakeFirst();
     // In its time the form opens as often as it is sent, always with the same account and session: whoever
     // lost the answer may have changed a word before trying again, which makes it another request.
     if (!code || !(code.in_time || code.signed_up_key === key)) throw signedOut();
     if (!code.signed_up_key) {
-      await db.updateTable('sign_in_codes').set({ signed_up_key: key }).where('id', '=', code.id).execute();
+      // The mark goes from here into the session, and nothing of it stays.
+      const used = { signed_up_key: key, phone_mark: null };
+      await db.updateTable('sign_in_codes').set(used).where('id', '=', code.id).execute();
     }
-    return { id: code.id, number: code.number };
+    return { id: code.id, number: code.number, phoneMark: code.phone_mark };
   }
 
   async #sharedLimit(db: Kysely<DB>, countryCode: string, addressHash: Buffer) {

@@ -108,7 +108,7 @@ begin
     from public.rides r
     where r.id = f.ride_id and f.captain_id = new.captain_id and f.pattern = 'drives'
       and f.until > clock_timestamp() and new.place_at >= f.at;
-  if old.place is null or old.at_work_since is null or new.place_at <= old.place_at then return null; end if;
+  if old.at_work_since is null or new.place_at <= old.place_at then return null; end if;
   metres := public.st_distance(old.place, new.place) - coalesce(old.accuracy, 0) - coalesce(new.accuracy, 0);
   if metres < least_metres then return null; end if;
   kmh := metres / greatest(extract(epoch from new.place_at - old.place_at), 1) * 3.6;
@@ -124,6 +124,18 @@ end
 $$;
 create trigger captain_work_looks_at_the_place after update of place on captain_work
   for each row when (new.place is not null and new.at_work_since is not null) execute function look_at_a_place();
+
+-- What is driven off work is nobody's business: whoever stops is not looked after any more, also after coming back.
+create function stop_looking_after() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  update public.signal_facts set until = clock_timestamp()
+    where captain_id = new.captain_id and pattern = 'drives' and until > clock_timestamp();
+  return null;
+end
+$$;
+create trigger captain_work_ends_the_look after update of at_work_since on captain_work
+  for each row when (old.at_work_since is not null and new.at_work_since is null) execute function stop_looking_after();
 
 -- The system of the phone says so itself. Once in an hour is enough to know it.
 create function note_a_faked_place(captain uuid) returns void
@@ -178,6 +190,25 @@ create table phone_marks (
 create index phone_marks_of_a_customer on phone_marks (customer_id) where customer_id is not null;
 create index phone_marks_of_a_captain on phone_marks (captain_id) where captain_id is not null;
 
+-- Whoever applies has no account yet. The mark waits with the code and then with the session, and goes with either.
+alter table sign_in_codes add column phone_mark bytea check (octet_length(phone_mark) = 32);
+alter table phone_sessions add column phone_mark bytea check (octet_length(phone_mark) = 32),
+  add constraint phone_sessions_mark_of_an_application check (phone_mark is null or application_id is not null);
+create function hand_over_the_phone() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.captain_id is not null and new.ended_at is null then
+    insert into public.phone_marks (fingerprint, captain_id) values (old.phone_mark, new.captain_id)
+      on conflict on constraint phone_marks_once do nothing;
+  end if;
+  new.phone_mark := null;
+  return new;
+end
+$$;
+create trigger phone_sessions_hand_over_the_phone before update on phone_sessions for each row
+  when (old.phone_mark is not null and (new.application_id is null or new.ended_at is not null))
+  execute function hand_over_the_phone();
+
 -- Suspended customers ----------------------------------------------------------------------------------------
 
 create table customer_suspensions (
@@ -190,10 +221,14 @@ create table customer_suspensions (
   suspended_at timestamptz not null default clock_timestamp(),
   -- Until when an older one still counts (D-079).
   until timestamptz,
+  -- Every number that this suspension stays on after a deletion has it, so that whoever gives the account back takes all
+  -- of them away. It ends with the suspension.
+  chain uuid default gen_random_uuid(),
   ended_by uuid references staff,
   ended_at timestamptz,
   constraint customer_suspensions_by_a_person check ((suspended_by is null) = (until is not null)),
-  constraint customer_suspensions_ended check (ended_by is null or ended_at is not null)
+  constraint customer_suspensions_ended check (ended_by is null or ended_at is not null),
+  constraint customer_suspensions_chain check ((chain is null) = (ended_at is not null))
 );
 create unique index customer_suspensions_one_open on customer_suspensions (customer_id) where ended_at is null;
 create index customer_suspensions_of_a_customer on customer_suspensions (customer_id, suspended_at desc);
@@ -220,6 +255,7 @@ begin
     raise exception 'transition_refused' using errcode = 'NW001', detail = 'A suspension stays as it was written';
   end if;
   new.ended_at := coalesce(new.ended_at, clock_timestamp());
+  new.chain := null;
   return new;
 end
 $$;
@@ -281,7 +317,7 @@ create table signals (
     num_nonnulls(reason, decided_by, decided_at) = case when state in ('new', 'asked') then 0 else 3 end
   )
 );
-create unique index signals_one_open on signals (person_id, pattern) where state in ('new', 'asked');
+create unique index signals_one_open on signals (person_id, pattern) where state in ('new', 'asked') and pattern <> 'phone';
 create unique index signals_one_open_per_phone on signals (phone) where state in ('new', 'asked') and phone is not null;
 create index signals_of_a_person on signals (person_id, pattern, newest_at desc);
 create index signals_by_time on signals (found_at desc);
@@ -344,11 +380,16 @@ begin
             ) >= public.number_setting('signalJumps')
         )
     ), pairs as (
+      -- With every customer who passes the number, so that none of them hides behind another one.
       select 'pair', null::uuid, captain_id, null::bytea, max(state_since),
           jsonb_agg(jsonb_build_object('at', state_since, 'rideId', id, 'otherId', customer_id) order by state_since)
-        from public.rides
-        where state = 'completed' and state_since > now - make_interval(days => public.number_setting('signalPairDays'))
-        group by captain_id, customer_id having count(*) >= public.number_setting('signalPairRides')
+        from (
+          select id, captain_id, customer_id, state_since, count(*) over (partition by captain_id, customer_id) as together
+            from public.rides where state = 'completed'
+              and state_since > now - make_interval(days => public.number_setting('signalPairDays'))
+        ) as rides
+        where together >= public.number_setting('signalPairRides')
+        group by captain_id
     ), given_up as (
       select 'cancels', case made_by when 'customer' then r.customer_id end,
           case made_by when 'captain' then e.captain_id end, null::bytea, max(e.happened_at),
@@ -370,13 +411,21 @@ begin
     ), accounts as (
       select m.fingerprint, m.customer_id, m.captain_id, m.first_seen, m.last_seen,
           coalesce(c.number, k.number) as number,
-          case when m.customer_id is not null then public.is_customer_suspended(m.customer_id)
-            else exists (select from public.suspensions s where s.captain_id = m.captain_id and s.ended_at is null)
-          end as is_suspended
+          s.at is not null as is_suspended,
+          -- Whoever decided about this phone afterwards saw it on the page.
+          case when s.at > coalesce((select max(g.decided_at) from public.signals g where g.phone = m.fingerprint),
+            '-infinity') then s.at end as suspended_since
         from public.phone_marks m
           left join public.customers c on c.id = m.customer_id left join public.captains k on k.id = m.captain_id
+          cross join lateral (
+            select max(suspended_at) as at from (
+              select suspended_at from public.customer_suspensions
+                where customer_id = m.customer_id and ended_at is null and (until is null or until > now)
+              union all select suspended_at from public.suspensions where captain_id = m.captain_id and ended_at is null
+            ) as one
+          ) as s
     ), phones as (
-      select fingerprint, max(first_seen) as newest_at,
+      select fingerprint, greatest(max(first_seen), max(suspended_since)) as newest_at,
           jsonb_agg(jsonb_build_object('at', first_seen, 'personId', coalesce(customer_id, captain_id),
             'side', case when customer_id is null then 'captain' else 'customer' end) order by first_seen) as evidence,
           -- Whoever came last and may still do something.
@@ -388,9 +437,7 @@ begin
           ) >= public.number_setting('signalAccounts')
           or (count(distinct number) >= 2 and bool_or(is_suspended) and not bool_and(is_suspended))
     )
-    select * from drives union all select * from places
-      -- The captain with the most of them, when there are several customers.
-      union all select * from (select distinct on (captain_id) * from pairs order by captain_id, 5 desc) as one
+    select * from drives union all select * from places union all select * from pairs
       union all select * from given_up union all select * from averages
       union all select 'phone', customer_id, captain_id, fingerprint, newest_at, evidence from phones
   loop
@@ -403,14 +450,16 @@ begin
     ) then continue; end if;
     select id into open_one from public.signals
       where state in ('new', 'asked') and pattern = found.pattern
-        and (person_id = coalesce(found.customer_id, found.captain_id) or phone = found.phone)
+        and case when found.phone is null then person_id = coalesce(found.customer_id, found.captain_id)
+          else phone = found.phone end
       order by found_at limit 1;
     if open_one is not null then
       update public.signals set evidence = found.evidence, newest_at = found.newest_at
         where id = open_one and newest_at < found.newest_at;
     elsif not exists (
       select from public.signals where pattern = found.pattern and newest_at >= found.newest_at
-        and (person_id = coalesce(found.customer_id, found.captain_id) or phone = found.phone)
+        and case when found.phone is null then person_id = coalesce(found.customer_id, found.captain_id)
+          else phone = found.phone end
     ) then
       insert into public.signals (pattern, customer_id, captain_id, phone, evidence, newest_at)
         values (found.pattern, found.customer_id, found.captain_id, found.phone, found.evidence, found.newest_at);
@@ -591,8 +640,27 @@ create table suspended_numbers (
   -- As it was written when the account was suspended.
   reason text not null check (reason ~ '\S' and length(reason) <= 300),
   until timestamptz not null,
+  -- The same for all numbers of one suspension.
+  chain uuid not null default gen_random_uuid(),
   primary key (fingerprint, app)
 );
+create index suspended_numbers_of_one_chain on suspended_numbers (chain);
+
+-- The first date stays, however often somebody comes back and leaves again (D-079). Also called before a suspended
+-- customer changes the number: with the old one they would otherwise begin anew after a deletion.
+create function keep_the_suspended_number(person uuid, mark bytea) returns void
+language sql security definer set search_path = pg_catalog, pg_temp as $$
+  insert into public.suspended_numbers as s (fingerprint, app, reason, until, chain)
+    select mark, 'customer', reason, coalesce(until, clock_timestamp()
+        + make_interval(days => public.number_setting('suspendedNumberDays'))), chain
+      from public.customer_suspensions
+      where customer_id = person and ended_at is null and (until is null or until > clock_timestamp())
+    on conflict on constraint suspended_numbers_pkey
+      do update set reason = excluded.reason, until = excluded.until, chain = excluded.chain
+      where s.until <= clock_timestamp();
+$$;
+revoke all on function keep_the_suspended_number(uuid, bytea) from public;
+grant execute on function keep_the_suspended_number(uuid, bytea) to nawaina_server;
 
 create function is_gone(person uuid) returns boolean
 language sql stable set search_path = '' as $$
@@ -780,7 +848,9 @@ begin
   end loop;
   for one in select * from (values
     ('customer_suspensions', '$1.customer_id'), ('suspensions', '$1.captain_id'), ('warnings', '$1.captain_id'),
-    ('cash_handovers', '$1.captain_id'), ('ride_offers', '$1.captain_id')
+    ('cash_handovers', '$1.captain_id'), ('ride_offers', '$1.captain_id'),
+    -- Nothing is added to an account that nobody has any more. What an agent owes can still be put right.
+    ('corrections', 'case when $1.kind in (''amount'', ''commission'') then $1.captain_id end')
   ) as theirs (name, whose) loop
     execute format('create trigger %I before insert on %I for each row execute function refuse_who_is_gone(%L, ''by others'')',
       one.name || '_not_of_the_gone', one.name, one.whose);
@@ -1052,6 +1122,53 @@ create constraint trigger ledger_balances_not_of_the_gone after insert or update
   deferrable initially deferred for each row when (new.amount < 0)
   execute function check_a_discount_of_the_gone();
 
+-- As `refundable` in 0019, before it is rounded: the sheet has to say what happens to the rest of the captain's own cash.
+create function paid_in_left(captain uuid) returns bigint
+language plpgsql stable set search_path = '' as $$
+declare
+  line record;
+  paid_in bigint := 0;
+  given bigint := 0;
+  debt bigint := 0;
+  part bigint;
+begin
+  for line in
+    select e.kind, abs(l.amount) as amount, l.amount < 0 as comes_in
+    from public.ledger_accounts a
+    join public.ledger_lines l on l.account_id = a.id
+    join public.ledger_entries e on e.id = l.entry_id
+    where a.kind = 'captain_balance' and a.owner_id = captain and e.kind <> 'reversal'
+      and not exists (select from public.ledger_entries b where b.reverses_entry_id = e.id)
+    order by l.number
+  loop
+    if line.comes_in then
+      part := least(debt, line.amount);
+      debt := debt - part;
+      if line.kind in ('top_up', 'discount_used') then
+        paid_in := paid_in + line.amount - part;
+      else
+        given := given + line.amount - part;
+      end if;
+    else
+      if line.kind = 'payout' then
+        part := least(paid_in, line.amount);
+        paid_in := paid_in - part;
+        line.amount := line.amount - part;
+      end if;
+      part := least(given, line.amount);
+      given := given - part;
+      line.amount := line.amount - part;
+      part := least(paid_in, line.amount);
+      paid_in := paid_in - part;
+      debt := debt + line.amount - part;
+    end if;
+  end loop;
+  return paid_in;
+end
+$$;
+create or replace function refundable(captain uuid) returns bigint
+language sql stable set search_path = '' as $$ select public.paid_in_left(captain) / 1000 * 1000 $$;
+
 -- What stands in the way of a deletion, the first of it, or null. The sheet and the deletion both ask here.
 create function what_blocks_a_deletion(app text, person uuid) returns jsonb
 language plpgsql stable set search_path = '' as $$
@@ -1060,6 +1177,8 @@ declare
   one record;
   -- A customer may still complain about a ride of this captain until then (RIDE-37).
   helped_until timestamptz;
+  a_day constant interval := interval '24 hours';
+  quiet_until timestamptz;
 begin
   select r.id, r.number into one from public.rides r
     where case app when 'customer' then r.customer_id else r.captain_id end = person and r.ended_by is null limit 1;
@@ -1093,14 +1212,24 @@ begin
   ) then
     return jsonb_build_object('reason', 'correction');
   end if;
-  if helped_until > now then return jsonb_build_object('reason', 'recent_ride', 'from', helped_until); end if;
-  -- The other side of a ride has pressed the button, and nobody has closed it. We never tell this one so.
-  if exists (
-    select from public.alarms where side <> app and state <> 'closed'
-      and case app when 'customer' then customer_id else captain_id end = person
-  ) then
-    return jsonb_build_object('reason', 'recent_ride');
+  if helped_until > now then
+    return jsonb_build_object('reason', 'recent_ride', 'from', helped_until,
+      'rideAt', helped_until - make_interval(days => public.number_setting('complaintDays')));
   end if;
+  -- The other side may have pressed the button, and our team then needs this number. Everybody waits a day, whether
+  -- somebody pressed or not, and an open alarm changes nothing: or the answer would say who asked for help (D-086).
+  if app = 'customer' then
+    select max(e.received_at) + a_day into quiet_until
+      from public.rides r join public.ride_events e on e.ride_id = r.id and e.to_state = r.state
+      where r.customer_id = person
+        and exists (select from public.ride_offers o where o.ride_id = r.id and o.answer = 'accepted');
+  else
+    -- Also after a ride that they gave back and another captain drove.
+    select max(e.received_at) + a_day into quiet_until
+      from public.ride_offers o join public.ride_events e on e.ride_id = o.ride_id and e.captain_id = person
+      where o.captain_id = person and o.answer = 'accepted';
+  end if;
+  if quiet_until > now then return jsonb_build_object('reason', 'recent_ride', 'from', quiet_until); end if;
   if app = 'captain' and public.refundable(person) > 0 then return jsonb_build_object('reason', 'balance'); end if;
   return null;
 end
@@ -1143,10 +1272,8 @@ begin
   end if;
   now := clock_timestamp();
 
-  -- The first date stays, however often somebody comes back and leaves again (D-079).
   if app = 'customer' then
-    select reason into why from public.customer_suspensions
-      where customer_id = person and ended_at is null and (until is null or until > now);
+    perform public.keep_the_suspended_number(person, mark);
   else
     select reason into why from public.suspensions where captain_id = person and ended_at is null
       order by suspended_at limit 1;
@@ -1169,10 +1296,10 @@ begin
           jsonb_build_object('kind', 'customer_discount', 'owner_id', person, 'amount', discount, 'currency', 'SYP'),
           jsonb_build_object('kind', 'lapsed_discounts', 'owner_id', null, 'amount', -discount, 'currency', 'SYP'))));
     end if;
-    -- The places of a ride stay, because the receipt of the captain shows them. What this customer called one does not.
+    -- The places of a ride stay, because the receipt of the captain shows them. What this customer called one does not;
+    -- the landmark beside it is everybody's.
     select coalesce(array_agg(n), '{}') into own_names
-      from public.saved_places p cross join unnest(array[p.name, p.place_name]) as n
-      where p.customer_id = person and n is not null;
+      from (select name from public.saved_places where customer_id = person and name is not null) as mine (n);
     delete from public.ride_quotes q where q.customer_id = person
       and not exists (select from public.rides where quote_id = q.id)
       and not exists (select from public.ride_prices where quote_id = q.id);
@@ -1232,6 +1359,10 @@ begin
     where ride_id is null and case app when 'customer' then customer_id else captain_id end = person;
   update public.signals set phone = null where person_id = person and phone is not null;
   delete from public.phone_marks where coalesce(customer_id, captain_id) = person;
+  -- An old code opened an old session. Sent once more, it may not open the account that comes after this one.
+  update public.sign_in_codes set ended_why = 'replaced', used_key = null, sign_up_hash = null, sign_up_until = null,
+      signed_up_key = null, phone_mark = null
+    where number = its_number and sign_in_codes.app = delete_account.app and ended_why = 'used';
   delete from public.phone_requests where person_id = person;
   -- The phone that asked may not hear the answer. It asks again, and reads from its session that the account is gone.
   delete from public.phone_sessions where coalesce(customer_id, captain_id) = person and ended_at is not null;
@@ -1250,6 +1381,7 @@ declare
 begin
   delete from public.phone_sessions
     where ended_why = 'deleted' and ended_at < clock_timestamp() - interval '30 days';
+  update public.customer_suspensions set ended_at = until where ended_at is null and until <= clock_timestamp();
   delete from public.suspended_numbers where until <= clock_timestamp();
   get diagnostics erased = row_count;
   return erased;
@@ -1261,9 +1393,11 @@ grant execute on function erase_what_is_left_of_the_gone() to nawaina_server;
 -- Without the clocks: the database writes those.
 grant select on signal_facts to nawaina_server;
 grant select, insert (fingerprint, customer_id, captain_id), update (last_seen) on phone_marks to nawaina_server;
+grant update (phone_mark) on sign_in_codes to nawaina_server;
+grant insert (phone_mark), update (phone_mark) on phone_sessions to nawaina_server;
 grant
   select,
-  insert (customer_id, reason, suspended_by, until),
+  insert (customer_id, reason, suspended_by, until, chain),
   update (ended_by, ended_at)
   on customer_suspensions to nawaina_server;
 grant select, update (state, asked_by, reason, decided_by) on signals to nawaina_server;

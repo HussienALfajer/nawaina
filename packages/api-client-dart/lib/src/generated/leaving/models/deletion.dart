@@ -13,6 +13,9 @@ class Deletion {
     /// Of a captain: what was paid in and comes back in cash first.
     required this.refund,
 
+    /// Of a captain: what is left of the paid in cash below a whole ten. It is lost, too.
+    required this.rest,
+
     /// Of a captain: what is lost with the account.
     required this.gifts,
 
@@ -34,6 +37,7 @@ class Deletion {
           : DeletionBlocked2.fromJson(json["blocked"] as Map<String, Object?>),
       discount: _readJsonInteger(json["discount"]),
       refund: _readJsonInteger(json["refund"]),
+      rest: _readJsonInteger(json["rest"]),
       gifts: _readJsonInteger(json["gifts"]),
       debt: _readJsonInteger(json["debt"]),
       isSuspended: json["isSuspended"] as bool,
@@ -53,6 +57,9 @@ class Deletion {
   /// Of a captain: what was paid in and comes back in cash first.
   final int refund;
 
+  /// Of a captain: what is left of the paid in cash below a whole ten. It is lost, too.
+  final int rest;
+
   /// Of a captain: what is lost with the account.
   final int gifts;
 
@@ -66,6 +73,7 @@ class Deletion {
     "blocked",
     "discount",
     "refund",
+    "rest",
     "gifts",
     "debt",
     "isSuspended",
@@ -79,6 +87,7 @@ class Deletion {
     "blocked": this.blocked?.toJson(),
     "discount": this.discount,
     "refund": this.refund,
+    "rest": this.rest,
     "gifts": this.gifts,
     "debt": this.debt,
     "isSuspended": this.isSuspended,

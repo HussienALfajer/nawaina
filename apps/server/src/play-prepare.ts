@@ -229,7 +229,11 @@ async function addWhomTheTeamLooksAt(
     .executeTakeFirst();
   if (there) return;
   for (const { phoneId, ...one } of LOOKED_AT) {
-    await sessions.mark(database, { id: await addCustomer(database, one), app: 'customer' }, phoneId);
+    await sessions.mark(
+      database,
+      { id: await addCustomer(database, one), app: 'customer' },
+      sessions.phoneMark(phoneId),
+    );
   }
   await database
     .insertInto('customer_suspensions')

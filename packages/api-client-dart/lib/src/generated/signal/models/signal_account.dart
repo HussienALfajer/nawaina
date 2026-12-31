@@ -9,6 +9,7 @@ class SignalAccount {
     required this.name,
     required this.at,
     required this.isSuspended,
+    required this.isGone,
     this.additionalProperties = const {},
   });
 
@@ -18,6 +19,7 @@ class SignalAccount {
     name: json["name"] as String,
     at: DateTime.parse(json["at"] as String).toUtc(),
     isSuspended: json["isSuspended"] as bool,
+    isGone: json["isGone"] as bool,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -34,7 +36,16 @@ class SignalAccount {
 
   final bool isSuspended;
 
-  static const _knownKeys = <String>{"id", "side", "name", "at", "isSuspended"};
+  final bool isGone;
+
+  static const _knownKeys = <String>{
+    "id",
+    "side",
+    "name",
+    "at",
+    "isSuspended",
+    "isGone",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -46,5 +57,6 @@ class SignalAccount {
     "name": this.name,
     "at": this.at.toUtc().toIso8601String(),
     "isSuspended": this.isSuspended,
+    "isGone": this.isGone,
   };
 }

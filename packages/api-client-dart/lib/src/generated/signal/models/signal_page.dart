@@ -27,6 +27,9 @@ class SignalPage {
     /// The person of this signal, now.
     required this.isSuspended,
 
+    /// The person of this signal has deleted the account. Nobody can be asked any more.
+    required this.isGone,
+
     /// With the team, when there is one.
     required this.conversationId,
     required this.askedBy,
@@ -69,6 +72,7 @@ class SignalPage {
           .map((item) => SignalAccount.fromJson(item as Map<String, Object?>))
           .toList(),
       isSuspended: json["isSuspended"] as bool,
+      isGone: json["isGone"] as bool,
       conversationId: json["conversationId"] as String?,
       askedBy: json["askedBy"] as String?,
       reason: json["reason"] as String?,
@@ -107,6 +111,9 @@ class SignalPage {
   /// The person of this signal, now.
   final bool isSuspended;
 
+  /// The person of this signal has deleted the account. Nobody can be asked any more.
+  final bool isGone;
+
   /// With the team, when there is one.
   final String? conversationId;
 
@@ -130,6 +137,7 @@ class SignalPage {
     "evidence",
     "accounts",
     "isSuspended",
+    "isGone",
     "conversationId",
     "askedBy",
     "reason",
@@ -152,6 +160,7 @@ class SignalPage {
     "evidence": this.evidence.map((item) => item.toJson()).toList(),
     "accounts": this.accounts.map((item) => item.toJson()).toList(),
     "isSuspended": this.isSuspended,
+    "isGone": this.isGone,
     "conversationId": this.conversationId,
     "askedBy": this.askedBy,
     "reason": this.reason,

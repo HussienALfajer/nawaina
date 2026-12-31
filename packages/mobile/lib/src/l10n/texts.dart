@@ -8527,7 +8527,7 @@ abstract class Texts {
   /// No description provided for @fetchItFirst.
   ///
   /// In ar, this message translates to:
-  /// **'تعال إلى مكتبنا وخذها نقدًا، ثم نحذف حسابك.'**
+  /// **'تعال إلى مكتبنا وخذها نقدًا، وأكّد على هاتفك أنك استلمتها. ثم ارجع إلى هنا واحذف حسابك.'**
   String get fetchItFirst;
 
   /// No description provided for @balanceOnly.
@@ -8547,6 +8547,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'هدايا نوينا، لا تصير نقدًا'**
   String get giftsNoCash;
+
+  /// No description provided for @tooSmallForCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'أقل من 10 ليرات، لا نردّه نقدًا'**
+  String get tooSmallForCash;
 
   /// No description provided for @officeHours.
   ///
@@ -8605,14 +8611,20 @@ abstract class Texts {
   /// No description provided for @lastRideRecent.
   ///
   /// In ar, this message translates to:
-  /// **'كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال 7 أيام. تستطيع الحذف بعد {until}.'**
-  String lastRideRecent(String day, String until);
+  /// **'كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال {days, plural, =1{يوم واحد} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}. تستطيع الحذف بعد {until}.'**
+  String lastRideRecent(String day, int days, String until);
 
   /// No description provided for @somethingToFinish.
   ///
   /// In ar, this message translates to:
   /// **'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. جرّب بعد قليل.'**
   String get somethingToFinish;
+
+  /// No description provided for @somethingToFinishUntil.
+  ///
+  /// In ar, this message translates to:
+  /// **'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد {until}.'**
+  String somethingToFinishUntil(String until);
 
   /// No description provided for @ownComplaintOpen.
   ///
@@ -8637,6 +8649,18 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'نجيبك قبل {when}.'**
   String weAnswerYouBefore(String when);
+
+  /// No description provided for @weDecideBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'ننتظر جوابك، ثم نقرر قبل {when}.'**
+  String weDecideBefore(String when);
+
+  /// No description provided for @weDecideAfterYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'ننتظر جوابك، ثم نقرر.'**
+  String get weDecideAfterYou;
 
   /// No description provided for @weAnswerSoon.
   ///
@@ -8692,6 +8716,12 @@ abstract class Texts {
   /// **'عندك من هدايا نوينا {amount}. تضيع مع الحساب.'**
   String giftsAreLost(String amount);
 
+  /// No description provided for @restIsLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبقى لك {amount} من نقودك. نردّ النقود بالعشرات فقط، فتضيع مع الحساب.'**
+  String restIsLost(String amount);
+
   /// No description provided for @debtStays.
   ///
   /// In ar, this message translates to:
@@ -8710,10 +8740,16 @@ abstract class Texts {
   /// **'حسابك موقوف. نحفظ علامة لا تُقرأ من رقمك لمدة سنة، ويرى فريقنا السبب إن عدت به.'**
   String get suspensionStaysCaptain;
 
+  /// No description provided for @deletionUnsureTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نعرف هل حُذف حسابك'**
+  String get deletionUnsureTitle;
+
   /// No description provided for @deletionUnsure.
   ///
   /// In ar, this message translates to:
-  /// **'لم يصلنا جواب، ولا نعرف هل حُذف حسابك. اضغط مرة أخرى حين يعود الإنترنت.'**
+  /// **'انقطع الاتصال قبل أن يصل الجواب إلى هاتفك. ربما حُذف حسابك. حين يعود الإنترنت، اضغط «احذف حسابي» مرة أخرى لتتأكد.'**
   String get deletionUnsure;
 
   /// No description provided for @keepAccount.
@@ -8803,14 +8839,26 @@ abstract class Texts {
   /// No description provided for @keepPhone.
   ///
   /// In ar, this message translates to:
-  /// **'هاتفك'**
+  /// **'جهازك'**
   String get keepPhone;
 
   /// No description provided for @keepPhoneFor.
   ///
   /// In ar, this message translates to:
-  /// **'علامة لا تُقرأ، لنكشف التحايل'**
+  /// **'نعرف إن دخلت منه حسابات كثيرة'**
   String get keepPhoneFor;
+
+  /// No description provided for @keepCode.
+  ///
+  /// In ar, this message translates to:
+  /// **'رمز الدخول ورقمك معه'**
+  String get keepCode;
+
+  /// No description provided for @keepCodeFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'يومان، ثم يُمحيان'**
+  String get keepCodeFor;
 
   /// No description provided for @keepAfter.
   ///
@@ -8824,16 +8872,28 @@ abstract class Texts {
   /// **'الرحلات بلا اسمك'**
   String get keepAfterFor;
 
+  /// No description provided for @keepAfterSuspended.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن حذفت حسابًا موقوفًا'**
+  String get keepAfterSuspended;
+
+  /// No description provided for @keepAfterSuspendedFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'يبقى رقمك موقوفًا سنة'**
+  String get keepAfterSuspendedFor;
+
   /// No description provided for @agreeAgain.
   ///
   /// In ar, this message translates to:
-  /// **'زدنا ما نقوله عن بياناتك'**
+  /// **'نحتاج موافقتك من جديد'**
   String get agreeAgain;
 
   /// No description provided for @agreeAgainWhat.
   ///
   /// In ar, this message translates to:
-  /// **'كتبنا كم نحفظ المحادثات والشكاوى، وماذا يبقى إن حذفت حسابك. اقرأه، ثم وافق مرة أخرى.'**
+  /// **'أضفنا كم يومًا نحفظ محادثاتك وشكاواك، وماذا يبقى عندنا إن حذفت حسابك. اقرأ، ثم اضغط «أوافق». وإن ضغطت «لاحقًا»، نسألك حين تفتح التطبيق مرة أخرى.'**
   String get agreeAgainWhat;
 
   /// No description provided for @iAgree.

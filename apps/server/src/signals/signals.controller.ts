@@ -64,10 +64,14 @@ const SignalPage = SignalRow.extend({
     .array(
       z
         .object({ id: z.uuid(), side: Side, name: z.string(), at: Moment, isSuspended: z.boolean() })
+        .extend({ isGone: z.boolean() })
         .meta({ id: 'SignalAccount' }),
     )
     .describe('`phone`: everybody who came in on it, whoever was first on top.'),
   isSuspended: z.boolean().describe('The person of this signal, now.'),
+  isGone: z
+    .boolean()
+    .describe('The person of this signal has deleted the account. Nobody can be asked any more.'),
   conversationId: z.uuid().nullable().describe('With the team, when there is one.'),
   askedBy: z.string().nullable(),
   reason: z.string().nullable().describe('What was written with the decision.'),
@@ -182,6 +186,12 @@ export class SignalController {
         .executeTakeFirst();
       if (!signal) throw new ProblemError(404, 'not_found', 'There is no such signal');
       const { customer_id, captain_id } = signal;
+      const { rows } = await sql<{
+        is_gone: boolean;
+      }>`select is_gone(${signal.person_id}) as is_gone`.execute(trx);
+      if (rows[0]?.is_gone) {
+        throw new ProblemError(409, 'transition_refused', 'This person has deleted the account');
+      }
       await trx
         .insertInto('conversations')
         .values(customer_id ? { customer_id } : { captain_id })
@@ -286,11 +296,11 @@ async function signalPage(db: Kysely<DB>, id: string): Promise<SignalPage> {
   const rides = lines.flatMap(({ rideId }) => rideId ?? []);
   // The evidence holds only IDs, so whoever left has no name here either.
   const [named, numbered, conversation] = await Promise.all([
-    sql<{ id: string; first_name: string; last_name: string; is_suspended: boolean }>`
-      select id, first_name, last_name, is_customer_suspended(id) as is_suspended
+    sql<{ id: string; first_name: string; last_name: string; is_suspended: boolean; is_gone: boolean }>`
+      select id, first_name, last_name, is_customer_suspended(id) as is_suspended, gone_at is not null as is_gone
         from customers where id = any (${people}::uuid[])
       union all select id, first_name, last_name,
-          exists (select from suspensions s where s.captain_id = captains.id and s.ended_at is null)
+          exists (select from suspensions s where s.captain_id = captains.id and s.ended_at is null), gone_at is not null
         from captains where id = any (${people}::uuid[])`.execute(db),
     rides.length ? db.selectFrom('rides').select(['id', 'number']).where('id', 'in', rides).execute() : [],
     db
@@ -323,9 +333,11 @@ async function signalPage(db: Kysely<DB>, id: string): Promise<SignalPage> {
       ? lines.map((line) => ({
           ...{ id: line.personId ?? '', side: line.side as 'customer', name: nameOf(line.personId) ?? '' },
           ...{ at: isoOf(line.at) ?? '', isSuspended: personOf(line.personId)?.is_suspended ?? false },
+          isGone: personOf(line.personId)?.is_gone ?? true,
         }))
       : [],
     isSuspended: personOf(row.person_id as string)?.is_suspended ?? false,
+    isGone: personOf(row.person_id as string)?.is_gone ?? true,
     ...{ conversationId: conversation?.id ?? null, askedBy: row.asked_by, reason: row.reason, by: row.by },
     decidedAt: row.decided_at?.toISOString() ?? null,
   };

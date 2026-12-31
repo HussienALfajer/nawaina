@@ -2,6 +2,7 @@
 // what the owner approved.
 import { good as gave, linesOf, office } from '@nawaina/test-environment/captains';
 import { casesOf } from '@nawaina/test-environment/complaints';
+import { deleteAccount } from '@nawaina/test-environment/leaving';
 import { ask } from '@nawaina/test-environment/phones';
 import {
   act,
@@ -26,6 +27,7 @@ import {
 import { press } from '@nawaina/test-environment/safety';
 import {
   askThem,
+  closeSignal,
   customerAt,
   findCustomers,
   letItLook,
@@ -101,6 +103,29 @@ test('AC-4 past our code, the database refuses the ride of a suspended customer 
       [id, quote.id],
     ),
   ).rejects.toThrow('account_suspended');
+});
+
+test('AC-1 whoever has deleted the account is neither asked nor suspended, and the team member stays signed in', async () => {
+  const { nawaina, support } = world;
+  const customer = await newCustomer(nawaina);
+  await nawaina.query(
+    `insert into rating_averages (person_id, average, counted, changed_on)
+     values ($1, 3.9, 20, (clock_timestamp() at time zone 'Asia/Damascus')::date)`,
+    [customer.id],
+  );
+  await letItLook(nawaina);
+  await expect
+    .poll(() => openSignals(nawaina, support, customer, 'average'), { timeout: 20_000 })
+    .toHaveLength(1);
+  const [signal] = await openSignals(nawaina, support, customer, 'average');
+  const id = signal?.id ?? '';
+  expect(await signalAt(nawaina, support, id)).toMatchObject({ isGone: false });
+  good(await deleteAccount(nawaina, customer));
+  expect(await signalAt(nawaina, support, id)).toMatchObject({ isGone: true, state: 'new' });
+  const refused = { status: 409, body: { code: 'transition_refused' } };
+  expect(await askThem(nawaina, support, id)).toMatchObject(refused);
+  expect(await suspendCustomer(nawaina, support, customer, 'حساب مكرر', id)).toMatchObject(refused);
+  expect((await closeSignal(nawaina, support, id, 'حذف حسابه')).status).toBe(200);
 });
 
 test('AC-4 the file of a customer says who suspended them, and the log keeps both ends with their reasons', async () => {

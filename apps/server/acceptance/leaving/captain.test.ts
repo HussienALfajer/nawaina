@@ -2,7 +2,14 @@
 import { office } from '@nawaina/test-environment/captains';
 import { drive } from '@nawaina/test-environment/commission';
 import { answerComplaint, askOther, complained } from '@nawaina/test-environment/complaints';
-import { accountOf, corrected, offerPayout, payOut, report } from '@nawaina/test-environment/corrections';
+import {
+  accountOf,
+  correct,
+  corrected,
+  offerPayout,
+  payOut,
+  report,
+} from '@nawaina/test-environment/corrections';
 import { booksOf, deleteAccount, leavingOf, rowsWith, waysToWrite } from '@nawaina/test-environment/leaving';
 import { offerTopUp, say, topUp } from '@nawaina/test-environment/money';
 import { ask, askForCode, newCustomer as customerWith } from '@nawaina/test-environment/phones';
@@ -24,7 +31,7 @@ import {
 } from '@nawaina/test-environment/rides';
 import { press } from '@nawaina/test-environment/safety';
 import { DAY, letTheWorldAge, writtenAs } from '@nawaina/test-environment/signals';
-import { nameCar } from '@nawaina/test-environment/working';
+import { appeal, nameCar, suspend } from '@nawaina/test-environment/working';
 import { write, writeToTeam } from '@nawaina/test-environment/writing';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type Leaving, MARK, NAMES, startLeaving } from './world.ts';
@@ -117,7 +124,13 @@ test('AC-9 refused until seven days after the last ride, with the day from which
   const { captain } = two;
   await letTheWorldAge(nawaina, 6 * DAY);
   const { blocked } = await leavingOf(nawaina, captain);
-  expect(blocked).toMatchObject({ reason: 'recent_ride', from: expect.any(String) });
+  expect(blocked).toMatchObject({
+    ...{ reason: 'recent_ride', from: expect.any(String), rideAt: expect.any(String) },
+  });
+  // The seven days are a setting, so the phone hears when the ride ended.
+  const days =
+    (new Date(String(blocked?.from)).getTime() - new Date(String(blocked?.rideAt)).getTime()) / 1_000;
+  expect(days).toBeCloseTo(7 * DAY, 0);
   const wait = new Date(String(blocked?.from)).getTime() - Date.now();
   expect(wait).toBeGreaterThan(0.99 * DAY * 1_000 - 60_000);
   expect(wait).toBeLessThan(DAY * 1_000);
@@ -233,8 +246,54 @@ test('AC-10 whoever paid in 260 and got 52 as a gift leaves only after 260 were 
   good(await deleteAccount(nawaina, captain));
   expect(await booksOf(nawaina)).toEqual(before);
   expect(await world.balanceOf(captain)).toBe(52_00);
-  // The team can still open the account of whoever left.
+  // The team can still open the account of whoever left, and puts nothing on it any more.
   expect(await accountOf(nawaina, accountant, captain)).toMatchObject({ balance: 52_00 });
+  expect(await correct(nawaina, accountant, { captainId: captain.id, amount: 10_00 })).toMatchObject({
+    ...{ status: 409, body: { code: 'transition_refused' } },
+  });
+  expect(await world.balanceOf(captain)).toBe(52_00);
+});
+
+test("AC-10 what is left of the captain's own cash below ten is named, and not called a gift", async () => {
+  const { nawaina, agent, accountant } = world;
+  const captain = await newCaptain(nawaina);
+  await topUp(nawaina, agent, captain, 100_00);
+  await corrected(nawaina, accountant, { captainId: captain.id, amount: -3_50 });
+  const sums = { refund: 90_00, rest: 6_50, gifts: 0, debt: 0 };
+  expect(await leavingOf(nawaina, captain)).toMatchObject({ blocked: { reason: 'balance' }, ...sums });
+  await payOut(nawaina, accountant, captain, 90_00);
+  expect(await leavingOf(nawaina, captain)).toMatchObject({ blocked: null, ...sums, refund: 0 });
+  good(await deleteAccount(nawaina, captain));
+  expect(await world.balanceOf(captain)).toBe(6_50);
+});
+
+test('AC-8 whoever left stands neither among the balances to look after nor among the appeals that wait', async () => {
+  const { nawaina, owner, reviewer, accountant } = world;
+  type Money = { captains: { id: string; state: string }[]; counts: Record<string, number>; sums: object };
+  const money = async () => (await office(nawaina, owner, 'GET', 'money')).body as unknown as Money;
+  const before = await money();
+  const [empty, owes, appeals] = [
+    await newCaptain(nawaina),
+    await newCaptain(nawaina),
+    await newCaptain(nawaina),
+  ];
+  await corrected(nawaina, accountant, { captainId: owes.id, amount: -80_00 });
+  expect((await suspend(nawaina, reviewer, appeals)).status).toBe(204);
+  good(await appeal(nawaina, appeals, 'لم أفعل ذلك.'));
+  const listed = async () => JSON.stringify((await office(nawaina, reviewer, 'GET', 'suspensions')).body);
+  expect(await listed()).toContain(appeals.id);
+  for (const one of [empty, owes, appeals]) good(await deleteAccount(nawaina, one));
+  expect(await listed()).not.toContain(appeals.id);
+  // Only the debt is still to be seen, and every sum holds it.
+  const after = await money();
+  expect(after.counts).toEqual({
+    ...{ ...before.counts, all: Number(before.counts.all) + 1 },
+    belowZero: Number(before.counts.belowZero) + 1,
+  });
+  const ids = after.captains.map(({ id }) => id);
+  expect([ids.includes(empty.id), ids.includes(appeals.id)]).toEqual([false, false]);
+  expect(after.captains.find(({ id }) => id === owes.id)).toMatchObject({ state: 'belowZero' });
+  await world.expectSound();
 });
 
 test('AC-10 whoever owes 80 reads it and may leave, and the debt stays in the ledger', async () => {

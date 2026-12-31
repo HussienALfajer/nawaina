@@ -7,7 +7,7 @@ import { hashOf, Secrets } from '../staff/secrets.ts';
 import type { PhoneApp } from './channel.ts';
 import { Codes, openApplicationOf } from './codes.ts';
 import { type PhonePerson, PhoneSessions, signedOut } from './sessions.ts';
-import { suspendedBefore } from './suspended-numbers.ts';
+import { suspendAsBefore } from './suspended-numbers.ts';
 
 export type AboutCustomer = {
   firstName: string;
@@ -48,15 +48,21 @@ export class Customers {
       // Held before the captains are looked at, so that an activation at this moment is not missed.
       const application = typed.app === 'captain' && (await openApplicationOf(db, typed.number, true));
       const person = await findPerson(db, typed.number, typed.app);
+      const mark = this.#sessions.phoneMark(typed.phoneId);
       if (person) {
-        await this.#sessions.mark(db, { id: person.id, app: typed.app }, typed.phoneId);
+        await this.#sessions.mark(db, { id: person.id, app: typed.app }, mark);
         return { token: await this.#sessions.open(db, person, codeId), person };
       }
       if (application) {
-        const token = await this.#sessions.open(db, { id: application.id, app: 'applicant' }, codeId);
+        const token = await this.#sessions.open(db, { id: application.id, app: 'applicant' }, codeId, mark);
         return { token, person: null, joining: await joiningOf(db, application.id) };
       }
-      await this.#codes.offerSignUp(db, codeId, hashOf(signUpToken));
+      await this.#codes.offerSignUp(
+        db,
+        codeId,
+        hashOf(signUpToken),
+        typed.app === 'captain' ? mark : undefined,
+      );
       return { token: signUpToken, person: null };
     });
   }
@@ -83,18 +89,14 @@ export class Customers {
           .executeTakeFirstOrThrow();
         await db.insertInto('consents').values({ customer_id: id, version: consentVersion }).execute();
         // Whoever was suspended and left does not begin anew with the same number (D-079).
-        const [before] = (await suspendedBefore(db, this.#secrets, number)).filter(
-          ({ app }) => app === 'customer',
-        );
-        if (before) {
-          await db
-            .insertInto('customer_suspensions')
-            .values({ customer_id: id, reason: before.reason, until: before.until })
-            .execute();
-        }
+        await suspendAsBefore(db, this.#secrets, id, number);
         person = { id, app: 'customer', firstName, lastName, number };
       }
-      await this.#sessions.mark(db, { id: person.id, app: 'customer' }, about.phoneId);
+      await this.#sessions.mark(
+        db,
+        { id: person.id, app: 'customer' },
+        this.#sessions.phoneMark(about.phoneId),
+      );
       return { token: await this.#sessions.open(db, person, codeId), person };
     });
   }

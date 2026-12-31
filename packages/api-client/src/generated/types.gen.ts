@@ -880,6 +880,10 @@ export type Deletion = {
      */
     refund: number;
     /**
+     * Of a captain: what is left of the paid in cash below a whole ten. It is lost, too.
+     */
+    rest: number;
+    /**
      * Of a captain: what is lost with the account.
      */
     gifts: number;
@@ -898,6 +902,10 @@ export type DeletionBlocked = {
      * Treat an unknown one like `recent_ride` without a day.
      */
     reason: 'ride' | 'alarm' | 'handover' | 'correction' | 'complaint' | 'recent_ride' | 'balance';
+    /**
+     * When the last ride ended, if a customer may still complain about it. Without it something else has to end first.
+     */
+    rideAt?: string | null;
     /**
      * From when it works, as far as this is known.
      */
@@ -3236,6 +3244,10 @@ export type SignalPage = {
      */
     isSuspended: boolean;
     /**
+     * The person of this signal has deleted the account. Nobody can be asked any more.
+     */
+    isGone: boolean;
+    /**
      * With the team, when there is one.
      */
     conversationId: string | null;
@@ -3288,6 +3300,7 @@ export type SignalAccount = {
     name: string;
     at: string;
     isSuspended: boolean;
+    isGone: boolean;
 };
 
 export type SignalWarning = {

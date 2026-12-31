@@ -16,6 +16,7 @@ const agree = 'POST me/consent';
 const nothingLost = <String, Object?>{
   'discount': 0,
   'refund': 0,
+  'rest': 0,
   'gifts': 0,
   'debt': 0,
   'isSuspended': false,

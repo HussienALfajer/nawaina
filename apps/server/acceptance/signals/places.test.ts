@@ -108,6 +108,28 @@ test('AC-1 and AC-3 three drives after a cancellation at the door make a signal;
   }
 });
 
+test('AC-3 what a captain drives while off work counts for nothing, also when work begins again within the 15 minutes', async () => {
+  const { nawaina } = world;
+  const [stopped, control] = [await both(), await both()];
+  for (let time = 0; time < 3; time += 1) {
+    const { id } = await rideIn(nawaina, 'arrived', stopped, { to: FURTHER });
+    good(await cancel(nawaina, stopped.customer, id));
+    good(await setAtWork(nawaina, stopped.captain, false));
+    // Drives to where the customer wanted, and works again from there.
+    good(await setAtWork(nawaina, stopped.captain));
+    good(await wasAt(nawaina, stopped.captain, onTheWay(0.98)));
+    good(await wasAt(nawaina, stopped.captain, onTheWay(1)));
+    good(await setAtWork(nawaina, stopped.captain, false));
+    // Somebody whose signal comes shows that the server has looked.
+    await driveAfter(control, 'customer');
+    good(await setAtWork(nawaina, control.captain, false));
+    await letTheWorldAge(nawaina, 16 * MINUTE);
+  }
+  await letItLook(nawaina);
+  await expect.poll(() => drives(control.captain), { timeout: 20_000 }).toHaveLength(1);
+  expect(await drives(stopped.captain)).toEqual([]);
+});
+
 test('AC-3 the places after a cancellation are gone within the hour, and none is kept of a captain who is off work', async () => {
   const { nawaina } = world;
   const two = await both();

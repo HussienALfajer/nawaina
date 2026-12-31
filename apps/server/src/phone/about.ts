@@ -13,10 +13,12 @@ import { onceForPhone } from '../rides/once.ts';
 import { Bearer, ForPhones, personIn } from '../rides/person.ts';
 import { notFound, placeOf } from '../rides/ride.ts';
 import { NamedPlace, RidePlace, Words } from '../rides/shapes.ts';
+import { Secrets } from '../staff/secrets.ts';
 import { Codes } from './codes.ts';
 import { Name } from './name.ts';
 import { PhoneSessions, signedOut } from './sessions.ts';
 import { BirthDate, Gender } from './sign-in.ts';
+import { markOf, suspendAsBefore } from './suspended-numbers.ts';
 
 /** Enough for everybody, and an end for somebody who would fill the database. */
 const MOST_PLACES = 20;
@@ -105,15 +107,18 @@ export class AboutController {
   readonly #database: Database;
   readonly #sessions: PhoneSessions;
   readonly #codes: Codes;
+  readonly #secrets: Secrets;
 
   constructor(
     @Inject(Database) database: Database,
     @Inject(PhoneSessions) sessions: PhoneSessions,
     @Inject(Codes) codes: Codes,
+    @Inject(Secrets) secrets: Secrets,
   ) {
     this.#database = database;
     this.#sessions = sessions;
     this.#codes = codes;
+    this.#secrets = secrets;
   }
 
   @Get('about')
@@ -224,7 +229,21 @@ export class AboutController {
       if (whose && whose.id !== id) {
         throw new ProblemError(409, 'number_taken', 'Another customer has this number');
       }
+      // Before the row, like an order and a deletion.
+      await sql`select lock_customer(${id})`.execute(db);
+      const before = await db
+        .selectFrom('customers')
+        .select('number')
+        .where('id', '=', id)
+        .executeTakeFirst();
+      if (before?.number && before.number !== number) {
+        // Somebody suspended stays so with the old number, too.
+        const mark = markOf(this.#secrets, before.number);
+        await sql`select keep_the_suspended_number(${id}, ${mark})`.execute(db);
+      }
       await db.updateTable('customers').set({ number }).where('id', '=', id).execute();
+      // Or somebody who was suspended and left would sign up with another number and change back (D-079).
+      await suspendAsBefore(db, this.#secrets, id, number);
     });
     return aboutOf(this.#database, id);
   }

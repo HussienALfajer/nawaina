@@ -48,9 +48,10 @@ export class PhoneSessions {
 
   /**
    * In the transaction that proved the number and holds its lock. `id` is the one of the code that was
-   * used, so that the same request finds the same session (INV-11).
+   * used, so that the same request finds the same session (INV-11). `mark`: the phone of somebody who applies. It goes
+   * over to the captain together with the session.
    */
-  async open(db: Kysely<DB>, person: Whose, id: string): Promise<string> {
+  async open(db: Kysely<DB>, person: Whose, id: string, mark?: Buffer | null): Promise<string> {
     const token = this.tokenOf(id);
     const whose = WHOSE[person.app];
     const there = await db.selectFrom('phone_sessions').select('id').where('id', '=', id).executeTakeFirst();
@@ -63,7 +64,7 @@ export class PhoneSessions {
       .execute();
     await db
       .insertInto('phone_sessions')
-      .values({ id, token_hash: hashOf(token), [whose]: person.id })
+      .values({ id, token_hash: hashOf(token), [whose]: person.id, ...(mark && { phone_mark: mark }) })
       .execute();
     return token;
   }
@@ -88,15 +89,21 @@ export class PhoneSessions {
       .execute();
   }
 
-  /** On which phone somebody came in. Only the mark of it is kept, which nobody can calculate without our key. */
-  async mark(db: Kysely<DB>, person: Whose & { app: PhoneApp }, phoneId: string | undefined): Promise<void> {
-    if (!phoneId) return;
+  /** What is kept of a phone: a mark that nobody can calculate without our key. */
+  phoneMark(phoneId: string | undefined): Buffer | undefined {
+    return phoneId ? this.#secrets.keyed('phoneMark', phoneId) : undefined;
+  }
+
+  /** On which phone somebody came in. */
+  async mark(
+    db: Kysely<DB>,
+    person: Whose & { app: PhoneApp },
+    fingerprint: Buffer | null | undefined,
+  ): Promise<void> {
+    if (!fingerprint) return;
     await db
       .insertInto('phone_marks')
-      .values({
-        fingerprint: this.#secrets.keyed('phoneMark', phoneId),
-        [WHOSE[person.app]]: person.id,
-      } as never)
+      .values({ fingerprint, [WHOSE[person.app]]: person.id } as never)
       .onConflict((on) =>
         on.constraint('phone_marks_once').doUpdateSet({ last_seen: sql`clock_timestamp()` }),
       )

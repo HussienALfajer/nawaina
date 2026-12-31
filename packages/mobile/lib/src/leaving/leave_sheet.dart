@@ -120,6 +120,7 @@ Future<LeftBy?> askToLeave(
         by: by,
         title: () => switch (leaving.shown) {
           null => texts.deleteAccount,
+          _ when leaving.isUnsure => texts.deletionUnsureTitle,
           Deletion(blocked: null) => texts.deleteAccountQuestion,
           final its when its.blocked!.reason.toJson() == 'balance' => texts.weReturnFirst(amount(its.refund)),
           _ => texts.cannotDeleteNow,
@@ -180,8 +181,9 @@ List<Widget> _balance(BuildContext context, Deletion its, HomeOffice? office, Vo
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: LookSpace.tight,
         children: [
-          NameAndValue(texts.balanceOnly, amount(its.refund + its.gifts)),
+          NameAndValue(texts.balanceOnly, amount(its.refund + its.rest + its.gifts)),
           NameAndValue(texts.comesBackInCash, amount(its.refund)),
+          if (its.rest > 0) NameAndValue(texts.tooSmallForCash, amount(its.rest)),
           if (its.gifts > 0) NameAndValue(texts.giftsNoCash, amount(its.gifts)),
           if (office != null) NameAndValue(texts.officeOfNawaina, office.address),
           if (office?.hours case final hours?) NameAndValue(texts.officeHours, hours),
@@ -202,7 +204,7 @@ List<Widget> _blocked(
 }) {
   final texts = Texts.of(context);
   final from = what.from;
-  final until = from == null ? null : syrianDeadline(texts, from, now);
+  final until = from == null ? null : _until(texts, from, now);
   final (text, opens) = switch (what.reason.toJson()) {
     'ride' => (isCustomer ? texts.rideStillOn : texts.rideStillOnCaptain, texts.openTheRide),
     'alarm' => (texts.alarmStillOpen, texts.openIt),
@@ -210,7 +212,16 @@ List<Widget> _blocked(
     'complaint' => _ofComplaint(texts, what, now, until, knowsRide),
     'correction' => (texts.amountUnderReview, null),
     'recent_ride' when from != null => (
-      texts.lastRideRecent(syrianDay(texts, from.subtract(_helped), now), until!),
+      switch (what.rideAt) {
+        // For so many days a customer can still write about a ride (RIDE-37).
+        final ended? => texts.lastRideRecent(
+          syrianDay(texts, ended, now),
+          (from.difference(ended).inMinutes / Duration.minutesPerDay).round(),
+          until!,
+        ),
+        // The same for everybody: whether the other side has asked for help is not to be read from it.
+        null => texts.somethingToFinishUntil(until!),
+      },
       null,
     ),
     _ => (texts.somethingToFinish, null),
@@ -221,8 +232,13 @@ List<Widget> _blocked(
   ];
 }
 
-/// For so long somebody can still write about a ride (RIDE-37).
-const _helped = Duration(days: 7);
+/// Tomorrow at an hour, or a whole date: a weekday alone may be this week's or the next one's.
+String _until(Texts texts, DateTime moment, DateTime now) =>
+    syrianDay(texts, moment, now) == texts.today ||
+        syrianDay(texts, moment.subtract(_aDay), now) == texts.today
+    ? syrianDeadline(texts, moment, now)
+    : '${syrianDate(texts, moment)}، ${texts.atHour(syrianTime(moment))}';
+const _aDay = Duration(days: 1);
 
 (String, String?) _ofComplaint(
   Texts texts,
@@ -236,7 +252,13 @@ const _helped = Duration(days: 7);
   final when = answerBy == null || !answerBy.isAfter(now) ? null : syrianDeadline(texts, answerBy, now);
   final words = [
     isMine ? texts.ownComplaintOpen(ltr(what.case2 ?? '')) : texts.complaintOnRide(ltr(what.ride ?? '')),
-    when == null ? texts.weAnswerSoon : (isMine ? texts.weAnswerYouBefore(when) : texts.weAnswerBefore(when)),
+    // Before «we answer soon»: nothing goes on until this person has answered.
+    if (what.canAnswer ?? false)
+      when == null ? texts.weDecideAfterYou : texts.weDecideBefore(when)
+    else
+      when == null
+          ? texts.weAnswerSoon
+          : (isMine ? texts.weAnswerYouBefore(when) : texts.weAnswerBefore(when)),
     if (until != null) texts.thenAfter(until),
   ].join(' ');
   final opens = isMine
@@ -265,6 +287,7 @@ List<Widget> _question(
     Say(isCustomer ? texts.onlyThisApp : texts.onlyThisAppCaptain),
     if (its.discount > 0) Notice(kind: NoticeKind.warning, text: texts.discountIsLost(amount(its.discount))),
     if (its.gifts > 0) Notice(kind: NoticeKind.warning, text: texts.giftsAreLost(amount(its.gifts))),
+    if (its.rest > 0) Notice(kind: NoticeKind.warning, text: texts.restIsLost(amount(its.rest))),
     if (its.debt > 0) Notice(kind: NoticeKind.warning, text: texts.debtStays(amount(its.debt))),
     if (its.isSuspended)
       Notice(
@@ -284,6 +307,7 @@ List<Widget> _question(
       missing: waits ? texts.waitsForInternet : null,
       onPress: () => unawaited(onDelete()),
     ),
-    Button(text: texts.keepAccount, kind: ButtonKind.quiet, onPress: onStay),
+    // Nobody can promise any more that the account stays.
+    Button(text: leaving.isUnsure ? texts.close : texts.keepAccount, kind: ButtonKind.quiet, onPress: onStay),
   ];
 }

@@ -276,6 +276,11 @@ function WhatWeDo({ signal, person, again, onEnded, say }: DoProps) {
         <p>
           <Text id={`maybe_${pattern}`} />
         </p>
+        {!isDecided && signal.isGone && accounts.length === 0 && (
+          <Notice kind="information">
+            <Text id="personIsGone" />
+          </Notice>
+        )}
         {isDecided ? (
           <>
             <small className="quiet">
@@ -289,7 +294,7 @@ function WhatWeDo({ signal, person, again, onEnded, say }: DoProps) {
         ) : (
           <>
             <small className="quiet">
-              {state === 'asked' ? (
+              {signal.isGone ? null : state === 'asked' ? (
                 <Text id="askedBy" values={{ name: signal.askedBy ?? '' }} />
               ) : (
                 <Text id="signalAskFirst" />
@@ -297,6 +302,7 @@ function WhatWeDo({ signal, person, again, onEnded, say }: DoProps) {
             </small>
             {!open && failure && <Notice kind="error">{whyNot(failure)}</Notice>}
             {mayAnswer &&
+              !signal.isGone &&
               (state === 'asked' && conversationId ? (
                 <Button onPress={() => goTo(`/conversations?with=${conversationId}`)}>
                   <Text id="openTheConversation" />
@@ -309,7 +315,7 @@ function WhatWeDo({ signal, person, again, onEnded, say }: DoProps) {
             <Button kind="secondary" offline={!online} onPress={() => show({ at: 'close' })}>
               <Text id="nothingInItButton" />
             </Button>
-            {isCaptain && small('sendWarning', { at: 'warn' })}
+            {isCaptain && !signal.isGone && small('sendWarning', { at: 'warn' })}
             {accounts.length > 0 ? (
               <ul className="accounts">
                 {accounts.map((account) => (
@@ -318,7 +324,11 @@ function WhatWeDo({ signal, person, again, onEnded, say }: DoProps) {
                     <small>
                       <Text id={sideOf(account.side)} />
                     </small>
-                    {account.isSuspended ? (
+                    {account.isGone ? (
+                      <small>
+                        <Text id="accountDeleted" />
+                      </small>
+                    ) : account.isSuspended ? (
                       <small>
                         <Text id="isSuspended" />
                       </small>
@@ -329,7 +339,7 @@ function WhatWeDo({ signal, person, again, onEnded, say }: DoProps) {
                   </li>
                 ))}
               </ul>
-            ) : maySuspend(person, signal.person.side) ? (
+            ) : signal.isGone ? null : maySuspend(person, signal.person.side) ? (
               small('suspendHim', { at: 'suspend', whom: signal.person }, true)
             ) : (
               <small className="quiet">

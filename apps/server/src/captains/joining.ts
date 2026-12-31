@@ -52,7 +52,7 @@ export class JoiningOnPhone {
   start(token: string | undefined, consentVersion: string, key: string): Promise<Entered> {
     if (!token) throw signedOut();
     return this.#database.transaction().execute(async (db) => {
-      const { id: codeId, number } = await this.#codes.signingUp(db, token, 'captain', key);
+      const { id: codeId, number, phoneMark } = await this.#codes.signingUp(db, token, 'captain', key);
       const session = await db
         .selectFrom('phone_sessions')
         .select('ended_at')
@@ -62,7 +62,10 @@ export class JoiningOnPhone {
       if (session?.ended_at) throw signedOut('ended');
       let application = await openApplicationOf(db, number, true);
       const person = await findPerson(db, number, 'captain');
-      if (person) return { token: await this.#sessions.open(db, person, codeId), person };
+      if (person) {
+        await this.#sessions.mark(db, { id: person.id, app: 'captain' }, phoneMark);
+        return { token: await this.#sessions.open(db, person, codeId), person };
+      }
       if (!application) {
         await this.#needsOpenDoor(db);
         application = await db
@@ -73,7 +76,7 @@ export class JoiningOnPhone {
         await this.#keepConsent(db, application.id, 'joining', consentVersion);
       }
       return {
-        token: await this.#sessions.open(db, { id: application.id, app: 'applicant' }, codeId),
+        token: await this.#sessions.open(db, { id: application.id, app: 'applicant' }, codeId, phoneMark),
         person: null,
         joining: await joiningOf(db, application.id),
       };

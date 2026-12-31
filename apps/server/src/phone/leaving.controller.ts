@@ -13,6 +13,7 @@ import { notFound } from '../rides/ride.ts';
 import { Money } from '../rides/shapes.ts';
 import { Secrets } from '../staff/secrets.ts';
 import type { PhoneApp } from './channel.ts';
+import { lockFor } from './codes.ts';
 import { CONSENTS, NEWEST_CONSENT } from './consent.ts';
 import { notACaptain, PhoneSessions, signedOut } from './sessions.ts';
 import { markOf } from './suspended-numbers.ts';
@@ -23,6 +24,9 @@ const Blocked = z
     reason: z
       .enum(['ride', 'alarm', 'handover', 'correction', 'complaint', 'recent_ride', 'balance'])
       .describe('Treat an unknown one like `recent_ride` without a day.'),
+    rideAt: Moment.nullish().describe(
+      'When the last ride ended, if a customer may still complain about it. Without it something else has to end first.',
+    ),
     from: Moment.nullish().describe('From when it works, as far as this is known.'),
     rideId: z.uuid().nullish(),
     ride: z.string().nullish().describe('Its number for people, such as N-1041.'),
@@ -38,6 +42,9 @@ const Deletion = z
     blocked: Blocked.nullable().describe('What stands in the way, the first of it.'),
     discount: Money.describe('Of a customer: it is lost with the account.'),
     refund: Money.describe('Of a captain: what was paid in and comes back in cash first.'),
+    rest: Money.describe(
+      'Of a captain: what is left of the paid in cash below a whole ten. It is lost, too.',
+    ),
     gifts: Money.describe('Of a captain: what is lost with the account.'),
     debt: Money.describe('Of a captain: it stays in our books, without a name.'),
     isSuspended: z.boolean().describe('The number then stays suspended for a year.'),
@@ -61,11 +68,12 @@ type Agreeing = z.infer<typeof Agreeing>;
 const AGAIN = new Set(['40001', '40P01']);
 const TRIES = 5;
 
-type Moments = 'from' | 'answerBy';
+type Moments = 'from' | 'answerBy' | 'rideAt';
 type Row = {
   blocked: (Omit<z.infer<typeof Blocked>, Moments> & Partial<Record<Moments, string | null>>) | null;
   discount: string;
   refund: string;
+  paid_in: string;
   balance: string;
   is_suspended: boolean;
   number: string | null;
@@ -97,6 +105,7 @@ export class LeavingController {
     const { rows } = await sql<Row>`select what_blocks_a_deletion(${app}, ${id}) as blocked,
       case ${app}::text when 'customer' then discount_of(${id}) else 0 end::text as discount,
       case ${app}::text when 'captain' then refundable(${id}) else 0 end::text as refund,
+      case ${app}::text when 'captain' then paid_in_left(${id}) else 0 end::text as paid_in,
       coalesce((select -b.amount from ledger_accounts a join ledger_balances b on b.account_id = a.id
         where a.kind = 'captain_balance' and a.owner_id = ${id}), 0)::text as balance,
       is_customer_suspended(${id})
@@ -104,11 +113,24 @@ export class LeavingController {
       this.#database,
     );
     const { blocked, is_suspended: isSuspended, ...amounts } = rows[0] as Row;
-    const [refund, balance] = [Number(amounts.refund), Number(amounts.balance)];
+    const [refund, paidIn, balance] = [amounts.refund, amounts.paid_in, amounts.balance].map(Number) as [
+      number,
+      number,
+      number,
+    ];
     return {
-      blocked: blocked && { ...blocked, from: iso(blocked.from), answerBy: iso(blocked.answerBy) },
+      blocked: blocked && {
+        ...blocked,
+        ...{ from: iso(blocked.from), answerBy: iso(blocked.answerBy), rideAt: iso(blocked.rideAt) },
+      },
       discount: Number(amounts.discount),
-      ...{ refund, gifts: Math.max(0, balance - refund), debt: Math.max(0, -balance), isSuspended },
+      ...{
+        refund,
+        rest: paidIn - refund,
+        gifts: Math.max(0, balance - paidIn),
+        debt: Math.max(0, -balance),
+        isSuspended,
+      },
     };
   }
 
@@ -130,6 +152,9 @@ export class LeavingController {
     const people = app === 'customer' ? 'customers' : 'captains';
     const attempt = () =>
       this.#database.transaction().execute(async (trx) => {
+        // First the number and then the person, like everybody who signs in.
+        const known = await trx.selectFrom(people).select('number').where('id', '=', id).executeTakeFirst();
+        if (known?.number) await lockFor(trx, 'number', known.number);
         if (app === 'captain') {
           // All their rides before the work and the captain, because the car goes from every one of them (ride.ts).
           await trx

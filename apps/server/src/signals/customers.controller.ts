@@ -218,6 +218,12 @@ export class CustomerFileController {
   ): Promise<void> {
     await this.#once(key, person, { restore: idIn(id), reason }, async (trx) => {
       await this.#hold(trx, id);
+      const [open] = await trx
+        .selectFrom('customer_suspensions')
+        .select('chain')
+        .where('customer_id', '=', id)
+        .where('ended_at', 'is', null)
+        .execute();
       const ended = await trx
         .updateTable('customer_suspensions')
         .set({ ended_by: person.id })
@@ -226,19 +232,22 @@ export class CustomerFileController {
         .returning('id')
         .executeTakeFirst();
       if (!ended) throw new ProblemError(409, 'transition_refused', 'This customer is not suspended');
-      // Or it would come back once more after another deletion.
+      // Or it would come back once more after another deletion, also with a number they had before.
       const { number } = await trx
         .selectFrom('customers')
         .select('number')
         .where('id', '=', id)
         .executeTakeFirstOrThrow();
-      if (number) {
-        await trx
-          .deleteFrom('suspended_numbers')
-          .where('fingerprint', '=', markOf(this.#secrets, number))
-          .where('app', '=', 'customer')
-          .execute();
-      }
+      await trx
+        .deleteFrom('suspended_numbers')
+        .where('app', '=', 'customer')
+        .where((eb) =>
+          eb.or([
+            eb('chain', '=', open?.chain ?? null),
+            eb('fingerprint', '=', number ? markOf(this.#secrets, number) : null),
+          ]),
+        )
+        .execute();
       const line = {
         action: 'customer_restored',
         subject: id,

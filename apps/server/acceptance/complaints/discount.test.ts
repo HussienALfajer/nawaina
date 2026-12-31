@@ -130,8 +130,10 @@ test('AC-2 MON-20 a discount of 50 and a ride of 160: 110 in cash, 50 to the cap
     ['commission', -16_00],
     ['discount', 50_00],
   ]);
-  // Only what the customer has left may be told to the customer alone.
-  expect(JSON.stringify((await workOf(nawaina, captain)).body.ride)).not.toContain('"left"');
+  // What the customer has left is told to the customer alone.
+  for (const seen of [offer, (await workOf(nawaina, captain)).body.ride as Json]) {
+    expect(seen.discount).not.toHaveProperty('left');
+  }
   await expectSound();
 });
 
@@ -391,7 +393,8 @@ test('AC-5 CAP-25 what a captain gets for a discount can be paid out at the offi
   const both = await withDiscount(150_00);
   await world.ride(160_00, 10_00, both);
   const { refund, balance } = await accountOf(nawaina, accountant, both.captain);
-  expect([balance, refund.most]).toEqual([134_00, 134_00]);
+  // In whole notes of 10.
+  expect([balance, refund.most]).toEqual([134_00, 130_00]);
 });
 
 test('the app of a customer without a discount reads none, and with one what it is worth', async () => {
@@ -404,6 +407,8 @@ test('the app of a customer without a discount reads none, and with one what it 
   await world.discount(both.customer, 50_00);
   expect(await now()).toMatchObject({ discount: 50_00 });
   expect((await casesOf(nawaina, both.customer, 'customer')).closed).toHaveLength(1);
+  // The ride before cost something else.
+  await world.price(160_00);
   const { commission } = (await offered(nawaina, both)).offer as { commission: Commission };
   expect(commission.amount).toBe(16_00);
 });

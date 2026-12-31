@@ -110,6 +110,8 @@ test('AC-4 MON-15 above 200 it waits: whoever asked does not approve, the owner 
 test('AC-4 the limit counts what one person moved for that captain on that day, over all complaints', async () => {
   const { nawaina, support, owner } = world;
   const { captain } = await world.both();
+  // So that the captain still hears of a ride when so much was taken from the balance (CAP-17).
+  await world.terms({ margin: 1_000_00 });
   // Somebody new each time, because a discount would change what the next ride costs.
   const paidTooMuch = async (extra: number) =>
     (await world.complaint(100_00, 100_00 + extra, { captain, customer: await newCustomer(nawaina) }))

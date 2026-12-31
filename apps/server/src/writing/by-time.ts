@@ -28,12 +28,14 @@ export class ByTime implements OnApplicationBootstrap, OnModuleDestroy {
     this.#database = database;
   }
 
-  onApplicationBootstrap(): void {
+  /** The server answers only after it, or whoever asks at once reads the average of yesterday. */
+  async onApplicationBootstrap(): Promise<void> {
     const look = () => {
       this.#running ??= this.#look().finally(() => {
         this.#running = undefined;
       });
     };
+    await this.#guarded(() => this.#renewAverages());
     look();
     this.#timer = setInterval(look, LOOK_EVERY_MS);
   }
@@ -44,20 +46,30 @@ export class ByTime implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   async #look(): Promise<void> {
+    await this.#guarded(() => this.#renewAverages());
+    await this.#guarded(() => this.#erase());
+  }
+
+  async #renewAverages(): Promise<void> {
+    const { rows } = await sql<{ now: Date }>`select clock_timestamp() as now`.execute(this.#database);
+    const day = syrianDay.format((rows[0] as { now: Date }).now);
+    if (day === this.#day) return;
+    await sql`select renew_rating_averages()`.execute(this.#database);
+    this.#day = day;
+  }
+
+  async #erase(): Promise<void> {
+    if (performance.now() - this.#erasedAt <= ERASE_EVERY_MS) return;
+    const { rows } = await sql<{ erased: number }>`select erase_old_messages() as erased`.execute(
+      this.#database,
+    );
+    this.#erasedAt = performance.now();
+    if (rows[0]?.erased) this.#logger.log({ message: 'Messages were erased by time', ...rows[0] });
+  }
+
+  async #guarded(work: () => Promise<void>): Promise<void> {
     try {
-      if (performance.now() - this.#erasedAt > ERASE_EVERY_MS) {
-        const { rows } = await sql<{ erased: number }>`select erase_old_messages() as erased`.execute(
-          this.#database,
-        );
-        this.#erasedAt = performance.now();
-        if (rows[0]?.erased) this.#logger.log({ message: 'Messages were erased by time', ...rows[0] });
-      }
-      const { rows } = await sql<{ now: Date }>`select clock_timestamp() as now`.execute(this.#database);
-      const day = syrianDay.format((rows[0] as { now: Date }).now);
-      if (day !== this.#day) {
-        await sql`select renew_rating_averages()`.execute(this.#database);
-        this.#day = day;
-      }
+      await work();
     } catch (error) {
       if (isDatabaseUnavailable(error)) return;
       const { name, message: reason, stack } = error instanceof Error ? error : new Error(String(error));

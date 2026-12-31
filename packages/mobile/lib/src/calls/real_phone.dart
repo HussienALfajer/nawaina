@@ -156,7 +156,7 @@ class _RealLine implements CallLine {
   };
 
   /// The library gets the microphone ready when the line connects. Where that is refused it stays silent for good, also
-  /// after the person allowed it. So who has not allowed it yet connects with «رد», and what the other phone says
+  /// after the person allowed it. So who has not allowed it yet connects with the answer, and what the other phone says
   /// waits in the steps until then.
   Future<void> _mayConnect() async {
     if (await RealPhone._do<bool>('mayHear') ?? true) return;

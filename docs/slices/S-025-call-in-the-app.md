@@ -31,6 +31,8 @@ Customer and captain talk without seeing a number, also on a weak network. When 
 
 The phone is used in this slice alone (D-083). The lines of the slices before it are walked at its start, together with the trial call of AC-1, because the phones are at hand then and a fault is found earliest; what has never run on a phone comes first. The finished calls are tried on the pushed branch, before auto-merge. Every slice of M1.4 adds its own lines, and no slice of M1.5 starts while one is open.
 
+The calls need two phones at the cable of one computer. The cable carries our server and, at home, the relay (`pnpm phone` does both). For mobile internet the voice has to leave by the phone's own network: switch Wi-Fi off, and give `RELAY_URL` the address of a relay that is reachable from outside. The owner decides where that one runs, before the walk. A captain, a customer and `supportPhone` in the panel are needed for all of it, and `callsOpen` on, in invented data.
+
 | From | What to do, and what has to be seen | Waits for it |
 | --- | --- | --- |
 | S-025 | The call between two phones over mobile internet in Syria, before the rest of this slice is built | AC-1 here |

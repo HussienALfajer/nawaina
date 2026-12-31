@@ -163,12 +163,28 @@ class _RingPainter extends CustomPainter {
 
 /// The customer: the first letter, the name, and what matters about them now.
 class Who extends StatelessWidget {
-  const Who({required this.name, required this.more, super.key});
+  const Who({required this.name, required this.more, this.title, this.end, super.key});
   final String name;
   final Widget more;
 
+  /// The name with something beside it.
+  final Widget? title;
+
+  /// What can be done about them.
+  final Widget? end;
+
   @override
-  Widget build(BuildContext context) => MergeSemantics(
+  Widget build(BuildContext context) => end == null
+      ? _words(context)
+      : Row(
+          spacing: LookSpace.tight,
+          children: [
+            Expanded(child: _words(context)),
+            end!,
+          ],
+        );
+
+  Widget _words(BuildContext context) => MergeSemantics(
     child: Row(
       spacing: LookSpace.close,
       children: [
@@ -177,7 +193,7 @@ class Who extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(name, style: LookType.captain.copyWith(color: coloursOf(context).ink)),
+              title ?? Text(name, style: LookType.captain.copyWith(color: coloursOf(context).ink)),
               DefaultTextStyle.merge(
                 style: Driving.style(context, LookType.text).copyWith(color: coloursOf(context).soft),
                 child: more,

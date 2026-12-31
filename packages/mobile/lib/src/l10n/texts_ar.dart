@@ -4230,4 +4230,350 @@ class TextsAr extends Texts {
   String anotherCarFor(String name) {
     return 'نبحث ل$name عن سيارة أخرى.';
   }
+
+  @override
+  String get writeToThem => 'راسله';
+
+  @override
+  String numberHiddenFromCaptain(String days) {
+    return 'رقمك لا يظهر للكابتن. تُغلق المحادثة بعد الرحلة، وتُمحى بعد $days.';
+  }
+
+  @override
+  String numberHiddenFromCustomer(String days) {
+    return 'رقمك لا يظهر للزبون. تُغلق المحادثة بعد الرحلة، وتُمحى بعد $days.';
+  }
+
+  @override
+  String afterDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count يوم',
+      many: '$count يومًا',
+      few: '$count أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messageWaits => 'تنتظر الإنترنت';
+
+  @override
+  String get messageLate => 'لم تصل. انتهت الرحلة.';
+
+  @override
+  String messageLost(int count, String name, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لم تصل $count رسالة إلى $name، آخرها: «$text»',
+      many: 'لم تصل $count رسالة إلى $name، آخرها: «$text»',
+      few: 'لم تصل $count رسائل إلى $name، آخرها: «$text»',
+      two: 'لم تصل رسالتان إلى $name، آخرهما: «$text»',
+      one: 'لم تصل رسالتك إلى $name: «$text»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageNotYet(String name, String text) {
+    return 'لم نتأكد بعد من وصول رسالتك إلى $name: «$text»';
+  }
+
+  @override
+  String get messageFailed => 'لم تصل. أرسلها مرة ثانية';
+
+  @override
+  String get messageSending => 'تُرسل الآن';
+
+  @override
+  String chatClosedAt(String time) {
+    return 'انتهت الرحلة $time، وأُغلقت المحادثة.';
+  }
+
+  @override
+  String get chatClosed => 'انتهت الرحلة، وأُغلقت المحادثة.';
+
+  @override
+  String get teamTellsCaptain => 'تحتاج شيئًا من هذه الرحلة؟ فريق نوينا ينقل كلامك إلى الكابتن.';
+
+  @override
+  String get teamTellsCustomer => 'تحتاج شيئًا من هذه الرحلة؟ فريق نوينا ينقل كلامك إلى الزبون.';
+
+  @override
+  String get writeToTeam => 'اكتب لفريق نوينا';
+
+  @override
+  String get sendsAlone => 'تُرسل رسالتك وحدها حين يعود.';
+
+  @override
+  String get messagesComeLater => 'ما كُتب هنا من قبل يظهر حين يعود.';
+
+  @override
+  String get writeMessage => 'اكتب رسالة';
+
+  @override
+  String get sendMessage => 'أرسل';
+
+  @override
+  String get messageTooLong => 'رسالتك طويلة. اجعلها 500 حرف على الأكثر، أو أرسلها في رسالتين.';
+
+  @override
+  String get you => 'أنت';
+
+  @override
+  String get quickComing => 'أنا قادم';
+
+  @override
+  String get quickWait => 'انتظرني دقيقتين';
+
+  @override
+  String get quickWhereAreYou => 'أين أنت؟';
+
+  @override
+  String get quickHere => 'وصلت';
+
+  @override
+  String get quickTwoMinutes => 'دقيقتان وأصل';
+
+  @override
+  String get quickWhereDoYouStand => 'أين تقف؟';
+
+  @override
+  String get answerIt => 'رد';
+
+  @override
+  String nameAndCount(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count رسالة',
+      many: '$count رسالة',
+      few: '$count رسائل',
+      two: 'رسالتان',
+    );
+    return '$name، $_temp0';
+  }
+
+  @override
+  String teamNote(String days) {
+    return 'هنا كل ما كتبته لنا وكل ما أجبناك به. تُمحى كل رسالة بعد $days.';
+  }
+
+  @override
+  String get teamHasIt => 'وصلتنا رسالتك. يرد عليك أحد الفريق هنا.';
+
+  @override
+  String nameOfNawaina(String name) {
+    return '$name من نوينا';
+  }
+
+  @override
+  String get quickComplaint => 'أين وصلت شكواي؟';
+
+  @override
+  String get quickPrice => 'سؤال عن السعر';
+
+  @override
+  String get quickApp => 'مشكلة في التطبيق';
+
+  @override
+  String get quickNoOrders => 'لا تصلني طلبات';
+
+  @override
+  String get quickMap => 'مشكلة في الخريطة';
+
+  @override
+  String get quickOtherCar => 'أريد تغيير سيارتي';
+
+  @override
+  String get teamAnswersHere => 'نرد عليك هنا في التطبيق';
+
+  @override
+  String get teamAnswered => 'وصلك جواب من فريق نوينا';
+
+  @override
+  String howWasRideWith(String name) {
+    return 'كيف كانت رحلتك مع $name؟';
+  }
+
+  @override
+  String howWas(String name) {
+    return 'كيف كان $name؟';
+  }
+
+  @override
+  String starWord(String stars) {
+    String _temp0 = intl.Intl.selectLogic(stars, {
+      's1': 'سيئة',
+      's2': 'أقل من المتوقع',
+      's3': 'مقبولة',
+      's4': 'جيدة',
+      'other': 'ممتازة',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String starsOfFive(String stars) {
+    return '$stars من 5';
+  }
+
+  @override
+  String get thankYou => 'شكرًا لك';
+
+  @override
+  String get lowIsRead => 'نقرأ كل تقييم منخفض. لا يعرف الكابتن من كتبه.';
+
+  @override
+  String get ratingReachesCaptain => 'يصل تقييمك إلى الكابتن مجموعًا مع غيره، بلا اسمك.';
+
+  @override
+  String get ratingReachesThem => 'يصل إليه مجموعًا مع غيره، بلا اسمك.';
+
+  @override
+  String get ratingSeenByCaptains => 'يراه الكباتن مجموعًا مع غيره، بلا اسمك.';
+
+  @override
+  String rateUntilDate(String date) {
+    return 'يمكنك التقييم حتى $date.';
+  }
+
+  @override
+  String get sendRating => 'أرسل التقييم';
+
+  @override
+  String get later => 'لاحقًا';
+
+  @override
+  String get ratingTimeOver => 'انتهت مدة التقييم.';
+
+  @override
+  String tagOfCaptain(String tag) {
+    String _temp0 = intl.Intl.selectLogic(tag, {
+      'clean_car': 'سيارة نظيفة',
+      'calm_driving': 'قيادة هادئة',
+      'polite': 'كابتن لبق',
+      'on_time': 'وصل بسرعة',
+      'late': 'تأخر',
+      'fast_driving': 'قيادة مسرعة',
+      'dirty_car': 'سيارة غير نظيفة',
+      'asked_for_more': 'طلب سعرًا أعلى',
+      'other': 'تعامل غير لائق',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String tagOfCustomer(String tag) {
+    String _temp0 = intl.Intl.selectLogic(tag, {
+      'polite': 'لبق',
+      'was_ready': 'كان جاهزًا',
+      'clear_address': 'عنوان واضح',
+      'kept_waiting': 'تأخر عليّ',
+      'did_not_pay_all': 'لم يدفع كاملًا',
+      'wrong_address': 'عنوان غير صحيح',
+      'other': 'تعامل غير لائق',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get isNew => 'جديد';
+
+  @override
+  String averageIs(String average) {
+    return 'التقييم $average من 5';
+  }
+
+  @override
+  String get myRating => 'تقييمي';
+
+  @override
+  String averageOfLast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'معدل آخر $count تقييم',
+      many: 'معدل آخر $count تقييمًا',
+      few: 'معدل آخر $count تقييمات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get outOfFive => 'من 5';
+
+  @override
+  String get whatCustomersSaid => 'ماذا قال الزبائن؟';
+
+  @override
+  String howAverageChanges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييم جديد',
+      many: '$count تقييمًا جديدًا',
+      few: '$count تقييمات جديدة',
+      two: 'تقييمين جديدين',
+      one: 'تقييم جديد واحد',
+    );
+    return 'لا نظهر من كتب ولا من أي رحلة، لذلك يتغير المعدل ليلًا بعد $_temp0 على الأقل. ولا يغيّر عدد الطلبات التي تصلك.';
+  }
+
+  @override
+  String ratingsSoFar(int count, int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييم',
+      many: '$count تقييمًا',
+      few: '$count تقييمات',
+      two: 'تقييمان',
+      one: 'تقييم واحد',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: '$left',
+      few: '$left',
+      two: 'اثنان',
+      one: 'واحد',
+    );
+    return 'وصلك $_temp0، وبقي $_temp1';
+  }
+
+  @override
+  String get noRatingsYet => 'لم يصلك تقييم بعد';
+
+  @override
+  String averageWaits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييم',
+      many: '$count تقييمًا',
+      few: '$count تقييمات',
+      two: 'تقييمين',
+      one: 'تقييم واحد',
+    );
+    return 'يظهر المعدل بعد $_temp0، حتى لا يظلمك تقييم واحد. الآن يرى الزبائن كلمة «جديد» بجانب اسمك.';
+  }
+
+  @override
+  String averageShownAfter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تقييم',
+      many: '$count تقييمًا',
+      few: '$count تقييمات',
+      two: 'تقييمين',
+      one: 'تقييم واحد',
+    );
+    return 'يظهر بعد $_temp0';
+  }
 }

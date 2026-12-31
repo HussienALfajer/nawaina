@@ -72,6 +72,7 @@ Solar has none that is right for Syria. They keep its square of 24 and its line 
 | `battery.svg`, `bell.svg` | Captain app: what the phone has to allow. Made for the drawing of the captain app (S-014) |
 | `whole-way.svg`, `my-car-here.svg` | Captain app: the map shows the whole way, or follows the car. From the same drawing |
 | `wallet.svg` | The balance of a captain, and money in the admin panel (S-020). From the drawing of the money |
+| `star.svg` | Apps: how a ride was, and the average beside a name (S-024). From the drawing of the captain app |
 | `leave.svg` | Admin panel: sign out. Not in the drawing; made with S-008 |
 
 ## The layers of a file

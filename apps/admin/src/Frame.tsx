@@ -15,6 +15,7 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useSta
 import { flushSync } from 'react-dom';
 import { goTo, useAddress } from './address.ts';
 import { AlarmBars, AlarmsProvider, useOpenAlarms } from './alarms.tsx';
+import { ConversationsProvider, useAskedConversations } from './conversations.ts';
 import { countOf, DecisionsProvider, useAskedDecisions } from './decisions.ts';
 import { type Page, pagesOf } from './pages.ts';
 import { Avatar, OfflineBar, useToast } from './parts.tsx';
@@ -40,6 +41,8 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const decisions = useAskedDecisions(person, onEnded);
   const waiting = countOf(decisions);
   const alarms = useOpenAlarms(person, onEnded);
+  const conversations = useAskedConversations(person, onEnded);
+  const unanswered = conversations.data?.waiting ?? 0;
   const { say, toast } = useToast();
   const page =
     pages.find(({ path, Ones }) => path === pathname || (Ones && pathname.startsWith(`${path}/`))) ??
@@ -96,6 +99,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
       {one.path === '/alarms' && alarms.open.length > 0 && (
         <b className="count waiting alarm">{alarms.open.length}</b>
       )}
+      {one.path === '/conversations' && unanswered > 0 && <b className="count waiting">{unanswered}</b>}
       {one.path === '/money' && waiting > 0 && <b className="count waiting">{waiting}</b>}
     </button>
   );
@@ -162,7 +166,9 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
               </DecisionsProvider>
             ) : page ? (
               <DecisionsProvider value={decisions}>
-                <page.Content onEnded={onEnded} person={person} />
+                <ConversationsProvider value={conversations}>
+                  <page.Content onEnded={onEnded} person={person} />
+                </ConversationsProvider>
               </DecisionsProvider>
             ) : (
               <>

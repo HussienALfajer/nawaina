@@ -14,6 +14,9 @@ class RideCaptain2 {
     required this.plate,
     required this.hasPhoto,
 
+    /// Of the last ratings, with one decimal. Null while there are too few: «جديد».
+    this.rating,
+
     /// While the ride is on.
     required this.position,
     required this.positionAt,
@@ -44,6 +47,7 @@ class RideCaptain2 {
       colour: json["colour"] as String,
       plate: json["plate"] as String,
       hasPhoto: json["hasPhoto"] as bool,
+      rating: json.containsKey("rating") ? json["rating"] as num? : null,
       position: json["position"] == null
           ? null
           : RideCaptain2Position.fromJson(
@@ -86,6 +90,9 @@ class RideCaptain2 {
 
   final bool hasPhoto;
 
+  /// Of the last ratings, with one decimal. Null while there are too few: «جديد».
+  final num? rating;
+
   /// While the ride is on.
   final RideCaptain2Position? position;
 
@@ -105,6 +112,7 @@ class RideCaptain2 {
     "colour",
     "plate",
     "hasPhoto",
+    "rating",
     "position",
     "positionAt",
     "minutes",
@@ -123,6 +131,7 @@ class RideCaptain2 {
     "colour": this.colour,
     "plate": this.plate,
     "hasPhoto": this.hasPhoto,
+    if (this.rating != null) "rating": this.rating,
     "position": this.position?.toJson(),
     "positionAt": this.positionAt?.toUtc().toIso8601String(),
     "minutes": this.minutes,

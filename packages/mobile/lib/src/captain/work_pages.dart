@@ -20,6 +20,7 @@ import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
 import '../pressable.dart';
+import '../rating/stars.dart';
 import '../safety/help.dart';
 import '../sign_in/city.dart';
 import '../theme.dart';
@@ -563,7 +564,11 @@ class OfferPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: LookSpace.tight,
                 children: [
-                  Who(name: offer.name, more: Text(texts.ridesWithUs(offer.customerRides))),
+                  Who(
+                    name: offer.name,
+                    title: NameAndAverage(offer.name, offer.rating),
+                    more: Text(texts.ridesWithUs(offer.customerRides)),
+                  ),
                   if (offer.note case final note?) NoteOfCustomer(note),
                 ],
               ),

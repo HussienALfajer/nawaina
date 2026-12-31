@@ -59,6 +59,8 @@ const STATUS: Record<RefusalCode, number> = {
   alarm_closed: 409,
   already_followed: 409,
   duty_taken: 409,
+  chat_closed: 409,
+  rating_closed: 409,
 };
 
 /**

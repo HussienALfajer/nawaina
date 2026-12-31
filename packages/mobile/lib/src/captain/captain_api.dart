@@ -25,6 +25,15 @@ class CaptainApi extends PersonApi {
     },
   );
 
+  /// What the customers said, all together (AC-11 of S-024).
+  Future<Answer<OwnRating>> ownRating() => ask(
+    (givenUp) => api.server.rating.getCaptainRating(abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetCaptainRating200(:final value) => Got(value),
+      GetCaptainRatingDefault(:final value) => Refused(value),
+    },
+  );
+
   /// One side of a newer paper, or a new portrait. The old one counts until this one is accepted.
   Future<Answer<AboutCaptain>> sendNewer(
     PaperKind kind,

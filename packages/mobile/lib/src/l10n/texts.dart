@@ -7071,6 +7071,402 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'نبحث ل{name} عن سيارة أخرى.'**
   String anotherCarFor(String name);
+
+  /// No description provided for @writeToThem.
+  ///
+  /// In ar, this message translates to:
+  /// **'راسله'**
+  String get writeToThem;
+
+  /// No description provided for @numberHiddenFromCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقمك لا يظهر للكابتن. تُغلق المحادثة بعد الرحلة، وتُمحى بعد {days}.'**
+  String numberHiddenFromCaptain(String days);
+
+  /// No description provided for @numberHiddenFromCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقمك لا يظهر للزبون. تُغلق المحادثة بعد الرحلة، وتُمحى بعد {days}.'**
+  String numberHiddenFromCustomer(String days);
+
+  /// No description provided for @afterDays.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{يوم واحد} =2{يومين} few{{count} أيام} many{{count} يومًا} other{{count} يوم}}'**
+  String afterDays(int count);
+
+  /// No description provided for @messageWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنتظر الإنترنت'**
+  String get messageWaits;
+
+  /// No description provided for @messageLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تصل. انتهت الرحلة.'**
+  String get messageLate;
+
+  /// No description provided for @messageLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{لم تصل رسالتك إلى {name}: «{text}»} =2{لم تصل رسالتان إلى {name}، آخرهما: «{text}»} few{لم تصل {count} رسائل إلى {name}، آخرها: «{text}»} many{لم تصل {count} رسالة إلى {name}، آخرها: «{text}»} other{لم تصل {count} رسالة إلى {name}، آخرها: «{text}»}}'**
+  String messageLost(int count, String name, String text);
+
+  /// No description provided for @messageNotYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نتأكد بعد من وصول رسالتك إلى {name}: «{text}»'**
+  String messageNotYet(String name, String text);
+
+  /// No description provided for @messageFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تصل. أرسلها مرة ثانية'**
+  String get messageFailed;
+
+  /// No description provided for @messageSending.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُرسل الآن'**
+  String get messageSending;
+
+  /// No description provided for @chatClosedAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت الرحلة {time}، وأُغلقت المحادثة.'**
+  String chatClosedAt(String time);
+
+  /// No description provided for @chatClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت الرحلة، وأُغلقت المحادثة.'**
+  String get chatClosed;
+
+  /// No description provided for @teamTellsCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحتاج شيئًا من هذه الرحلة؟ فريق نوينا ينقل كلامك إلى الكابتن.'**
+  String get teamTellsCaptain;
+
+  /// No description provided for @teamTellsCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحتاج شيئًا من هذه الرحلة؟ فريق نوينا ينقل كلامك إلى الزبون.'**
+  String get teamTellsCustomer;
+
+  /// No description provided for @writeToTeam.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب لفريق نوينا'**
+  String get writeToTeam;
+
+  /// No description provided for @sendsAlone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تُرسل رسالتك وحدها حين يعود.'**
+  String get sendsAlone;
+
+  /// No description provided for @messagesComeLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما كُتب هنا من قبل يظهر حين يعود.'**
+  String get messagesComeLater;
+
+  /// No description provided for @writeMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب رسالة'**
+  String get writeMessage;
+
+  /// No description provided for @sendMessage.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل'**
+  String get sendMessage;
+
+  /// No description provided for @messageTooLong.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالتك طويلة. اجعلها 500 حرف على الأكثر، أو أرسلها في رسالتين.'**
+  String get messageTooLong;
+
+  /// No description provided for @you.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنت'**
+  String get you;
+
+  /// No description provided for @quickComing.
+  ///
+  /// In ar, this message translates to:
+  /// **'أنا قادم'**
+  String get quickComing;
+
+  /// No description provided for @quickWait.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتظرني دقيقتين'**
+  String get quickWait;
+
+  /// No description provided for @quickWhereAreYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'أين أنت؟'**
+  String get quickWhereAreYou;
+
+  /// No description provided for @quickHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت'**
+  String get quickHere;
+
+  /// No description provided for @quickTwoMinutes.
+  ///
+  /// In ar, this message translates to:
+  /// **'دقيقتان وأصل'**
+  String get quickTwoMinutes;
+
+  /// No description provided for @quickWhereDoYouStand.
+  ///
+  /// In ar, this message translates to:
+  /// **'أين تقف؟'**
+  String get quickWhereDoYouStand;
+
+  /// No description provided for @answerIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'رد'**
+  String get answerIt;
+
+  /// No description provided for @nameAndCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name}، {count, plural, =2{رسالتان} few{{count} رسائل} many{{count} رسالة} other{{count} رسالة}}'**
+  String nameAndCount(String name, int count);
+
+  /// No description provided for @teamNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'هنا كل ما كتبته لنا وكل ما أجبناك به. تُمحى كل رسالة بعد {days}.'**
+  String teamNote(String days);
+
+  /// No description provided for @teamHasIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلتنا رسالتك. يرد عليك أحد الفريق هنا.'**
+  String get teamHasIt;
+
+  /// No description provided for @nameOfNawaina.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} من نوينا'**
+  String nameOfNawaina(String name);
+
+  /// No description provided for @quickComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أين وصلت شكواي؟'**
+  String get quickComplaint;
+
+  /// No description provided for @quickPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سؤال عن السعر'**
+  String get quickPrice;
+
+  /// No description provided for @quickApp.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشكلة في التطبيق'**
+  String get quickApp;
+
+  /// No description provided for @quickNoOrders.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تصلني طلبات'**
+  String get quickNoOrders;
+
+  /// No description provided for @quickMap.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشكلة في الخريطة'**
+  String get quickMap;
+
+  /// No description provided for @quickOtherCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'أريد تغيير سيارتي'**
+  String get quickOtherCar;
+
+  /// No description provided for @teamAnswersHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'نرد عليك هنا في التطبيق'**
+  String get teamAnswersHere;
+
+  /// No description provided for @teamAnswered.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلك جواب من فريق نوينا'**
+  String get teamAnswered;
+
+  /// No description provided for @howWasRideWith.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف كانت رحلتك مع {name}؟'**
+  String howWasRideWith(String name);
+
+  /// No description provided for @howWas.
+  ///
+  /// In ar, this message translates to:
+  /// **'كيف كان {name}؟'**
+  String howWas(String name);
+
+  /// No description provided for @starWord.
+  ///
+  /// In ar, this message translates to:
+  /// **'{stars, select, s1{سيئة} s2{أقل من المتوقع} s3{مقبولة} s4{جيدة} other{ممتازة}}'**
+  String starWord(String stars);
+
+  /// No description provided for @starsOfFive.
+  ///
+  /// In ar, this message translates to:
+  /// **'{stars} من 5'**
+  String starsOfFive(String stars);
+
+  /// No description provided for @thankYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكرًا لك'**
+  String get thankYou;
+
+  /// No description provided for @lowIsRead.
+  ///
+  /// In ar, this message translates to:
+  /// **'نقرأ كل تقييم منخفض. لا يعرف الكابتن من كتبه.'**
+  String get lowIsRead;
+
+  /// No description provided for @ratingReachesCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'يصل تقييمك إلى الكابتن مجموعًا مع غيره، بلا اسمك.'**
+  String get ratingReachesCaptain;
+
+  /// No description provided for @ratingReachesThem.
+  ///
+  /// In ar, this message translates to:
+  /// **'يصل إليه مجموعًا مع غيره، بلا اسمك.'**
+  String get ratingReachesThem;
+
+  /// No description provided for @ratingSeenByCaptains.
+  ///
+  /// In ar, this message translates to:
+  /// **'يراه الكباتن مجموعًا مع غيره، بلا اسمك.'**
+  String get ratingSeenByCaptains;
+
+  /// No description provided for @rateUntilDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'يمكنك التقييم حتى {date}.'**
+  String rateUntilDate(String date);
+
+  /// No description provided for @sendRating.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل التقييم'**
+  String get sendRating;
+
+  /// No description provided for @later.
+  ///
+  /// In ar, this message translates to:
+  /// **'لاحقًا'**
+  String get later;
+
+  /// No description provided for @ratingTimeOver.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت مدة التقييم.'**
+  String get ratingTimeOver;
+
+  /// No description provided for @tagOfCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'{tag, select, clean_car{سيارة نظيفة} calm_driving{قيادة هادئة} polite{كابتن لبق} on_time{وصل بسرعة} late{تأخر} fast_driving{قيادة مسرعة} dirty_car{سيارة غير نظيفة} asked_for_more{طلب سعرًا أعلى} other{تعامل غير لائق}}'**
+  String tagOfCaptain(String tag);
+
+  /// No description provided for @tagOfCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'{tag, select, polite{لبق} was_ready{كان جاهزًا} clear_address{عنوان واضح} kept_waiting{تأخر عليّ} did_not_pay_all{لم يدفع كاملًا} wrong_address{عنوان غير صحيح} other{تعامل غير لائق}}'**
+  String tagOfCustomer(String tag);
+
+  /// No description provided for @isNew.
+  ///
+  /// In ar, this message translates to:
+  /// **'جديد'**
+  String get isNew;
+
+  /// No description provided for @averageIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'التقييم {average} من 5'**
+  String averageIs(String average);
+
+  /// No description provided for @myRating.
+  ///
+  /// In ar, this message translates to:
+  /// **'تقييمي'**
+  String get myRating;
+
+  /// No description provided for @averageOfLast.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, few{معدل آخر {count} تقييمات} many{معدل آخر {count} تقييمًا} other{معدل آخر {count} تقييم}}'**
+  String averageOfLast(int count);
+
+  /// No description provided for @outOfFive.
+  ///
+  /// In ar, this message translates to:
+  /// **'من 5'**
+  String get outOfFive;
+
+  /// No description provided for @whatCustomersSaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا قال الزبائن؟'**
+  String get whatCustomersSaid;
+
+  /// No description provided for @howAverageChanges.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نظهر من كتب ولا من أي رحلة، لذلك يتغير المعدل ليلًا بعد {count, plural, =1{تقييم جديد واحد} =2{تقييمين جديدين} few{{count} تقييمات جديدة} many{{count} تقييمًا جديدًا} other{{count} تقييم جديد}} على الأقل. ولا يغيّر عدد الطلبات التي تصلك.'**
+  String howAverageChanges(int count);
+
+  /// No description provided for @ratingsSoFar.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلك {count, plural, =1{تقييم واحد} =2{تقييمان} few{{count} تقييمات} many{{count} تقييمًا} other{{count} تقييم}}، وبقي {left, plural, =1{واحد} =2{اثنان} few{{left}} other{{left}}}'**
+  String ratingsSoFar(int count, int left);
+
+  /// No description provided for @noRatingsYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصلك تقييم بعد'**
+  String get noRatingsYet;
+
+  /// No description provided for @averageWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر المعدل بعد {count, plural, =1{تقييم واحد} =2{تقييمين} few{{count} تقييمات} many{{count} تقييمًا} other{{count} تقييم}}، حتى لا يظلمك تقييم واحد. الآن يرى الزبائن كلمة «جديد» بجانب اسمك.'**
+  String averageWaits(int count);
+
+  /// No description provided for @averageShownAfter.
+  ///
+  /// In ar, this message translates to:
+  /// **'يظهر بعد {count, plural, =1{تقييم واحد} =2{تقييمين} few{{count} تقييمات} many{{count} تقييمًا} other{{count} تقييم}}'**
+  String averageShownAfter(int count);
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

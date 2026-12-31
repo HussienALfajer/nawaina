@@ -25,6 +25,7 @@ import '../sheet.dart';
 import '../signed_in.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
+import '../writing/talk_page.dart';
 import 'captain_api.dart';
 import 'end_pages.dart';
 import 'joining/car_form.dart';
@@ -38,10 +39,12 @@ import 'money/pieces.dart';
 import 'money/purse.dart';
 import 'money/words.dart';
 import 'other_pages.dart';
+import 'own_rating_page.dart';
 import 'pieces.dart';
 import 'ready_page.dart';
 import 'ride_pages.dart';
 import 'session.dart';
+import 'work.dart' show CaptainRide;
 import 'work_pages.dart';
 import 'working/car_pages.dart';
 import 'working/own_papers_page.dart';
@@ -110,6 +113,14 @@ class _Ready extends _Page {
   const _Ready() : super('sub:ready');
 }
 
+class _Team extends _Page {
+  const _Team() : super('sub:team');
+}
+
+class _Stars extends _Page {
+  const _Stars() : super('sub:stars');
+}
+
 class _AboutApp extends _Page {
   const _AboutApp() : super('sub:app');
 }
@@ -171,6 +182,9 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
   /// The page of the alarm lies over everything but an order, as long as the captain looks at it.
   bool _showsHelp = false;
 
+  /// The conversation of the ride lies over its page, until something happens to the ride.
+  bool _talks = false;
+
   late Duration _after = widget.after;
 
   /// The question whether somebody is still there is open.
@@ -224,6 +238,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     if (_session.wasLate) return 'lost';
     if (_session.offer != null) return 'offer';
     if (_showsHelp) return 'sos';
+    if (_talks && _ofWay.contains(_pageBelowHelp)) return 'talk';
     return _pageBelowHelp;
   }
 
@@ -251,7 +266,10 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
   }
 
   static const _ofBar = {'idle', 'off', 'stop', 'rides', 'help', 'account'};
-  static const _ofRide = {'offer', 'lost', 'go', 'arrived', 'riding', 'cash', 'fin', 'end', 'left'};
+  static const _ofRide = {'offer', 'lost', 'go', 'arrived', 'riding', 'cash', 'fin', 'end', 'left', 'talk'};
+
+  /// Where customer and captain can write to each other.
+  static const _ofWay = {'go', 'arrived', 'riding'};
 
   void _onSession() {
     if (!mounted) return;
@@ -261,6 +279,11 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     _followOffice();
     // Whoever is asked for help goes on hearing how the ride ended.
     if (_showsHelp && _pageBelowHelp == 'end' && _below != 'end') _showsHelp = false;
+    if (_pageBelowHelp != _below ||
+        _session.hasNewDestination && !_hadNewDestination ||
+        _session.ride?.wrongCode == 'asked' && !_wasAsked) {
+      _talks = false;
+    }
     _below = _pageBelowHelp;
     final now = _pageId;
     if (now != _shown) {
@@ -313,6 +336,14 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       _shown = _pageId;
     });
     _session.alarm.forget();
+  }
+
+  void _talk({required bool isOpen}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _talks = isOpen;
+      _shown = _pageId;
+    });
   }
 
   late DateTime? _suspendedAt = _session.suspension?.at;
@@ -605,6 +636,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       _tab = tab;
       _shown = _pageId;
     });
+    if (tab == CaptainTab.account) unawaited(_session.askOwnRating());
     // The answer to a report may be there.
     if (tab == CaptainTab.rides) unawaited(_session.askRides());
   }
@@ -632,15 +664,24 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     void openBalance() => _open(const _Balance());
     void openEarnings() => _open(const _Earnings());
     void help() => unawaited(_help());
+    void talk() => _talk(isOpen: true);
     return switch (id) {
       'prepare' => ReadyPage(session: session, after: _after, onReady: _prepared, onBack: null),
       'offer' => OfferPage(key: ValueKey(session.offer!.id), session: session, offer: session.offer!),
       'lost' => LatePage(onDone: session.closeLate),
       'sos' => AlarmPage(who: session, onBack: _leaveHelp),
       'left' => LeftPage(session: session),
-      'go' => GoPage(session: session, ride: session.ride!, onHelp: help),
-      'arrived' => ArrivedPage(session: session, ride: session.ride!, onHelp: help),
-      'riding' => RidingPage(session: session, ride: session.ride!, onHelp: help),
+      'talk' => RideTalkPage(
+        who: session,
+        name: session.ride!.name,
+        state: _howFar(session.ride!),
+        // It is only open as long as the ride is on.
+        onTeam: () {},
+        onBack: () => _talk(isOpen: false),
+      ),
+      'go' => GoPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
+      'arrived' => ArrivedPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
+      'riding' => RidingPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
       'cash' => CashPage(session: session, ride: session.ride!, onHelp: help),
       'fin' => FinishedPage(
         session: session,
@@ -687,7 +728,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         onWork: () => _choose(CaptainTab.home),
         onEarnings: openEarnings,
       ),
-      'help' => CaptainHelpPage(session: session, onReady: openReady),
+      'help' => CaptainHelpPage(session: session, onReady: openReady, onTeam: () => _open(const _Team())),
       'account' => CaptainAccountPage(
         session: session,
         person: widget.person,
@@ -695,6 +736,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         onAboutMe: () => unawaited(_aboutMe()),
         onBalance: openBalance,
         onEarnings: openEarnings,
+        onRating: () => _open(const _Stars()),
         onCar: openCar,
         onPapers: () => _openOffice(const _Papers()),
         onReady: openReady,
@@ -744,6 +786,8 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         ),
         _Balance() => BalancePage(session: session, onBack: _back, onHelp: () => _choose(CaptainTab.help)),
         _Earnings() => EarningsPage(session: session, onBack: _back),
+        _Team() => TeamTalkPage(who: session, onBack: _back),
+        _Stars() => OwnRatingPage(session: session, onBack: _back),
         _Voice() => VoicePage(session: session, onBack: _back),
         _Ready() => ReadyPage(session: session, after: Duration.zero, onReady: null, onBack: _back),
         _AboutApp() => AboutAppPage(
@@ -756,11 +800,21 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     };
   }
 
+  /// Below the name of the customer.
+  String _howFar(CaptainRide ride) {
+    final texts = Texts.of(context);
+    return ride.stage == RideStage.inProgress
+        ? texts.rideTo(placeText(texts, ride.to))
+        : texts.nameWaitsAt(placeText(texts, ride.from));
+  }
+
   /// `kindOf` of the drawing.
   Turn _turn(String a, String b) {
     if (a == 'prepare') return Turn.push;
     if (b == 'offer' || b == 'sos') return Turn.rise;
     if (a == 'sos') return Turn.drop;
+    if (b == 'talk') return a == 'offer' ? Turn.drop : Turn.push;
+    if (a == 'talk' && _ofWay.contains(b)) return Turn.pop;
     if (a == 'offer') return b == 'go' ? Turn.circle : Turn.drop;
     // A step that the server did not take leads back.
     if (b == 'go' || b == 'arrived' && a != 'go') return Turn.pop;
@@ -816,7 +870,9 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     return PopScope(
       canPop: id == 'idle' || id == 'off' || id == 'stop' || id == 'prepare' || widget.isLeaving,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop || _ofRide.contains(id)) return;
+        if (didPop) return;
+        if (id == 'talk') return _talk(isOpen: false);
+        if (_ofRide.contains(id)) return;
         if (id == 'sos') return _leaveHelp();
         if (_stack.isNotEmpty) {
           _back();
@@ -852,6 +908,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
                 chosen: _tab.index,
                 onChoose: (tab) => _choose(CaptainTab.values[tab]),
                 isShown: hasBar,
+                newsAt: _session.writing.team.hasNews ? CaptainTab.help.index : null,
               ),
             ),
           ],

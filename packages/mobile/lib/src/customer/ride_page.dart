@@ -13,7 +13,11 @@ import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
 import '../safety/help.dart';
+import '../rating/stars.dart';
 import '../safety/share.dart';
+import '../writing/lost_notice.dart';
+import '../writing/news_card.dart';
+import '../writing/write_button.dart';
 import '../sheet.dart';
 import '../theme.dart';
 import '../ticket.dart';
@@ -186,6 +190,7 @@ class SearchingPage extends StatelessWidget {
                     : texts.withdrew(session.kept.withdrew!),
               ),
             ),
+          if (LostNotice.isDue(session.writing.ride)) LostNotice(session.writing.ride),
           if (session.hadRideAlready)
             LineComes(
               child: Notice(kind: NoticeKind.information, text: texts.rideAlready),
@@ -214,6 +219,7 @@ class RidePage extends StatefulWidget {
     required this.onBack,
     required this.onCancel,
     required this.onDestination,
+    required this.onTalk,
     required this.onHelp,
     super.key,
   });
@@ -226,6 +232,9 @@ class RidePage extends StatefulWidget {
   final VoidCallback onBack;
   final VoidCallback onCancel;
   final VoidCallback onDestination;
+
+  /// To what the captain and the customer write to each other.
+  final VoidCallback onTalk;
   final VoidCallback onHelp;
 
   @override
@@ -359,10 +368,19 @@ class _RidePageState extends State<RidePage> {
                                   BackPress(widget.onBack),
                                 ],
                               ),
+                              if (session.writing.ride.news case final news? when captain != null)
+                                NewsCard(
+                                  name: captain.firstName,
+                                  count: news.count,
+                                  text: news.text,
+                                  isOnYellow: true,
+                                  onOpen: widget.onTalk,
+                                ),
                               if (session.hadRideAlready)
                                 LineComes(
                                   child: Notice(kind: NoticeKind.information, text: texts.rideAlready),
                                 ),
+                              if (LostNotice.isDue(session.writing.ride)) LostNotice(session.writing.ride),
                               if (widget.said case final said?)
                                 LineComes(
                                   key: ValueKey(said),
@@ -493,6 +511,8 @@ class _RidePageState extends State<RidePage> {
                             children: [
                               if (captain != null && isHere) _BigPlate(captain.plate),
                               if (captain != null) _who(context, texts, captain, hasPlate: !isHere),
+                              if (!isRiding && session.writing.ride.isOpen)
+                                WriteButton(isOnCard: true, onPress: widget.onTalk),
                               if (isRiding)
                                 JourneyCard(
                                   isPlain: true,
@@ -527,9 +547,7 @@ class _RidePageState extends State<RidePage> {
         Row(
           spacing: LookSpace.tight,
           children: [
-            Expanded(
-              child: Text(captain.firstName, style: LookType.captain.copyWith(color: colours.ink)),
-            ),
+            Expanded(child: NameAndAverage(captain.firstName, captain.rating)),
             if (hasPlate && !hasLargeText(context)) plate,
           ],
         ),

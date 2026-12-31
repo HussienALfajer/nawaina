@@ -6,8 +6,10 @@ import '../../home/models/city_place.dart';
 import 'price_here.dart';
 import 'ride_customer.dart';
 import 'ride_turn.dart';
+import 'work_ride_chat.dart';
 import 'work_ride_commission.dart';
 import 'work_ride_ended_by.dart';
+import 'work_ride_my_rating.dart';
 import 'work_ride_payment.dart';
 import 'work_ride_receipt.dart';
 import 'work_ride_report.dart';
@@ -45,6 +47,15 @@ class CaptainRide {
 
     /// Only of a ride that was completed.
     required this.receipt,
+
+    /// With the present captain, or with the last one after the end.
+    this.chat,
+
+    /// What whoever asks gave this ride. Never what they got.
+    this.myRating,
+
+    /// Until then it can be rated. Null when it cannot, or was.
+    this.rateUntil,
     required this.payment,
     required this.customer,
 
@@ -124,6 +135,23 @@ class CaptainRide {
       receipt: json["receipt"] == null
           ? null
           : WorkRideReceipt.fromJson(json["receipt"] as Map<String, Object?>),
+      chat: json.containsKey("chat")
+          ? json["chat"] == null
+                ? null
+                : WorkRideChat.fromJson(json["chat"] as Map<String, Object?>)
+          : null,
+      myRating: json.containsKey("myRating")
+          ? json["myRating"] == null
+                ? null
+                : WorkRideMyRating.fromJson(
+                    json["myRating"] as Map<String, Object?>,
+                  )
+          : null,
+      rateUntil: json.containsKey("rateUntil")
+          ? json["rateUntil"] == null
+                ? null
+                : DateTime.parse(json["rateUntil"] as String).toUtc()
+          : null,
       payment: WorkRidePayment.fromJson(json["payment"]),
       customer: RideCustomer.fromJson(json["customer"] as Map<String, Object?>),
       line: json.containsKey("line")
@@ -213,6 +241,15 @@ class CaptainRide {
   /// Only of a ride that was completed.
   final WorkRideReceipt? receipt;
 
+  /// With the present captain, or with the last one after the end.
+  final WorkRideChat? chat;
+
+  /// What whoever asks gave this ride. Never what they got.
+  final WorkRideMyRating? myRating;
+
+  /// Until then it can be rated. Null when it cannot, or was.
+  final DateTime? rateUntil;
+
   final WorkRidePayment payment;
 
   final RideCustomer customer;
@@ -261,6 +298,9 @@ class CaptainRide {
     "endedBy",
     "stop",
     "receipt",
+    "chat",
+    "myRating",
+    "rateUntil",
     "payment",
     "customer",
     "line",
@@ -295,6 +335,10 @@ class CaptainRide {
     "endedBy": this.endedBy?.toJson(),
     "stop": this.stop?.toJson(),
     "receipt": this.receipt?.toJson(),
+    if (this.chat != null) "chat": this.chat?.toJson(),
+    if (this.myRating != null) "myRating": this.myRating?.toJson(),
+    if (this.rateUntil != null)
+      "rateUntil": this.rateUntil?.toUtc().toIso8601String(),
     "payment": this.payment.toJson(),
     "customer": this.customer.toJson(),
     if (this.line != null)

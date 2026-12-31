@@ -55,6 +55,39 @@ const Stop = z
     isDisputed: z.boolean().describe('The customer said «هذا غير صحيح».'),
   })
   .meta({ id: 'RideStop' });
+/** What the customer can say of a captain, and a captain of a customer. The database has the same lists. */
+export const CUSTOMER_TAGS = [
+  ...(['clean_car', 'calm_driving', 'polite', 'on_time'] as const),
+  ...(['late', 'fast_driving', 'dirty_car', 'asked_for_more', 'unkind'] as const),
+] as const;
+export const CAPTAIN_TAGS = [
+  ...(['polite', 'was_ready', 'clear_address'] as const),
+  ...(['kept_waiting', 'did_not_pay_all', 'unkind', 'wrong_address'] as const),
+] as const;
+export const RatingTag = z.enum([...new Set([...CUSTOMER_TAGS, ...CAPTAIN_TAGS])]).meta({ id: 'RatingTag' });
+const Stars = z.int().min(1).max(5);
+export const GivenRating = z.object({ stars: Stars, tags: z.array(RatingTag) }).meta({ id: 'GivenRating' });
+/** Only what this side gave. That the other side rated at all stands in no answer (AC-11 of S-024). */
+const Rated = {
+  myRating: GivenRating.nullish().describe('What whoever asks gave this ride. Never what they got.'),
+  rateUntil: Moment.nullish().describe('Until then it can be rated. Null when it cannot, or was.'),
+};
+const Average = z
+  .number()
+  .min(1)
+  .max(5)
+  .nullish()
+  .describe('Of the last ratings, with one decimal. Null while there are too few: «جديد».');
+const RideChat = z
+  .object({
+    id: z.uuid().describe('Changes with the captain.'),
+    isOpen: z.boolean(),
+    last: z.int().describe('The number of the last message. With a higher one than the phone has, it asks.'),
+    unread: z.int().describe('How many of the other side were not read here.'),
+    text: z.string().nullable().describe('The last one of these.'),
+  })
+  .meta({ id: 'RideChat' });
+type RideChat = z.infer<typeof RideChat>;
 const Both = {
   id: z.uuid(),
   number: z.string().describe('For people, such as N-1041.'),
@@ -76,6 +109,8 @@ const Both = {
   endedBy: z.enum(['customer', 'captain', 'system']).nullable(),
   stop: Stop.nullable(),
   receipt: Receipt.nullable().describe('Only of a ride that was completed.'),
+  chat: RideChat.nullish().describe('With the present captain, or with the last one after the end.'),
+  ...Rated,
 };
 
 export const Ride = z
@@ -93,6 +128,7 @@ export const Ride = z
         colour: z.string(),
         plate: z.string(),
         hasPhoto: z.boolean(),
+        rating: Average,
         position: CityPlace.nullable().describe('While the ride is on.'),
         positionAt: Moment.nullable(),
         minutes: z.int().nullable().describe('Until the pickup point, and then until the destination.'),
@@ -131,7 +167,11 @@ export const CaptainWay = z
   .meta({ id: 'CaptainWay' });
 export type CaptainWay = z.infer<typeof CaptainWay>;
 const RideCustomer = z
-  .object({ firstName: z.string(), rides: z.int().describe('How many rides they completed.') })
+  .object({
+    firstName: z.string(),
+    rides: z.int().describe('How many rides they completed.'),
+    rating: Average,
+  })
   .meta({ id: 'RideCustomer' });
 const Payment = z.enum(['cash']);
 
@@ -263,6 +303,7 @@ export const RideSummary = z
       .nullish()
       .describe('For the captain alone, when the ride was completed.'),
     ...Reported,
+    ...Rated,
   })
   .meta({ id: 'RideSummary' });
 export type RideSummary = z.infer<typeof RideSummary>;
@@ -303,8 +344,28 @@ const reportUntil = sql<Date | null>`(
   where r.state = 'completed' and u.until > clock_timestamp()
     and not exists (select from non_payment_reports n where n.ride_id = r.id))`;
 
+type Side = 'customer' | 'captain';
+/** Of the ride in `r`: what this side gave, until when it still can, and what the two write. */
+const ratingBy = (side: Side) => sql<z.infer<typeof GivenRating> | null>`(
+  select json_build_object('stars', g.stars, 'tags', g.tags) from ratings g
+  where g.ride_id = r.id and g.side = ${side})`;
+const rateUntil = (side: Side) => sql<Date | null>`(
+  select u.until from (select can_be_rated_until(r.id) as until) u
+  where r.state = 'completed' and u.until > clock_timestamp()
+    and not exists (select from ratings g where g.ride_id = r.id and g.side = ${side}))`;
+const chatFor = (side: Side) => sql<RideChat | null>`(
+  select json_build_object('id', c.id, 'isOpen', c.closed_at is null, 'last', c.last_number,
+    'unread', n.unread, 'text', n.text)
+  from conversations c cross join lateral (
+    select count(*)::int as unread, (array_agg(m.text order by m.number desc))[1] as text from messages m
+    where m.conversation_id = c.id and m.writer <> ${side}
+      and m.number > ${sql.ref(`c.${side}_read`)}
+  ) n where c.ride_id = r.id and c.captain_id = r.captain_id)`;
+const averageOf = (person: string) =>
+  sql<number | null>`(select average::float8 from rating_averages where person_id = ${sql.ref(person)})`;
+
 /** In one statement, so that everything in the answer belongs to one version. */
-const rideRows = (db: Kysely<DB>) =>
+const rideRows = (db: Kysely<DB>, side: Side) =>
   db
     .selectFrom('rides as r')
     .innerJoin('customers as c', 'c.id', 'r.customer_id')
@@ -386,6 +447,13 @@ const rideRows = (db: Kysely<DB>) =>
       ),
       reportOf.as('report'),
       reportUntil.as('report_until'),
+      ...([
+        chatFor(side).as('chat'),
+        ratingBy(side).as('my_rating'),
+        rateUntil(side).as('rate_until'),
+      ] as const),
+      averageOf('r.captain_id').as('captain_rating'),
+      averageOf('r.customer_id').as('customer_rating'),
     ]);
 type Row = Awaited<ReturnType<ReturnType<typeof rideRows>['executeTakeFirstOrThrow']>>;
 
@@ -413,6 +481,7 @@ function both(row: Row) {
       : null,
     receipt:
       received === null ? null : { price, received: Number(received), at: row.state_since.toISOString() },
+    ...{ chat: row.chat, myRating: row.my_rating, rateUntil: row.rate_until?.toISOString() ?? null },
   };
 }
 
@@ -441,6 +510,7 @@ function forCustomer(row: Row, secrets: Secrets): Ride {
             colour: row.colour ?? '',
             plate: row.plate ?? '',
             hasPhoto: row.has_photo,
+            rating: row.captain_rating,
             position: isOn ? row.position : null,
             positionAt: isOn ? (row.place_at?.toISOString() ?? null) : null,
             minutes: isOn && row.arrival_seconds !== null ? minutesOf(row.arrival_seconds) : null,
@@ -460,7 +530,7 @@ function forCustomer(row: Row, secrets: Secrets): Ride {
 const forCaptain = (row: Row): CaptainRide => ({
   ...both(row),
   payment: 'cash',
-  customer: { firstName: row.customer_name, rides: row.customer_rides },
+  customer: { firstName: row.customer_name, rides: row.customer_rides, rating: row.customer_rating },
   line: lineIn(row.line),
   turns: row.turns as unknown as Turn[],
   priceAlong: row.price_along as unknown as CaptainRide['priceAlong'],
@@ -485,7 +555,7 @@ const forCaptain = (row: Row): CaptainRide => ({
 });
 
 export async function rideForCustomer(db: Kysely<DB>, secrets: Secrets, id: string, customerId: string) {
-  const row = await rideRows(db)
+  const row = await rideRows(db, 'customer')
     .where('r.id', '=', id)
     .where('r.customer_id', '=', customerId)
     .executeTakeFirst();
@@ -493,7 +563,7 @@ export async function rideForCustomer(db: Kysely<DB>, secrets: Secrets, id: stri
   return forCustomer(row, secrets);
 }
 export async function rideForCaptain(db: Kysely<DB>, id: string, captainId: string) {
-  const row = await rideRows(db)
+  const row = await rideRows(db, 'captain')
     .where('r.id', '=', id)
     .where('r.captain_id', '=', captainId)
     .executeTakeFirst();
@@ -503,7 +573,7 @@ export async function rideForCaptain(db: Kysely<DB>, id: string, captainId: stri
 
 /** The latest ride of somebody, while it is on or has just ended. */
 const latest = (db: Kysely<DB>, whose: 'r.customer_id' | 'r.captain_id', id: string) =>
-  rideRows(db)
+  rideRows(db, whose === 'r.customer_id' ? 'customer' : 'captain')
     .where(whose, '=', id)
     .where(
       sql<boolean>`(r.ended_by is null or r.id in (
@@ -533,6 +603,7 @@ export async function listRides(
   before?: string,
   only?: string,
 ): Promise<RideList> {
+  const side = whose === 'r.customer_id' ? 'customer' : 'captain';
   const rows = await db
     .selectFrom('rides as r')
     .leftJoin('captains as k', 'k.id', 'r.captain_id')
@@ -552,6 +623,8 @@ export async function listRides(
         from ride_commissions m where m.ride_id = r.id and m.price is not null)`.as('commission'),
       reportOf.as('report'),
       reportUntil.as('report_until'),
+      ratingBy(side).as('my_rating'),
+      rateUntil(side).as('rate_until'),
     ])
     .where(whose, '=', id)
     .$if(only !== undefined, (query) => query.where('r.id', '=', only as string))
@@ -591,6 +664,7 @@ export async function listRides(
             reportUntil: row.report_until?.toISOString() ?? null,
           }
         : { commission: null }),
+      ...{ myRating: row.my_rating, rateUntil: row.rate_until?.toISOString() ?? null },
     })),
   };
 }
@@ -630,6 +704,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
       sql<number>`(select count(*)::int from rides d where d.customer_id = r.customer_id and d.state = 'completed')`.as(
         'customer_rides',
       ),
+      averageOf('r.customer_id').as('customer_rating'),
       sql<{ coordinates: [number, number][] }>`st_asgeojson(q.line)::json`.as('line'),
       sql<boolean>`o.answer is null and o.ends_at > clock_timestamp()`.as('is_open'),
       sql<boolean>`coalesce(o.answered_at, o.ends_at) > clock_timestamp() - interval '1 minute'`.as(
@@ -682,7 +757,10 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           metresToPickup: offer.metres,
           minutesToPickup: minutesOf(offer.seconds),
           line: lineIn(offer.line),
-          customer: { firstName: offer.first_name, rides: offer.customer_rides },
+          customer: {
+            ...{ firstName: offer.first_name, rides: offer.customer_rides },
+            rating: offer.customer_rating,
+          },
           commission: offer.commission,
         }
       : null,

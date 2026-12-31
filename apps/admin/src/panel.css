@@ -3424,3 +3424,244 @@ button.alarm-bar {
     inline-size: 100%;
   }
 }
+
+/* «المحادثات»: who wrote beside what they wrote. On a narrow page one after the other. */
+.inbox {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  gap: var(--space-near);
+  align-items: start;
+}
+
+.people-writing {
+  max-block-size: calc(100dvh - 150px);
+  padding: var(--space-hair) 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.people-writing li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.people-writing button {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: var(--size-row);
+  padding: var(--space-tight) 14px;
+  border: 0;
+  color: var(--ink);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+
+.people-writing [aria-current] {
+  background: var(--chosen-row);
+}
+
+.people-writing button:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus));
+}
+
+.people-writing button > span:nth-child(2) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.people-writing b {
+  display: block;
+  font: var(--type-office);
+  font-weight: 700;
+}
+
+.people-writing small {
+  color: var(--soft);
+  font: var(--type-office);
+}
+
+.people-writing [aria-current] small {
+  color: var(--ink);
+}
+
+.people-writing .last-words {
+  display: block;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.people-writing .since {
+  display: grid;
+  flex: none;
+  gap: var(--space-hair);
+  justify-items: end;
+}
+
+.conversation,
+.conversation-coming {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-close);
+}
+
+.conversation {
+  block-size: calc(100dvh - 150px);
+  min-block-size: 380px;
+  padding: var(--space-near);
+}
+
+.conversation h2 {
+  font: var(--type-strong);
+}
+
+:is(.conversation, .conversation-coming) > .quiet-link {
+  align-self: flex-start;
+}
+
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-tight);
+}
+
+.talk-box {
+  flex: 1;
+  min-block-size: 0;
+  padding: var(--space-close);
+  border-radius: var(--corner-field);
+  background: var(--ground);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Few messages stand at the end, beside the line in which one writes. */
+.talk-box > :first-child {
+  margin-block-start: auto;
+}
+
+.talk-day,
+.talk > .small-button {
+  align-self: center;
+}
+
+.talk-day {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.bubble {
+  display: grid;
+  align-self: flex-start;
+  max-inline-size: 78%;
+  padding: 10px var(--space-near);
+  border-radius: var(--corner-journey) var(--corner-plate) var(--corner-journey) var(--corner-journey);
+  background: var(--card);
+  animation: comes-up var(--motion-line-comes) cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+
+.bubble > span {
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: pre-wrap;
+}
+
+.bubble :is(time, b) {
+  color: var(--soft);
+  font: var(--type-small);
+}
+
+.bubble[data-by="team"] {
+  align-self: flex-end;
+  border-radius: var(--corner-plate) var(--corner-journey) var(--corner-journey) var(--corner-journey);
+  color: var(--on-brand);
+  background: var(--brand);
+}
+
+.bubble[data-by="team"] :is(time, b) {
+  color: var(--on-brand-soft);
+}
+
+.answering {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-tight);
+}
+
+.answering .wrong:empty {
+  display: none;
+}
+
+.answer-line {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: end;
+}
+
+.answer-line textarea {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--size-touch);
+  max-block-size: 160px;
+  padding: 11px var(--space-near);
+  border: 0;
+  border-radius: var(--corner-field);
+  color: var(--ink);
+  background: var(--ground);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-text);
+  field-sizing: content;
+  resize: none;
+}
+
+.round-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  color: var(--on-dark);
+  background: var(--on-brand);
+  cursor: pointer;
+}
+
+.round-send:disabled {
+  color: var(--soft);
+  background: var(--bone);
+  cursor: default;
+}
+
+.between .bubble {
+  background: var(--ground);
+}
+
+.between .bubble[data-by="team"] {
+  background: var(--brand);
+}
+
+.between-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight) var(--space-near);
+  align-items: center;
+}
+
+@media (width <= 1080px) {
+  .inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .people-writing {
+    max-block-size: none;
+  }
+
+  .conversation {
+    block-size: calc(100dvh - 165px);
+  }
+}

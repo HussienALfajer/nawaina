@@ -103,6 +103,102 @@ abstract class PersonApi {
     },
   );
 
+  // --- what customer, captain and team write to each other, and how a ride was
+
+  /// What the two of a ride have written after this number, and whether they still can.
+  Future<Answer<Chat>> rideChat(String rideId, {required int after}) => ask(
+    (givenUp) =>
+        api.server.phoneChat.getRideChat(id: rideId, after: after, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetRideChat200(:final value) => Got(value),
+      GetRideChatDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// Names the conversation, so that what waited on the phone never reaches the next captain.
+  Future<Answer<ChatMessage>> write(
+    String rideId,
+    String conversationId,
+    String text, {
+    required String key,
+  }) => ask(
+    (givenUp) => api.server.phoneChat.writeMessage(
+      id: rideId,
+      idempotencyKey: key,
+      body: NewMessage(conversationId: conversationId, text: text),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      WriteMessage201(:final value) => Got(value),
+      WriteMessageDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<void>> readRideChat(String rideId, String conversationId, int number) => ask(
+    (givenUp) => api.server.phoneChat.readRideChat(
+      id: rideId,
+      idempotencyKey: const Uuid().v4(),
+      body: ReadChat(conversationId: conversationId, number: number),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ReadRideChat204() => const Got(null),
+      ReadRideChatDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<TeamChat>> teamChat({required int after}) => ask(
+    (givenUp) => api.server.phoneChat.getTeamChat(after: after, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetTeamChat200(:final value) => Got(value),
+      GetTeamChatDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<TeamMessage>> writeToTeam(String text, {required String key}) => ask(
+    (givenUp) => api.server.phoneChat.writeToTeam(
+      idempotencyKey: key,
+      body: NewTeamMessage(text: text),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      WriteToTeam201(:final value) => Got(value),
+      WriteToTeamDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<void>> readTeamChat(int number) => ask(
+    (givenUp) => api.server.phoneChat.readTeamChat(
+      idempotencyKey: const Uuid().v4(),
+      body: ReadTeamChat(number: number),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ReadTeamChat204() => const Got(null),
+      ReadTeamChatDefault(:final value) => Refused(value),
+    },
+  );
+
+  /// Once for each ride. The other side only ever hears of many together.
+  Future<Answer<GivenRating>> rate(String rideId, int stars, Iterable<String> tags, {required String key}) =>
+      ask(
+        (givenUp) => api.server.rating.rateRide(
+          id: rideId,
+          idempotencyKey: key,
+          body: NewRating(stars: stars, tags: [for (final tag in tags) RatingTag.fromJson(tag)]),
+          abortTrigger: givenUp,
+          options: options,
+        ),
+        (result) => switch (result) {
+          RateRide200(:final value) => Got(value),
+          RateRideDefault(:final value) => Refused(value),
+        },
+      );
+
   /// The open connection, one state after the other. It ends when the network does, and says nothing for longer
   /// than 15 s only then. Throws where it cannot be opened.
   @protected

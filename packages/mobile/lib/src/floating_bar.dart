@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'generated/look.dart';
+import 'l10n/texts.dart';
 import 'look_icon.dart';
 import 'pressable.dart';
 
@@ -13,8 +14,12 @@ class FloatingBar extends StatefulWidget {
     required this.chosen,
     required this.onChoose,
     required this.isShown,
+    this.newsAt,
     super.key,
   });
+
+  /// The tab behind which something waits to be read.
+  final int? newsAt;
 
   /// The way home first.
   final List<BarTab> tabs;
@@ -83,6 +88,7 @@ class _FloatingBarState extends State<FloatingBar> with SingleTickerProviderStat
       word: widget.tabs[id].word,
       icon: widget.tabs[id].icon,
       isChosen: id == widget.chosen,
+      hasNews: id == widget.newsAt,
       time: _time,
       onPress: () => widget.onChoose(id),
     );
@@ -189,6 +195,7 @@ class _Tab extends StatelessWidget {
     required this.word,
     required this.icon,
     required this.isChosen,
+    required this.hasNews,
     required this.time,
     required this.onPress,
   });
@@ -196,6 +203,7 @@ class _Tab extends StatelessWidget {
   final String word;
   final LookShape icon;
   final bool isChosen;
+  final bool hasNews;
   final Animation<double> time;
   final VoidCallback onPress;
 
@@ -213,7 +221,7 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    label: word,
+    label: hasNews ? [word, Texts.of(context).teamAnswered].join(Texts.of(context).comma) : word,
     isSelected: isChosen,
     onPress: onPress,
     corners: const BorderRadius.all(LookCorner.full),
@@ -227,7 +235,10 @@ class _Tab extends StatelessWidget {
             final by = isChosen ? _lands.evaluate(time) : Offset.zero;
             return Transform.scale(scaleX: 1 + by.dx, scaleY: 1 + by.dy, child: icon);
           },
-          child: ChosenIcon(icon, isChosen: isChosen, colours: LookColours.night),
+          child: NewsDot(
+            isShown: hasNews,
+            child: ChosenIcon(icon, isChosen: isChosen, colours: LookColours.night),
+          ),
         ),
         Padding(
           padding: EdgeInsets.zero,
@@ -243,4 +254,30 @@ class _Tab extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// A dot at the corner of an icon: behind it is something to read.
+class NewsDot extends StatelessWidget {
+  const NewsDot({required this.isShown, required this.child, super.key});
+  final bool isShown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => !isShown
+      ? child
+      : Stack(
+          clipBehavior: Clip.none,
+          children: [
+            child,
+            PositionedDirectional(
+              top: -2,
+              end: -3,
+              child: Container(
+                width: 11,
+                height: 11,
+                decoration: BoxDecoration(color: LookColours.day.danger, shape: BoxShape.circle),
+              ),
+            ),
+          ],
+        );
 }

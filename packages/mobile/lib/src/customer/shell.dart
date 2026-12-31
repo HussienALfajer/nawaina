@@ -17,6 +17,7 @@ import '../number.dart';
 import '../safety/help.dart';
 import '../signed_in.dart';
 import '../theme.dart';
+import '../writing/talk_page.dart';
 import 'account_page.dart';
 import 'cars.dart';
 import 'customer_api.dart';
@@ -76,6 +77,10 @@ class _NewNumber extends _Page {
 
 class _Places extends _Page {
   const _Places() : super('sub:places');
+}
+
+class _Team extends _Page {
+  const _Team() : super('sub:team');
 }
 
 class _AboutApp extends _Page {
@@ -143,6 +148,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
 
   /// The page of the alarm lies over everything, as long as the person looks at it.
   bool _showsHelp = false;
+
+  /// The conversation of the ride lies over its page, also when the ride ends meanwhile: then it says so itself.
+  bool _talks = false;
+  String? _talksIn;
 
   /// Asks for the new destination on the map, while a ride is on.
   bool _asksOnMap = false;
@@ -214,6 +223,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         isSent && !_wasSent ||
         _session.hadRideAlready && _hasOrder) {
       _isAway = false;
+      _talks = false;
       _saidOnRide = null;
       _asksOnMap = false;
       _isBack = false;
@@ -228,6 +238,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       _asksOnMap = false;
       _saidOnRide = null;
     }
+    // The next captain gets an empty one, also when this phone never heard that the last one left.
+    if (ride?.chat?.id != _talksIn) _talks = false;
     _rideBefore = ride?.id;
     _wasSent = isSent;
     if (_session.refusal case final refusal?) {
@@ -431,6 +443,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
 
   void _leaveRide() => setState(() {
     _isAway = true;
+    _talks = false;
     _isBack = true;
     _tab = CustomerTab.home;
     _stack.clear();
@@ -503,6 +516,22 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _session.alarm.forget();
   }
 
+  void _openTalk() => setState(() {
+    _talks = true;
+    _talksIn = _session.ride?.chat?.id;
+  });
+  void _closeTalk() => setState(() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    _talks = false;
+  });
+
+  /// From the conversation that is over. Back from there leads to how the ride ended.
+  void _writeToTeam() {
+    _closeTalk();
+    _isAway = true;
+    _open(const _Team());
+  }
+
   // --- which page stands there
 
   /// The page in front, by its name, and whether the bar belongs to it.
@@ -564,7 +593,12 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         ),
         CustomerTab.help => (
           'home:help',
-          HelpPage(session: _session, hasBanner: hasBanner, onRide: _openRide),
+          HelpPage(
+            session: _session,
+            hasBanner: hasBanner,
+            onRide: _openRide,
+            onTeam: () => _open(const _Team()),
+          ),
           true,
         ),
         CustomerTab.account => (
@@ -637,7 +671,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     ),
     _Before(:final ride) => RideOfBefore(
       session: _session,
-      ride: ride,
+      ride: _session.rides.where((one) => one.id == ride.id).firstOrNull ?? ride,
       onAgain: () => _orderAgain(startOf(ride), endOf(ride), CarType.of(ride.vehicleType.toJson())),
       onBack: _back,
     ),
@@ -662,11 +696,23 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       onGo: _go,
       onBack: _back,
     ),
+    _Team() => TeamTalkPage(who: _session, onBack: _back),
     _AboutApp() => AboutAppPage(onLicences: (title, names) => _open(_Licences(title, names)), onBack: _back),
     _Licences(:final title, :final names) => LicencesPage(title: title, names: names, onBack: _back),
   };
 
   (String, Widget, bool) _ofRide(CustomerRide ride) => switch (ride.stage) {
+    _ when _talks && ride.captain != null => (
+      'talk',
+      RideTalkPage(
+        who: _session,
+        name: ride.captain!.firstName,
+        state: _howFar(ride),
+        onTeam: _writeToTeam,
+        onBack: _closeTalk,
+      ),
+      false,
+    ),
     RideStage.searching => (
       'searching',
       SearchingPage(
@@ -705,6 +751,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         onBack: _leaveRide,
         onCancel: () => unawaited(showCancel(context, _session)),
         onDestination: () => unawaited(_newDestination()),
+        onTalk: _openTalk,
         onHelp: () => unawaited(_help()),
       ),
       false,
@@ -723,6 +770,22 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     ),
   };
 
+  /// The words of the page of the ride, below the name of the captain.
+  String _howFar(CustomerRide ride) {
+    final texts = Texts.of(context);
+    final captain = ride.captain!;
+    final isOld =
+        captain.positionAt != null &&
+        _session.now.difference(captain.positionAt!) >= const Duration(minutes: 1);
+    final minutes = isOld || _session.isOffline ? null : captain.minutes;
+    final time = minutes == null ? null : texts.minutes(max(1, minutes));
+    return switch (ride.stage) {
+      RideStage.arrived => texts.captainHere,
+      RideStage.accepted => time == null ? texts.comesSoon : texts.arrivesIn(time),
+      _ => time == null ? texts.onTheWay : texts.youArriveIn(time),
+    };
+  }
+
   /// `custKind` of the drawing.
   Turn _turn(String from, String to) {
     String kind(String page) => page.split(':').first;
@@ -731,6 +794,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     const ways = ['home', 'search', 'pin', 'order'];
     if (from == 'sos' || to == 'sos') return from == 'sos' ? Turn.drop : Turn.rise;
     if (from == 'pin:ride' || to == 'pin:ride') return from == 'pin:ride' ? Turn.drop : Turn.rise;
+    if (b == 'talk') return Turn.push;
+    if (a == 'talk') return b == 'sub' ? Turn.push : Turn.pop;
+    if (from == 'sub:team' && b == 'done') return Turn.pop;
     if (b == 'searching') return Turn.circle;
     if (b == 'ride' || b == 'done') return a == 'home' ? Turn.rise : Turn.circle;
     if (a == 'home' && b == 'home') return tabs.indexOf(to) > tabs.indexOf(from) ? Turn.push : Turn.pop;
@@ -780,6 +846,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         if (didPop) return;
         if (id == 'sos') {
           _leaveHelp();
+        } else if (id == 'talk') {
+          _closeTalk();
         } else if (id == 'pin:ride') {
           setState(() => _asksOnMap = false);
         } else if (isOnRide) {
@@ -830,6 +898,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
                 chosen: _tab.index,
                 onChoose: (tab) => _choose(CustomerTab.values[tab]),
                 isShown: hasBar,
+                newsAt: _session.writing.team.hasNews ? CustomerTab.help.index : null,
               ),
             ),
           ],

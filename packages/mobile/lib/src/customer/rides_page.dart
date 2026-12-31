@@ -10,9 +10,11 @@ import '../button.dart';
 import '../l10n/texts.dart';
 import '../generated/look.dart';
 import '../notice.dart';
+import '../rating/rate_box.dart';
 import '../rows.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
+import '../writing/team_row.dart';
 import 'cars.dart';
 import 'phone.dart';
 import 'pieces.dart';
@@ -301,6 +303,18 @@ class RideOfBefore extends StatelessWidget {
             ],
           ),
         ),
+        RateCard(
+          question: ride.captain == null
+              ? texts.howWas(texts.theCaptain)
+              : texts.howWasRideWith(ride.captain!),
+          thanks: texts.ratingReachesThem,
+          isOfCaptain: true,
+          isGiven: ride.myRating != null,
+          until: ride.rateUntil,
+          now: session.now,
+          isOffline: session.isOffline,
+          send: (stars, words, {required key}) => session.rate(ride.id, stars, words, key: key),
+        ),
         if (received != null && received != ride.price)
           Notice(
             kind: NoticeKind.warning,
@@ -323,11 +337,18 @@ class RideOfBefore extends StatelessWidget {
 
 /// Answers without anybody else, the last receipt, and a person when there is a number for one.
 class HelpPage extends StatefulWidget {
-  const HelpPage({required this.session, required this.hasBanner, required this.onRide, super.key});
+  const HelpPage({
+    required this.session,
+    required this.hasBanner,
+    required this.onRide,
+    required this.onTeam,
+    super.key,
+  });
 
   final CustomerSession session;
   final bool hasBanner;
   final ValueChanged<RideSummary> onRide;
+  final VoidCallback onTeam;
 
   @override
   State<HelpPage> createState() => _HelpPageState();
@@ -351,6 +372,7 @@ class _HelpPageState extends State<HelpPage> {
           one(PageTitle(texts.howCanWeHelp)),
           if (phone != null)
             one(Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => unawaited(dial(phone)))),
+          one(TeamRow(session, onOpen: widget.onTeam)),
           if (last != null)
             one(
               LineRow(

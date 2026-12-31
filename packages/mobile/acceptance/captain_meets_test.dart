@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'captain_test.dart' show arrived, atTheEnd, atWork, onTheWay, riding;
 import 'captain_world.dart' show CaptainApp;
-import 'customer_world.dart' show loadFont;
+import 'customer_world.dart' show id, loadFont;
 import 'meets.dart';
 
 /// Where a captain can be who waits for an order.
@@ -36,6 +36,20 @@ void main() {
   meets('an order', _free, (app) => app.world.order(seconds: 60), says: 'أقبل الرحلة');
   meets('the question whether he is here', _free, (app) => app.world.askIfHere(), says: 'هل ما زلت هنا؟');
   meets('the customer cancels', _before, (app) => app.world.cancel(), says: 'ألغى خالد الرحلة');
+  meets(
+    'a message of the customer',
+    {..._before, ..._riding},
+    (app) {
+      final chat = {'id': id(9001), 'isOpen': true, 'last': 1, 'unread': 1, 'text': 'أنا عند الباب الثاني'};
+      app.world
+        ..ride = {...app.world.ride!, 'chat': chat}
+        ..tell();
+    },
+    says: 'أنا عند الباب الثاني',
+    // It waits behind whatever the captain opened, and with the cash in hand the customer stands beside him.
+    quiet: {'the reasons', 'the page of help on a ride', 'the cash'},
+    after: const Duration(seconds: 4),
+  );
   meets(
     'no internet',
     {..._free, ..._before, ..._riding},

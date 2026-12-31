@@ -210,7 +210,7 @@ void customerRideOn(void Function() main) {
     await _shows(tester, 'كتب الكابتن مبلغًا مختلفًا عن السعر.');
     await tester.pump(const Duration(seconds: 2));
     await _ask('screenshot', {'name': 'customer-receipt'});
-    await _press(tester, 'تمام');
+    await _press(tester, 'لاحقًا');
 
     await _ask('cut');
     await open(tester);

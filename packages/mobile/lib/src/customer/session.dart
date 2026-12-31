@@ -12,6 +12,7 @@ import '../l10n/texts_ar.dart';
 import '../safety/alarm.dart';
 import '../safety/help.dart';
 import '../safety/share.dart';
+import '../writing/writing.dart';
 import 'customer_api.dart';
 import 'kept.dart';
 import 'location.dart';
@@ -22,7 +23,7 @@ import 'ride.dart';
 /// All that the pages of a customer show, kept on the phone and brought up to date behind them. The pages ask
 /// nothing by themselves about the ride: whoever is without internet sees what was last known, and everything
 /// goes on by itself afterwards (AC-6 and AC-7 of S-013).
-class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
+class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites {
   CustomerSession(this.api, this.kept);
 
   final CustomerApi api;
@@ -30,6 +31,9 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
 
   @override
   late final alarm = AlarmKeeper(api, kept.alarm, onChanged: _tell);
+
+  @override
+  late final writing = Writing(api, kept.writing, onChanged: _tell, heard: _heard);
 
   /// With a ride or an order under way the phone asks this often when it has no open connection.
   static const _beat = Duration(seconds: 3);
@@ -99,6 +103,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
   bool hadRideAlready = false;
 
   /// The server's present moment, as well as this phone knows it.
+  @override
   DateTime get now => clock.now().add(kept.ahead);
 
   // --- opening, leaving and coming back
@@ -106,6 +111,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
   void start() {
     alarm.start();
     _followAlarm();
+    _followTalk();
+    writing.team.start();
     unawaited(refresh());
     _keepBeating();
   }
@@ -115,6 +122,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
     _isOver = true;
     _timer?.cancel();
     alarm.end();
+    writing.end();
     _line.hangUp();
     super.dispose();
   }
@@ -122,13 +130,25 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
   void _tell() {
     if (_isOver) return;
     _followAlarm();
+    _followTalk();
     notifyListeners();
+  }
+
+  void _followTalk() {
+    final ride = this.ride;
+    writing.ride.follow(
+      ride?.id,
+      ride?.chat,
+      isOn: ride?.stage.isOn ?? false,
+      name: ride?.captain?.firstName,
+    );
   }
 
   /// The person signed out of this phone.
   void leave() {
     rest();
     alarm.end();
+    writing.end();
     if (_isFollowed) unawaited(PhoneLocation.unfollow());
   }
 
@@ -223,11 +243,13 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
     _timer?.cancel();
     _timer = null;
     _line.hangUp();
+    writing.team.rest();
   }
 
   void wake() {
     if (!_isAway) return;
     _isAway = false;
+    writing.team.wake();
     unawaited(refresh());
     _keepBeating();
   }
@@ -295,6 +317,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
 
   /// What could not be asked for without internet.
   Future<void> _afterSilence() async {
+    writing.goOn();
     await [_askHome(), _askAbout(), if (!hasRides) askRides()].wait;
     if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
   }
@@ -489,6 +512,31 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp {
     unawaited(kept.keepRide());
     _keepBeating();
     _tell();
+  }
+
+  // --- how it was
+
+  /// Once for each ride (RIDE-32). A second try whose first had arrived hears that it was given.
+  Future<Answer<GivenRating>> rate(String rideId, int stars, Set<String> words, {required String key}) async {
+    final answer = _heard(await api.rate(rideId, stars, words, key: key));
+    if (_isOver) return answer;
+    final given = switch (answer) {
+      Got(:final value) => value.toJson(),
+      Refused(:final problem) when problem.reason == 'given' => {'stars': stars, 'tags': words.toList()},
+      _ => null,
+    };
+    if (given == null) return answer;
+    if (ride case final on? when on.id == rideId) {
+      kept.ride = CustomerRide({...on.json, 'myRating': given});
+      unawaited(kept.keepRide());
+    }
+    _allRides = [
+      for (final one in rides)
+        one.id == rideId ? RideSummary.fromJson({...one.toJson(), 'myRating': given}) : one,
+    ];
+    unawaited(kept.keepRides(rides));
+    _tell();
+    return answer;
   }
 
   // --- the open connection

@@ -288,6 +288,16 @@ export const motion = {
   digitComes: 340,
   /** A notice or a line that changes with what is typed. */
   lineComes: 420,
+  /** What somebody writes lands in the conversation. */
+  bubble: 420,
+  /** The chosen stars turn into their place one after another, and the words below them follow. */
+  starTurns: 460,
+  starsApart: 55,
+  tagsApart: 50,
+  /** The question how it was, when the receipt has told what it has to tell: to a captain and to a customer. */
+  rateComes: 1900,
+  rateComesLate: 2300,
+  rateBoxComes: 500,
   /** The contents of a new page, one after another. */
   contents: 440,
   contentsApart: 32,

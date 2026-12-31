@@ -174,7 +174,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople'>;
 };
 
 export type StaffLink = {
@@ -365,7 +365,7 @@ export type PermissionTable = {
 
 export type PermissionSwitch = {
     role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
-    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms';
+    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople';
     isOn: boolean;
     /**
      * Send back the one that you saw.
@@ -922,6 +922,18 @@ export type Ride = {
      */
     receipt: RideReceipt | null;
     /**
+     * With the present captain, or with the last one after the end.
+     */
+    chat?: RideChat | null;
+    /**
+     * What whoever asks gave this ride. Never what they got.
+     */
+    myRating?: GivenRating | null;
+    /**
+     * Until then it can be rated. Null when it cannot, or was.
+     */
+    rateUntil?: string | null;
+    /**
      * The clock of the server, for the rings and the minutes.
      */
     now: string;
@@ -973,6 +985,33 @@ export type RideReceipt = {
     at: string;
 };
 
+export type RideChat = {
+    /**
+     * Changes with the captain.
+     */
+    id: string;
+    isOpen: boolean;
+    /**
+     * The number of the last message. With a higher one than the phone has, it asks.
+     */
+    last: number;
+    /**
+     * How many of the other side were not read here.
+     */
+    unread: number;
+    /**
+     * The last one of these.
+     */
+    text: string | null;
+};
+
+export type GivenRating = {
+    stars: number;
+    tags: Array<RatingTag>;
+};
+
+export type RatingTag = 'clean_car' | 'calm_driving' | 'polite' | 'on_time' | 'late' | 'fast_driving' | 'dirty_car' | 'asked_for_more' | 'unkind' | 'was_ready' | 'clear_address' | 'kept_waiting' | 'did_not_pay_all' | 'wrong_address';
+
 export type RideCaptain = {
     firstName: string;
     lastName: string;
@@ -981,6 +1020,10 @@ export type RideCaptain = {
     colour: string;
     plate: string;
     hasPhoto: boolean;
+    /**
+     * Of the last ratings, with one decimal. Null while there are too few: «جديد».
+     */
+    rating?: number | null;
     /**
      * While the ride is on.
      */
@@ -1040,6 +1083,14 @@ export type RideSummary = {
      * Until then it can be reported. Null when it cannot any more.
      */
     reportUntil?: string | null;
+    /**
+     * What whoever asks gave this ride. Never what they got.
+     */
+    myRating?: GivenRating | null;
+    /**
+     * Until then it can be rated. Null when it cannot, or was.
+     */
+    rateUntil?: string | null;
 };
 
 export type SummaryCommission = {
@@ -1217,6 +1268,10 @@ export type RideCustomer = {
      * How many rides they completed.
      */
     rides: number;
+    /**
+     * Of the last ratings, with one decimal. Null while there are too few: «جديد».
+     */
+    rating?: number | null;
 };
 
 export type RideCommission = {
@@ -1288,6 +1343,18 @@ export type CaptainRide = {
      * Only of a ride that was completed.
      */
     receipt: RideReceipt | null;
+    /**
+     * With the present captain, or with the last one after the end.
+     */
+    chat?: RideChat | null;
+    /**
+     * What whoever asks gave this ride. Never what they got.
+     */
+    myRating?: GivenRating | null;
+    /**
+     * Until then it can be rated. Null when it cannot, or was.
+     */
+    rateUntil?: string | null;
     payment: 'cash';
     customer: RideCustomer;
     /**
@@ -2299,6 +2366,206 @@ export type LiveAlarm = {
         latitude: number;
     } | null;
     placeAt: string | null;
+};
+
+export type Chat = {
+    /**
+     * Goes with every message, so that none reaches another captain than it was meant for.
+     */
+    id: string;
+    isOpen: boolean;
+    closedAt: string | null;
+    messages: Array<ChatMessage>;
+    /**
+     * Ask again, after the last one of these.
+     */
+    hasMore: boolean;
+    /**
+     * So many days after the end the messages are erased.
+     */
+    keptDays: number;
+};
+
+export type ChatMessage = {
+    /**
+     * The order, by the server. Without a gap.
+     */
+    number: number;
+    isMine: boolean;
+    text: string;
+    sentAt: string;
+};
+
+export type NewMessage = {
+    conversationId: string;
+    /**
+     * 1 to 500 characters. Shown as plain text everywhere.
+     */
+    text: string;
+};
+
+export type ReadChat = {
+    conversationId: string;
+    /**
+     * The last one that was seen.
+     */
+    number: number;
+};
+
+export type TeamChat = {
+    messages: Array<TeamMessage>;
+    /**
+     * Ask again, after the last one of these.
+     */
+    hasMore: boolean;
+    last: number;
+    /**
+     * Answers that were not read.
+     */
+    unread: number;
+    /**
+     * Nobody has answered the last message.
+     */
+    isWaiting: boolean;
+    /**
+     * So many days after it was written a message is erased.
+     */
+    keptDays: number;
+};
+
+export type TeamMessage = {
+    /**
+     * The order, by the server. Without a gap.
+     */
+    number: number;
+    isMine: boolean;
+    text: string;
+    sentAt: string;
+    /**
+     * The first name of whoever answered. Null with your own.
+     */
+    from: string | null;
+};
+
+export type NewTeamMessage = {
+    /**
+     * 1 to 500 characters. Shown as plain text everywhere.
+     */
+    text: string;
+};
+
+export type ReadTeamChat = {
+    number: number;
+};
+
+export type NewRating = GivenRating & {
+    stars: number;
+    tags: Array<RatingTag>;
+};
+
+export type OwnRating = {
+    /**
+     * Of the last ratings, with one decimal. Null while there are too few.
+     */
+    average: number | null;
+    /**
+     * What was said, the most frequent first. Never by whom.
+     */
+    tags: Array<CountedTag>;
+    /**
+     * How many there were at midnight. Those of today stand nowhere.
+     */
+    count: number;
+    /**
+     * An average covers so many of the last ratings.
+     */
+    covers: number;
+    /**
+     * So many are needed for an average.
+     */
+    shownFrom: number;
+    /**
+     * So many new ones change it, at the next midnight.
+     */
+    perChange: number;
+};
+
+export type CountedTag = {
+    tag: RatingTag;
+    count: number;
+};
+
+export type Conversations = {
+    now: string;
+    waiting: number;
+    /**
+     * Whoever waits first, the longest on top. Then those who were answered, the latest on top.
+     */
+    conversations: Array<ConversationRow>;
+};
+
+export type ConversationRow = {
+    id: string;
+    side: 'customer' | 'captain';
+    name: string;
+    /**
+     * The last message. Null when all of them were erased by time.
+     */
+    text: string | null;
+    /**
+     * The team wrote it.
+     */
+    isOurs: boolean;
+    lastAt: string;
+    /**
+     * From the first message that nobody has answered.
+     */
+    waitsSince: string | null;
+};
+
+export type ConversationPage = {
+    id: string;
+    now: string;
+    side: 'customer' | 'captain';
+    name: string;
+    firstName: string;
+    waitsSince: string | null;
+    messages: Array<ConversationMessage>;
+    /**
+     * Ask with `before` for the ones before these.
+     */
+    hasOlder: boolean;
+};
+
+export type ConversationMessage = {
+    number: number;
+    by: 'person' | 'team';
+    /**
+     * Of whoever answered. Null with the person.
+     */
+    name: string | null;
+    isMe: boolean;
+    text: string;
+    sentAt: string;
+};
+
+export type ConversationAnswer = {
+    text: string;
+    /**
+     * The last message on the page. A question after it goes on waiting.
+     */
+    seen: number;
+};
+
+export type AlarmChat = {
+    messages: Array<AlarmMessage>;
+};
+
+export type AlarmMessage = {
+    number: number;
+    by: 'customer' | 'captain';
+    text: string;
+    sentAt: string;
 };
 
 export type ApplicationList = {
@@ -6886,6 +7153,383 @@ export type ReadLiveMapResponses = {
 };
 
 export type ReadLiveMapResponse = ReadLiveMapResponses[keyof ReadLiveMapResponses];
+
+export type GetRideChatData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The number of the last message that the phone has.
+         */
+        after?: number;
+    };
+    url: '/v1/rides/{id}/messages';
+};
+
+export type GetRideChatErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetRideChatError = GetRideChatErrors[keyof GetRideChatErrors];
+
+export type GetRideChatResponses = {
+    /**
+     * The messages after that one
+     */
+    200: Chat;
+};
+
+export type GetRideChatResponse = GetRideChatResponses[keyof GetRideChatResponses];
+
+export type WriteMessageData = {
+    body: NewMessage;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/messages';
+};
+
+export type WriteMessageErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WriteMessageError = WriteMessageErrors[keyof WriteMessageErrors];
+
+export type WriteMessageResponses = {
+    /**
+     * As it stands in the conversation
+     */
+    201: ChatMessage;
+};
+
+export type WriteMessageResponse = WriteMessageResponses[keyof WriteMessageResponses];
+
+export type ReadRideChatData = {
+    body: ReadChat;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/messages/read';
+};
+
+export type ReadRideChatErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadRideChatError = ReadRideChatErrors[keyof ReadRideChatErrors];
+
+export type ReadRideChatResponses = {
+    /**
+     * The news of these messages are gone
+     */
+    204: void;
+};
+
+export type ReadRideChatResponse = ReadRideChatResponses[keyof ReadRideChatResponses];
+
+export type GetTeamChatData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The number of the last message that the phone has.
+         */
+        after?: number;
+    };
+    url: '/v1/team/messages';
+};
+
+export type GetTeamChatErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetTeamChatError = GetTeamChatErrors[keyof GetTeamChatErrors];
+
+export type GetTeamChatResponses = {
+    /**
+     * The messages after that one
+     */
+    200: TeamChat;
+};
+
+export type GetTeamChatResponse = GetTeamChatResponses[keyof GetTeamChatResponses];
+
+export type WriteToTeamData = {
+    body: NewTeamMessage;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/team/messages';
+};
+
+export type WriteToTeamErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WriteToTeamError = WriteToTeamErrors[keyof WriteToTeamErrors];
+
+export type WriteToTeamResponses = {
+    /**
+     * It waits for an answer
+     */
+    201: TeamMessage;
+};
+
+export type WriteToTeamResponse = WriteToTeamResponses[keyof WriteToTeamResponses];
+
+export type ReadTeamChatData = {
+    body: ReadTeamChat;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/team/messages/read';
+};
+
+export type ReadTeamChatErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadTeamChatError = ReadTeamChatErrors[keyof ReadTeamChatErrors];
+
+export type ReadTeamChatResponses = {
+    /**
+     * These answers are no news any more
+     */
+    204: void;
+};
+
+export type ReadTeamChatResponse = ReadTeamChatResponses[keyof ReadTeamChatResponses];
+
+export type RateRideData = {
+    body: NewRating;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/rating';
+};
+
+export type RateRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RateRideError = RateRideErrors[keyof RateRideErrors];
+
+export type RateRideResponses = {
+    /**
+     * What was given
+     */
+    200: GivenRating;
+};
+
+export type RateRideResponse = RateRideResponses[keyof RateRideResponses];
+
+export type GetCaptainRatingData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/captain/rating';
+};
+
+export type GetCaptainRatingErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetCaptainRatingError = GetCaptainRatingErrors[keyof GetCaptainRatingErrors];
+
+export type GetCaptainRatingResponses = {
+    /**
+     * What customers say together
+     */
+    200: OwnRating;
+};
+
+export type GetCaptainRatingResponse = GetCaptainRatingResponses[keyof GetCaptainRatingResponses];
+
+export type ReadConversationsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/conversations';
+};
+
+export type ReadConversationsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadConversationsError = ReadConversationsErrors[keyof ReadConversationsErrors];
+
+export type ReadConversationsResponses = {
+    /**
+     * The page «المحادثات»
+     */
+    200: Conversations;
+};
+
+export type ReadConversationsResponse = ReadConversationsResponses[keyof ReadConversationsResponses];
+
+export type ReadConversationData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+        before?: number;
+    };
+    url: '/v1/admin/conversations/{id}';
+};
+
+export type ReadConversationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadConversationError = ReadConversationErrors[keyof ReadConversationErrors];
+
+export type ReadConversationResponses = {
+    /**
+     * The last messages
+     */
+    200: ConversationPage;
+};
+
+export type ReadConversationResponse = ReadConversationResponses[keyof ReadConversationResponses];
+
+export type AnswerConversationData = {
+    body: ConversationAnswer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/conversations/{id}/answers';
+};
+
+export type AnswerConversationErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerConversationError = AnswerConversationErrors[keyof AnswerConversationErrors];
+
+export type AnswerConversationResponses = {
+    /**
+     * With what others wrote meanwhile
+     */
+    200: ConversationPage;
+};
+
+export type AnswerConversationResponse = AnswerConversationResponses[keyof AnswerConversationResponses];
+
+export type ReadAlarmChatData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/alarms/{id}/chat';
+};
+
+export type ReadAlarmChatErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAlarmChatError = ReadAlarmChatErrors[keyof ReadAlarmChatErrors];
+
+export type ReadAlarmChatResponses = {
+    /**
+     * What the two wrote to each other
+     */
+    200: AlarmChat;
+};
+
+export type ReadAlarmChatResponse = ReadAlarmChatResponses[keyof ReadAlarmChatResponses];
 
 export type ReadApplicationsData = {
     body?: never;

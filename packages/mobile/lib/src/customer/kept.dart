@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../personal_shelf.dart';
 import '../safety/kept_alarm.dart';
+import '../writing/kept_writing.dart';
 import 'ride.dart';
 
 /// An order that has left, or was to leave, without an answer. Its key makes sure that there is one ride
@@ -44,6 +45,9 @@ class KeptCustomer implements Kept {
   final _shelf = PersonalShelf();
 
   late final alarm = KeptAlarm(_shelf);
+
+  /// What was written here and has not arrived.
+  late final writing = KeptWriting(_shelf);
 
   AboutMe? about;
   List<RideSummary> rides = const [];
@@ -108,6 +112,7 @@ class KeptCustomer implements Kept {
         ..photo = base64Decode(json['picture'] as String);
     });
     read(KeptAlarm.name, mine[KeptAlarm.name], kept.alarm.read);
+    read(KeptWriting.name, mine[KeptWriting.name], kept.writing.take);
     read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));
     read(_landmarks, open.getString(_landmarks), (json) {
       kept

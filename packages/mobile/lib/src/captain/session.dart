@@ -5,7 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Widget;
 import 'package:nawaina_api_client/nawaina_api_client.dart'
-    show AboutCaptain, CaptainCar, CaptainMoney, RideSummary, WorkSuspension;
+    show AboutCaptain, CaptainCar, CaptainMoney, GivenRating, OwnRating, RideSummary, WorkSuspension;
 import 'package:uuid/uuid.dart';
 
 import '../amount.dart';
@@ -19,6 +19,7 @@ import '../live_line.dart';
 import '../safety/alarm.dart';
 import '../safety/help.dart';
 import '../syrian_time.dart';
+import '../writing/writing.dart';
 import 'captain_api.dart';
 import 'kept.dart';
 import 'leading.dart';
@@ -37,7 +38,7 @@ enum LastWord { taken, expired, cancelled }
 /// All that the pages of a captain show, kept on the phone and brought up to date behind them, also while the
 /// screen is dark. What the captain does counts at once: without internet it waits here and is sent in its order
 /// (AC-5 of S-014).
-class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
+class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites {
   CaptainSession(this.api, this.kept);
 
   /// Papers, car and suspension: what the captain sends to the office and hears from it.
@@ -53,6 +54,9 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
 
   @override
   late final alarm = AlarmKeeper(api, kept.alarm, onChanged: _tell);
+
+  @override
+  late final writing = Writing(api, kept.writing, onChanged: _tell, heard: _heardBeside);
 
   static final _texts = TextsAr();
 
@@ -102,6 +106,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
   bool get isPhoneReady => allowed.location == 'always' && allowed.notifications && allowed.battery;
 
   /// The server's present moment, as well as this phone knows it.
+  @override
   DateTime get now => clock.now().add(kept.ahead);
 
   bool get atWork => kept.atWork;
@@ -112,6 +117,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
     phone.listen();
     alarm.start();
     _count();
+    _followTalk();
+    writing.team.start();
     leading.follow(_shown, kept.way);
     unawaited(refresh());
     office.start();
@@ -129,6 +136,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
     purse.end();
     income.end();
     leading.end();
+    writing.end();
     phone.hangUp();
     _line.hangUp();
     super.dispose();
@@ -142,6 +150,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
     office.end();
     purse.end();
     income.end();
+    writing.end();
     _line.hangUp();
     unawaited(phone.quiet());
     unawaited(phone.stop());
@@ -150,12 +159,14 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
   /// The app went out of sight. At work and on a ride it goes on all the same.
   void rest() {
     _isAway = true;
+    writing.team.rest();
     _follow();
   }
 
   void wake() {
     if (!_isAway) return;
     _isAway = false;
+    writing.team.wake();
     unawaited(refresh());
     office.sendAgain();
     _follow();
@@ -191,10 +202,14 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
   void _tell() {
     if (_isOver) return;
     _count();
+    _followTalk();
     leading.follow(_shown, kept.way);
     _follow();
     notifyListeners();
   }
+
+  void _followTalk() =>
+      writing.ride.follow(_shown?.id, _shown?.chat, isOn: _shown?.stage.isOn ?? false, name: _shown?.name);
 
   /// Notes whether the network answered, and what it answered.
   Answer<T> heard<T>(Answer<T> answer) => _heard(answer);
@@ -234,6 +249,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
     if (_isCatchingUp) return;
     _isCatchingUp = true;
     try {
+      writing.goOn();
       await _onBeat();
       office.sendAgain();
       purse.askAnew();
@@ -303,11 +319,44 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
     if (kept.ride case final ride? when ride.id == news.id) {
       final json = news.toJson();
       kept.ride = ride.but({
-        for (final part in const ['report', 'reportUntil']) part: json[part],
+        for (final part in const ['report', 'reportUntil', 'myRating', 'rateUntil']) part: json[part],
       });
       unawaited(kept.keepWork());
     }
     _tell();
+  }
+
+  // --- how it was
+
+  /// Once for each ride (RIDE-32). A second try whose first had arrived hears that it was given.
+  Future<Answer<GivenRating>> rate(String rideId, int stars, Set<String> words, {required String key}) async {
+    final answer = _heardBeside(await api.rate(rideId, stars, words, key: key));
+    if (_isOver) return answer;
+    final given = switch (answer) {
+      Got(:final value) => value.toJson(),
+      Refused(:final problem) when problem.reason == 'given' => {'stars': stars, 'tags': words.toList()},
+      _ => null,
+    };
+    if (given == null) return answer;
+    final summary = switch (kept.ride) {
+      final ride? when ride.id == rideId =>
+        kept.rides.where((one) => one.id == rideId).firstOrNull ?? summaryOf(ride),
+      _ => kept.rides.where((one) => one.id == rideId).firstOrNull,
+    };
+    if (summary != null) takeSummary(RideSummary.fromJson({...summary.toJson(), 'myRating': given}));
+    return answer;
+  }
+
+  /// The last answer, as long as the app is open.
+  OwnRating? ownRating;
+
+  Future<Answer<OwnRating>> askOwnRating() async {
+    final answer = _heardBeside(await api.ownRating());
+    if (answer case Got(:final value) when !_isOver) {
+      ownRating = value;
+      _tell();
+    }
+    return answer;
   }
 
   Future<void> _askLandmarks() async {
@@ -1098,6 +1147,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
       'price',
       'createdAt',
       'endedBy',
+      'myRating',
+      'rateUntil',
     ])
       part: ride.json[part],
     'received': ride.received,
@@ -1349,6 +1400,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp {
   static String _worth(CaptainRide ride) => [
     for (final part in const [
       ...['state', 'price', 'commission', 'to', 'stop', 'wrongCode', 'noShowAt', 'report', 'reportUntil'],
+      ...['myRating', 'rateUntil'],
     ])
       ride.json[part],
     ride.lineToPickup.length,

@@ -12,8 +12,11 @@ import '../look_icon.dart';
 import '../notice.dart';
 import '../once.dart';
 import '../press_motion.dart';
+import '../rating/rate_box.dart';
+import '../rating/rating.dart';
 import '../rows.dart';
 import '../ticket.dart';
+import '../writing/lost_notice.dart';
 import 'cars.dart';
 import 'phone.dart';
 import 'pieces.dart';
@@ -55,7 +58,21 @@ class _EndPageState extends State<EndPage> {
   /// They were not in the car. The ride stays as it ended, and we look at it (D-057).
   bool _wasNotThere = false;
 
+  late final _rating = RatingDraft(
+    (stars, words, {required key}) => widget.session.rate(widget.ride.id, stars, words, key: key),
+  )..addListener(() => setState(() {}));
+
+  /// It stays for as long as the page is open, with its thanks.
+  late final _canRate = RateBox.isDue(widget.ride.rateUntil, widget.session.now);
+
+  @override
+  void dispose() {
+    _rating.dispose();
+    super.dispose();
+  }
+
   List<Widget> _question(Texts texts, {ButtonKind yes = ButtonKind.secondary}) => [
+    if (LostNotice.isDue(widget.session.writing.ride)) LostNotice(widget.session.writing.ride),
     if (widget.ride.asksWhetherInHisCar)
       InHisCar(
         widget.session,
@@ -275,7 +292,23 @@ class _EndPageState extends State<EndPage> {
     final words = LookType.screenTitle.copyWith(color: LookColours.day.onBrand);
     return YellowPage(
       child: PaperPage(
-        foot: [Button(text: texts.done, kind: ButtonKind.onBrand, onPress: widget.onDone)],
+        colour: LookColours.day.brand,
+        foot: [
+          if (_canRate && _rating.stars > 0 && !ride.isRated)
+            Button(
+              text: texts.sendRating,
+              kind: ButtonKind.onBrand,
+              busy: _rating.isSending,
+              offline: widget.session.isOffline,
+              onPress: _rating.send,
+            )
+          else
+            Button(
+              text: _canRate && !ride.isRated ? texts.later : texts.done,
+              kind: ButtonKind.onBrand,
+              onPress: widget.onDone,
+            ),
+        ],
         children: [
           const Center(child: _Brakes()),
           Wrap(
@@ -297,6 +330,20 @@ class _EndPageState extends State<EndPage> {
           ),
           ..._question(texts, yes: ButtonKind.onBrand),
           if (received != ride.price) _otherAmount(texts),
+          if (_canRate)
+            RateBoxComes(
+              after: LookMotion.rateComesLate,
+              child: RateBox(
+                draft: _rating,
+                question: ride.captain == null
+                    ? texts.howWas(texts.theCaptain)
+                    : texts.howWasRideWith(ride.captain!.firstName),
+                isOfCaptain: true,
+                isGiven: ride.isRated,
+                thanks: texts.ratingReachesCaptain,
+                isOnYellow: true,
+              ),
+            ),
         ],
       ),
     );

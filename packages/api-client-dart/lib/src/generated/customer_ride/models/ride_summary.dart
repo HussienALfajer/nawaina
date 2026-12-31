@@ -3,6 +3,7 @@
 import '../../about/models/ride_place.dart';
 import 'ride_summary_commission.dart';
 import 'ride_summary_ended_by.dart';
+import 'ride_summary_my_rating.dart';
 import 'ride_summary_report.dart';
 import 'ride_summary_state.dart';
 import 'ride_summary_stop_reason.dart';
@@ -42,6 +43,12 @@ class RideSummary {
 
     /// Until then it can be reported. Null when it cannot any more.
     this.reportUntil,
+
+    /// What whoever asks gave this ride. Never what they got.
+    this.myRating,
+
+    /// Until then it can be rated. Null when it cannot, or was.
+    this.rateUntil,
     this.additionalProperties = const {},
   });
 
@@ -104,6 +111,18 @@ class RideSummary {
                 ? null
                 : DateTime.parse(json["reportUntil"] as String).toUtc()
           : null,
+      myRating: json.containsKey("myRating")
+          ? json["myRating"] == null
+                ? null
+                : RideSummaryMyRating.fromJson(
+                    json["myRating"] as Map<String, Object?>,
+                  )
+          : null,
+      rateUntil: json.containsKey("rateUntil")
+          ? json["rateUntil"] == null
+                ? null
+                : DateTime.parse(json["rateUntil"] as String).toUtc()
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -154,6 +173,12 @@ class RideSummary {
   /// Until then it can be reported. Null when it cannot any more.
   final DateTime? reportUntil;
 
+  /// What whoever asks gave this ride. Never what they got.
+  final RideSummaryMyRating? myRating;
+
+  /// Until then it can be rated. Null when it cannot, or was.
+  final DateTime? rateUntil;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -173,6 +198,8 @@ class RideSummary {
     "commission",
     "report",
     "reportUntil",
+    "myRating",
+    "rateUntil",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -201,6 +228,9 @@ class RideSummary {
     if (this.report != null) "report": this.report?.toJson(),
     if (this.reportUntil != null)
       "reportUntil": this.reportUntil?.toUtc().toIso8601String(),
+    if (this.myRating != null) "myRating": this.myRating?.toJson(),
+    if (this.rateUntil != null)
+      "rateUntil": this.rateUntil?.toUtc().toIso8601String(),
   };
 }
 

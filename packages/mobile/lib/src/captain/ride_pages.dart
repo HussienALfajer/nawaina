@@ -6,6 +6,7 @@ import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../calls/call_button.dart';
 import '../cases/pieces.dart';
 import '../code_boxes.dart';
 import '../customer/phone.dart';
@@ -98,6 +99,7 @@ class GoPage extends StatelessWidget {
     required this.session,
     required this.ride,
     required this.onTalk,
+    required this.onCall,
     required this.onHelp,
     super.key,
   });
@@ -106,6 +108,9 @@ class GoPage extends StatelessWidget {
 
   /// To what the customer and the captain write to each other.
   final VoidCallback onTalk;
+
+  /// Rings at the customer.
+  final VoidCallback onCall;
   final VoidCallback onHelp;
 
   Future<void> _withdraw(BuildContext context) async {
@@ -202,13 +207,14 @@ class GoPage extends StatelessWidget {
             if (!hasLargeText(context)) cannot,
           ],
           children: [
+            if (session.calls.missedAt != null) MissedCall(session.calls, onCall: onCall),
             if (session.writing.ride.news case final news?)
               NewsCard(name: ride.name, count: news.count, text: news.text, onOpen: onTalk),
             ..._troubles(context, session),
             if (session.hasNewDestination) _NewDestination(session: session, ride: ride),
             StillToGo(session: session, ride: ride),
             Who(name: ride.name, more: Text(texts.nameWaitsAt(placeText(texts, ride.from)))),
-            if (session.writing.ride.isOpen) WriteButton(onPress: onTalk),
+            if (session.writing.ride.isOpen) CallOrWrite(onCall: onCall, onWrite: onTalk),
             if (ride.note case final note?) NoteOfCustomer(note),
             // What is read has to be seen beside the main button, and large letters leave little room.
             if (hasLargeText(context)) cannot,
@@ -225,6 +231,7 @@ class ArrivedPage extends StatefulWidget {
     required this.session,
     required this.ride,
     required this.onTalk,
+    required this.onCall,
     required this.onHelp,
     super.key,
   });
@@ -233,6 +240,9 @@ class ArrivedPage extends StatefulWidget {
 
   /// To what the customer and the captain write to each other.
   final VoidCallback onTalk;
+
+  /// Rings at the customer.
+  final VoidCallback onCall;
   final VoidCallback onHelp;
 
   @override
@@ -342,6 +352,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
         ],
         children: [
           if (!isLarge) one(title),
+          if (session.calls.missedAt != null) MissedCall(session.calls, onCall: widget.onCall),
           if (news != null)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,6 +410,7 @@ class RidingPage extends StatelessWidget {
     required this.session,
     required this.ride,
     required this.onTalk,
+    required this.onCall,
     required this.onHelp,
     super.key,
   });
@@ -407,6 +419,9 @@ class RidingPage extends StatelessWidget {
 
   /// To what the customer and the captain write to each other.
   final VoidCallback onTalk;
+
+  /// Rings at the customer.
+  final VoidCallback onCall;
   final VoidCallback onHelp;
 
   Future<void> _stop(BuildContext context) async {
@@ -478,6 +493,7 @@ class RidingPage extends StatelessWidget {
             if (!isLarge) stopped,
           ],
           children: [
+            if (session.calls.missedAt != null) MissedCall(session.calls, onCall: onCall),
             if (session.writing.ride.news case final news?)
               NewsCard(name: ride.name, count: news.count, text: news.text, onOpen: onTalk),
             if (ride.wrongCode == 'asked')

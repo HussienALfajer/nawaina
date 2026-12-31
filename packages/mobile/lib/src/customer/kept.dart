@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../calls/call_keeper.dart' show withoutCall;
 import '../cases/kept_cases.dart';
 import '../personal_shelf.dart';
 import '../safety/kept_alarm.dart';
@@ -149,7 +150,9 @@ class KeptCustomer implements Kept {
       _shelf.write(_rides, [for (final ride in rides = value.take(50).toList()) ride.toJson()]);
   Future<void> keepRide() => _shelf.write(
     _ride,
-    ride == null ? null : {'ride': ride!.json, 'ahead': ahead.inMilliseconds, 'withdrew': withdrew},
+    ride == null
+        ? null
+        : {'ride': withoutCall(ride!.json), 'ahead': ahead.inMilliseconds, 'withdrew': withdrew},
   );
   Future<void> keepOrder(SentOrder? value) => _shelf.write(_order, (order = value)?.json);
   Future<void> keepSuspension(CustomerSuspension? value) =>

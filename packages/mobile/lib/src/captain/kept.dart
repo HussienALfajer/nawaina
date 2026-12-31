@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show AboutCaptain, Home, Landmark, RideSummary;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../calls/call_keeper.dart' show withoutCall;
 import '../cases/kept_cases.dart';
 import '../customer/map_scene.dart';
 import '../personal_shelf.dart';
@@ -176,7 +177,7 @@ class KeptCaptain implements Kept {
     'workKey': workKey,
     'ahead': ahead.inMilliseconds,
     'closed': closedRide,
-    'ride': ride?.json,
+    'ride': ride == null ? null : withoutCall(ride!.json),
     'reached': reached == null
         ? null
         : {

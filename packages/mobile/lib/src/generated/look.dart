@@ -450,6 +450,9 @@ abstract final class LookSize {
   static const double noonLarge = 104;
   static const double noonWaiting = 74;
   static const double shutter = 82;
+  static const double callButton = 72;
+  static const double iconInCall = 32;
+  static const double callFace = 120;
   static const double noonOutline = 5;
   static const double seat = 72;
   static const double seatHeight = 52;
@@ -536,6 +539,8 @@ abstract final class LookMotion {
   static const readsLate = Duration(milliseconds: 5000);
   static const pulse = Duration(milliseconds: 2400);
   static const alarmRings = Duration(milliseconds: 1800);
+  static const callComes = Duration(milliseconds: 500);
+  static const callShakes = Duration(milliseconds: 1400);
 }
 
 /// How the noon fills, in the units of its drawing.
@@ -1719,6 +1724,34 @@ abstract final class LookIcons {
     ..cubicTo(6.7839, 20.72, 7.1912, 20.7791, 7.5475, 20.9565)
     ..cubicTo(8.8884, 21.6244, 10.4003, 22, 12, 22)
     ..close());
+
+  static final microphoneOff = LookShape(line: Path()
+    ..moveTo(12, 3)
+    ..arcToPoint(const Offset(8.5, 6.5), radius: const Radius.elliptical(3.5, 3.5), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(8.5, 11.5)
+    ..arcToPoint(const Offset(15.5, 11.5), radius: const Radius.elliptical(3.5, 3.5), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(15.5, 6.5)
+    ..arcToPoint(const Offset(12, 3), radius: const Radius.elliptical(3.5, 3.5), rotation: 0, largeArc: false, clockwise: false)
+    ..close()
+    ..moveTo(5, 11.5)
+    ..arcToPoint(const Offset(19, 11.5), radius: const Radius.elliptical(7, 7), rotation: 0, largeArc: false, clockwise: false)
+    ..moveTo(12, 18.5)
+    ..lineTo(12, 21)
+    ..moveTo(4, 4)
+    ..lineTo(20, 20));
+
+  static final microphone = LookShape(line: Path()
+    ..moveTo(12, 3)
+    ..arcToPoint(const Offset(8.5, 6.5), radius: const Radius.elliptical(3.5, 3.5), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(8.5, 11.5)
+    ..arcToPoint(const Offset(15.5, 11.5), radius: const Radius.elliptical(3.5, 3.5), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(15.5, 6.5)
+    ..arcToPoint(const Offset(12, 3), radius: const Radius.elliptical(3.5, 3.5), rotation: 0, largeArc: false, clockwise: false)
+    ..close()
+    ..moveTo(5, 11.5)
+    ..arcToPoint(const Offset(19, 11.5), radius: const Radius.elliptical(7, 7), rotation: 0, largeArc: false, clockwise: false)
+    ..moveTo(12, 18.5)
+    ..lineTo(12, 21));
 
   static final minus = LookShape(line: Path()
     ..moveTo(5, 12)

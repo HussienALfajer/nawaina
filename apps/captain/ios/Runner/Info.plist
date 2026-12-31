@@ -30,10 +30,13 @@
 	<string>لنرسل إليك أقرب الطلبات والشاشة مطفأة. نتوقف حين توقف العمل.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>لنرسل إليك أقرب الطلبات. نتوقف حين توقف العمل.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>لتتكلم مع الزبون داخل التطبيق. لا نسجّل المكالمات.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>لتختار صورة ورقة عندك.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>location</string>
 	</array>
 	<key>LSRequiresIPhoneOS</key>

@@ -15,6 +15,7 @@ class Pressable extends StatefulWidget {
     this.isChecked,
     this.isSelected,
     this.isTicked,
+    this.isOn,
     this.isWide = false,
     this.focusNode,
     super.key,
@@ -37,6 +38,9 @@ class Pressable extends StatefulWidget {
 
   /// For a box that is ticked or not.
   final bool? isTicked;
+
+  /// For something that stays pressed in, and goes with the next press.
+  final bool? isOn;
 
   /// Over the whole width of the screen: it gives way less to the finger.
   final bool isWide;
@@ -62,6 +66,7 @@ class _PressableState extends State<Pressable> {
       checked: widget.isChecked ?? widget.isTicked,
       inMutuallyExclusiveGroup: widget.isChecked == null ? null : true,
       selected: widget.isSelected,
+      toggled: widget.isOn,
       onTap: onPress,
       child: FocusableActionDetector(
         enabled: onPress != null,

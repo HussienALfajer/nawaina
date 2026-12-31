@@ -34,6 +34,11 @@ The phone is used in this slice alone (D-083). The lines of the slices before it
 | From | What to do, and what has to be seen | Waits for it |
 | --- | --- | --- |
 | S-025 | The call between two phones over mobile internet in Syria, before the rest of this slice is built | AC-1 here |
+| S-025 | A call in both directions between the two apps, on two phones, over mobile internet: how long until the first word, and how late the voice is. The customer's call starts at the ear and the screen goes dark there; the captain's starts on the loudspeaker. Put a headset in and take it out, with a cable and with Bluetooth, before and during the call. No echo with both on the loudspeaker | AC-8: the ear, the headsets |
+| S-025 | The captain's app behind another one and the phone locked and dark: it rings, shakes and shows who calls; on silent it only shakes. Answer from there. Lock the screen while talking, and the talk goes on | AC-9 |
+| S-025 | An ordinary call that comes in while the two talk: it is taken, and the page of our call closes on both. Refuse the microphone, call, allow it in the settings and come back | AC-9 |
+| S-025 | From Wi-Fi to mobile internet in the middle of a sentence, and a lift or a cellar for some seconds | nothing, AC-4 is proved with two emulators |
+| S-025 | The same first line on an iPhone. Nobody has run a call there yet | AC-8, AC-9 on the iPhone |
 | S-026 | A complaint written with the real keyboard, asked back and answered from the panel; the same without internet and with the app closed in between; a forgotten thing asked for with `pnpm try customer lose` while the captain is at work; the next ride with its discount: the cash that the captain reads, and the end of the ride with one hand | nothing, all are proved without a phone |
 | S-027 | On Android: sign in with two invented accounts on one phone, delete the app in between, and see both under one signal; a program that makes up places while a captain is at work, and the signal about it. On an iPhone the same, where the name of the phone changes when all our apps are deleted. Delete an account with the real buttons in both apps, also without internet, and sign in again with the same number; read «ماذا نحفظ ولماذا» with the largest text | nothing, all are proved without a phone; that the phone itself gives a lasting name and tells of a made up place is not |
 | S-024 | Two phones on one ride: write in both directions with the real keyboard open, the captain while driving; break the connection, write on both, and see the same conversation afterwards; a new message on the page of the ride; write to the team and get an answer from the panel; rate on the receipt with one hand | nothing, all are proved without a phone |
@@ -57,8 +62,31 @@ The phone is used in this slice alone (D-083). The lines of the slices before it
 - **The relay needs one open port.** Both sides meet inside it, so its own ports stay closed to the outside, and it refuses every other address, which is what AC-10 asks. A limit of 4 reservations per person looked too low, because a phone reserves once per network and way; the page used 16.
 
 - **The acceptance tests** were committed before the code: `21ad4d7`.
+- **Corrected in them afterwards:** a call was expected above the question whether somebody is in danger. It rings behind it now, as the arrival and a message stay behind it, because whoever calls may be the danger. The walk over the pages showed the sheet of the team where that without internet was meant, and it goes through the pages of the captain too.
+- **Tried with both apps on two emulators and a network between them and the relay** that can be changed during the call: see "Measured in the apps" below. An emulator has no earpiece, so the customer hears the loudspeaker there. Two apps on one phone cannot both have the microphone.
 - `CallEnd` has no name of its own in the API: the generator of the Dart client cannot read a named list of words that may be null.
 - `pnpm start` runs the relay too, with a new secret each time. For an emulator give `RELAY_PORT` and `RELAY_URL=turn:10.0.2.2:<port>`.
+
+### Measured in the apps
+
+Both apps on two emulators (Android 13) with our relay, 2026-12-31. The times are those of the server and of the two apps themselves; nobody can hear an emulator, so what it sounds like waits for the walk.
+
+| What | Seen |
+| --- | --- |
+| The other phone rings | 0.1 s after the press |
+| The voice after the answer | the line stands already; the first packets within the first second |
+| A good network | the phone holds 60 to 70 ms of sound back |
+| 300 ms, 8% lost, 64 kbit/s for 20 s | 6 and 8% filled in, 330 ms held back: about 0.7 to 0.8 s from mouth to ear by calculation, after 1.4 to 1.5 s in the trial |
+| Gone for 8 s | both read it after 2.5 to 4 s, and hear each other again within 1 s of the return |
+| Gone for longer | ended on both after 23 to 24 s, with «أعد الاتصال» and, when the panel holds a number, the team |
+| A network without UDP | connected over TCP 4 s after the press, before the voice was needed |
+| The app over there is ended | «تعذّر الوصول إلى أحمد» within 3 s, and a missed call when it is opened |
+| Both press at once | one call |
+| Refused; nobody answers | «لا يوجد رد»; after 46 s |
+| The app behind another one, and the phone dark | it rings, the screen comes on, and dark during the talk changes nothing |
+| An ordinary call that is taken | ours ends as `phone_call` |
+
+Two faults were found this way that no test had shown. A muted phone sent nothing at all, because the library stops the microphone with the track, and the other one read a lost network and would have ended the call after 20 seconds: `RealPhone` now mutes the microphone and sends silence. While the line was made anew the page said for some seconds that all was well (`line_health_test.dart` holds it now).
 
 ### The plan (T0)
 

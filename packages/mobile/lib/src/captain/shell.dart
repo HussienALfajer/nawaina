@@ -9,6 +9,8 @@ import 'package:nawaina_api_client/nawaina_api_client.dart'
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../calls/call_page.dart';
+import '../calls/call_ways.dart';
 import '../cases/complain_page.dart';
 import '../cases/complaint_page.dart';
 import '../customer/account_page.dart' show AboutAppPage, LicencesPage;
@@ -293,6 +295,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
 
   void _onSession() {
     if (!mounted) return;
+    _followCall();
     // Closed while nobody looked at its page: the red line goes away with it.
     if (_session.alarm.isClosed && !_showsHelp) return _session.alarm.forget();
     if (_showsHelp && !_session.alarm.isOpen && !_session.alarm.isClosed) _showsHelp = false;
@@ -339,7 +342,11 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
 
   /// The button of emergencies. During an open alarm it only leads to its page (AC-14 of S-023).
   Future<void> _help() async {
-    if (_session.alarm.isOpen || await askForHelp(context, _session)) _openHelp();
+    if (_session.alarm.isOpen) return _openHelp();
+    _asksHelp = true;
+    final hasCalled = await askForHelp(context, _session);
+    _asksHelp = false;
+    if (hasCalled) _openHelp();
   }
 
   void _openHelp() {
@@ -357,6 +364,20 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     });
     _session.alarm.forget();
   }
+
+  /// Somebody calls, or the call is over: a sheet would lie above its page, or asks about something that is past. Only
+  /// the question whether somebody is in danger stays.
+  void _followCall() {
+    final isOn = _session.calls.isOn;
+    if (isOn == _wasCalling) return;
+    _wasCalling = isOn;
+    if (isOn) FocusManager.instance.primaryFocus?.unfocus();
+    if (!_asksHelp) _closeSheets();
+  }
+
+  bool _wasCalling = false;
+  bool _asksHelp = false;
+  void _call() => unawaited(callOther(context, _session, onWrite: () => _talk(isOpen: true)));
 
   void _talk({required bool isOpen}) {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -755,10 +776,23 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         // It is only open as long as the ride is on.
         onTeam: () {},
         onBack: () => _talk(isOpen: false),
+        onCall: _call,
       ),
-      'go' => GoPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
-      'arrived' => ArrivedPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
-      'riding' => RidingPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
+      'go' => GoPage(session: session, ride: session.ride!, onTalk: talk, onCall: _call, onHelp: help),
+      'arrived' => ArrivedPage(
+        session: session,
+        ride: session.ride!,
+        onTalk: talk,
+        onCall: _call,
+        onHelp: help,
+      ),
+      'riding' => RidingPage(
+        session: session,
+        ride: session.ride!,
+        onTalk: talk,
+        onCall: _call,
+        onHelp: help,
+      ),
       'cash' => CashPage(session: session, ride: session.ride!, onHelp: help),
       'fin' => FinishedPage(
         session: session,
@@ -971,9 +1005,12 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
             _ => null,
           };
     return PopScope(
-      canPop: id == 'idle' || id == 'off' || id == 'stop' || id == 'prepare' || widget.isLeaving,
+      canPop:
+          _session.calls.stage == null && (id == 'idle' || id == 'off' || id == 'stop' || id == 'prepare') ||
+          widget.isLeaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (_session.calls.stage != null) return _session.calls.closePage();
         if (id == 'talk') return _talk(isOpen: false);
         if (_ofRide.contains(id)) return;
         if (id == 'sos') return _leaveHelp();
@@ -1014,6 +1051,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
                 newsAt: _session.writing.team.hasNews ? CaptainTab.help.index : null,
               ),
             ),
+            CallCover(_session, onWrite: () => _talk(isOpen: true)),
           ],
         ),
       ),

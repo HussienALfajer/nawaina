@@ -1,0 +1,118 @@
+// S-027, AC-12 and AC-13: whoever was suspended, left and comes back. Sentence 29 of what the owner approved.
+import { createHash } from 'node:crypto';
+import { fadi, openApplication, readApplication } from '@nawaina/test-environment/captains';
+import { comesBack, deleteAccount, leavingOf, rowsWith } from '@nawaina/test-environment/leaving';
+import { inventedNumber } from '@nawaina/test-environment/phones';
+import { good, newCaptain, order, orderNow, quoteFor } from '@nawaina/test-environment/rides';
+import {
+  DAY,
+  letItLook,
+  letTheWorldAge,
+  restoreCustomer,
+  suspendCustomer,
+  suspensionAt,
+} from '@nawaina/test-environment/signals';
+import { suspend } from '@nawaina/test-environment/working';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { type Leaving, startLeaving } from './world.ts';
+
+let world: Leaving;
+beforeAll(async () => {
+  world = await startLeaving();
+}, 120_000);
+afterAll(() => world?.close());
+
+const REASON = 'لم تدفع أجرة ثلاث رحلات.';
+/** Suspended, and then gone. */
+async function leaves(reason = REASON) {
+  const { nawaina, support } = world;
+  const customer = await comesBack(nawaina, inventedNumber());
+  expect((await suspendCustomer(nawaina, support, customer, reason)).status).toBe(204);
+  expect((await leavingOf(nawaina, customer)).isSuspended).toBe(true);
+  good(await deleteAccount(nawaina, customer));
+  return customer;
+}
+
+test('AC-12 the same number within a year is suspended with the old reason, another number is not', async () => {
+  const { nawaina, support } = world;
+  const { number } = await leaves();
+  await letTheWorldAge(nawaina, 364 * DAY);
+  const back = await comesBack(nawaina, number);
+  expect(back.isNew).toBe(true);
+  expect(await suspensionAt(nawaina, back)).toMatchObject({ reason: REASON });
+  const quote = good(await quoteFor(nawaina, back));
+  expect(await order(nawaina, back, quote.id)).toMatchObject({
+    ...{ status: 403, body: { code: 'account_suspended' } },
+  });
+  const other = await comesBack(nawaina, inventedNumber());
+  expect(await suspensionAt(nawaina, other)).toBeNull();
+  await orderNow(nawaina, other);
+  // The team can give the account back, and then it stays so, also after another deletion.
+  await restoreCustomer(nawaina, support, back);
+  good(await deleteAccount(nawaina, back));
+  expect(await suspensionAt(nawaina, await comesBack(nawaina, number))).toBeNull();
+});
+
+test('AC-12 the suspension ends a year after the first deletion, and deleting again does not extend it', async () => {
+  const { nawaina } = world;
+  const { number } = await leaves();
+  const kept = await leaves();
+  await letTheWorldAge(nawaina, 200 * DAY);
+  const back = await comesBack(nawaina, number);
+  expect(await suspensionAt(nawaina, back)).toMatchObject({ reason: REASON });
+  good(await deleteAccount(nawaina, back));
+  // Somebody who stays signed in is free on the same day.
+  const stays = await comesBack(nawaina, kept.number);
+  await letTheWorldAge(nawaina, 166 * DAY);
+  expect(await suspensionAt(nawaina, stays)).toBeNull();
+  await orderNow(nawaina, stays);
+  const free = await comesBack(nawaina, number);
+  expect(free.isNew).toBe(true);
+  expect(await suspensionAt(nawaina, free)).toBeNull();
+  await orderNow(nawaina, free);
+  // The mark itself is erased too, with the reason.
+  await letItLook(nawaina);
+  await expect
+    .poll(async () => (await rowsWith(nawaina, [REASON])).filter((row) => !row.startsWith('audit_log')), {
+      timeout: 20_000,
+    })
+    .toHaveLength(1);
+});
+
+test('AC-12 the reviewer reads the reason with an application of that number', async () => {
+  const { nawaina, reviewer } = world;
+  const { number } = await leaves('طلب رحلات ولم يخرج إليها.');
+  const { id } = await openApplication(nawaina, reviewer, { ...fadi(), number });
+  expect(JSON.stringify(await readApplication(nawaina, reviewer, id))).toContain('طلب رحلات ولم يخرج إليها.');
+  const { id: ordinary } = await openApplication(nawaina, reviewer, fadi());
+  expect(JSON.stringify(await readApplication(nawaina, reviewer, ordinary))).not.toContain('طلب رحلات');
+});
+
+test('AC-12 a suspended captain who leaves and applies again shows the old reason to the reviewer', async () => {
+  const { nawaina, reviewer } = world;
+  const captain = await newCaptain(nawaina);
+  expect((await suspend(nawaina, reviewer, captain, 'طلب مبلغًا فوق السعر.')).status).toBe(204);
+  good(await deleteAccount(nawaina, captain));
+  const { id } = await openApplication(nawaina, reviewer, { ...fadi(), number: captain.number });
+  expect(JSON.stringify(await readApplication(nawaina, reviewer, id))).toContain('طلب مبلغًا فوق السعر.');
+});
+
+test('AC-13 no plain mark of the number is kept: whoever has only the database tries all numbers in vain', async () => {
+  const { nawaina } = world;
+  const { number } = await leaves();
+  const written = [number, number.slice(1), `0${number.slice(4)}`, number.slice(4), `customer ${number}`];
+  const marks = written.flatMap((word) =>
+    ['md5', 'sha1', 'sha224', 'sha256', 'sha384', 'sha512'].flatMap((way) => {
+      const hash = createHash(way).update(word);
+      const digest = hash.digest();
+      return [digest.toString('hex'), digest.toString('base64'), digest.toString('base64url')];
+    }),
+  );
+  expect(await rowsWith(nawaina, [...marks, ...written])).toEqual([]);
+  // Past our code the row has a mark at all, as long as such a keyed one is.
+  const kept = await nawaina.query<{ length: number }>(
+    `select octet_length(fingerprint) as length from suspended_numbers`,
+  );
+  expect(kept.length).toBeGreaterThan(0);
+  for (const { length } of kept) expect(length).toBe(32);
+});

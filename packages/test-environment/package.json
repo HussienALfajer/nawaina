@@ -16,6 +16,7 @@
     "./city": "./acceptance/city.ts",
     "./commission": "./acceptance/commission.ts",
     "./corrections": "./acceptance/corrections.ts",
+    "./complaints": "./acceptance/complaints.ts",
     "./safety": "./acceptance/safety.ts",
     "./writing": "./acceptance/writing.ts",
     "./web-application": "./acceptance/web-application.ts"

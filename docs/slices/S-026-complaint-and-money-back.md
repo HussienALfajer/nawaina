@@ -1,6 +1,6 @@
 # S-026: A complaint is answered, and money taken wrongly comes back
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.4
 - **Features:** F016, F079
 - **Rules:** RIDE-33, RIDE-38, RIDE-40, MON-12, MON-13, MON-15, MON-19, MON-20, CAP-25, INV-3, INV-4
@@ -43,3 +43,30 @@ The tests of money that a discount could touch are looked at when S-024 has merg
 ## Notes
 
 - Postings use the corrections of S-022; read "Corrections by the team" in the M1.3 spec first.
+
+### Plan (T0)
+
+**Data and constraints.** Migration 0019, only added to:
+
+- `complaints`: one per ride and side by a unique constraint. A trigger refuses one on a ride that no captain accepted, that has not ended or that ended longer ago than `complaintDays`; an amount at or below the cash that was due; and every change of what somebody wrote. A decision is written once.
+- `lost_items` (one open per ride by a partial unique index) and `warnings` (words fixed, read once).
+- `ride_discounts`: written by the trigger that sees the first price of a ride, so no order can forget it; what is used is set once, by the end of the ride. A deferred trigger from both sides demands exactly the entry that the row says.
+- Ledger: account `customer_discount`, which a trigger keeps from falling below zero, and the kinds `discount_granted` and `discount_used`.
+- `corrections` gets the kinds `refund` and `refundBack`. The limit, the second person, refusing and withdrawing are the ones of M1.3 (MON-15).
+
+**How the discount of a running ride is held**, the part that is hard to change later:
+
+| | Post it with the order and give it back when the ride ends without use | Fix it beside the ride and post it once at the end (chosen) |
+| --- | --- | --- |
+| Cancelled, broken off, no car, a lower price | an entry back each time, and seven ends that could forget it | nothing was posted, so nothing can be forgotten |
+| What the ledger says during the ride | the discount is gone from the customer and is nobody's | still the customer's, which is true |
+| A refund that is taken back meanwhile | fails by itself, because the account is empty | has to look at what is fixed on the running ride, behind the lock of the customer |
+| The end of the ride | cannot fail | cannot fail, because of that look |
+
+**Locks.** Ride, offer, captain; then customer, complaint, correction; then the ledger's own accounts by kind and owner. An order takes the customer before it reads the discount, the end of a ride before it posts, and a refund too.
+
+**Order.** Server and its tests; the whole path once in the running application; panel; customer app; captain app; pictures and films; proof.
+
+**What could go wrong.** Money: a refund twice (unique per complaint, and the complaint closes in the same transaction); a ride that cannot end because its discount is gone (the look above); cash and discount rounded apart (whole tens, MON-3, checked by the database). Privacy: the name of the one who complains reaches the other side (no answer to a phone holds it); the chat of a ride read out of curiosity (only from an open or closed complaint on that ride, and the log is written first); a chat that is never erased (its time counts from the end of the complaint).
+
+**Undo.** Reverting the merge hides complaints and stops new discounts. Rides that carry one end by the triggers of the database, so nothing posted is lost; the migration stays.

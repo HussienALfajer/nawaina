@@ -4,7 +4,8 @@ enum BalanceLineTakesBackValue {
   topUp("topUp"),
   settlement("settlement"),
   payout("payout"),
-  commission("commission");
+  commission("commission"),
+  refund("refund");
 
   const BalanceLineTakesBackValue(this.value);
   final String value;
@@ -23,6 +24,9 @@ sealed class BalanceLineTakesBack {
   );
   static const commission = BalanceLineTakesBackKnown(
     BalanceLineTakesBackValue.commission,
+  );
+  static const refund = BalanceLineTakesBackKnown(
+    BalanceLineTakesBackValue.refund,
   );
   factory BalanceLineTakesBack.fromJson(Object? json) {
     if (!(json is String)) {

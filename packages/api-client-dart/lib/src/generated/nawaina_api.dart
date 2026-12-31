@@ -23,8 +23,10 @@ import 'exports.dart'
         LandmarkReviewClient,
         LogClient,
         MoneyClient,
+        PanelCaseClient,
         PanelChatClient,
         PhoneAlarmClient,
+        PhoneCaseClient,
         PhoneChatClient,
         PhoneSignInClient,
         RatingClient,
@@ -148,12 +150,22 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.PanelCaseClient panelCase = clients.PanelCaseClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.PanelChatClient panelChat = clients.PanelChatClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
   late final clients.PhoneAlarmClient phoneAlarm = clients.PhoneAlarmClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.PhoneCaseClient phoneCase = clients.PhoneCaseClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

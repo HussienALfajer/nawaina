@@ -15,6 +15,11 @@ type Props = {
   children?: ReactNode;
   go: TextId;
   isDanger?: boolean;
+  /** Whose words the own reason is, and how long it may be. */
+  own?: TextId;
+  most?: number;
+  /** What a refusal means here, when the usual words say too little. */
+  explain?: (failure: Failure) => ReactNode;
   missing?: ReactNode;
   isBusy: boolean;
   failure: Failure | undefined;
@@ -24,6 +29,7 @@ type Props = {
 /** One question in a sheet, with what it needs for an answer. */
 export function Question(props: Props) {
   const { text, reasons, named = [], children, go, isDanger = false, missing, isBusy, failure, onGo } = props;
+  const { own = 'ownWords', most, explain = failureText } = props;
   const [reason, setReason] = useState('');
   const online = useOnline();
   return (
@@ -34,12 +40,13 @@ export function Question(props: Props) {
       {reasons && (
         <Reasons
           choices={[...named, ...reasons.map((one) => textOf(one))]}
-          own="ownWords"
+          own={own}
+          most={most}
           reason={reason}
           onChange={setReason}
         />
       )}
-      {failure && <Notice kind="error">{failureText(failure)}</Notice>}
+      {failure && <Notice kind="error">{explain(failure)}</Notice>}
       <Button
         kind={isDanger ? 'danger' : 'main'}
         busy={isBusy}
@@ -58,7 +65,7 @@ type ReasonsProps = {
   choices: string[];
   /** Whose words they are, and who reads them. */
   own: TextId;
-  most?: number;
+  most?: number | undefined;
   reason: string;
   onChange: (reason: string) => void;
 };

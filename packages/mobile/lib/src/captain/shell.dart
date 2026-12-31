@@ -8,6 +8,8 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show CaptainMoneyHan
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/complain_page.dart';
+import '../cases/complaint_page.dart';
 import '../customer/account_page.dart' show AboutAppPage, LicencesPage;
 import '../customer/map_file.dart';
 import '../customer/phone.dart';
@@ -61,6 +63,18 @@ sealed class _Page {
 class _Before extends _Page {
   const _Before(this.ride) : super('sub:ride');
   final RideSummary ride;
+}
+
+/// What went wrong on a ride of before.
+class _Complain extends _Page {
+  const _Complain(this.ride, this.kind) : super('sub:ride:complain');
+  final RideSummary ride;
+  final String kind;
+}
+
+class _Case extends _Page {
+  const _Case(this.caseId) : super('sub:case:$caseId');
+  final String caseId;
 }
 
 class _Car extends _Page {
@@ -548,6 +562,17 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     _shown = _pageId;
   });
 
+  void _openCase(String id) => _open(_Case(id));
+
+  /// In the place of the page in front: back from there leads to the ride, not to what was sent.
+  void _instead(_Page page) => setState(() {
+    _isBack = false;
+    _stack
+      ..removeLast()
+      ..add(page);
+    _shown = _pageId;
+  });
+
   void _back() {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
@@ -704,9 +729,11 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           _open(const _Appeal());
         },
         onHelp: help,
+        onCase: _openCase,
       ),
       'idle' => IdlePage(
         session: session,
+        onCase: _openCase,
         onRides: openRides,
         onBalance: openBalance,
         onHelp: help,
@@ -714,6 +741,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       ),
       'off' => OffPage(
         session: session,
+        onCase: _openCase,
         after: _after,
         onRides: openRides,
         onCar: openCar,
@@ -748,6 +776,23 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         _Before(:final ride) => RideOfCaptain(
           session: session,
           ride: session.kept.rides.where((one) => one.id == ride.id).firstOrNull ?? ride,
+          onComplain: (kind) => _open(_Complain(ride, kind)),
+          onCase: _openCase,
+          onTeam: () => _open(const _Team()),
+          onBack: _back,
+        ),
+        _Complain(:final ride, :final kind) => ComplainPage(
+          who: session,
+          ride: ride,
+          kind: kind,
+          onSent: (made) => _instead(_Case(made.id)),
+          onBack: _back,
+        ),
+        _Case(:final caseId) => ComplaintPage(
+          who: session,
+          id: caseId,
+          onTeam: () => _open(const _Team()),
+          balance: session.purse.money == null ? null : signed(session.purse.money!.balance),
           onBack: _back,
         ),
         _Car() => CarPage(
@@ -784,7 +829,12 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           onDone: () => _photographed(page),
           onClose: _back,
         ),
-        _Balance() => BalancePage(session: session, onBack: _back, onHelp: () => _choose(CaptainTab.help)),
+        _Balance() => BalancePage(
+          session: session,
+          onBack: _back,
+          onHelp: () => _choose(CaptainTab.help),
+          onCase: _openCase,
+        ),
         _Earnings() => EarningsPage(session: session, onBack: _back),
         _Team() => TeamTalkPage(who: session, onBack: _back),
         _Stars() => OwnRatingPage(session: session, onBack: _back),

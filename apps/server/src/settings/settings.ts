@@ -105,6 +105,16 @@ export type Numbers = {
   ratingsShownFrom: number;
   /** Fewer new ones change no average, because one of them could be told from the jump. */
   ratingsPerChange: number;
+  /** How long after a ride somebody may complain about it or ask for a forgotten thing. */
+  complaintDays: number;
+  /** Until then we answer a complaint. */
+  complaintAnswerHours: number;
+  /** So long the other side has, once it is asked. */
+  otherSideHours: number;
+  /** After so long without an answer about a forgotten thing the team calls the captain. */
+  lostItemMinutes: number;
+  /** How long the chat of a ride is kept after the end of a complaint about it (D-077). */
+  chatDaysAfterComplaint: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -185,6 +195,11 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   ratingsForAverage: [10, 1_000],
   ratingsShownFrom: [1, 20],
   ratingsPerChange: [1, 20],
+  complaintDays: [1, 30],
+  complaintAnswerHours: [1, 168],
+  otherSideHours: [1, 72],
+  lostItemMinutes: [10, 1_440],
+  chatDaysAfterComplaint: [1, 365],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */

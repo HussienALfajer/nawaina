@@ -2,7 +2,10 @@
 
 import '../../about/models/ride_place.dart';
 import 'ride_summary_commission.dart';
+import 'ride_summary_complaint.dart';
+import 'ride_summary_discount.dart';
 import 'ride_summary_ended_by.dart';
+import 'ride_summary_lost_item.dart';
 import 'ride_summary_my_rating.dart';
 import 'ride_summary_report.dart';
 import 'ride_summary_state.dart';
@@ -49,6 +52,18 @@ class RideSummary {
 
     /// Until then it can be rated. Null when it cannot, or was.
     this.rateUntil,
+
+    /// Null without one. The commission is always that of the whole price.
+    this.discount,
+
+    /// Until then this person can complain about it, and a customer ask for a forgotten thing.
+    this.helpUntil,
+
+    /// The one that this person wrote.
+    this.complaint,
+
+    /// The last one of this ride.
+    this.lostItem,
     this.additionalProperties = const {},
   });
 
@@ -123,6 +138,32 @@ class RideSummary {
                 ? null
                 : DateTime.parse(json["rateUntil"] as String).toUtc()
           : null,
+      discount: json.containsKey("discount")
+          ? json["discount"] == null
+                ? null
+                : RideSummaryDiscount.fromJson(
+                    json["discount"] as Map<String, Object?>,
+                  )
+          : null,
+      helpUntil: json.containsKey("helpUntil")
+          ? json["helpUntil"] == null
+                ? null
+                : DateTime.parse(json["helpUntil"] as String).toUtc()
+          : null,
+      complaint: json.containsKey("complaint")
+          ? json["complaint"] == null
+                ? null
+                : RideSummaryComplaint.fromJson(
+                    json["complaint"] as Map<String, Object?>,
+                  )
+          : null,
+      lostItem: json.containsKey("lostItem")
+          ? json["lostItem"] == null
+                ? null
+                : RideSummaryLostItem.fromJson(
+                    json["lostItem"] as Map<String, Object?>,
+                  )
+          : null,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -179,6 +220,18 @@ class RideSummary {
   /// Until then it can be rated. Null when it cannot, or was.
   final DateTime? rateUntil;
 
+  /// Null without one. The commission is always that of the whole price.
+  final RideSummaryDiscount? discount;
+
+  /// Until then this person can complain about it, and a customer ask for a forgotten thing.
+  final DateTime? helpUntil;
+
+  /// The one that this person wrote.
+  final RideSummaryComplaint? complaint;
+
+  /// The last one of this ride.
+  final RideSummaryLostItem? lostItem;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -200,6 +253,10 @@ class RideSummary {
     "reportUntil",
     "myRating",
     "rateUntil",
+    "discount",
+    "helpUntil",
+    "complaint",
+    "lostItem",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -231,6 +288,11 @@ class RideSummary {
     if (this.myRating != null) "myRating": this.myRating?.toJson(),
     if (this.rateUntil != null)
       "rateUntil": this.rateUntil?.toUtc().toIso8601String(),
+    if (this.discount != null) "discount": this.discount?.toJson(),
+    if (this.helpUntil != null)
+      "helpUntil": this.helpUntil?.toUtc().toIso8601String(),
+    if (this.complaint != null) "complaint": this.complaint?.toJson(),
+    if (this.lostItem != null) "lostItem": this.lostItem?.toJson(),
   };
 }
 

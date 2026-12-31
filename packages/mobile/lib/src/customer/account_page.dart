@@ -6,9 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart'
     show AboutMe, ChangedCustomer, ChangedCustomerGender, NewCustomerGender, SavedPlace;
 
+import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/pieces.dart';
 import '../field.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -99,6 +101,8 @@ class AccountPage extends StatelessWidget {
               ),
             ),
           ),
+          if (session.cases.discount case final discount when discount > 0)
+            one(DiscountCard(title: texts.yourDiscountIs(amount(discount)), text: texts.yourDiscountWhat)),
           one(
             Group(
               children: [

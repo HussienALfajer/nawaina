@@ -255,7 +255,6 @@ class WaitingLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final ink = LookColours.day.onBrand;
     return LineComes(
       child: EverySecond(
         builder: (context) {
@@ -265,44 +264,11 @@ class WaitingLine extends StatelessWidget {
               ? texts.didYouReceiveAmount(amount(one.amount))
               : texts.didYouPayAmount(amount(one.amount));
           final text = texts.waitsForYou(timeLeft(texts, one.endsAt.difference(session.now)));
-          const corners = BorderRadius.all(LookCorner.card);
-          return Pressable(
-            label: [title, text].join(texts.comma),
+          return YellowTile(
+            icon: LookIcons.wallet,
+            title: title,
+            text: text,
             onPress: session.purse.askAgain,
-            isWide: true,
-            corners: corners,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: LookSize.row),
-              padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.close),
-              decoration: BoxDecoration(color: LookColours.day.brandPale, borderRadius: corners),
-              child: Row(
-                spacing: LookSpace.close,
-                children: [
-                  // Large letters need its room.
-                  if (!hasLargeText(context))
-                    Container(
-                      width: 42,
-                      height: 42,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: ink,
-                        borderRadius: const BorderRadius.all(LookCorner.tile),
-                      ),
-                      child: LookIcon(LookIcons.wallet, colour: LookColours.day.brand),
-                    ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: LookType.strong.copyWith(color: ink)),
-                        Text(text, style: LookType.small.copyWith(color: ink)),
-                      ],
-                    ),
-                  ),
-                  LookIcon(LookIcons.onward, colour: ink, size: 20, line: 2.5),
-                ],
-              ),
-            ),
           );
         },
       ),

@@ -15,6 +15,7 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useSta
 import { flushSync } from 'react-dom';
 import { goTo, useAddress } from './address.ts';
 import { AlarmBars, AlarmsProvider, useOpenAlarms } from './alarms.tsx';
+import { ComplaintsProvider, useAskedComplaints } from './complaints.ts';
 import { ConversationsProvider, useAskedConversations } from './conversations.ts';
 import { countOf, DecisionsProvider, useAskedDecisions } from './decisions.ts';
 import { type Page, pagesOf } from './pages.ts';
@@ -43,6 +44,8 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
   const alarms = useOpenAlarms(person, onEnded);
   const conversations = useAskedConversations(person, onEnded);
   const unanswered = conversations.data?.waiting ?? 0;
+  const complaints = useAskedComplaints(person, onEnded);
+  const undecided = complaints.data?.waiting ?? 0;
   const { say, toast } = useToast();
   const page =
     pages.find(({ path, Ones }) => path === pathname || (Ones && pathname.startsWith(`${path}/`))) ??
@@ -100,6 +103,7 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
         <b className="count waiting alarm">{alarms.open.length}</b>
       )}
       {one.path === '/conversations' && unanswered > 0 && <b className="count waiting">{unanswered}</b>}
+      {one.path === '/complaints' && undecided > 0 && <b className="count waiting">{undecided}</b>}
       {one.path === '/money' && waiting > 0 && <b className="count waiting">{waiting}</b>}
     </button>
   );
@@ -162,12 +166,16 @@ export function Frame({ person, onLeave, isLeaving, problem, onEnded }: Props) {
             {problem && <Notice kind="error">{problem}</Notice>}
             {One && page ? (
               <DecisionsProvider value={decisions}>
-                <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
+                <ComplaintsProvider value={complaints}>
+                  <One.Content id={id} onTitle={onTitle} onEnded={onEnded} person={person} />
+                </ComplaintsProvider>
               </DecisionsProvider>
             ) : page ? (
               <DecisionsProvider value={decisions}>
                 <ConversationsProvider value={conversations}>
-                  <page.Content onEnded={onEnded} person={person} />
+                  <ComplaintsProvider value={complaints}>
+                    <page.Content onEnded={onEnded} person={person} />
+                  </ComplaintsProvider>
                 </ConversationsProvider>
               </DecisionsProvider>
             ) : (

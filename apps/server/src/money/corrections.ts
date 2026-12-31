@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { hidden } from '../captains/shapes.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
-import { postManualAdjustment, postReversal, toAmount } from '../ledger/ledger.ts';
+import { postDiscountGrant, postManualAdjustment, postReversal, toAmount } from '../ledger/ledger.ts';
 import { lockRide } from '../rides/ride.ts';
 import { numberOf, Words } from '../rides/shapes.ts';
 import { settingAt } from '../settings/settings.ts';
@@ -24,8 +24,10 @@ export const Correction = z
   .object({
     id: z.uuid(),
     kind: z
-      .enum(['amount', 'topUp', 'settlement', 'payout', 'commission'])
-      .describe('`amount`: by hand. Everything else is what is taken back.'),
+      .enum(['amount', 'topUp', 'settlement', 'payout', 'commission', 'refund', 'refundBack'])
+      .describe(
+        '`amount`: by hand. `refund`: what a complaint gives back to a customer, and `refundBack` takes that back. Everything else is what is taken back.',
+      ),
     amount: Money.describe('Above zero the captain gets it, or the agent owes it again.'),
     reason: z.string(),
     by: One.meta({ id: 'CorrectionBy' }),
@@ -36,8 +38,9 @@ export const Correction = z
       .object({ id: z.uuid(), number: z.string() })
       .meta({ id: 'CorrectionRide' })
       .nullable()
-      .describe('Whose commission is given back.'),
+      .describe('Whose commission is given back, or about which somebody complained.'),
     handoverId: z.uuid().nullable(),
+    complaint: z.object({ id: z.uuid(), number: z.string() }).meta({ id: 'CorrectionComplaint' }).nullable(),
   })
   .meta({ id: 'Correction' });
 export type Correction = z.infer<typeof Correction>;
@@ -54,18 +57,20 @@ export type Closed = z.infer<typeof Closed>;
 
 /** 100,000 SYP: only against a typing error. The second person is what protects. */
 const MOST = 100_000_00;
+const Reason = Words(200);
 export const NewCorrection = z
   .object({
     captainId: z.uuid().optional().describe('With `amount`.'),
     amount: z.int().min(-MOST).max(MOST).optional().describe('In minor units. Below zero it is taken away.'),
     handoverId: z.uuid().optional().describe('A top-up, a settlement or a payout to take back whole.'),
     rideId: z.uuid().optional().describe('A ride with a mark, whose commission is given back.'),
-    reason: Words(200).describe('The captain and the agent read it.'),
+    complaintId: z.uuid().optional().describe('A complaint whose refund was wrong and is taken back.'),
+    reason: Reason.describe('The captain and the agent read it.'),
   })
-  .refine(({ captainId, amount, handoverId, rideId }) => {
-    const about = [captainId, handoverId, rideId].filter((one) => one !== undefined).length;
+  .refine(({ captainId, amount, handoverId, rideId, complaintId }) => {
+    const about = [captainId, handoverId, rideId, complaintId].filter((one) => one !== undefined).length;
     return about === 1 && (captainId === undefined) === !amount;
-  }, 'It is about one thing: an amount for a captain, a hand-over or a ride')
+  }, 'It is about one thing: an amount for a captain, a hand-over, a ride or a complaint')
   .meta({ id: 'NewCorrection' });
 export type NewCorrection = z.infer<typeof NewCorrection>;
 
@@ -75,8 +80,26 @@ const notFound = (title: string) => new ProblemError(404, 'not_found', title);
 
 /** Posts at once when one person may do that much, and waits for a second one otherwise. */
 export async function ask(trx: Trx, asked: NewCorrection, person: Person): Promise<Closed> {
-  const about = await wanted(trx, asked, person);
-  const { id, subject } = await write(trx, about, asked.reason, person);
+  return correct(trx, await wanted(trx, asked, person), asked.reason, person);
+}
+
+/** Of a complaint of a customer: what they paid more than was due. The database closes the complaint with it (MON-20). */
+export async function refund(
+  trx: Trx,
+  { complaintId, paid, reason }: { complaintId: string; paid: number; reason: string },
+  person: Person,
+): Promise<Closed> {
+  await findComplaint(trx, complaintId);
+  return correct(trx, { kind: 'refund', complaint_id: complaintId, confirmed: paid }, reason, person);
+}
+
+async function findComplaint(trx: Trx, id: string): Promise<void> {
+  const found = await trx.selectFrom('complaints').select('id').where('id', '=', id).executeTakeFirst();
+  if (!found) throw notFound('There is no such complaint');
+}
+
+async function correct(trx: Trx, about: About, reason: string, person: Person): Promise<Closed> {
+  const { id, subject } = await write(trx, about, reason, person);
   const state = await postOrWait(trx, id, person);
   const action = state === 'posted' ? 'correction_made' : 'correction_asked';
   await writeLog(trx, { action, subject, new: { correction: id }, ...by(person) });
@@ -86,7 +109,9 @@ export async function ask(trx: Trx, asked: NewCorrection, person: Person): Promi
 type About =
   | { kind: 'amount'; captain_id: string; amount: number }
   | { kind: 'handover'; handover_id: string }
-  | { kind: 'commission'; ride_id: string };
+  | { kind: 'commission'; ride_id: string }
+  | { kind: 'refund'; complaint_id: string; confirmed: number }
+  | { kind: 'refund_back'; complaint_id: string };
 
 async function wanted(trx: Trx, asked: NewCorrection, person: Person): Promise<About> {
   if (asked.rideId) {
@@ -100,6 +125,10 @@ async function wanted(trx: Trx, asked: NewCorrection, person: Person): Promise<A
     // What a captain reported is decided as a report, with a yes or with words.
     if (!isMarked) throw new ProblemError(409, 'transition_refused', 'This ride carries no mark');
     return { kind: 'commission', ride_id: asked.rideId };
+  }
+  if (asked.complaintId) {
+    await findComplaint(trx, asked.complaintId);
+    return { kind: 'refund_back', complaint_id: asked.complaintId };
   }
   if (asked.handoverId) {
     const found = await trx
@@ -170,10 +199,27 @@ async function post(trx: Trx, id: string, closedBy: string): Promise<void> {
     );
     return;
   }
+  if (row.kind === 'refund') {
+    const { customer_id } = await trx
+      .selectFrom('complaints')
+      .select('customer_id')
+      .where('id', '=', row.complaint_id as string)
+      .executeTakeFirstOrThrow();
+    const people = { captainId: row.captain_id as string, customerId: customer_id };
+    const about = { supportCaseId: id, amount: -toAmount(row.amount), supportId, reason };
+    await postDiscountGrant(trx, { key: id }, { ...people, ...about, ...approver });
+    return;
+  }
   const entries = await trx
     .selectFrom('ledger_entries')
     .select('id')
-    .where('source_id', '=', (row.handover_id ?? row.ride_id) as string)
+    .where(
+      'source_id',
+      '=',
+      row.handover_id ?? row.ride_id ?? (await refundOf(trx, row.complaint_id as string)),
+    )
+    // What a discount brought the captain stays with them.
+    .where('kind', '<>', 'discount_used')
     .orderBy('position')
     .execute();
   const source = { type: 'support_case', id } as const;
@@ -184,6 +230,18 @@ async function post(trx: Trx, id: string, closedBy: string): Promise<void> {
       { entryId: entry.id, source, maker: { supportId }, reason, ...approver },
     );
   }
+}
+
+/** The correction under which this complaint gave something back. */
+async function refundOf(trx: Trx, complaintId: string): Promise<string> {
+  const { id } = await trx
+    .selectFrom('corrections')
+    .select('id')
+    .where('complaint_id', '=', complaintId)
+    .where('kind', '=', 'refund')
+    .where('state', '=', 'posted')
+    .executeTakeFirstOrThrow();
+  return id;
 }
 
 /** The ride before the correction, and the correction as it stands behind its lock. */
@@ -348,6 +406,8 @@ const WaitingReport = z
         number: z.string(),
         to: z.string().nullable(),
         price: Money,
+        discount: Money.describe('What the ride used of a discount.'),
+        cashDue: Money.describe('The price less the discount: what the amount is compared with.'),
         received: Money.describe('What the captain confirmed when the ride ended.'),
       })
       .meta({ id: 'ReportedRide' }),
@@ -379,10 +439,11 @@ export async function waitingCorrections(
     .leftJoin('captains as k', 'k.id', 'c.captain_id')
     .leftJoin('agents as g', 'g.id', 'c.agent_id')
     .leftJoin('cash_handovers as h', 'h.id', 'c.handover_id')
-    .leftJoin('rides as r', 'r.id', 'c.ride_id')
+    .leftJoin('complaints as x', 'x.id', 'c.complaint_id')
+    .leftJoin('rides as r', (join) => join.on('r.id', '=', sql<string>`coalesce(c.ride_id, x.ride_id)`))
     .select(['c.id', 'c.kind', 'c.amount', 'c.reason', 'c.asked_at', 'c.asked_by', 's.name'])
     .select(['c.captain_id', 'k.first_name', 'k.last_name', 'c.agent_id', 'g.shop', 'h.kind as handed'])
-    .select(['c.handover_id', 'c.ride_id', 'r.number'])
+    .select(['c.handover_id', 'r.id as ride_id', 'r.number', 'c.complaint_id', 'x.number as complaint'])
     .where('c.state', '=', about.refusedTo ? 'refused' : 'waiting')
     .$if(about.refusedTo !== undefined, (query) =>
       query
@@ -398,7 +459,7 @@ export async function waitingCorrections(
     .orderBy('c.asked_at')
     .execute();
   return rows.map((row) => ({
-    ...{ id: row.id, kind: row.handed ? KIND[row.handed as keyof typeof KIND] : (row.kind as 'amount') },
+    ...{ id: row.id, kind: KIND[(row.handed ?? row.kind) as keyof typeof KIND] ?? (row.kind as 'amount') },
     ...{ amount: toAmount(row.amount), reason: row.reason, at: row.asked_at.toISOString() },
     by: { id: row.asked_by, name: row.name },
     captain: row.captain_id
@@ -407,9 +468,12 @@ export async function waitingCorrections(
     agent: row.agent_id && !about.withoutAgents ? { id: row.agent_id, name: row.shop ?? '' } : null,
     ride: row.ride_id ? { id: row.ride_id, number: numberOf(row.number ?? '') } : null,
     handoverId: row.handover_id,
+    complaint: row.complaint_id ? { id: row.complaint_id, number: `S-${row.complaint}` } : null,
   }));
 }
-const KIND = { top_up: 'topUp', settlement: 'settlement', payout: 'payout' } as const;
+const KIND = {
+  ...({ top_up: 'topUp', settlement: 'settlement', payout: 'payout', refund_back: 'refundBack' } as const),
+};
 
 export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisions> {
   const seesAgents = await may(db, person.role, 'readMoney');
@@ -425,9 +489,8 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
       .select(['k.id as captain_id', 'k.first_name', 'k.last_name', 'c.first_name as customer'])
       .select(sql<string>`right(c.number, 3)`.as('ends'))
       .select([
-        sql<string>`(select price from ride_prices where ride_id = r.id order by id desc limit 1)`.as(
-          'price',
-        ),
+        sql<string>`price_of(r.id)`.as('price'),
+        sql<string>`cash_due(r.id)`.as('due'),
         sql<string>`coalesce((select m.amount from ride_commissions m
           where m.ride_id = r.id and commission_entry_of(r.id) is not null), 0)`.as('commission'),
         sql<string>`left_alone('captain_balance', k.id, ${person.id})`.as('alone'),
@@ -443,6 +506,7 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
       ...{ id: row.id, at: row.reported_at.toISOString(), amount: toAmount(row.amount) },
       ride: {
         ...{ id: row.ride_id, number: numberOf(row.number), to: row.to_name, price: toAmount(row.price) },
+        ...{ cashDue: toAmount(row.due), discount: toAmount(row.price) - toAmount(row.due) },
         received: toAmount(row.received ?? '0'),
       },
       commission: toAmount(row.commission),

@@ -9,6 +9,12 @@ class ReportedRide {
     /// In minor units.
     required this.price,
 
+    /// What the ride used of a discount.
+    required this.discount,
+
+    /// The price less the discount: what the amount is compared with.
+    required this.cashDue,
+
     /// What the captain confirmed when the ride ended.
     required this.received,
     this.additionalProperties = const {},
@@ -23,6 +29,8 @@ class ReportedRide {
       number: json["number"] as String,
       to: json["to"] as String?,
       price: _readJsonInteger(json["price"]),
+      discount: _readJsonInteger(json["discount"]),
+      cashDue: _readJsonInteger(json["cashDue"]),
       received: _readJsonInteger(json["received"]),
       additionalProperties: {
         for (final entry in json.entries)
@@ -40,10 +48,24 @@ class ReportedRide {
   /// In minor units.
   final int price;
 
+  /// What the ride used of a discount.
+  final int discount;
+
+  /// The price less the discount: what the amount is compared with.
+  final int cashDue;
+
   /// What the captain confirmed when the ride ended.
   final int received;
 
-  static const _knownKeys = <String>{"id", "number", "to", "price", "received"};
+  static const _knownKeys = <String>{
+    "id",
+    "number",
+    "to",
+    "price",
+    "discount",
+    "cashDue",
+    "received",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -54,6 +76,8 @@ class ReportedRide {
     "number": this.number,
     "to": this.to,
     "price": this.price,
+    "discount": this.discount,
+    "cashDue": this.cashDue,
     "received": this.received,
   };
 }

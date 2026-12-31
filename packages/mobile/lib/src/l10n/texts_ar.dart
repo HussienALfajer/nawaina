@@ -4576,4 +4576,621 @@ class TextsAr extends Texts {
     );
     return 'يظهر بعد $_temp0';
   }
+
+  @override
+  String complaintTitle(String number) {
+    return 'شكوى $number';
+  }
+
+  @override
+  String get kindPaidMore => 'دفعت أكثر من السعر';
+
+  @override
+  String get kindCaptainRude => 'الكابتن لم يكن لائقًا';
+
+  @override
+  String get kindDriving => 'الطريق أو القيادة';
+
+  @override
+  String get kindOther => 'شيء آخر';
+
+  @override
+  String get kindNotPaid => 'لم يدفع كاملًا';
+
+  @override
+  String get kindBehaviour => 'تعامل الزبون';
+
+  @override
+  String get kindDamage => 'ضرر في السيارة';
+
+  @override
+  String get notPaidWhat => 'تعود إليك العمولة بعد أن نتأكد';
+
+  @override
+  String get whatProblem => 'ما المشكلة؟';
+
+  @override
+  String get problemWithRide => 'عندي مشكلة في هذه الرحلة';
+
+  @override
+  String get problemOfCustomer => 'السعر أو الكابتن أو الطريق';
+
+  @override
+  String get problemOfCaptain => 'المبلغ أو الزبون أو السيارة';
+
+  @override
+  String get writeWhatHappened => 'اكتب ماذا حدث';
+
+  @override
+  String howMuchPaidTo(String name) {
+    return 'كم دفعت لـ$name؟';
+  }
+
+  @override
+  String get writeHowMuch => 'اكتب كم دفعت';
+
+  @override
+  String get notMoreThanDue => 'المبلغ ليس أكثر من المطلوب';
+
+  @override
+  String get yourDiscount => 'خصمك';
+
+  @override
+  String get cashDueWas => 'كان عليك نقدًا';
+
+  @override
+  String get nothingWasDue => 'لم يكن عليك شيء';
+
+  @override
+  String get youPaidMore => 'دفعت زيادة';
+
+  @override
+  String notAboveDue(String amount) {
+    return 'كان عليك $amount نقدًا، وما كتبته ليس أكثر منها. إن كانت المشكلة في شيء آخر، ارجع واختره.';
+  }
+
+  @override
+  String get endsWithZero => 'اكتب مبلغًا ينتهي بصفر.';
+
+  @override
+  String get whatDidHeSay => 'ماذا قال لك؟ (اختياري)';
+
+  @override
+  String get whoReadsComplaint =>
+      'يقرؤها فريق نوينا، ويسأل الكابتن عن رأيه. لا يظهر له اسمك، لكنه يعرف الرحلة.';
+
+  @override
+  String get whoReadsProblem => 'يقرؤها فريق نوينا. ربما نسأل الزبون عن رأيه، بلا رقمك.';
+
+  @override
+  String get sendComplaint => 'أرسل الشكوى';
+
+  @override
+  String get sendProblem => 'أرسل';
+
+  @override
+  String get complaintTooLate => 'انتهى وقت الشكوى عن هذه الرحلة. اكتب لفريق نوينا، ونساعدك.';
+
+  @override
+  String get complaintNotNow => 'لا تستطيع أن تشتكي من هذه الرحلة. اكتب لفريق نوينا، ونساعدك.';
+
+  @override
+  String yourComplaint(String number) {
+    return 'شكواك $number';
+  }
+
+  @override
+  String get complaintAnswered => 'وصل جوابنا، اقرأه';
+
+  @override
+  String complaintIsLooked(String when) {
+    return 'نراجعها، ونجيبك قبل $when';
+  }
+
+  @override
+  String get complaintIsLate => 'تأخرنا عليك، وهي الآن عند المالك';
+
+  @override
+  String problemArrived(String number) {
+    return 'وصلت مشكلتك، رقمها $number';
+  }
+
+  @override
+  String problemAnswerBy(String when) {
+    return 'نجيبك هنا قبل $when.';
+  }
+
+  @override
+  String discountMade(String amount) {
+    return 'صار لك خصم $amount';
+  }
+
+  @override
+  String get discountMadeWhat => 'تدفع أقل بهذا المبلغ في رحلتك القادمة. نطبّقه وحدنا، ولا ينتهي.';
+
+  @override
+  String get weClosedIt => 'أغلقنا الشكوى';
+
+  @override
+  String discountUndone(String amount) {
+    return 'ألغينا خصم $amount';
+  }
+
+  @override
+  String get weAreLate => 'تأخرنا عليك';
+
+  @override
+  String weAreLateWhat(String when) {
+    return 'وعدناك بجواب قبل $when ولم نفِ. شكواك الآن عند المالك.';
+  }
+
+  @override
+  String get weLookAtIt => 'نراجع شكواك';
+
+  @override
+  String weAnswerBy(String when) {
+    return 'نجيبك قبل $when.';
+  }
+
+  @override
+  String get stepArrived => 'وصلت شكواك';
+
+  @override
+  String get stepAsked => 'سألنا الكابتن';
+
+  @override
+  String get stepAnswer => 'جوابنا';
+
+  @override
+  String paidSoMuch(String amount) {
+    return 'دفعت $amount';
+  }
+
+  @override
+  String get notHappenedYet => 'لم يحدث بعد';
+
+  @override
+  String get theyAnswered => 'أجاب، وقرأنا جوابه';
+
+  @override
+  String get noAnswerInTime => 'لم يصلنا جوابه في الوقت';
+
+  @override
+  String get notAsked => 'لم نحتج إلى سؤاله';
+
+  @override
+  String waitForAnswer(String when) {
+    return 'ننتظر جوابه حتى $when';
+  }
+
+  @override
+  String get weApologise => 'نعتذر منك.';
+
+  @override
+  String get addSomething => 'أضف شيئًا';
+
+  @override
+  String get disagree => 'لا أوافق على الجواب';
+
+  @override
+  String get disagreeShort => 'لا أوافق';
+
+  @override
+  String get orderWithDiscount => 'اطلب رحلة بالخصم';
+
+  @override
+  String get askAboutRide => 'نسألك عن رحلة';
+
+  @override
+  String askAboutRideNumber(String number) {
+    return 'نسألك عن رحلة $number';
+  }
+
+  @override
+  String answerBefore(String when) {
+    return 'أجب قبل $when';
+  }
+
+  @override
+  String captainWroteUs(String kind) {
+    return 'كتب لنا الكابتن: $kind';
+  }
+
+  @override
+  String customerSaidPaid(String amount) {
+    return 'قال الزبون إنه دفع $amount';
+  }
+
+  @override
+  String get hearYouFirst => 'ماذا حدث؟ نسمع منك قبل أن نقرر أي شيء.';
+
+  @override
+  String get inYourWords => 'اكتب بكلماتك';
+
+  @override
+  String get orInYourWords => 'أو اكتب بكلماتك';
+
+  @override
+  String gotOnly(String amount) {
+    return 'استلمت $amount فقط';
+  }
+
+  @override
+  String get gotNothing => 'لم أستلم شيئًا';
+
+  @override
+  String get askedForMore => 'نعم، طلبت زيادة';
+
+  @override
+  String get chooseOrWrite => 'اختر جوابًا أو اكتبه';
+
+  @override
+  String get sendMyAnswer => 'أرسل جوابي';
+
+  @override
+  String timeToAnswer(String when) {
+    return 'أمامك حتى $when. بعدها نقرر بما عندنا.';
+  }
+
+  @override
+  String get answerArrived => 'وصل جوابك';
+
+  @override
+  String get answerOfCustomerWhat => 'شكرًا لك. نكتب لك إن احتجنا إلى شيء آخر.';
+
+  @override
+  String get answerOfCaptainWhat => 'نقرأ ما قلتماه، ثم نخبرك بالقرار هنا.';
+
+  @override
+  String get answerTooLate => 'انتهى وقت الجواب، ونقرر بما عندنا. إن كان عندك شيء مهم، اكتب لفريق نوينا.';
+
+  @override
+  String get decidedBefore => 'قررنا في هذه الشكوى قبل أن يصل جوابك. إن كان عندك شيء مهم، اكتب لفريق نوينا.';
+
+  @override
+  String deductedFromYou(String amount) {
+    return 'خصمنا $amount من رصيدك';
+  }
+
+  @override
+  String deductedNotice(String amount) {
+    return 'خصمنا $amount من رصيدك، وأعدناها إلى زبون.';
+  }
+
+  @override
+  String get readReason => 'اقرأ السبب';
+
+  @override
+  String get closedNothing => 'أُغلقت بلا أي إجراء';
+
+  @override
+  String closedNothingNotice(String number) {
+    return 'أغلقنا شكوى عن رحلة $number بلا أي إجراء.';
+  }
+
+  @override
+  String problemAnswered(String number) {
+    return 'وصل جوابنا عن مشكلتك $number.';
+  }
+
+  @override
+  String get returnedAsDiscount => 'أعدنا الزيادة إلى الزبون خصمًا في رحلته القادمة.';
+
+  @override
+  String get nothingChanged => 'لم يتغير شيء في رصيدك ولا في حسابك.';
+
+  @override
+  String backToYou(String amount) {
+    return 'أعدنا $amount إلى رصيدك';
+  }
+
+  @override
+  String get hadToPayCash => 'كان عليه نقدًا';
+
+  @override
+  String get customerSaidHePaid => 'قال الزبون إنه دفع';
+
+  @override
+  String get weConfirmed => 'المبلغ الذي أكدناه';
+
+  @override
+  String get yourAnswer => 'جوابك';
+
+  @override
+  String get warningFromTeam => 'تنبيه من فريق نوينا';
+
+  @override
+  String get readBeforeNext => 'اقرأه قبل رحلتك القادمة';
+
+  @override
+  String warningBy(String name, String when, String number) {
+    return 'من $name، $when، عن رحلة $number.';
+  }
+
+  @override
+  String get iReadIt => 'قرأته';
+
+  @override
+  String get forgotInCar => 'نسيت شيئًا في السيارة';
+
+  @override
+  String get askCaptainNow => 'نسأل الكابتن الآن';
+
+  @override
+  String get forgotTitle => 'نسيت شيئًا';
+
+  @override
+  String get whatForgot => 'ماذا نسيت؟';
+
+  @override
+  String get forgotExample => 'حقيبة سوداء، في المقعد الخلفي';
+
+  @override
+  String questionReaches(String name) {
+    return 'يصل سؤالك إلى $name فورًا، بلا رقمك.';
+  }
+
+  @override
+  String get writeWhatForgot => 'اكتب ماذا نسيت';
+
+  @override
+  String get askTheCaptain => 'اسأل الكابتن';
+
+  @override
+  String lostAsked(String name) {
+    return 'سألنا $name عمّا نسيته';
+  }
+
+  @override
+  String lostAskedWhat(String when) {
+    return 'نخبرك هنا حين يجيب. إن لم يجب قبل $when، يتصل به فريقنا.';
+  }
+
+  @override
+  String lostFound(String name) {
+    return 'وجد $name ما نسيته';
+  }
+
+  @override
+  String get lostFoundWhat => 'هو محفوظ عنده. يتصل بك فريق نوينا لترتيب التسليم.';
+
+  @override
+  String lostNotFound(String name) {
+    return 'لم يجد $name ما نسيته';
+  }
+
+  @override
+  String get lostNotFoundWhat => 'بحث في السيارة ولم يجد شيئًا. إن تذكرت مكانًا آخر، اكتب لنا.';
+
+  @override
+  String lostLate(String name) {
+    return 'لم يجب $name بعد';
+  }
+
+  @override
+  String get lostLateWhat => 'يتصل به فريقنا الآن، ثم نخبرك.';
+
+  @override
+  String get lostReturned => 'استلمت ما نسيته';
+
+  @override
+  String get lostReturnedWhat => 'سعدنا بأنه عاد إليك.';
+
+  @override
+  String get writeToUs => 'اكتب لنا';
+
+  @override
+  String quoted(String words) {
+    return '«$words»';
+  }
+
+  @override
+  String forgotInYourCar(String name) {
+    return 'نسي $name شيئًا في سيارتك';
+  }
+
+  @override
+  String forgotRide(String when, String place) {
+    return 'رحلة $when إلى $place.';
+  }
+
+  @override
+  String get foundIt => 'وجدته';
+
+  @override
+  String get notFoundIt => 'لم أجده';
+
+  @override
+  String get keepItSafe => 'شكرًا لك. احتفظ به، ويتصل بك فريق نوينا لترتيب التسليم.';
+
+  @override
+  String weToldThem(String name) {
+    return 'وصل جوابك إلى $name: لم تجده. إن وجدته لاحقًا، اكتب لفريق نوينا.';
+  }
+
+  @override
+  String youReturnedIt(String name) {
+    return 'سلّمته إلى $name. شكرًا لك.';
+  }
+
+  @override
+  String get foundSomething => 'وجدت غرضًا في السيارة';
+
+  @override
+  String get weBringItBack => 'نوصله إلى صاحبه';
+
+  @override
+  String payInsteadOf(String cash, String price) {
+    return 'تدفع $cash بدل $price';
+  }
+
+  @override
+  String get payNothing => 'لا تدفع شيئًا';
+
+  @override
+  String discountOfYours(String amount) {
+    return 'خصمك $amount من فريق نوينا.';
+  }
+
+  @override
+  String discountLeaves(String left) {
+    return 'خصمك يكفي هذه الرحلة، ويبقى لك $left لما بعدها.';
+  }
+
+  @override
+  String get discountCovers => 'خصمك يكفي هذه الرحلة.';
+
+  @override
+  String get discountFromTeam => 'خصمك من فريق نوينا';
+
+  @override
+  String get youPayCash => 'تدفع نقدًا';
+
+  @override
+  String discountStillLeft(String amount) {
+    return 'بقي لك خصم $amount للرحلة القادمة.';
+  }
+
+  @override
+  String get discountAllUsed => 'استعملت خصمك كله.';
+
+  @override
+  String yourDiscountIs(String amount) {
+    return 'خصمك $amount';
+  }
+
+  @override
+  String get yourDiscountWhat => 'نطبّقه وحدنا على رحلتك القادمة. لا يصير نقدًا ولا ينتقل إلى غيرك.';
+
+  @override
+  String get youTakeCash => 'تستلم نقدًا';
+
+  @override
+  String get weAddToBalance => 'نضيف إلى رصيدك';
+
+  @override
+  String takeNoCash(String name) {
+    return 'لا تأخذ نقدًا من $name';
+  }
+
+  @override
+  String get discountToBalance => 'خصم الزبون، إلى رصيدك';
+
+  @override
+  String get commissionOfWhole => 'عمولتنا من السعر كله';
+
+  @override
+  String get doneWithoutCash => 'انتهت، لا نقد فيها';
+
+  @override
+  String get addedToBalance => 'أضفنا إلى رصيدك';
+
+  @override
+  String get lineOfDiscount => 'خصم زبون أضفناه لك';
+
+  @override
+  String get lineOfRefund => 'أعدناه إلى زبون';
+
+  @override
+  String get lineOfRefundBack => 'أعدناه إليك';
+
+  @override
+  String lineAboutRide(String number) {
+    return 'رحلة $number';
+  }
+
+  @override
+  String lineAboutComplaint(String number, String ride) {
+    return 'شكوى $number، رحلة $ride';
+  }
+
+  @override
+  String get openTheComplaint => 'افتح الشكوى';
+
+  @override
+  String get discountsOfCustomers => 'خصومات زبائن أضفناها لك';
+
+  @override
+  String cashShouldBe(String amount) {
+    return 'المطلوب نقدًا $amount';
+  }
+
+  @override
+  String get otherThanCash => 'كتب الكابتن مبلغًا غير الذي كان عليك نقدًا.';
+
+  @override
+  String withoutCash(String name) {
+    return 'مع $name، لا تأخذ نقدًا';
+  }
+
+  @override
+  String get tomorrow => 'غد';
+
+  @override
+  String get whatHappenedThere => 'ماذا حدث؟';
+
+  @override
+  String get howMuchPaidCaptain => 'كم دفعت للكابتن؟';
+
+  @override
+  String get receivedInCash => 'استلمت نقدًا';
+
+  @override
+  String get wordsStayHere => 'ما كتبته محفوظ على هذا الهاتف. أرسله حين تعود الشبكة.';
+
+  @override
+  String get stepAskedCustomer => 'سألنا الزبون';
+
+  @override
+  String get caseNotHere => 'لم تصل هذه الصفحة إلى هاتفك بعد.';
+
+  @override
+  String problemOfYours(String number) {
+    return 'مشكلتك $number';
+  }
+
+  @override
+  String get stepProblemArrived => 'وصلت مشكلتك';
+
+  @override
+  String get weLookAtProblem => 'نراجع مشكلتك';
+
+  @override
+  String get untilHour => 'إلى';
+
+  @override
+  String customerWroteUs(String kind) {
+    return 'كتب لنا الزبون: $kind';
+  }
+
+  @override
+  String get nothingWasDueSoWrite =>
+      'لم يكن عليك أن تدفع شيئًا. اكتب المبلغ الذي دفعته، أو ارجع واختر مشكلة أخرى.';
+
+  @override
+  String get shownAsKept => 'هذا آخر ما وصل إلى هاتفك.';
+
+  @override
+  String get keepChat => 'محادثة الرحلة';
+
+  @override
+  String get keepChatFor => 'نمحوها بعد 30 يومًا. وإن كانت عنها شكوى، فبعد 90 يومًا من إغلاقها';
+
+  @override
+  String priceLessDiscount(String price, String discount) {
+    return 'السعر $price، وخصمك منه $discount';
+  }
+
+  @override
+  String get complaintWord => 'الشكوى';
+
+  @override
+  String restOfCash(String amount) {
+    return 'بقي $amount من المطلوب نقدًا.';
+  }
+
+  @override
+  String complaintAnsweredNotice(String number) {
+    return 'وصل جوابنا عن شكواك $number.';
+  }
 }

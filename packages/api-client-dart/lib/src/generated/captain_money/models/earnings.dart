@@ -26,6 +26,9 @@ class Earnings {
     /// What the captain entered. Petrol is not counted.
     required this.received,
 
+    /// What came to the balance for discounts of customers. It is counted in `kept`.
+    this.discount,
+
     /// What the ledger took, less what was given back.
     required this.commission,
 
@@ -60,6 +63,9 @@ class Earnings {
       later: json["later"] as String?,
       first: json["first"] as String?,
       received: _readJsonInteger(json["received"]),
+      discount: json.containsKey("discount")
+          ? _readJsonInteger(json["discount"])
+          : null,
       commission: _readJsonInteger(json["commission"]),
       kept: _readJsonInteger(json["kept"]),
       rides: _readJsonInteger(json["rides"]),
@@ -96,6 +102,9 @@ class Earnings {
   /// What the captain entered. Petrol is not counted.
   final int received;
 
+  /// What came to the balance for discounts of customers. It is counted in `kept`.
+  final int? discount;
+
   /// What the ledger took, less what was given back.
   final int commission;
 
@@ -119,6 +128,7 @@ class Earnings {
     "later",
     "first",
     "received",
+    "discount",
     "commission",
     "kept",
     "rides",
@@ -139,6 +149,7 @@ class Earnings {
     "later": this.later,
     "first": this.first,
     "received": this.received,
+    if (this.discount != null) "discount": this.discount,
     "commission": this.commission,
     "kept": this.kept,
     "rides": this.rides,

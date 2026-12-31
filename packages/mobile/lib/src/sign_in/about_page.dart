@@ -315,6 +315,7 @@ void showWhatWeKeep(BuildContext context) {
           (texts.keepGender, texts.keepGenderFor),
           (texts.keepBirthDate, texts.keepBirthDateFor),
           (texts.keepRides, texts.keepRidesFor),
+          (texts.keepChat, texts.keepChatFor),
           (texts.yourPhoto, texts.keepPhotoFor),
           (texts.keepPlaces, texts.keepPlacesFor),
         ])

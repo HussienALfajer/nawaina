@@ -29,7 +29,14 @@ export type LogLine =
   | ({ action: 'alarm_number_shown'; subject: string; new: { whose: string; person: string } } & By)
   | ({ action: 'alarm_closed'; subject: string } & By)
   /** The subject is the ride. What stood there never comes here. */
-  | ({ action: 'ride_chat_read'; subject: string; new: { alarm: string } } & By)
+  | ({ action: 'ride_chat_read'; subject: string; new: { alarm: string } | { complaint: string } } & By)
+  /** The subject is the ride. What was written stands with the complaint. */
+  | ({
+      action: 'complaint_asked' | 'complaint_closed' | 'captain_warned';
+      subject: string;
+      new: { complaint: string };
+    } & By)
+  | ({ action: 'lost_item_answered' | 'lost_item_returned'; subject: string; new: { item: string } } & By)
   | TeamLine
   | PersonLine
   | MoneyLine;
@@ -191,7 +198,15 @@ export async function readLog(
       ),
     )
     .leftJoin('cash_handovers as h', 'h.id', 'c.handover_id')
-    .leftJoin('rides as r', 'r.id', 'c.ride_id')
+    // A complaint and a forgotten thing are named by their ID, and tell which ride it was.
+    .leftJoin('complaints as x', (join) =>
+      join.on('x.id', '=', sql<string>`coalesce(c.complaint_id, (l.new->>'complaint')::uuid)`),
+    )
+    .leftJoin('lost_items as i', (join) => join.on('i.id', '=', sql<string>`(l.new->>'item')::uuid`))
+    .leftJoin('rides as r', (join) =>
+      join.on('r.id', '=', sql<string>`coalesce(c.ride_id, x.ride_id, i.ride_id)`),
+    )
+    .select(['x.number as complaint', 'i.is_found'])
     .select(['c.reason as corrected_why', 'c.amount as corrected', 'n.words'])
     .select(['c.kind as corrected_kind', 'h.kind as handed', 'r.number as corrected_ride'])
     .select(['a.short_number as application', 'k.short_number as captain'])

@@ -32,6 +32,25 @@ String syrianDay(Texts texts, DateTime moment, DateTime now) {
   };
 }
 
+/// A moment after «before» or «until»: its hour today, tomorrow, the day of this week, or the date.
+String syrianDeadline(Texts texts, DateTime moment, DateTime now) {
+  final there = TZDateTime.from(moment, _syria);
+  final today = TZDateTime.from(now, _syria);
+  final days = DateTime.utc(
+    there.year,
+    there.month,
+    there.day,
+  ).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  final time = syrianTime(moment);
+  return switch (days) {
+    0 => texts.atHour(time),
+    1 => texts.dayAndTime(texts.tomorrow, time),
+    // «Before yesterday» would mean another day.
+    > -7 && < 7 => texts.dayAndTime(texts.weekday('d${there.weekday}'), time),
+    _ => texts.dayAndTime('${there.day}/${there.month}', time),
+  };
+}
+
 /// The weekday, the day and its month: a day that somebody has to keep in mind.
 String syrianDate(Texts texts, DateTime moment) {
   final there = TZDateTime.from(moment, _syria);

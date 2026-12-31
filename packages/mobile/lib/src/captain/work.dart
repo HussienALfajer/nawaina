@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:nawaina_api_client/nawaina_api_client.dart' show PaperWarning, WorkSuspension;
+import 'package:nawaina_api_client/nawaina_api_client.dart' show PaperWarning, RideDiscount, WorkSuspension;
 
 import '../customer/map_scene.dart';
 import '../customer/places.dart';
@@ -65,6 +65,12 @@ class Offer {
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
+
+  /// What the team pays for the customer. It comes to the balance.
+  RideDiscount? get discount => discountIn(json['discount']);
+
+  /// What the captain takes in cash.
+  int get cash => discount?.cash ?? price;
   Commission? get commission => Commission.of(json['commission']);
   int get metres => json['metres'] as int;
   int get minutes => json['minutes'] as int;
@@ -93,6 +99,22 @@ class CaptainRide {
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
+
+  /// What the team pays for the customer. It comes to the balance.
+  RideDiscount? get discount => discountIn(json['discount']);
+
+  /// What the captain takes in cash.
+  int get cash => discount?.cash ?? price;
+
+  /// The same at another price, worked out here while there is no internet. The server says it again afterwards.
+  Map<String, dynamic> _at(int price) => {
+    'price': price,
+    if (discount case final its?)
+      'discount': () {
+        final used = min(its.fixed ?? its.used, price);
+        return {...its.toJson(), 'used': used, 'cash': price - used};
+      }(),
+  };
 
   /// Null when nothing is taken because it did not end well, and from a server of before the commission.
   Commission? get commission => Commission.of(json['commission']);
@@ -246,12 +268,12 @@ class Step {
       case ('stop', RideStage.inProgress) when body['reason'] == 'car_broken':
         return to(RideStage.cancelled, {
           'endedBy': 'captain',
-          'price': 0,
+          ...ride._at(0),
           'stop': {'reason': 'car_broken', 'isDisputed': false},
         });
       case ('stop', RideStage.inProgress) when ride.stopReason == null:
         return ride.but({
-          'price': body['shownPrice'],
+          ...ride._at(body['shownPrice'] as int),
           'stop': {'reason': 'customer_wants_out', 'isDisputed': false},
         });
       case ('finish', RideStage.inProgress):

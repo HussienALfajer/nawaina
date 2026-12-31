@@ -8,6 +8,9 @@ import 'package:nawaina_api_client/nawaina_api_client.dart'
 
 import '../amount.dart';
 import '../api.dart';
+import '../cases/complain_page.dart';
+import '../cases/complaint_page.dart';
+import '../cases/lost_item.dart';
 import '../floating_bar.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -81,6 +84,23 @@ class _Places extends _Page {
 
 class _Team extends _Page {
   const _Team() : super('sub:team');
+}
+
+/// What went wrong on a ride of before.
+class _Complain extends _Page {
+  _Complain(this.ride, this.kind) : super('sub:ride:complain');
+  final RideSummary ride;
+  final String kind;
+}
+
+class _Case extends _Page {
+  _Case(this.caseId) : super('sub:case:$caseId');
+  final String caseId;
+}
+
+class _Lost extends _Page {
+  _Lost(this.ride) : super('sub:ride:lost');
+  final RideSummary ride;
 }
 
 class _AboutApp extends _Page {
@@ -320,6 +340,14 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _stack.add(page);
   });
 
+  /// In the place of the page in front.
+  void _instead(_Page page) => setState(() {
+    _isBack = false;
+    _stack
+      ..removeLast()
+      ..add(page);
+  });
+
   void _back() => setState(() {
     FocusManager.instance.primaryFocus?.unfocus();
     _isBack = true;
@@ -486,7 +514,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _session.forgetOffers();
     final answer = await _session.offer(ride.from, ride.to, ride.type);
     if (!mounted) return;
-    if (answer case Got(:final value) when value.price <= ride.price) {
+    if (answer case Got(:final value) when value.price <= ride.price && value.cash <= ride.cash) {
       await _session.sendOrder(value, ride.note);
     } else {
       _orderAfterEnd(ride, isFromHere: false);
@@ -549,7 +577,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             from: Place.fromJson(sent.from),
             to: Place.fromJson(sent.to),
             type: sent.type,
-            price: sent.price,
+            price: sent.cash,
             ride: null,
             onBack: _leaveRide,
             onCancel: () {},
@@ -577,6 +605,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             onSaved: _openSaved,
             onGo: _go,
             onAccount: () => _choose(CustomerTab.account),
+            onCase: (id) => _open(_Case(id)),
             onHelp: () => unawaited(_help()),
           ),
           true,
@@ -673,8 +702,28 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       session: _session,
       ride: _session.rides.where((one) => one.id == ride.id).firstOrNull ?? ride,
       onAgain: () => _orderAgain(startOf(ride), endOf(ride), CarType.of(ride.vehicleType.toJson())),
+      onComplain: (kind) => _open(_Complain(ride, kind)),
+      onCase: (id) => _open(_Case(id)),
+      onLost: () => _open(_Lost(ride)),
+      onTeam: () => _open(const _Team()),
       onBack: _back,
     ),
+    _Complain(:final ride, :final kind) => ComplainPage(
+      who: _session,
+      ride: ride,
+      kind: kind,
+      // Back from the complaint leads to the ride, not to what was sent.
+      onSent: (made) => _instead(_Case(made.id)),
+      onBack: _back,
+    ),
+    _Case(:final caseId) => ComplaintPage(
+      who: _session,
+      id: caseId,
+      onTeam: () => _open(const _Team()),
+      onOrder: () => _choose(CustomerTab.home),
+      onBack: _back,
+    ),
+    _Lost(:final ride) => LostItemPage(who: _session, ride: ride, onSent: _back, onBack: _back),
     _Me() => MePage(
       session: _session,
       said: _said,
@@ -720,7 +769,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         from: ride.from,
         to: ride.to,
         type: ride.type,
-        price: ride.price,
+        price: ride.cash,
         ride: ride,
         onBack: _leaveRide,
         onCancel: () => unawaited(showCancel(context, _session)),

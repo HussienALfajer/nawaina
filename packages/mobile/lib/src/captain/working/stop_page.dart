@@ -5,6 +5,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show WorkSuspension;
 
 import '../../arrive.dart';
 import '../../button.dart';
+import '../../cases/on_home.dart';
 import '../../customer/phone.dart';
 import '../../customer/pieces.dart';
 import '../../customer/turning.dart';
@@ -31,6 +32,7 @@ class StopPage extends StatelessWidget {
     required this.onPhotograph,
     required this.onAppeal,
     required this.onHelp,
+    required this.onCase,
     super.key,
   });
   final CaptainSession session;
@@ -38,6 +40,9 @@ class StopPage extends StatelessWidget {
   final ValueChanged<PaperKind> onPhotograph;
   final VoidCallback onAppeal;
   final VoidCallback onHelp;
+
+  /// Who is suspended still answers what a customer asks.
+  final ValueChanged<String> onCase;
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +87,7 @@ class StopPage extends StatelessWidget {
             ),
           ),
           one(Notice(kind: NoticeKind.error, text: texts.reasonSince(since, suspension.reason))),
+          ...casesOnHome(context, session, onCase: onCase),
           if (waits) ...[
             one(
               Quote(

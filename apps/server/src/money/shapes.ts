@@ -103,7 +103,7 @@ export const CaptainMoney = z
   .meta({ id: 'CaptainMoney' });
 export type CaptainMoney = z.infer<typeof CaptainMoney>;
 
-const LineKind = z.enum(['topUp', 'settlement', 'commission', 'correction', 'payout']);
+const LineKind = z.enum(['topUp', 'settlement', 'commission', 'correction', 'payout', 'refund', 'discount']);
 const line = {
   id: z.string(),
   kind: LineKind,
@@ -111,11 +111,11 @@ const line = {
   balanceAfter: Money,
   at: Moment,
   takesBack: z
-    .enum(['topUp', 'settlement', 'payout', 'commission'])
+    .enum(['topUp', 'settlement', 'payout', 'commission', 'refund'])
     .nullish()
     .describe('With a correction: what it takes back whole. Null when somebody wrote an amount.'),
   isTakenBack: z.boolean().optional().describe('A newer line took it back.'),
-  reason: z.string().nullish().describe('With a correction, as somebody of the team wrote it.'),
+  reason: z.string().nullish().describe('With a correction or a refund, as somebody of the team wrote it.'),
   handoverId: z.uuid().nullish().describe('Of a top-up, a settlement or a payout.'),
 };
 const next = z.string().nullable().describe('For `before`, to read on. Null at the end.');
@@ -125,6 +125,16 @@ export const BalanceLine = z
     ...line,
     shop: z.string().nullable().describe('Who took the cash of a top-up.'),
     ride: LineRide.nullish().describe('What a commission comes from.'),
+    about: z
+      .object({
+        ride: z.string().describe('Its number, such as N-1041.'),
+        rideId: z.uuid(),
+        complaint: z.string().nullable().describe('Its number, such as S-207.'),
+        complaintId: z.uuid().nullable(),
+      })
+      .meta({ id: 'LineAbout' })
+      .nullish()
+      .describe('With `refund` and `discount`: the ride, and the complaint that gave money back.'),
     by: z.string().nullish().describe('The first name of whoever corrected it or gave the cash back.'),
     approvedBy: z.string().nullish().describe('The first name of the second person, where one was needed.'),
   })

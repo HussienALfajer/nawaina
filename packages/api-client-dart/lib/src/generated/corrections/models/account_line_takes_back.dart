@@ -4,7 +4,8 @@ enum AccountLineTakesBackValue {
   topUp("topUp"),
   settlement("settlement"),
   payout("payout"),
-  commission("commission");
+  commission("commission"),
+  refund("refund");
 
   const AccountLineTakesBackValue(this.value);
   final String value;
@@ -23,6 +24,9 @@ sealed class AccountLineTakesBack {
   );
   static const commission = AccountLineTakesBackKnown(
     AccountLineTakesBackValue.commission,
+  );
+  static const refund = AccountLineTakesBackKnown(
+    AccountLineTakesBackValue.refund,
   );
   factory AccountLineTakesBack.fromJson(Object? json) {
     if (!(json is String)) {

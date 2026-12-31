@@ -3,19 +3,20 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../amount.dart';
-import '../arrive.dart';
 import '../api.dart' show ltr;
+import '../arrive.dart';
 import '../button.dart';
+import '../cases/pieces.dart';
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
 import '../customer/ride.dart' show RideStage;
 import '../customer/ride_page.dart' show YellowPage;
-import '../pressable.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../notice.dart';
 import '../once.dart';
+import '../pressable.dart';
 import '../rating/rate_box.dart';
 import '../rating/rating.dart';
 import '../theme.dart';
@@ -78,7 +79,11 @@ class _FinishedPageState extends State<FinishedPage> {
     return [
       NameAndValue(texts.ourCommission, commissionAfter(texts, its, report)),
       const ThinLine(),
-      NameAndValue(texts.stayedYours, signed(received - cutOf(its, report)), isLarge: true),
+      NameAndValue(
+        texts.stayedYours,
+        signed(received + (widget.ride.discount?.used ?? 0) - cutOf(its, report)),
+        isLarge: true,
+      ),
       if (its.isFree)
         NameAndValue(texts.wouldHaveBeen, amount(its.wouldBe))
       else if (purse.money case final money?)
@@ -94,14 +99,14 @@ class _FinishedPageState extends State<FinishedPage> {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final FinishedPage(:session, :ride) = widget;
-    final received = ride.received ?? ride.price;
+    final received = ride.received ?? ride.cash;
     final before = session.today(without: ride.id);
     final isDone = _isCounted || MediaQuery.disableAnimationsOf(context);
     final its = ride.commission;
     final report = session.reports.of(ride.json);
     final canReport = session.kept.steps.isEmpty && session.reports.canReport(ride.json);
     // What we can do about it comes before the next ride.
-    final isLess = received < ride.price;
+    final isLess = received < ride.cash;
     final asksFirst = canReport && isLess;
     _canRate = _canRate || session.kept.steps.isEmpty && RateBox.isDue(ride.rateUntil, session.now);
     final sends = _canRate && _rating.stars > 0 && !ride.isRated;
@@ -183,7 +188,8 @@ class _FinishedPageState extends State<FinishedPage> {
                 PaidLessCard(
                   session: session,
                   rideId: ride.id,
-                  price: ride.price,
+                  price: ride.cash,
+                  isWhole: ride.cash == ride.price,
                   received: received,
                   its: its,
                 ),
@@ -194,6 +200,8 @@ class _FinishedPageState extends State<FinishedPage> {
                   NameAndValue(texts.to, placeText(texts, ride.to)),
                   if (received != ride.price) NameAndValue(texts.lockedPrice, amount(ride.price)),
                   NameAndValue(texts.received, amount(received)),
+                  if (ride.discount case final its? when its.used > 0)
+                    NameAndValue(texts.discountToBalance, plus(its.used)),
                   if (waits)
                     Say(texts.commissionComesLater)
                   else if (its != null)
@@ -226,13 +234,20 @@ class _FinishedPageState extends State<FinishedPage> {
                 ),
             if (report != null && !isLess)
               ReportCard(session: session, report: report, its: its)
-            else if (canReport && !isLess)
+            else if (canReport && !isLess && ride.cash > 0)
               Center(
                 child: UnderlinedAction(
                   texts.iReceivedOther,
                   colour: LookColours.day.onBrand,
-                  onPress: () =>
-                      unawaited(showPaidLess(context, session, rideId: ride.id, price: ride.price)),
+                  onPress: () => unawaited(
+                    showPaidLess(
+                      context,
+                      session,
+                      rideId: ride.id,
+                      price: ride.cash,
+                      isWhole: ride.cash == ride.price,
+                    ),
+                  ),
                 ),
               ),
             if (_canRate)

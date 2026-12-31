@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../cases/kept_cases.dart';
 import '../personal_shelf.dart';
 import '../safety/kept_alarm.dart';
 import '../writing/kept_writing.dart';
@@ -20,6 +21,9 @@ class SentOrder {
   String get quoteId => json['quoteId'] as String;
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
+
+  /// What the customer agreed to pay in the car.
+  int get cash => json['cash'] as int? ?? price;
   CarType get type => CarType.of(json['type']);
   Map<String, dynamic> get from => json['from'] as Map<String, dynamic>;
   Map<String, dynamic> get to => json['to'] as Map<String, dynamic>;
@@ -48,6 +52,8 @@ class KeptCustomer implements Kept {
 
   /// What was written here and has not arrived.
   late final writing = KeptWriting(_shelf);
+
+  late final cases = KeptCases(_shelf);
 
   AboutMe? about;
   List<RideSummary> rides = const [];
@@ -113,6 +119,7 @@ class KeptCustomer implements Kept {
     });
     read(KeptAlarm.name, mine[KeptAlarm.name], kept.alarm.read);
     read(KeptWriting.name, mine[KeptWriting.name], kept.writing.take);
+    read(KeptCases.name, mine[KeptCases.name], kept.cases.take);
     read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));
     read(_landmarks, open.getString(_landmarks), (json) {
       kept

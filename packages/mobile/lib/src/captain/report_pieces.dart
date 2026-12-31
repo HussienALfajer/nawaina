@@ -8,10 +8,10 @@ import '../arrive.dart';
 import '../button.dart';
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
-import '../pressable.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../notice.dart';
+import '../pressable.dart';
 import '../sheet.dart';
 import '../theme.dart';
 import 'money/words.dart';
@@ -85,13 +85,17 @@ class PaidLessCard extends StatelessWidget {
     required this.session,
     required this.rideId,
     required this.price,
+    this.isWhole = true,
     required this.received,
     required this.its,
     super.key,
   });
   final CaptainSession session;
   final String rideId;
+
+  /// What the captain had to get in cash, and whether that is the whole price.
   final int price;
+  final bool isWhole;
   final int received;
   final Commission? its;
 
@@ -99,7 +103,9 @@ class PaidLessCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final reports = session.reports;
-    final rest = texts.restOfPrice(amount(price - received));
+    final rest = isWhole
+        ? texts.restOfPrice(amount(price - received))
+        : texts.restOfCash(amount(price - received));
     return LineComes(
       child: PaperCard(
         child: Column(
@@ -121,7 +127,9 @@ class PaidLessCard extends StatelessWidget {
                 child: UnderlinedAction(
                   texts.correctReceived,
                   colour: coloursOf(context).ink,
-                  onPress: () => unawaited(showPaidLess(context, session, rideId: rideId, price: price)),
+                  onPress: () => unawaited(
+                    showPaidLess(context, session, rideId: rideId, price: price, isWhole: isWhole),
+                  ),
                 ),
               ),
           ],
@@ -155,6 +163,9 @@ Future<void> showPaidLess(
   CaptainSession session, {
   required String rideId,
   required int price,
+
+  /// Whether what had to be paid in cash is the whole price.
+  bool isWhole = true,
 }) {
   final texts = Texts.of(context);
   final reports = session.reports..forgetTrouble();
@@ -171,7 +182,10 @@ Future<void> showPaidLess(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: LookSpace.tight,
             children: [
-              Say(texts.lockedPriceIs(amount(price)), isCentred: true),
+              Say(
+                isWhole ? texts.lockedPriceIs(amount(price)) : texts.cashShouldBe(amount(price)),
+                isCentred: true,
+              ),
               if (trouble != null && !session.isOffline) _Trouble(trouble),
             ],
           ),

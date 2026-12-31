@@ -31,8 +31,17 @@ import 'words.dart';
 
 /// The balance with every line that made it (INV-4).
 class BalancePage extends StatefulWidget {
-  const BalancePage({required this.session, required this.onBack, required this.onHelp, super.key});
+  const BalancePage({
+    required this.session,
+    required this.onBack,
+    required this.onHelp,
+    required this.onCase,
+    super.key,
+  });
   final CaptainSession session;
+
+  /// To the complaint behind a line.
+  final ValueChanged<String> onCase;
 
   /// To the page where somebody can be asked.
   final VoidCallback onHelp;
@@ -260,6 +269,10 @@ class _BalancePageState extends State<BalancePage> {
             if (line.by case final by?) NameAndValue(texts.whoGaveIt, by),
             NameAndValue(texts.youConfirmed, syrianTime(line.at)),
           ] else ...[
+            if (line.about case final its?) ...[
+              NameAndValue(texts.rideNumber, its.ride, isLtr: true),
+              if (its.complaint case final number?) NameAndValue(texts.complaintWord, number, isLtr: true),
+            ],
             if (line.reason case final reason?) NameAndValue(texts.theReason, reason),
             if (line.by case final by?) NameAndValue(texts.whoWroteIt, by),
             if (line.approvedBy case final other?) NameAndValue(texts.whoApprovedIt, other),
@@ -268,6 +281,15 @@ class _BalancePageState extends State<BalancePage> {
           NameAndValue(texts.balanceAfterIt, signed(line.balanceAfter)),
         ]),
         if (isGone) Notice(kind: NoticeKind.information, text: texts.lineGone),
+        if (line.about?.complaintId case final id?)
+          Button(
+            text: texts.openTheComplaint,
+            kind: ButtonKind.secondary,
+            onPress: () {
+              Navigator.of(context).pop();
+              widget.onCase(id);
+            },
+          ),
       ],
     );
   }
@@ -277,12 +299,15 @@ String _nameOf(Texts texts, BalanceLine line) => switch (line.kind.toJson()) {
   'topUp' => texts.topUpFrom(line.shop!),
   'commission' => line.ride?.to ?? texts.commissionOfRide,
   'payout' => texts.balanceGivenBack,
+  'discount' => texts.lineOfDiscount,
+  'refund' => line.amount > 0 ? texts.lineOfRefundBack : texts.lineOfRefund,
   // A kind that a newer server sends.
   final kind when kind != 'correction' => texts.correctionOfBalance,
   _ => switch (line.takesBack?.toJson()) {
     'topUp' => texts.topUpTakenBack(line.shop ?? ''),
     'commission' => texts.reportYes,
     'payout' => texts.payoutTakenBack,
+    'refund' => texts.lineOfRefundBack,
     _ => line.amount > 0 ? texts.weAdded : texts.weDeducted,
   },
 };
@@ -487,6 +512,10 @@ class _Line extends StatelessWidget {
       syrianTime(line.at),
       if (line.ride case final ride? when line.takesBack == null)
         texts.commissionFrom(percent(ride.rate), digits(ride.price)),
+      if (line.about case final its?)
+        its.complaint == null
+            ? texts.lineAboutRide(ltr(its.ride))
+            : texts.lineAboutComplaint(ltr(its.complaint!), ltr(its.ride)),
     ].join(texts.comma);
     final isGone = line.isTakenBack ?? false;
     final sum = ltr('${line.amount > 0 ? '+' : ''}${digits(line.amount)}');

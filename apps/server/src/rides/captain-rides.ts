@@ -5,7 +5,7 @@ import { sql } from 'kysely';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
 import { ProblemError } from '../http/problem.ts';
-import { postCommissionOf } from '../money/commission.ts';
+import { postCommissionOf, postDiscountOf } from '../money/commission.ts';
 import { type City, type Point, type Route, routeBetween } from '../routes/routes.ts';
 import { numbersNow } from '../settings/settings.ts';
 import { Secrets } from '../staff/secrets.ts';
@@ -324,6 +324,7 @@ export class CaptainRides {
         await move(trx, ride, 'completed', { ...line, kind: 'finished', details: { received }, set });
         // RIDE-25: with it or not at all.
         await postCommissionOf(trx, ride.id, when.happenedAt);
+        await postDiscountOf(trx, ride.id, when.happenedAt);
       }
     }
     return { rideId: ride.id };

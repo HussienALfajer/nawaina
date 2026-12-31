@@ -3,6 +3,7 @@
 import 'correction_agent2.dart';
 import 'correction_by.dart';
 import 'correction_captain2.dart';
+import 'correction_complaint2.dart';
 import 'correction_kind.dart';
 import 'correction_ride2.dart';
 
@@ -10,7 +11,7 @@ class Correction {
   const Correction({
     required this.id,
 
-    /// `amount`: by hand. Everything else is what is taken back.
+    /// `amount`: by hand. `refund`: what a complaint gives back to a customer, and `refundBack` takes that back. Everything else is what is taken back.
     required this.kind,
 
     /// Above zero the captain gets it, or the agent owes it again.
@@ -21,9 +22,10 @@ class Correction {
     required this.captain,
     required this.agent,
 
-    /// Whose commission is given back.
+    /// Whose commission is given back, or about which somebody complained.
     required this.ride,
     required this.handoverId,
+    required this.complaint,
     this.additionalProperties = const {},
   });
 
@@ -39,6 +41,9 @@ class Correction {
     }
     if (!json.containsKey("handoverId")) {
       throw ArgumentError("Missing required property: handoverId");
+    }
+    if (!json.containsKey("complaint")) {
+      throw ArgumentError("Missing required property: complaint");
     }
     return Correction(
       id: json["id"] as String,
@@ -59,6 +64,11 @@ class Correction {
           ? null
           : CorrectionRide2.fromJson(json["ride"] as Map<String, Object?>),
       handoverId: json["handoverId"] as String?,
+      complaint: json["complaint"] == null
+          ? null
+          : CorrectionComplaint2.fromJson(
+              json["complaint"] as Map<String, Object?>,
+            ),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -68,7 +78,7 @@ class Correction {
 
   final String id;
 
-  /// `amount`: by hand. Everything else is what is taken back.
+  /// `amount`: by hand. `refund`: what a complaint gives back to a customer, and `refundBack` takes that back. Everything else is what is taken back.
   final CorrectionKind kind;
 
   /// Above zero the captain gets it, or the agent owes it again.
@@ -84,10 +94,12 @@ class Correction {
 
   final CorrectionAgent2? agent;
 
-  /// Whose commission is given back.
+  /// Whose commission is given back, or about which somebody complained.
   final CorrectionRide2? ride;
 
   final String? handoverId;
+
+  final CorrectionComplaint2? complaint;
 
   static const _knownKeys = <String>{
     "id",
@@ -100,6 +112,7 @@ class Correction {
     "agent",
     "ride",
     "handoverId",
+    "complaint",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -117,6 +130,7 @@ class Correction {
     "agent": this.agent?.toJson(),
     "ride": this.ride?.toJson(),
     "handoverId": this.handoverId,
+    "complaint": this.complaint?.toJson(),
   };
 }
 

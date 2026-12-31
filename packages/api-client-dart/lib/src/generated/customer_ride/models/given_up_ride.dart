@@ -3,6 +3,7 @@
 import '../../about/models/ride_place.dart';
 import 'ride_captain2.dart';
 import 'ride_chat2.dart';
+import 'ride_discount2.dart';
 import 'ride_ended_by.dart';
 import 'ride_my_rating.dart';
 import 'ride_question.dart';
@@ -30,6 +31,9 @@ class GivenUpRide {
 
     /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
     required this.price,
+
+    /// Null without one. The commission is always that of the whole price.
+    this.discount,
     required this.metres,
     required this.minutes,
     required this.createdAt,
@@ -107,6 +111,13 @@ class GivenUpRide {
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
       price: _readJsonInteger(json["price"]),
+      discount: json.containsKey("discount")
+          ? json["discount"] == null
+                ? null
+                : RideDiscount2.fromJson(
+                    json["discount"] as Map<String, Object?>,
+                  )
+          : null,
       metres: _readJsonInteger(json["metres"]),
       minutes: _readJsonInteger(json["minutes"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
@@ -182,6 +193,9 @@ class GivenUpRide {
   /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
   final int price;
 
+  /// Null without one. The commission is always that of the whole price.
+  final RideDiscount2? discount;
+
   final int metres;
 
   final int minutes;
@@ -237,6 +251,7 @@ class GivenUpRide {
     "to",
     "note",
     "price",
+    "discount",
     "metres",
     "minutes",
     "createdAt",
@@ -270,6 +285,7 @@ class GivenUpRide {
     "to": this.to.toJson(),
     "note": this.note,
     "price": this.price,
+    if (this.discount != null) "discount": this.discount?.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,
     "createdAt": this.createdAt.toUtc().toIso8601String(),

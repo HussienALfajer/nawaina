@@ -13,6 +13,7 @@ export const BEFORE = /^\d{1,15}$/;
 const KIND: Record<EntryKind, AgentLine['kind']> = {
   ...{ top_up: 'topUp', agent_share: 'topUp', settlement: 'settlement', commission: 'commission' },
   ...{ manual_adjustment: 'correction', reversal: 'correction', payout: 'payout' },
+  ...{ discount_granted: 'refund', discount_used: 'discount' },
 };
 
 /** Entries under one key are one thing for a person: a top-up and its share are one line. */
@@ -36,6 +37,7 @@ async function linesOf(
     handover_id: string | null;
     takes_back: BalanceLine['takesBack'];
     is_taken_back: boolean;
+    about: BalanceLine['about'];
     reason: string | null;
     corrected_by: string | null;
     approved_by: string | null;
@@ -58,8 +60,12 @@ async function linesOf(
         select commission_shown(m.price, m.terms_id, m.room_day, m.room_month)
           || jsonb_build_object('id', r.id, 'to', r.to_name, 'price', m.price)
         from ride_commissions m join rides r on r.id = m.ride_id where m.ride_id = coalesce(c.ride_id, t.source_id)
-      ) end as ride, h.id as handover_id,
-      case when c.kind = 'commission' then 'commission' when c.kind = 'handover' then
+      ) end as ride, case when t.kind = 'discount_used' or c.complaint_id is not null then (
+        select jsonb_build_object('ride', 'N-' || r.number, 'rideId', r.id, 'complaint', 'S-' || x.number, 'complaintId', x.id)
+        from rides r left join complaints x on x.id = c.complaint_id where r.id = coalesce(x.ride_id, t.source_id)
+      ) end as about, h.id as handover_id,
+      case when c.kind = 'commission' then 'commission' when c.kind = 'refund_back' then 'refund'
+        when c.kind = 'handover' then
         case h.kind when 'top_up' then 'topUp' else h.kind end end as takes_back,
       exists (
         select from ledger_entries e join ledger_entries b on b.reverses_entry_id = e.id
@@ -102,6 +108,7 @@ async function linesOf(
       ...{ at: row.at.toISOString(), handed: row.handed === null ? null : toAmount(row.handed) },
       ...{ shareRate: row.share_rate, shop: row.shop, captain: row.captain, by: row.by, ride: row.ride },
       ...{ handoverId: row.handover_id, takesBack: row.takes_back, isTakenBack: row.is_taken_back },
+      about: row.about,
       ...{ reason: row.reason, correctedBy: row.corrected_by, approvedBy: row.approved_by },
     })),
   };
@@ -175,7 +182,16 @@ export async function agentStatement(
   const account = { kind: 'top_up_agent', ownerId: agentId } as const;
   const { rows, ...rest } = await linesOf(db, account, before);
   const lines = rows.map(
-    ({ handed, shareRate, shop: _, ride: __, correctedBy: ___, approvedBy: ____, ...line }): AgentLine => {
+    ({
+      handed,
+      shareRate,
+      shop: _,
+      ride: __,
+      about: _____,
+      correctedBy: ___,
+      approvedBy: ____,
+      ...line
+    }): AgentLine => {
       const isTopUp = handed !== null && shareRate !== null;
       return {
         ...line,

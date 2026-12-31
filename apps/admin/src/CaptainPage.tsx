@@ -457,6 +457,7 @@ function HisBalance({ captain, person, onEnded }: BalanceProps) {
                     values={{ rate: <Percent of={line.ride.rate} />, price: digits(line.ride.price) }}
                   />
                 ))}
+              {line.about && <>، {line.about.complaint ?? line.about.ride}</>}
               {waitsForYes(line) && (
                 <>
                   ، <Text id="takingBackWaitsShort" />
@@ -546,16 +547,20 @@ function LineTitle({ line: { kind, shop, ride, takesBack, amount: of } }: { line
       return <Text id="tookBackPayout" />;
     case 'commission':
       return <Text id="gaveCommissionBack" />;
+    case 'refund':
+      return <Text id="tookRefundBack" />;
   }
   if (ride?.to) return ride.to;
   if (kind === 'topUp') return <Text id="topUpFrom" values={{ shop }} />;
   if (kind === 'commission') return <Text id="commissionOfRide" />;
   if (kind === 'payout') return <Text id="gaveFromBalance" />;
+  if (kind === 'refund') return <Text id="refundedToCustomer" />;
+  if (kind === 'discount') return <Text id="discountAdded" />;
   return <Text id={of > 0 ? 'addedToBalance' : 'tookFromBalance'} />;
 }
 
 function LineDetails({ line }: { line: BalanceLine }) {
-  const { kind, amount: of, shop, ride, takesBack, reason, by, approvedBy } = line;
+  const { kind, amount: of, shop, ride, takesBack, reason, by, approvedBy, about } = line;
   if (ride && !takesBack) return <Calculation ride={ride} />;
   return (
     <>
@@ -564,6 +569,8 @@ function LineDetails({ line }: { line: BalanceLine }) {
       </Pair>
       {kind === 'topUp' && shop && <Pair name={<Text id="whoTookIt" />}>{shop}</Pair>}
       {ride && <Pair name={<Text id="aRide" />}>{ride.to ?? <Text id="unnamedPlace" />}</Pair>}
+      {about && <Pair name={<Text id="aRide" />}>{about.ride}</Pair>}
+      {about?.complaint && <Pair name={<Text id="complaint" />}>{about.complaint}</Pair>}
       {reason && <Pair name={<Text id="reason" />}>{reason}</Pair>}
       {by && <Pair name={<Text id={kind === 'payout' ? 'whoGaveIt' : 'whoWroteIt'} />}>{by}</Pair>}
       {approvedBy && <Pair name={<Text id="whoApprovedIt" />}>{approvedBy}</Pair>}

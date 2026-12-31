@@ -4,6 +4,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show HomeOrdersPause
 import '../amount.dart';
 import '../api.dart' show Got;
 import '../arrive.dart';
+import '../cases/on_home.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
@@ -78,6 +79,7 @@ class HomePage extends StatefulWidget {
     required this.onSaved,
     required this.onGo,
     required this.onAccount,
+    required this.onCase,
     required this.onHelp,
     super.key,
   });
@@ -93,6 +95,9 @@ class HomePage extends StatefulWidget {
   final ValueChanged<String> onSaved;
   final ValueChanged<Place> onGo;
   final VoidCallback onAccount;
+
+  /// To a complaint that waits for this person, or that was decided.
+  final ValueChanged<String> onCase;
   final VoidCallback onHelp;
 
   @override
@@ -166,6 +171,8 @@ class _HomePageState extends State<HomePage> {
         ? [for (final place in session.places.all.take(8)) Place.landmark(place).spot]
         : [here];
     final hasNotice =
+        session.cases.asked.isNotEmpty ||
+        session.cases.closed.isNotEmpty ||
         home?.ordersPaused != null ||
         session.isGivingUp && session.isOffline ||
         session.whereabouts != null && session.whereabouts is! Here;
@@ -205,6 +212,7 @@ class _HomePageState extends State<HomePage> {
         ],
         children: [
           one(PageTitle(texts.whereTo(widget.name))),
+          ...casesOnHome(context, session, onCase: widget.onCase),
           if (home?.ordersPaused case final paused?) one(PausedNotice(paused, hasRide: widget.hasBanner)),
           if (session.isGivingUp && session.isOffline)
             one(Notice(kind: NoticeKind.offline, text: texts.givingUpOffline)),

@@ -93,7 +93,7 @@ class _DestinationState extends State<_Destination> {
     if (!mounted) return;
     switch (answer) {
       case Got():
-        Navigator.of(context).pop((agreed: _to, price: offer.price, wantsMap: false));
+        Navigator.of(context).pop((agreed: _to, price: offer.cash, wantsMap: false));
       case Refused(:final problem) when problem.code == 'quote_expired':
         // It takes a moment too long to read, and then the price is another one.
         setState(() => _isAgreeing = false);
@@ -188,13 +188,15 @@ class _DestinationState extends State<_Destination> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Rolling(
-                  offer.price,
+                  offer.cash,
                   style: LookType.price.copyWith(color: coloursOf(context).ink),
                   end: currency,
                   endStyle: LookType.cardTitle.copyWith(color: coloursOf(context).soft),
                 ),
               ),
-              Say(texts.insteadOf(amount(session.ride?.price ?? offer.price)), isCentred: true),
+              Say(texts.insteadOf(amount(session.ride?.cash ?? offer.cash)), isCentred: true),
+              if (offer.discount case final its? when its.used > 0)
+                Say(texts.priceLessDiscount(amount(offer.price), amount(its.used)), isCentred: true),
             ],
           ),
         )
@@ -202,7 +204,7 @@ class _DestinationState extends State<_Destination> {
         Loading(texts.countingPrice),
       if (offer != null)
         Button(
-          text: texts.agreeTo(amount(offer.price)),
+          text: texts.agreeTo(amount(offer.cash)),
           busy: _isAgreeing,
           offline: session.isOffline,
           onPress: () => unawaited(_agree(offer)),

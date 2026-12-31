@@ -14,6 +14,9 @@ class NewCorrection {
     /// A ride with a mark, whose commission is given back.
     this.rideId,
 
+    /// A complaint whose refund was wrong and is taken back.
+    this.complaintId,
+
     /// The captain and the agent read it.
     required this.reason,
     this.additionalProperties = const {},
@@ -30,6 +33,9 @@ class NewCorrection {
         ? json["handoverId"] as String
         : null,
     rideId: json.containsKey("rideId") ? json["rideId"] as String : null,
+    complaintId: json.containsKey("complaintId")
+        ? json["complaintId"] as String
+        : null,
     reason: json["reason"] as String,
     additionalProperties: {
       for (final entry in json.entries)
@@ -49,6 +55,9 @@ class NewCorrection {
   /// A ride with a mark, whose commission is given back.
   final String? rideId;
 
+  /// A complaint whose refund was wrong and is taken back.
+  final String? complaintId;
+
   /// The captain and the agent read it.
   final String reason;
 
@@ -57,6 +66,7 @@ class NewCorrection {
     "amount",
     "handoverId",
     "rideId",
+    "complaintId",
     "reason",
   };
 
@@ -69,6 +79,7 @@ class NewCorrection {
     if (this.amount != null) "amount": this.amount,
     if (this.handoverId != null) "handoverId": this.handoverId,
     if (this.rideId != null) "rideId": this.rideId,
+    if (this.complaintId != null) "complaintId": this.complaintId,
     "reason": this.reason,
   };
 }

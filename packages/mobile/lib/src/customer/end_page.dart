@@ -6,6 +6,8 @@ import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/cash_due.dart';
+import '../cases/pieces.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
@@ -262,11 +264,13 @@ class _EndPageState extends State<EndPage> {
               NameAndValue(texts.rideNumber, ride.number, isLtr: true),
               NameAndValue(texts.why, isTheirWish ? texts.youWantedOut : texts.carBroke),
               NameAndValue(texts.drivenPrice, amount(ride.price)),
+              if (ride.discount case final its?) NameAndValue(texts.discountFromTeam, minus(its.used)),
               if (receipt != null) NameAndValue(texts.captainReceived, amount(receipt.received)),
             ],
           ),
         ),
-        if (receipt != null && receipt.received != ride.price) _otherAmount(texts),
+        if (receipt != null && receipt.received != ride.cash) _otherAmount(texts),
+        if (ride.discount case final its?) Say(leftWords(texts, its)),
       ],
     );
   }
@@ -282,10 +286,11 @@ class _EndPageState extends State<EndPage> {
 
   Widget _done(BuildContext context, Texts texts, String? phone) {
     final ride = widget.ride;
-    final received = ride.receipt?.received ?? ride.price;
+    final received = ride.receipt?.received ?? ride.cash;
     final lines = [
       (texts.to, placeText(texts, ride.to)),
       (texts.price, amount(ride.price)),
+      if (ride.discount case final its?) (texts.discountFromTeam, minus(its.used)),
       (texts.captainReceived, amount(received)),
       (texts.rideNumber, ltr(ride.number)),
     ];
@@ -329,7 +334,13 @@ class _EndPageState extends State<EndPage> {
             ),
           ),
           ..._question(texts, yes: ButtonKind.onBrand),
-          if (received != ride.price) _otherAmount(texts),
+          if (received != ride.cash) _otherAmount(texts),
+          if (ride.discount case final its?)
+            Text(
+              leftWords(texts, its),
+              textAlign: TextAlign.center,
+              style: LookType.strong.copyWith(color: LookColours.day.onBrand),
+            ),
           if (_canRate)
             RateBoxComes(
               after: LookMotion.rateComesLate,

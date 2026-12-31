@@ -5,11 +5,12 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Widget;
 import 'package:nawaina_api_client/nawaina_api_client.dart'
-    show AboutCaptain, CaptainCar, CaptainMoney, GivenRating, OwnRating, RideSummary, WorkSuspension;
+    show AboutCaptain, CaptainCar, CaptainMoney, Cases, GivenRating, OwnRating, RideSummary, WorkSuspension;
 import 'package:uuid/uuid.dart';
 
 import '../amount.dart';
 import '../api.dart';
+import '../cases/case_keeper.dart';
 import '../customer/map_scene.dart';
 import '../customer/pieces.dart' show farText, placeText;
 import '../customer/places.dart';
@@ -38,7 +39,7 @@ enum LastWord { taken, expired, cancelled }
 /// All that the pages of a captain show, kept on the phone and brought up to date behind them, also while the
 /// screen is dark. What the captain does counts at once: without internet it waits here and is sent in its order
 /// (AC-5 of S-014).
-class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites {
+class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCases {
   CaptainSession(this.api, this.kept);
 
   /// Papers, car and suspension: what the captain sends to the office and hears from it.
@@ -57,6 +58,9 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
 
   @override
   late final writing = Writing(api, kept.writing, onChanged: _tell, heard: _heardBeside);
+
+  @override
+  late final cases = CaseKeeper(api, kept.cases, this, onChanged: _tell, heard: _heardBeside);
 
   static final _texts = TextsAr();
 
@@ -137,6 +141,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
     income.end();
     leading.end();
     writing.end();
+    cases.end();
     phone.hangUp();
     _line.hangUp();
     super.dispose();
@@ -151,6 +156,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
     purse.end();
     income.end();
     writing.end();
+    cases.end();
     _line.hangUp();
     unawaited(phone.quiet());
     unawaited(phone.stop());
@@ -301,6 +307,10 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
   /// Whether the server was asked for the rides since the app opened.
   bool hasRides = false;
 
+  @override
+  List<RideSummary> get knownRides => kept.rides;
+
+  @override
   Future<bool> askRides() async {
     if (_heardBeside(await api.rides()) case Got(:final value) when !_isOver) {
       hasRides = true;
@@ -313,6 +323,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
   }
 
   /// A ride of the list became another one.
+  @override
   void takeSummary(RideSummary news) {
     if (_isOver) return;
     unawaited(kept.keepRides([for (final one in kept.rides) one.id == news.id ? news : one]));
@@ -384,13 +395,18 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
 
   /// Off work a shop reaches only a captain who looks at the app.
   bool get _awaitsShop => !_isAway && purse.listens;
+
+  /// Nor what we decide about a complaint of one's own.
+  bool get _awaitsCases => !_isAway && cases.asksAgain != null;
   bool get _hasWaiting => kept.steps.isNotEmpty || kept.workKey != null;
 
   /// What has to go on for what is known now: the questions, the open connection, the service of the phone, the
   /// ringing, and what ends by itself.
   void _follow() {
     if (_isOver) return;
-    if (_isWatching || _hasWaiting || (isOffline || _awaitsOffice || _awaitsShop) && !_isAway) {
+    if (_isWatching ||
+        _hasWaiting ||
+        (isOffline || _awaitsOffice || _awaitsShop || _awaitsCases) && !_isAway) {
       _timer ??= Timer.periodic(_beat, (_) {
         // The minutes and the age of a place go on also when nothing comes.
         _tell();
@@ -424,6 +440,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
       } else if (isOffline && !_isWatching && _beats.isEven) {
         await _askWork();
       } else if (_awaitsShop && !_isWatching && _beats.isEven) {
+        await _askWork();
+      } else if (_awaitsCases && !_isWatching && _beats % 20 == 0) {
         await _askWork();
       } else if (_awaitsOffice && !_isWatching && _beats % 3 == 0) {
         await _askWork();
@@ -682,7 +700,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
       RideStage.arrived => (_texts.askForCode(ride!.name), _texts.notBeforeHeSits),
       RideStage.inProgress => (
         _texts.rideTo(placeText(_texts, ride!.to)),
-        _texts.withAndPrice(ride.name, amount(ride.price)),
+        ride.cash == 0 ? _texts.withoutCash(ride.name) : _texts.withAndPrice(ride.name, amount(ride.cash)),
       ),
       _ when !_isWatching && alarm.isOpen => (_texts.askedForHelp, _texts.sendingPlaceText),
       _ when !follows => (_texts.sendsLastRide, _texts.placeUnknownNow),
@@ -1145,6 +1163,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
       'from',
       'to',
       'price',
+      'discount',
       'createdAt',
       'endedBy',
       'myRating',
@@ -1168,7 +1187,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
   });
 
   /// What was received today, what of it stays, and with how many rides, by the clock of Syria. [without] a ride: as
-  /// it was before it. What stays is not known until the server has said the commission of each.
+  /// it was before it. What a discount brought to the balance stays too. What stays is not known until the server has said the commission of each.
   ({int received, int? stays, int count}) today({String? without}) {
     final done = [
       for (final ride in kept.rides)
@@ -1184,8 +1203,9 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
             _ => 0,
           },
     );
+    final added = done.fold(0, (sum, one) => sum + (one.discount?.used ?? 0));
     final waits = done.any((one) => one.commission == null);
-    return (received: received, stays: waits ? null : received - taken, count: done.length);
+    return (received: received, stays: waits ? null : received + added - taken, count: done.length);
   }
 
   bool isToday(RideSummary ride) => syrianDay(_texts, dayOf(ride), now) == _texts.today;
@@ -1255,6 +1275,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
     final (wasAtWork, before) = (kept.atWork, kept.ride);
 
     _takeAccount(Account.ofWork(work));
+    if (work['cases'] case final Map<String, dynamic> json) cases.take(Cases.fromJson(json));
     if (work['money'] case final Map<String, dynamic> money) {
       final balance = purse.money?.balance;
       purse.take(CaptainMoney.fromJson(money), at);

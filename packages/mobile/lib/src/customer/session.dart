@@ -7,8 +7,9 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' hide Landmarks;
 import 'package:uuid/uuid.dart';
 
 import '../api.dart';
-import '../live_line.dart';
+import '../cases/case_keeper.dart';
 import '../l10n/texts_ar.dart';
+import '../live_line.dart';
 import '../safety/alarm.dart';
 import '../safety/help.dart';
 import '../safety/share.dart';
@@ -23,7 +24,7 @@ import 'ride.dart';
 /// All that the pages of a customer show, kept on the phone and brought up to date behind them. The pages ask
 /// nothing by themselves about the ride: whoever is without internet sees what was last known, and everything
 /// goes on by itself afterwards (AC-6 and AC-7 of S-013).
-class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites {
+class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCases {
   CustomerSession(this.api, this.kept);
 
   final CustomerApi api;
@@ -35,10 +36,15 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
   @override
   late final writing = Writing(api, kept.writing, onChanged: _tell, heard: _heard);
 
+  @override
+  late final cases = CaseKeeper(api, kept.cases, this, onChanged: _tell, heard: _heard);
+
   /// With a ride or an order under way the phone asks this often when it has no open connection.
   static const _beat = Duration(seconds: 3);
 
   Timer? _timer;
+  Timer? _caseTimer;
+  Duration? _caseEvery;
   int _beats = 0;
   bool _isAsking = false;
   bool _isOver = false;
@@ -95,6 +101,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
   bool hasAllRides = false;
   List<RideSummary>? _allRides;
   List<RideSummary> get rides => _allRides ?? kept.rides;
+  @override
+  List<RideSummary> get knownRides => rides;
 
   CustomerRide? get ride => kept.ride;
   SentOrder? get order => kept.order;
@@ -121,8 +129,10 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
   void dispose() {
     _isOver = true;
     _timer?.cancel();
+    _caseTimer?.cancel();
     alarm.end();
     writing.end();
+    cases.end();
     _line.hangUp();
     super.dispose();
   }
@@ -131,6 +141,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
     if (_isOver) return;
     _followAlarm();
     _followTalk();
+    _listenForCases();
     notifyListeners();
   }
 
@@ -149,6 +160,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
     rest();
     alarm.end();
     writing.end();
+    cases.end();
     if (_isFollowed) unawaited(PhoneLocation.unfollow());
   }
 
@@ -242,6 +254,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
     _isAway = true;
     _timer?.cancel();
     _timer = null;
+    _listenForCases();
     _line.hangUp();
     writing.team.rest();
   }
@@ -357,6 +370,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
     _tell();
   }
 
+  @override
   Future<void> askRides() async {
     if (_heard(await api.rides()) case Got(:final value) when !_isOver) {
       hasRides = true;
@@ -390,6 +404,15 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
   // --- the ride
 
   bool get _isWatching => order != null || (ride?.stage.isOn ?? false);
+
+  /// Whoever is on a ride hears it with the ride. The others have no open line, so the phone asks.
+  void _listenForCases() {
+    final every = _isOver || _isAway || _isWatching || isOffline ? null : cases.asksAgain;
+    if (every == _caseEvery) return;
+    _caseEvery = every;
+    _caseTimer?.cancel();
+    _caseTimer = every == null ? null : Timer.periodic(every, (_) => unawaited(_askRide()));
+  }
 
   void _keepBeating() {
     if (_isOver || _isAway) return;
@@ -436,6 +459,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
   void _take(Present present) {
     if (_isOver) return;
     kept.ahead = present.now.difference(clock.now());
+    if (cases.take(present.cases, discount: present.discount)) _tell();
     final (old, now) = (ride, present.ride);
     final sent = order;
     if (sent != null) {
@@ -530,13 +554,20 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
       kept.ride = CustomerRide({...on.json, 'myRating': given});
       unawaited(kept.keepRide());
     }
-    _allRides = [
-      for (final one in rides)
-        one.id == rideId ? RideSummary.fromJson({...one.toJson(), 'myRating': given}) : one,
-    ];
+    if (rides.where((one) => one.id == rideId).firstOrNull case final one?) {
+      takeSummary(RideSummary.fromJson({...one.toJson(), 'myRating': given}));
+    } else {
+      _tell();
+    }
+    return answer;
+  }
+
+  @override
+  void takeSummary(RideSummary news) {
+    if (_isOver) return;
+    _allRides = [for (final one in rides) one.id == news.id ? news : one];
     unawaited(kept.keepRides(rides));
     _tell();
-    return answer;
   }
 
   // --- the open connection
@@ -576,6 +607,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
       'quoteId': offer.id,
       'note': note,
       'price': offer.price,
+      'cash': offer.cash,
       'type': offer.type.name,
       'from': offer.from.toJson(),
       'to': offer.to.toJson(),

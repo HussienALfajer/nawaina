@@ -6,6 +6,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show Earnings, Earni
 import '../../amount.dart';
 import '../../api.dart' show ltr;
 import '../../arrive.dart';
+import '../../cases/pieces.dart';
 import '../../customer/pieces.dart';
 import '../../customer/turning.dart';
 import '../../generated/look.dart';
@@ -100,6 +101,8 @@ class _EarningsPageState extends State<EarningsPage> {
                 PaperCard(
                   child: Values([
                     NameAndValue(texts.receivedOfCustomers, amount(shown.received)),
+                    if (shown.discount case final added? when added > 0)
+                      NameAndValue(texts.discountsOfCustomers, plus(added)),
                     NameAndValue(
                       texts.ourCommission,
                       shown.isFree ? texts.nothingBecauseFree : signed(-shown.commission),
@@ -156,17 +159,20 @@ class _EarningsPageState extends State<EarningsPage> {
       Period.month => (_spanWords(texts, Period.week, part.from, part.to), null),
     };
     final ride = part.ride;
+    final added = part.discount ?? 0;
+    final stayed = part.received + added - part.commission;
     return _Part(
       title: title,
       text: [
         ?time,
         texts.iReceived(digits(part.received)),
+        if (added > 0) '${texts.addedToBalance}\u00a0${digits(added)}',
         if (!part.isFree)
           part.commission == 0
               ? texts.noCommission
               : '${texts.ourCommission}\u00a0${digits(part.commission)}',
       ].join(texts.comma),
-      sum: ltr(digits(part.received - part.commission)),
+      sum: ltr(digits(stayed)),
       onPress: ride == null
           ? null
           : () => unawaited(
@@ -181,7 +187,8 @@ class _EarningsPageState extends State<EarningsPage> {
                     if (ride.isReturned ?? false) NameAndValue(texts.reportYes, amount(ride.amount)),
                     const ThinLine(),
                     NameAndValue(texts.received, amount(part.received)),
-                    NameAndValue(texts.stayedYours, signed(part.received - part.commission)),
+                    if (added > 0) NameAndValue(texts.addedToBalance, amount(added)),
+                    NameAndValue(texts.stayedYours, signed(stayed)),
                   ]),
                 ],
               ),

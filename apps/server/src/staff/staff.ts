@@ -203,7 +203,10 @@ const LogPage = z
         oldText: z.string().optional().describe('The name of a place, or a setting that is no number.'),
         newText: z.string().optional(),
         role: z.string().optional().describe('With permission_changed: whose permission it is.'),
-        isOn: z.boolean().optional().describe('With permission_changed, face_matched and car_checked.'),
+        isOn: z
+          .boolean()
+          .optional()
+          .describe('With permission_changed, face_matched, car_checked and lost_item_answered.'),
         about: z
           .string()
           .optional()
@@ -212,7 +215,11 @@ const LogPage = z
         area: z.string().optional().describe('With area_approved: cityBorder or serviceArea.'),
         startsAt: z.iso.datetime().optional().describe('From when the new prices, borders or terms count.'),
         reason: z.string().optional(),
-        ride: z.string().optional().describe('With number_shown, and a commission given back: N-1041.'),
+        ride: z
+          .string()
+          .optional()
+          .describe('With number_shown, a commission given back, a complaint and a forgotten thing: N-1041.'),
+        complaint: z.string().optional().describe('S-207. With everything that was done about one.'),
         whose: z
           .string()
           .optional()
@@ -221,7 +228,9 @@ const LogPage = z
         corrected: z
           .string()
           .optional()
-          .describe('With a correction: amount, topUp, settlement, payout or commission, as in Correction.'),
+          .describe(
+            'With a correction: amount, topUp, settlement, payout, commission, refund or refundBack, as in Correction.',
+          ),
         changed: z
           .array(z.string())
           .optional()
@@ -273,7 +282,12 @@ function termsOf({ action, old, new: now }: Row) {
     ...(waits && start && { startsAt: start.from }),
   };
 }
-const HANDED = { top_up: 'topUp', settlement: 'settlement', payout: 'payout' } as const;
+const KINDS = {
+  top_up: 'topUp',
+  settlement: 'settlement',
+  payout: 'payout',
+  refund_back: 'refundBack',
+} as const;
 /** Which agent, by the name that their shop has now. */
 function moneyOf({
   subject,
@@ -286,6 +300,7 @@ function moneyOf({
   corrected_kind,
   handed,
   corrected_ride,
+  complaint,
   words,
   old,
   new: now,
@@ -301,8 +316,11 @@ function moneyOf({
     ...(agent && { about: agentNumber(agent), subject: { id: subject ?? '', name: shop ?? '' } }),
     ...(captain && { about: `C-${captain}`, subject: { id: subject ?? '', name: person ?? '' } }),
     ...(reason && { reason }),
-    ...(corrected_kind && { corrected: handed ? HANDED[handed as keyof typeof HANDED] : corrected_kind }),
+    ...(corrected_kind && {
+      corrected: KINDS[(handed ?? corrected_kind) as keyof typeof KINDS] ?? corrected_kind,
+    }),
     ...(corrected_ride && { ride: numberOf(corrected_ride) }),
+    ...(complaint && { complaint: `S-${complaint}` }),
     ...(amount !== undefined && { amount }),
     ...(changed && { changed }),
     ...(changed?.includes('share') && {
@@ -324,6 +342,15 @@ function applicantOf({ subject, application, captain, person, new: now }: Row) {
 function shownNumberOf(value: unknown): { ride: string; whose: string } {
   const { ride, whose } = value as { ride: string; whose: string };
   return { ride, whose };
+}
+/** Of a complaint or a forgotten thing: which one, and on which ride. */
+const CASE = /^(ride_chat|complaint|lost_item)_|^captain_warned$/;
+function caseOf({ complaint, corrected_ride: ride, is_found }: Row) {
+  return {
+    ...(ride && { ride: numberOf(ride) }),
+    ...(complaint && { complaint: `S-${complaint}` }),
+    ...(is_found !== null && { isOn: is_found }),
+  };
 }
 /** Of approved prices and borders: from when they count, and which border it is. */
 function valuesOf(value: unknown): { startsAt?: string; area?: string } {
@@ -376,7 +403,11 @@ export class LogController {
       ...(row.kind === 'money' && (row.action.startsWith('terms_') ? termsOf(row) : moneyOf(row))),
       ...(row.action === 'number_shown' && shownNumberOf(row.new)),
       ...(row.action === 'alarm_number_shown' && { whose: (row.new as { whose: string }).whose }),
-      ...(row.kind === 'people' && !/^(number|alarm)_/.test(row.action) && applicantOf(row)),
+      ...(CASE.test(row.action) && caseOf(row)),
+      ...(row.kind === 'people' &&
+        !CASE.test(row.action) &&
+        !/^(number|alarm)_/.test(row.action) &&
+        applicantOf(row)),
     }));
     return { lines, next, people };
   }

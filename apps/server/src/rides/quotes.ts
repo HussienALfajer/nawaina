@@ -184,6 +184,8 @@ export async function saveQuote(db: Kysely<DB>, customerId: string, worked: Work
       line: sql`st_setsrid(st_geomfromgeojson(${JSON.stringify({ type: 'LineString', coordinates })}), 4326)::geography`,
       ...{ turns: JSON.stringify(route.turns), price_along: JSON.stringify(along) },
       ...(ride && { ride_id: ride.id, after_price_id: ride.priceId, after_start: ride.hasStarted }),
+      // An order that would get less than this is refused by the database. On a running ride it is fixed already.
+      discount: ride ? null : sql`least(discount_of(${customerId}), ${price}::bigint)`,
       ends_at: sql`clock_timestamp() + make_interval(secs => ${holds})`,
     })
     .returning('id')
@@ -197,7 +199,7 @@ export async function readQuote(db: Kysely<DB>, id: string, customerId: string) 
     .selectFrom('ride_quotes as q')
     .select(['q.id', 'q.vehicle_type', 'q.price', 'q.ends_at', 'q.from_name', 'q.to_name', 'q.ride_id'])
     .select(['q.after_price_id', 'q.after_start', 'q.declined_at', 'q.driven_inside', 'q.driven_outside'])
-    .select(['q.metres_inside', 'q.metres_outside', 'q.seconds', 'q.driven_seconds'])
+    .select(['q.metres_inside', 'q.metres_outside', 'q.seconds', 'q.driven_seconds', 'q.discount'])
     .select([
       placeOf('q.from_place').$notNull().as('from'),
       placeOf('q.to_place').$notNull().as('to'),

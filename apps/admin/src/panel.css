@@ -3665,3 +3665,114 @@ button.alarm-bar {
     block-size: calc(100dvh - 165px);
   }
 }
+
+/* Complaints and forgotten things (S-026) */
+
+.cases-table th:nth-child(n) {
+  inline-size: auto;
+}
+
+.cases-table tr {
+  position: relative;
+}
+
+.cases-table td:nth-child(n) {
+  white-space: normal;
+}
+
+.cases-table tbody tr:hover {
+  background: var(--ground);
+}
+
+.cases-table .row-link b,
+.cases-table .last-words {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+.case-parts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.case-map > .city-map {
+  block-size: 200px;
+}
+
+.bubble.quoted {
+  background: var(--bone);
+}
+
+.bubble.quoted[data-by="team"] {
+  align-self: flex-start;
+  border-radius: var(--corner-journey) var(--corner-plate) var(--corner-journey) var(--corner-journey);
+  color: var(--ink);
+  background: var(--info-ground);
+}
+
+.bubble.quoted[data-by="person"] {
+  align-self: flex-end;
+  border-radius: var(--corner-plate) var(--corner-journey) var(--corner-journey) var(--corner-journey);
+}
+
+.bubble.quoted[data-by] b {
+  color: var(--soft);
+}
+
+.with-sign {
+  display: flex;
+  gap: var(--space-tight);
+  align-items: center;
+}
+
+.with-sign .icon {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* Words of a person, with the lines as they wrote them. */
+.as-written {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sent-warning {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-close);
+  border-radius: var(--corner-tile);
+  background: var(--ground);
+}
+
+.sent-warning > span {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+@media (width <= 1080px) {
+  .case-parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width <= 760px) {
+  .cases-table td:nth-child(n) {
+    grid-row: auto;
+    grid-column: 1;
+    color: var(--ink);
+  }
+
+  .cases-table td:first-child {
+    grid-row: 1;
+  }
+
+  .cases-table td:last-child {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    text-align: end;
+  }
+
+  .cases-table .state-cell {
+    justify-items: end;
+  }
+}

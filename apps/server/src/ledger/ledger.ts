@@ -7,7 +7,7 @@ import { ProblemError } from '../http/problem.ts';
 
 /** An account that belongs to somebody. */
 export type OwnedAccount = {
-  kind: 'captain_balance' | 'top_up_agent' | 'company_receivable';
+  kind: 'captain_balance' | 'top_up_agent' | 'company_receivable' | 'customer_discount';
   ownerId: string;
 };
 /** One of Nawaina's own accounts, of which there is one each. */
@@ -17,7 +17,8 @@ export type NawainaAccount = {
 export type Account = OwnedAccount | NawainaAccount;
 
 export type EntryKind =
-  'top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal' | 'agent_share' | 'payout';
+  | ('top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal' | 'agent_share' | 'payout')
+  | ('discount_granted' | 'discount_used');
 export type Source = {
   type: 'ride' | 'seat_booking' | 'top_up' | 'settlement' | 'support_case' | 'payout';
   id: string;
@@ -73,6 +74,24 @@ export type ManualAdjustment = {
   reason: string;
   occurredAt?: Date;
 };
+/** Money that a captain took wrongly becomes the discount of the customer (MON-20). */
+export type DiscountGrant = {
+  supportCaseId: string;
+  captainId: string;
+  customerId: string;
+  amount: number;
+  supportId: string;
+  approverId?: string;
+  reason: string;
+};
+/** A ride used it, and its captain got so much less in cash (RIDE-25). */
+export type DiscountUse = {
+  rideId: string;
+  captainId: string;
+  customerId: string;
+  amount: number;
+  occurredAt?: Date;
+};
 export type Reversal = {
   entryId: string;
   source: Source;
@@ -114,7 +133,7 @@ type Entry = {
 
 /** On these a credit is what the owner of the account counts as more. */
 export const isCreditAccount = (kind: Account['kind']) =>
-  kind === 'captain_balance' || kind === 'commission_earned';
+  kind === 'captain_balance' || kind === 'commission_earned' || kind === 'customer_discount';
 /** Between a line and what is shown, in both directions. Subtracting avoids a zero below zero. */
 const shown = (kind: Account['kind'], amount: number) => (isCreditAccount(kind) ? 0 - amount : amount);
 
@@ -278,6 +297,44 @@ export async function postManualAdjustment(
     lines: [
       { account: { kind: 'support_cost' }, amount },
       { account, amount: -amount },
+    ],
+  });
+}
+
+/** Above the limit of MON-15 it needs an approver. */
+export async function postDiscountGrant(
+  trx: Transaction<DB>,
+  request: Request,
+  { supportCaseId, captainId, customerId, amount, supportId, approverId, reason }: DiscountGrant,
+): Promise<string> {
+  mustBeAmount('A discount', amount);
+  return post(trx, request, {
+    kind: 'discount_granted',
+    source: { type: 'support_case', id: supportCaseId },
+    maker: { type: 'support', id: supportId },
+    approverId,
+    reason,
+    lines: [
+      { account: { kind: 'captain_balance', ownerId: captainId }, amount },
+      { account: { kind: 'customer_discount', ownerId: customerId }, amount: -amount },
+    ],
+  });
+}
+
+export async function postDiscountUse(
+  trx: Transaction<DB>,
+  request: Request,
+  { rideId, captainId, customerId, amount, occurredAt }: DiscountUse,
+): Promise<string> {
+  mustBeAmount('A used discount', amount);
+  return post(trx, request, {
+    kind: 'discount_used',
+    source: { type: 'ride', id: rideId },
+    maker: { type: 'system' },
+    occurredAt,
+    lines: [
+      { account: { kind: 'customer_discount', ownerId: customerId }, amount },
+      { account: { kind: 'captain_balance', ownerId: captainId }, amount: -amount },
     ],
   });
 }

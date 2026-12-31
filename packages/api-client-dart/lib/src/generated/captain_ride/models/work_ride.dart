@@ -8,6 +8,7 @@ import 'ride_customer.dart';
 import 'ride_turn.dart';
 import 'work_ride_chat.dart';
 import 'work_ride_commission.dart';
+import 'work_ride_discount.dart';
 import 'work_ride_ended_by.dart';
 import 'work_ride_my_rating.dart';
 import 'work_ride_payment.dart';
@@ -37,6 +38,9 @@ class WorkRide {
 
     /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
     required this.price,
+
+    /// Null without one. The commission is always that of the whole price.
+    this.discount,
     required this.metres,
     required this.minutes,
     required this.createdAt,
@@ -121,6 +125,13 @@ class WorkRide {
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
       price: _readJsonInteger(json["price"]),
+      discount: json.containsKey("discount")
+          ? json["discount"] == null
+                ? null
+                : WorkRideDiscount.fromJson(
+                    json["discount"] as Map<String, Object?>,
+                  )
+          : null,
       metres: _readJsonInteger(json["metres"]),
       minutes: _readJsonInteger(json["minutes"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
@@ -226,6 +237,9 @@ class WorkRide {
   /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
   final int price;
 
+  /// Null without one. The commission is always that of the whole price.
+  final WorkRideDiscount? discount;
+
   final int metres;
 
   final int minutes;
@@ -292,6 +306,7 @@ class WorkRide {
     "to",
     "note",
     "price",
+    "discount",
     "metres",
     "minutes",
     "createdAt",
@@ -329,6 +344,7 @@ class WorkRide {
     "to": this.to.toJson(),
     "note": this.note,
     "price": this.price,
+    if (this.discount != null) "discount": this.discount?.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,
     "createdAt": this.createdAt.toUtc().toIso8601String(),

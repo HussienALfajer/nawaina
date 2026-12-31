@@ -40,6 +40,9 @@ List<Spot> _line(Object? points) => [
     ),
 ];
 
+RideDiscount? discountIn(Object? json) =>
+    json == null ? null : RideDiscount.fromJson(json as Map<String, dynamic>);
+
 /// A price that the server holds for a few minutes, with the way it is for.
 class HeldPrice {
   HeldPrice._(
@@ -48,6 +51,7 @@ class HeldPrice {
     this.from,
     this.to,
     this.price,
+    this.discount,
     this.metres,
     this.minutes,
     this.line,
@@ -60,6 +64,7 @@ class HeldPrice {
     Place.of(quote.from),
     Place.of(quote.to),
     quote.price,
+    discountIn(quote.toJson()['discount']),
     quote.metres,
     quote.minutes,
     _line(quote.toJson()['line']),
@@ -73,6 +78,12 @@ class HeldPrice {
 
   /// In minor units.
   final int price;
+
+  /// What the customer has with us and pays less because of it.
+  final RideDiscount? discount;
+
+  /// What is paid in the car.
+  int get cash => discount?.cash ?? price;
   final int metres;
   final int minutes;
   final List<Spot> line;
@@ -111,6 +122,10 @@ class CustomerRide {
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
+  RideDiscount? get discount => discountIn(json['discount']);
+
+  /// What is paid in the car: the price without what a discount takes off.
+  int get cash => discount?.cash ?? price;
   String get quoteId => json['quoteId'] as String;
   DateTime get now => DateTime.parse(json['now'] as String);
   DateTime? get searchEndsAt => switch (json['searchEndsAt']) {
@@ -215,11 +230,20 @@ class CustomerRide {
 
 /// The present ride of the customer, by the clock of the server.
 class Present {
-  const Present(this.now, this.ride);
+  const Present(this.now, this.ride, {this.cases, this.discount});
 
   Present.of(CurrentRide current)
-    : this(current.now, current.ride == null ? null : CustomerRide(current.ride!.toJson()));
+    : this(
+        current.now,
+        current.ride == null ? null : CustomerRide(current.ride!.toJson()),
+        cases: current.cases,
+        discount: current.discount,
+      );
 
   final DateTime now;
   final CustomerRide? ride;
+
+  /// Complaints and forgotten things, and what is taken off the next ride. Null from a server that has none.
+  final Cases? cases;
+  final int? discount;
 }

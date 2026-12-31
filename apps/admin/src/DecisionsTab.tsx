@@ -138,7 +138,14 @@ const Head = ({ correction, below }: { correction: Correction; below: ReactNode 
   </span>
 );
 const Moved = ({ correction }: { correction: Correction }) => (
-  <Pair name={<Text id={kindOf(correction)} values={{ ride: correction.ride?.number }} />}>
+  <Pair
+    name={
+      <Text
+        id={kindOf(correction)}
+        values={{ ride: correction.ride?.number, complaint: correction.complaint?.number }}
+      />
+    }
+  >
     <span className="one-line">
       <bdi dir="ltr">{signed(correction.amount)}</bdi> {CURRENCY_OF_SYRIA}
     </span>
@@ -226,6 +233,14 @@ function OneReport({ report, person, onEnded, onAnswer }: OneReportProps) {
         </span>
       </span>
       <Pair name={<Text id="lockedPrice" />}>{amount(ride.price)}</Pair>
+      {ride.discount > 0 && (
+        <>
+          <Pair name={<Text id="customersDiscount" />}>
+            <Amount of={-ride.discount} />
+          </Pair>
+          <Pair name={<Text id="wasDueInCash" />}>{amount(ride.cashDue)}</Pair>
+        </>
+      )}
       <Pair name={<Text id="hePaid" />}>{amount(paid)}</Pair>
       <Pair name={<Text id="itsCommission" />}>{amount(commission)}</Pair>
       {mayDecide ? (
@@ -290,7 +305,10 @@ function titleOf(open: Open): ReactNode {
     const { correction } = open;
     const { kind, amount: of, ride } = correction;
     const id = kind === 'amount' ? (of > 0 ? 'ask_add' : 'ask_take') : (`ask_${kind}` as const);
-    const values = { name: nameOf(correction), amount: amount(Math.abs(of)), ride: ride?.number };
+    const values = {
+      ...{ name: nameOf(correction), amount: amount(Math.abs(of)), ride: ride?.number },
+      complaint: correction.complaint?.number,
+    };
     return <Text id={id} values={values} />;
   }
   const { commission, captain } = open.report;

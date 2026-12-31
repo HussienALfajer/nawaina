@@ -1,24 +1,16 @@
 // What people write (F011). The order, the end and "only once" are decided under the lock of the row of the
 // conversation: here by whoever writes, and in the database (0018) by the ride that ends.
 import { type Kysely, type Selectable, sql } from 'kysely';
-import { z } from 'zod';
 import { asProblem } from '../database/refusal.ts';
 import type { Conversations, DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import type { Trx } from '../rides/ride.ts';
+import { Paragraph } from '../rides/shapes.ts';
 
-const MOST = 500;
 /** So many messages in one answer. A phone that wants more asks again from the last one it got. */
 export const PAGE = 200;
 
-/** Any words, also links and code, because every screen shows them as plain text. Counted as people count. */
-export const MessageText = z
-  .string()
-  .trim()
-  .min(1)
-  .max(MOST * 2)
-  .refine((text) => [...text].length <= MOST, `At most ${MOST} characters`)
-  .refine((text) => /^(?:[^\p{Cc}\p{Cs}]|\n)*$/u.test(text), 'Only what can be read');
+export const MessageText = Paragraph(500);
 
 export const noChat = () => new ProblemError(404, 'not_found', 'There is no such ride');
 

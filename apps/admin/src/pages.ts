@@ -8,8 +8,11 @@ import { ApplicationPage } from './ApplicationPage.tsx';
 import { BordersPage } from './BordersPage.tsx';
 import { CaptainPage } from './CaptainPage.tsx';
 import { CaptainsPage } from './CaptainsPage.tsx';
+import { ComplaintPage } from './ComplaintPage.tsx';
+import { ComplaintsPage } from './ComplaintsPage.tsx';
 import { ConversationsPage } from './ConversationsPage.tsx';
 import { LogPage } from './LogPage.tsx';
+import { LostItemPage } from './LostItemPage.tsx';
 import { MoneyPage } from './MoneyPage.tsx';
 import { NowPage } from './NowPage.tsx';
 import { PlacesPage } from './PlacesPage.tsx';
@@ -61,6 +64,14 @@ const PAGES: Page[] = [
   {
     ...{ path: '/conversations', name: 'conversationsPage', icon: 'messages', permission: 'answerPeople' },
     Content: ConversationsPage,
+  },
+  {
+    ...{ path: '/complaints', name: 'complaintsPage', icon: 'attention', permission: 'decideComplaints' },
+    Content: ComplaintsPage,
+    Ones: [
+      { under: 'lost/', name: 'lostItem', Content: LostItemPage },
+      { name: 'complaint', Content: ComplaintPage },
+    ],
   },
   { path: '/now', name: 'nowPage', icon: 'whole-way', permission: 'readRides', Content: NowPage },
   {

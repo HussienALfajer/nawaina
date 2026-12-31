@@ -18,11 +18,12 @@ const menu = (page: Page) => page.getByRole('navigation', { name: 'الصفحا�
 for (const { role, pages, sees } of [
   // Since S-012 both see the rides, since S-016 also the captains, and the reviewer sees only these (M1.2).
   // Since S-020 the accountant also sees the money (D-073), and since S-022 support what waits for a decision there.
+  // Since S-026 support answers the complaints, beside the conversations.
   // Since S-023 the alarms and the live map stand first, and the accountant has no alarms (SAFE-2).
   // Nobody has ordered a ride or applied here.
   {
     role: 'support',
-    pages: ['الطوارئ', 'المحادثات', 'الآن', 'الرحلات', 'الكباتن', 'المال'],
+    pages: ['الطوارئ', 'المحادثات', 'الشكاوى', 'الآن', 'الرحلات', 'الكباتن', 'المال'],
     sees: 'لا رحلات بهذا الاختيار.',
   },
   { role: 'accountant', pages: ['الآن', 'الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },

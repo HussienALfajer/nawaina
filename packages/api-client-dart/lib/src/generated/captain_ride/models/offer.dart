@@ -4,6 +4,7 @@ import '../../about/models/ride_place.dart';
 import '../../home/models/city_place.dart';
 import 'ride_customer.dart';
 import 'work_offer_commission.dart';
+import 'work_offer_discount.dart';
 import 'work_offer_payment.dart';
 import 'work_offer_vehicle_type.dart';
 
@@ -21,6 +22,9 @@ class Offer {
 
     /// In minor units.
     required this.price,
+
+    /// Null without one. The commission is always that of the whole price.
+    this.discount,
     required this.payment,
     required this.metres,
     required this.minutes,
@@ -49,6 +53,13 @@ class Offer {
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
       price: _readJsonInteger(json["price"]),
+      discount: json.containsKey("discount")
+          ? json["discount"] == null
+                ? null
+                : WorkOfferDiscount.fromJson(
+                    json["discount"] as Map<String, Object?>,
+                  )
+          : null,
       payment: WorkOfferPayment.fromJson(json["payment"]),
       metres: _readJsonInteger(json["metres"]),
       minutes: _readJsonInteger(json["minutes"]),
@@ -90,6 +101,9 @@ class Offer {
   /// In minor units.
   final int price;
 
+  /// Null without one. The commission is always that of the whole price.
+  final WorkOfferDiscount? discount;
+
   final WorkOfferPayment payment;
 
   final int metres;
@@ -117,6 +131,7 @@ class Offer {
     "to",
     "note",
     "price",
+    "discount",
     "payment",
     "metres",
     "minutes",
@@ -140,6 +155,7 @@ class Offer {
     "to": this.to.toJson(),
     "note": this.note,
     "price": this.price,
+    if (this.discount != null) "discount": this.discount?.toJson(),
     "payment": this.payment.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,

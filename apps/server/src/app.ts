@@ -5,6 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json } from 'express';
 import { CaptainsModule } from './captains/captains.module.ts';
 import { CityModule } from './city/city.module.ts';
+import { ComplaintsModule } from './complaints/complaints.module.ts';
 import { DatabaseModule } from './database/database.ts';
 import { HealthModule } from './health/health.ts';
 import { ProblemFilter } from './http/problem.filter.ts';
@@ -31,6 +32,7 @@ import { WritingModule } from './writing/writing.module.ts';
     RidesModule,
     SafetyModule,
     WritingModule,
+    ComplaintsModule,
     CaptainsModule,
     MoneyModule,
   ],

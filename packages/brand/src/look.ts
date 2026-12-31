@@ -237,6 +237,10 @@ export const size = {
   noonWaiting: 74,
   /** The button of the camera with which a captain photographs papers. */
   shutter: 82,
+  /** A round button on the page of a call, its icon, and the first letter of the other one. */
+  callButton: 72,
+  iconInCall: 32,
+  callFace: 120,
   /** The outline of the large noon, drawn inside its shape. */
   noonOutline: 5,
   /** A row that does not fit makes every seat of the plan narrower, never under `seatLeast`. */
@@ -365,6 +369,9 @@ export const motion = {
   pulse: 2400,
   /** The rings around the sign of an alarm that nobody follows yet. */
   alarmRings: 1800,
+  /** A call grows over the page, and its green button shakes until somebody answers. */
+  callComes: 500,
+  callShakes: 1400,
 } as const;
 
 /** From one dash of the road to the next, under a waiting noon and under the city. */

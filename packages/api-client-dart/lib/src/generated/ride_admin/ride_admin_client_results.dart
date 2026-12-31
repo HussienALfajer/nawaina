@@ -52,3 +52,17 @@ final class ShowNumberDefault implements ShowNumberResult {
 
   final models.Problem value;
 }
+
+sealed class WritePassedOnResult {}
+
+final class WritePassedOn204 implements WritePassedOnResult {
+  const WritePassedOn204();
+}
+
+final class WritePassedOnDefault implements WritePassedOnResult {
+  const WritePassedOnDefault(this.statusCode, this.value);
+
+  final int statusCode;
+
+  final models.Problem value;
+}

@@ -1,7 +1,8 @@
 // pnpm start
-// Runs the database, the routing server, the server and the web applications on this computer until
-// Ctrl+C. The data stays.
+// Runs the database, the routing server, the relay of the calls, the server and the web applications on
+// this computer until Ctrl+C. The data stays.
 import { execFile, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { connect, createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -109,6 +110,15 @@ async function isTaken(port) {
   return !free;
 }
 
+const freePort = () =>
+  new Promise((done, failed) => {
+    const probe = createServer();
+    probe.once('error', failed).listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => done(port));
+    });
+  });
+
 async function mustBeFree(name) {
   const port = Number(setting(name));
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
@@ -152,9 +162,14 @@ try {
 } catch (error) {
   await end(`The map could not be made: ${error.message}\n${AGAIN}`);
 }
+// UDP and TCP on the same port, so Docker cannot choose it. `RELAY_PORT` and `RELAY_URL` are for an emulator,
+// which finds this computer under another address, or together with `RELAY_SECRET` for a relay that runs elsewhere.
+env.RELAY_PORT ||= String(await freePort());
+env.RELAY_URL ||= `turn:127.0.0.1:${env.RELAY_PORT}`;
+env.RELAY_SECRET ||= randomBytes(24).toString('hex');
 databaseStarted = true;
 if (!(await compose(['up', '--detach', '--wait']))) {
-  await end(`The database and the routing server did not start. ${AGAIN}`);
+  await end(`The database, the routing server or the relay of the calls did not start. ${AGAIN}`);
 }
 // Docker chooses its port, because nobody opens it by hand.
 env.ROUTING_URL = `http://${await portOf('routing', '5000')}`;

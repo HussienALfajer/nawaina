@@ -149,6 +149,90 @@ abstract class PersonApi {
     },
   );
 
+  // --- calls inside the app
+
+  /// So long one of these waits for an answer. Somebody listens to it, and a second try is better than a long wait.
+  static const _callWaits = Duration(seconds: 6);
+
+  /// Names the conversation, so that a press that waited never rings at the next captain.
+  Future<Answer<RideCall>> call(String rideId, String conversationId, {required String key}) => ask(
+    (givenUp) => api.server.calls.callInRide(
+      id: rideId,
+      idempotencyKey: key,
+      body: NewCall(conversationId: conversationId),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      CallInRide201(:final value) => Got(value),
+      CallInRideDefault(:final value) => Refused(value),
+    },
+    within: _callWaits,
+  );
+
+  Future<Answer<void>> callRings(String id, {required String key}) => ask(
+    (givenUp) =>
+        api.server.calls.callRings(id: id, idempotencyKey: key, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      CallRings204() => const Got(null),
+      CallRingsDefault(:final value) => Refused(value),
+    },
+    within: _callWaits,
+  );
+
+  Future<Answer<RideCall>> answerCall(String id, {required String key}) => ask(
+    (givenUp) =>
+        api.server.calls.answerCall(id: id, idempotencyKey: key, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      AnswerCall200(:final value) => Got(value),
+      AnswerCallDefault(:final value) => Refused(value),
+    },
+    within: _callWaits,
+  );
+
+  Future<Answer<void>> refuseCall(String id, {required String key}) => ask(
+    (givenUp) =>
+        api.server.calls.refuseCall(id: id, idempotencyKey: key, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      RefuseCall204() => const Got(null),
+      RefuseCallDefault(:final value) => Refused(value),
+    },
+    within: _callWaits,
+  );
+
+  /// `done`, `lost` or `phone_call`.
+  Future<Answer<void>> endCall(String id, String how, {required String key}) => ask(
+    (givenUp) => api.server.calls.endCall(
+      id: id,
+      idempotencyKey: key,
+      body: EndedCall(how: EndedCallHow.fromJson(how)),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      EndCall204() => const Got(null),
+      EndCallDefault(:final value) => Refused(value),
+    },
+    within: _callWaits,
+  );
+
+  /// What the other phone has to know to connect.
+  Future<Answer<void>> signalInCall(String id, int round, String kind, String text, {required String key}) =>
+      ask(
+        (givenUp) => api.server.calls.signalInCall(
+          id: id,
+          idempotencyKey: key,
+          body: NewCallSignal(round: round, kind: CallSignalKind.fromJson(kind), text: text),
+          abortTrigger: givenUp,
+          options: options,
+        ),
+        (result) => switch (result) {
+          SignalInCall204() => const Got(null),
+          SignalInCallDefault(:final value) => Refused(value),
+        },
+        within: _callWaits,
+      );
+
   Future<Answer<TeamChat>> teamChat({required int after}) => ask(
     (givenUp) => api.server.phoneChat.getTeamChat(after: after, abortTrigger: givenUp, options: options),
     (result) => switch (result) {

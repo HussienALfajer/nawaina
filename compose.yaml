@@ -1,4 +1,4 @@
-# The database and the routing server for local development. `pnpm start` runs them.
+# The database, the routing server and the relay of the calls for local development. `pnpm start` runs them.
 name: nawaina
 
 services:
@@ -37,6 +37,29 @@ services:
     healthcheck:
       # A point far away has no road, but the server that says so is there.
       test: nc -z 127.0.0.1 5000
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  relay:
+    # coturn 4.7: every voice of a call goes through it, because a direct way would show each phone the internet
+    # address of the other (S-025). The tests run it with the same two lines (packages/test-environment).
+    image: coturn/coturn:4.7-alpine@sha256:2a0c41042b02c6daa33f35ce3781da20fe0d08da6cf2746c8ae62a890802cc36
+    user: "0"
+    environment:
+      # `pnpm start` makes another one each time and tells it to the server.
+      RELAY_SECRET: ${RELAY_SECRET:-nobody-knows-it}
+    entrypoint: ["sh", "-c"]
+    command:
+      # Both sides of a call meet inside it, so it sends to its own address and to no other: whoever takes a password
+      # out of an app reaches nothing with it. It writes no line about who was there.
+      - exec turnserver -n --listening-port=3478 --listening-ip=$$(hostname -i) --relay-ip=$$(hostname -i) --use-auth-secret --static-auth-secret=$$RELAY_SECRET --realm=nawaina --fingerprint --no-cli --no-tls --no-dtls --denied-peer-ip=0.0.0.0-255.255.255.255 --allowed-peer-ip=$$(hostname -i) --user-quota=16 --total-quota=512 --max-bps=16000 --log-file=/dev/null
+    ports:
+      - "127.0.0.1:${RELAY_PORT:-0}:3478/udp"
+      - "127.0.0.1:${RELAY_PORT:-0}:3478/tcp"
+    network_mode: bridge
+    healthcheck:
+      test: nc -z -w 1 $$(hostname -i) 3478
       interval: 1s
       timeout: 3s
       retries: 60

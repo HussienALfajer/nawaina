@@ -1,6 +1,7 @@
 // What comes over the pages of the customer app: see meets.dart.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'calls_world.dart' show aChat, comingCall;
 import 'customer_test.dart' show beenBefore, ordered;
 import 'customer_world.dart';
 import 'meets.dart';
@@ -77,6 +78,15 @@ void main() {
     says: 'أنا عند باب المسجد',
     // It waits behind whatever the customer opened.
     quiet: {'the question about cancelling', 'the page of help on a ride'},
+    after: const Duration(seconds: 4),
+  );
+  meets(
+    'a call of the captain',
+    {..._coming, 'the captain who is there': const Place(_isThere), 'the ride': const Place(_riding)},
+    (app) => app.world.ride = {...app.world.ride!, 'chat': aChat, 'canCall': true, 'call': comingCall()},
+    says: 'مكالمة واردة من الكابتن',
+    // It rings behind it: whoever calls may be the danger.
+    quiet: {'the page of help on a ride'},
     after: const Duration(seconds: 4),
   );
 }

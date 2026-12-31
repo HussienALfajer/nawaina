@@ -1055,6 +1055,14 @@ export type Ride = {
      */
     chat?: RideChat | null;
     /**
+     * Whether these two can call each other inside the app now.
+     */
+    canCall?: boolean | null;
+    /**
+     * The one that runs, or the last one of these two on this ride.
+     */
+    call?: RideCall | null;
+    /**
      * What whoever asks gave this ride. Never what they got.
      */
     myRating?: GivenRating | null;
@@ -1133,6 +1141,56 @@ export type RideChat = {
      */
     text: string | null;
 };
+
+export type RideCall = {
+    id: string;
+    /**
+     * Whether this phone called.
+     */
+    isMine: boolean;
+    startedAt: string;
+    rangAt: string | null;
+    answeredAt: string | null;
+    endedAt: string | null;
+    /**
+     * How it ended. A caller never reads `refused`, but `no_answer`.
+     */
+    how: 'done' | 'no_answer' | 'refused' | 'not_reachable' | 'withdrawn' | 'lost' | 'phone_call' | 'ride_over' | null;
+    ringsUntil: string;
+    /**
+     * So long a call waits for a network that is gone.
+     */
+    reconnectSeconds: number;
+    /**
+     * Null once it has ended.
+     */
+    relay: CallRelay | null;
+    /**
+     * What the other phone says to connect. A phone keeps the highest number that it has heard.
+     */
+    signals: Array<CallSignal>;
+};
+
+export type CallRelay = {
+    /**
+     * To be tried one after the other. Together a phone takes the slower one.
+     */
+    urls: Array<string>;
+    username: string;
+    password: string;
+};
+
+export type CallSignal = {
+    number: number;
+    round: number;
+    kind: CallSignalKind;
+    text: string;
+};
+
+/**
+ * `again`: the other phone asks for a new offer.
+ */
+export type CallSignalKind = 'offer' | 'answer' | 'candidate' | 'again';
 
 export type GivenRating = {
     stars: number;
@@ -1668,6 +1726,14 @@ export type CaptainRide = {
      */
     chat?: RideChat | null;
     /**
+     * Whether these two can call each other inside the app now.
+     */
+    canCall?: boolean | null;
+    /**
+     * The one that runs, or the last one of these two on this ride.
+     */
+    call?: RideCall | null;
+    /**
      * What whoever asks gave this ride. Never what they got.
      */
     myRating?: GivenRating | null;
@@ -2105,6 +2171,14 @@ export type AdminRide = {
      * Each time that captains were asked.
      */
     rounds: Array<AdminRideRound>;
+    /**
+     * Between the customer and this captain, inside the app.
+     */
+    lastCall: AdminRideCall | null;
+    /**
+     * What the team told one of them from the other, the first one first.
+     */
+    passedOn: Array<PassedOn>;
 };
 
 export type AdminRideCommission = {
@@ -2144,6 +2218,7 @@ export type AdminRideCaptain = {
      * Only its last three digits: «+963 ••• ••• 123».
      */
     hiddenNumber: string;
+    id: string;
     vehicleType: 'taxi' | 'private';
     model: string;
     colour: string;
@@ -2152,6 +2227,7 @@ export type AdminRideCaptain = {
      * While the ride is on.
      */
     position: CityPlace | null;
+    positionAt: string | null;
 };
 
 export type AdminRideTariff = {
@@ -2238,12 +2314,36 @@ export type AdminRideRound = {
     acceptedAfter: number | null;
 };
 
+export type AdminRideCall = {
+    by: 'customer' | 'captain';
+    at: string;
+    /**
+     * Null while it runs.
+     */
+    how: 'done' | 'no_answer' | 'refused' | 'not_reachable' | 'withdrawn' | 'lost' | 'phone_call' | 'ride_over' | null;
+};
+
+export type PassedOn = {
+    id: string;
+    by: string;
+    words: string;
+    at: string;
+};
+
 export type WhoseNumber = {
     whose: 'customer' | 'captain';
 };
 
 export type ShownNumber = {
     number: string;
+};
+
+export type NewPassedOn = {
+    words: string;
+    /**
+     * Whose words these are: of the captain of the ride when they were begun.
+     */
+    captainId: string;
 };
 
 export type SharedLink = {
@@ -2895,6 +2995,29 @@ export type AlarmMessage = {
     by: 'customer' | 'captain';
     text: string;
     sentAt: string;
+};
+
+export type NewCall = {
+    /**
+     * So that it rings at the captain it was meant for.
+     */
+    conversationId: string;
+};
+
+export type EndedCall = {
+    /**
+     * `lost`: the network did not come back. `phone_call`: an ordinary call came.
+     */
+    how: 'done' | 'lost' | 'phone_call';
+};
+
+export type NewCallSignal = {
+    /**
+     * Each new start of the connection is another one. The caller counts them.
+     */
+    round: number;
+    kind: CallSignalKind;
+    text: string;
 };
 
 export type NewComplaint = {
@@ -7478,6 +7601,39 @@ export type ShowNumberResponses = {
 
 export type ShowNumberResponse = ShowNumberResponses[keyof ShowNumberResponses];
 
+export type WritePassedOnData = {
+    body: NewPassedOn;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/rides/{id}/passed-on';
+};
+
+export type WritePassedOnErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WritePassedOnError = WritePassedOnErrors[keyof WritePassedOnErrors];
+
+export type WritePassedOnResponses = {
+    /**
+     * It stays with the ride
+     */
+    204: void;
+};
+
+export type WritePassedOnResponse = WritePassedOnResponses[keyof WritePassedOnResponses];
+
 export type ShareRideData = {
     body?: never;
     headers: {
@@ -8515,6 +8671,204 @@ export type ReadAlarmChatResponses = {
 };
 
 export type ReadAlarmChatResponse = ReadAlarmChatResponses[keyof ReadAlarmChatResponses];
+
+export type CallInRideData = {
+    body: NewCall;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/calls';
+};
+
+export type CallInRideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CallInRideError = CallInRideErrors[keyof CallInRideErrors];
+
+export type CallInRideResponses = {
+    /**
+     * It is under way
+     */
+    201: RideCall;
+};
+
+export type CallInRideResponse = CallInRideResponses[keyof CallInRideResponses];
+
+export type CallRingsData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/calls/{id}/rings';
+};
+
+export type CallRingsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CallRingsError = CallRingsErrors[keyof CallRingsErrors];
+
+export type CallRingsResponses = {
+    /**
+     * The caller hears it
+     */
+    204: void;
+};
+
+export type CallRingsResponse = CallRingsResponses[keyof CallRingsResponses];
+
+export type AnswerCallData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/calls/{id}/answer';
+};
+
+export type AnswerCallErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerCallError = AnswerCallErrors[keyof AnswerCallErrors];
+
+export type AnswerCallResponses = {
+    /**
+     * Both can speak
+     */
+    200: RideCall;
+};
+
+export type AnswerCallResponse = AnswerCallResponses[keyof AnswerCallResponses];
+
+export type RefuseCallData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/calls/{id}/refuse';
+};
+
+export type RefuseCallErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RefuseCallError = RefuseCallErrors[keyof RefuseCallErrors];
+
+export type RefuseCallResponses = {
+    /**
+     * It rings no more
+     */
+    204: void;
+};
+
+export type RefuseCallResponse = RefuseCallResponses[keyof RefuseCallResponses];
+
+export type EndCallData = {
+    body: EndedCall;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/calls/{id}/end';
+};
+
+export type EndCallErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndCallError = EndCallErrors[keyof EndCallErrors];
+
+export type EndCallResponses = {
+    /**
+     * It has ended
+     */
+    204: void;
+};
+
+export type EndCallResponse = EndCallResponses[keyof EndCallResponses];
+
+export type SignalInCallData = {
+    body: NewCallSignal;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/calls/{id}/signals';
+};
+
+export type SignalInCallErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SignalInCallError = SignalInCallErrors[keyof SignalInCallErrors];
+
+export type SignalInCallResponses = {
+    /**
+     * The other phone gets what it may know of it
+     */
+    204: void;
+};
+
+export type SignalInCallResponse = SignalInCallResponses[keyof SignalInCallResponses];
 
 export type ComplainData = {
     body: NewComplaint;

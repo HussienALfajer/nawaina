@@ -14,6 +14,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: 11.2.0
+  # Its version is fixed and looked at with every update of Flutter (docs/specs/M1.4-safety-and-trust.md).
+  flutter_webrtc: 1.8.0
   http: 1.6.0
   image: any
   image_picker: 1.2.4
@@ -35,6 +37,14 @@ dev_dependencies:
 flutter:
   # Lets `flutter gen-l10n` write the texts.
   generate: true
+  # What a call needs from the phone itself: android/ and ios/ here.
+  plugin:
+    platforms:
+      android:
+        package: com.nawaina.calls
+        pluginClass: CallsPlugin
+      ios:
+        pluginClass: CallsPlugin
   # Both come from packages/brand (`pnpm generate --only look`).
   fonts:
     - family: Alexandria

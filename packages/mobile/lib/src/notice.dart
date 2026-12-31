@@ -10,7 +10,7 @@ enum NoticeKind { information, success, warning, error, offline }
 
 /// Says what happened and what to do. A screen reader reads it again whenever it changes.
 class Notice extends StatelessWidget {
-  const Notice({required this.kind, required this.text, this.action, super.key});
+  const Notice({required this.kind, required this.text, this.action, this.other, super.key});
 
   final NoticeKind kind;
 
@@ -19,6 +19,9 @@ class Notice extends StatelessWidget {
 
   /// What the person can do about it, underlined below the text.
   final ({String text, VoidCallback onPress})? action;
+
+  /// Beside [action]: what else they can do, such as putting it away.
+  final ({String text, VoidCallback onPress})? other;
 
   /// The height of one line, in whole pixels, as the text itself is laid out. So the edges of what is
   /// below stay sharp.
@@ -77,8 +80,13 @@ class Notice extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (action case (text: final words, :final onPress))
-                  UnderlinedAction(words, onPress: onPress, colour: style.color!),
+                Wrap(
+                  spacing: LookSpace.edge,
+                  children: [
+                    for (final (text: words, :onPress) in [?action, ?other])
+                      UnderlinedAction(words, onPress: onPress, colour: style.color!),
+                  ],
+                ),
               ],
             ),
           ),

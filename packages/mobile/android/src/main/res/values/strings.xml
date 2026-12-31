@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The two kinds of messages, as the settings of the phone name them. -->
+    <string name="nawaina_calls">المكالمات الواردة</string>
+    <string name="nawaina_in_call">أثناء المكالمة</string>
+</resources>

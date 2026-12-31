@@ -4,6 +4,8 @@ library;
 export 'src/amount.dart' show amount, currency, digits;
 export 'src/app.dart' show MobileApp, nawaina, runNawaina;
 export 'src/button.dart' show Button, ButtonKind, WaitingButton;
+export 'src/calls/call_phone.dart'
+    show CallLine, CallListener, CallPhone, CallSetUp, CallSound, CallWay, callPhone;
 export 'src/captain/way_voice.dart' show WayVoice, chosenVoice;
 export 'src/choices.dart' show Choice, Choices, LoadingChoices;
 export 'src/customer/map_scene.dart' show MapEngine, MapScene, Spot, mapEngine;

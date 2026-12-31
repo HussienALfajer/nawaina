@@ -2,6 +2,7 @@
 // start code and none for a phone number, so that nobody can put them there by mistake (AC-8).
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
+import { CallFields, callFor, callOf, callsAreOpen, canCall } from '../calls/shape.ts';
 import { CityPlace } from '../city/place.ts';
 import {
   Cases,
@@ -138,6 +139,7 @@ const Both = {
   stop: Stop.nullable(),
   receipt: Receipt.nullable().describe('Only of a ride that was completed.'),
   chat: RideChat.nullish().describe('With the present captain, or with the last one after the end.'),
+  ...CallFields,
   ...Rated,
 };
 
@@ -498,6 +500,8 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
       reportUntil.as('report_until'),
       ...([
         chatFor(side).as('chat'),
+        callOf(side).as('call'),
+        callsAreOpen.as('calls_are_open'),
         ratingBy(side).as('my_rating'),
         rateUntil(side).as('rate_until'),
         discountOf(side).as('discount'),
@@ -507,7 +511,7 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
     ]);
 type Row = Awaited<ReturnType<ReturnType<typeof rideRows>['executeTakeFirstOrThrow']>>;
 
-function both(row: Row) {
+function both(row: Row, side: Side) {
   const { received, state } = row;
   const steps = row.steps.map(({ state, at }) => ({ state, at: new Date(at).toISOString() }));
   const price = Number(row.price);
@@ -531,6 +535,7 @@ function both(row: Row) {
       : null,
     receipt:
       received === null ? null : { price, received: Number(received), at: row.state_since.toISOString() },
+    ...{ canCall: canCall(row.chat, row.calls_are_open), call: callFor(row.call, side) },
     ...{ chat: row.chat, myRating: row.my_rating, rateUntil: row.rate_until?.toISOString() ?? null },
   };
 }
@@ -545,7 +550,7 @@ export const shareUrlOf = (secrets: Secrets, rideId: string, token: Buffer): str
 function forCustomer(row: Row, secrets: Secrets): Ride {
   const isOn = (DRIVEN as string[]).includes(row.state);
   return {
-    ...both(row),
+    ...both(row, 'customer'),
     now: row.now.toISOString(),
     quoteId: row.quote_id,
     searchEndsAt: row.state === 'searching' ? row.search_ends_at.toISOString() : null,
@@ -578,7 +583,7 @@ function forCustomer(row: Row, secrets: Secrets): Ride {
 }
 
 const forCaptain = (row: Row): CaptainRide => ({
-  ...both(row),
+  ...both(row, 'captain'),
   payment: 'cash',
   customer: { firstName: row.customer_name, rides: row.customer_rides, rating: row.customer_rating },
   line: lineIn(row.line),

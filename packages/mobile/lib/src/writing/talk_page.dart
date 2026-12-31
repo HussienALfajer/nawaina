@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../button.dart';
+import '../calls/call_button.dart';
 import '../customer/pieces.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -23,6 +24,7 @@ class RideTalkPage extends StatelessWidget {
     required this.state,
     required this.onTeam,
     required this.onBack,
+    required this.onCall,
     super.key,
   });
   final WhoWrites who;
@@ -36,6 +38,7 @@ class RideTalkPage extends StatelessWidget {
   /// Leads to the conversation with the team.
   final VoidCallback onTeam;
   final VoidCallback onBack;
+  final VoidCallback onCall;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +64,7 @@ class RideTalkPage extends StatelessWidget {
           ? null
           : [Button(text: texts.writeToTeam, kind: ButtonKind.secondary, onPress: onTeam)],
       closedNote: who.isCustomer ? texts.teamTellsCaptain : texts.teamTellsCustomer,
+      start: talk.isOpen ? CallButton(isSmall: true, onPress: onCall) : null,
       onBack: onBack,
     );
   }
@@ -123,6 +127,7 @@ class _TalkPage extends StatefulWidget {
     this.text,
     this.closed,
     this.closedNote,
+    this.start,
     this.hasDays = false,
   });
   final WhoWrites who;
@@ -143,6 +148,7 @@ class _TalkPage extends StatefulWidget {
 
   /// Why somebody would press what stands there.
   final String? closedNote;
+  final Widget? start;
   final bool hasDays;
   final VoidCallback onBack;
 
@@ -236,6 +242,7 @@ class _TalkPageState extends State<_TalkPage> {
         PageTop(
           title: widget.title,
           text: isLarge && (isTyping || widget.closed != null) ? null : widget.text,
+          start: widget.start,
           onBack: widget.onBack,
         ),
         Expanded(

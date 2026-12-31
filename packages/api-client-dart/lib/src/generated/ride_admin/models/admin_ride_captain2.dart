@@ -9,6 +9,7 @@ class AdminRideCaptain2 {
 
     /// Only its last three digits: «+963 ••• ••• 123».
     required this.hiddenNumber,
+    required this.id,
     required this.vehicleType,
     required this.model,
     required this.colour,
@@ -16,6 +17,7 @@ class AdminRideCaptain2 {
 
     /// While the ride is on.
     required this.position,
+    required this.positionAt,
     this.additionalProperties = const {},
   });
 
@@ -23,9 +25,13 @@ class AdminRideCaptain2 {
     if (!json.containsKey("position")) {
       throw ArgumentError("Missing required property: position");
     }
+    if (!json.containsKey("positionAt")) {
+      throw ArgumentError("Missing required property: positionAt");
+    }
     return AdminRideCaptain2(
       name: json["name"] as String,
       hiddenNumber: json["hiddenNumber"] as String,
+      id: json["id"] as String,
       vehicleType: AdminRideCaptain2VehicleType.fromJson(json["vehicleType"]),
       model: json["model"] as String,
       colour: json["colour"] as String,
@@ -35,6 +41,9 @@ class AdminRideCaptain2 {
           : AdminRideCaptain2Position.fromJson(
               json["position"] as Map<String, Object?>,
             ),
+      positionAt: json["positionAt"] == null
+          ? null
+          : DateTime.parse(json["positionAt"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -47,6 +56,8 @@ class AdminRideCaptain2 {
   /// Only its last three digits: «+963 ••• ••• 123».
   final String hiddenNumber;
 
+  final String id;
+
   final AdminRideCaptain2VehicleType vehicleType;
 
   final String model;
@@ -58,14 +69,18 @@ class AdminRideCaptain2 {
   /// While the ride is on.
   final AdminRideCaptain2Position? position;
 
+  final DateTime? positionAt;
+
   static const _knownKeys = <String>{
     "name",
     "hiddenNumber",
+    "id",
     "vehicleType",
     "model",
     "colour",
     "plate",
     "position",
+    "positionAt",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -75,10 +90,12 @@ class AdminRideCaptain2 {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "name": this.name,
     "hiddenNumber": this.hiddenNumber,
+    "id": this.id,
     "vehicleType": this.vehicleType.toJson(),
     "model": this.model,
     "colour": this.colour,
     "plate": this.plate,
     "position": this.position?.toJson(),
+    "positionAt": this.positionAt?.toUtc().toIso8601String(),
   };
 }

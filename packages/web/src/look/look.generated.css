@@ -77,6 +77,9 @@
   --size-noon-large: 104px;
   --size-noon-waiting: 74px;
   --size-shutter: 82px;
+  --size-call-button: 72px;
+  --size-icon-in-call: 32px;
+  --size-call-face: 120px;
   --size-noon-outline: 5px;
   --size-seat: 72px;
   --size-seat-height: 52px;
@@ -160,6 +163,8 @@
   --motion-reads-late: 5000ms;
   --motion-pulse: 2400ms;
   --motion-alarm-rings: 1800ms;
+  --motion-call-comes: 500ms;
+  --motion-call-shakes: 1400ms;
   --noon-curve: cubic-bezier(0.45, 0.05, 0.55, 0.95);
   --noon-half: 215px;
   --road-step: 24px;

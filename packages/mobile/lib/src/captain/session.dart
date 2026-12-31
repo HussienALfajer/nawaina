@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import '../amount.dart';
 import '../api.dart';
+import '../calls/call_keeper.dart';
 import '../cases/case_keeper.dart';
 import '../customer/map_scene.dart';
 import '../customer/pieces.dart' show farText, placeText;
@@ -39,7 +40,7 @@ enum LastWord { taken, expired, cancelled }
 /// All that the pages of a captain show, kept on the phone and brought up to date behind them, also while the
 /// screen is dark. What the captain does counts at once: without internet it waits here and is sent in its order
 /// (AC-5 of S-014).
-class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCases {
+class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCases, WhoCalls {
   CaptainSession(this.api, this.kept);
 
   /// Papers, car and suspension: what the captain sends to the office and hears from it.
@@ -61,6 +62,18 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
 
   @override
   late final cases = CaseKeeper(api, kept.cases, this, onChanged: _tell, heard: _heardBeside);
+
+  @override
+  late final calls = CallKeeper(
+    api,
+    isCustomer: false,
+    onChanged: _tell,
+    heard: _heardBeside,
+    isOffline: () => isOffline,
+    isTold: () => _line.isOpen && !isOffline,
+    now: () => now,
+    ask: _askWork,
+  );
 
   static final _texts = TextsAr();
 
@@ -140,6 +153,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
     purse.end();
     income.end();
     leading.end();
+    calls.end();
     writing.end();
     cases.end();
     phone.hangUp();
@@ -151,6 +165,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
   void leave() {
     _isOver = true;
     _timer?.cancel();
+    calls.end();
     alarm.end();
     office.end();
     purse.end();
@@ -214,8 +229,24 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
     notifyListeners();
   }
 
-  void _followTalk() =>
-      writing.ride.follow(_shown?.id, _shown?.chat, isOn: _shown?.stage.isOn ?? false, name: _shown?.name);
+  void _followTalk() {
+    final ride = _shown;
+    final isOn = ride?.stage.isOn ?? false;
+    writing.ride.follow(ride?.id, ride?.chat, isOn: isOn, name: ride?.name);
+    final wasCalling = calls.isOn;
+    calls.follow(
+      rideId: ride?.id,
+      chat: ride?.chat,
+      isOn: isOn,
+      canCall: ride?.canCall ?? false,
+      call: ride?.call,
+      name: ride?.name,
+      // A place without a name would say nothing.
+      from: ride?.stage == RideStage.accepted ? ride!.from.name : null,
+    );
+    // Also in the middle of a sentence of the way.
+    if (calls.isOn && !wasCalling) unawaited(phone.hush());
+  }
 
   /// Notes whether the network answered, and what it answered.
   Answer<T> heard<T>(Answer<T> answer) => _heard(answer);
@@ -632,6 +663,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
 
   /// A sentence of the voice of the way.
   void speak(List<String> sentence) {
+    // Nobody hears two voices at once, and the other one would hear it too.
+    if (calls.isOn) return;
     final files = chosenVoice?.filesOf(sentence) ?? const [];
     if (files.isNotEmpty) unawaited(phone.say(files));
   }

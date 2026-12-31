@@ -6,6 +6,7 @@ import '../../home/models/city_place.dart';
 import 'price_here.dart';
 import 'ride_customer.dart';
 import 'ride_turn.dart';
+import 'work_ride_call.dart';
 import 'work_ride_chat.dart';
 import 'work_ride_commission.dart';
 import 'work_ride_discount.dart';
@@ -54,6 +55,12 @@ class CaptainRide {
 
     /// With the present captain, or with the last one after the end.
     this.chat,
+
+    /// Whether these two can call each other inside the app now.
+    this.canCall,
+
+    /// The one that runs, or the last one of these two on this ride.
+    this.call,
 
     /// What whoever asks gave this ride. Never what they got.
     this.myRating,
@@ -150,6 +157,12 @@ class CaptainRide {
           ? json["chat"] == null
                 ? null
                 : WorkRideChat.fromJson(json["chat"] as Map<String, Object?>)
+          : null,
+      canCall: json.containsKey("canCall") ? json["canCall"] as bool? : null,
+      call: json.containsKey("call")
+          ? json["call"] == null
+                ? null
+                : WorkRideCall.fromJson(json["call"] as Map<String, Object?>)
           : null,
       myRating: json.containsKey("myRating")
           ? json["myRating"] == null
@@ -258,6 +271,12 @@ class CaptainRide {
   /// With the present captain, or with the last one after the end.
   final WorkRideChat? chat;
 
+  /// Whether these two can call each other inside the app now.
+  final bool? canCall;
+
+  /// The one that runs, or the last one of these two on this ride.
+  final WorkRideCall? call;
+
   /// What whoever asks gave this ride. Never what they got.
   final WorkRideMyRating? myRating;
 
@@ -314,6 +333,8 @@ class CaptainRide {
     "stop",
     "receipt",
     "chat",
+    "canCall",
+    "call",
     "myRating",
     "rateUntil",
     "payment",
@@ -352,6 +373,8 @@ class CaptainRide {
     "stop": this.stop?.toJson(),
     "receipt": this.receipt?.toJson(),
     if (this.chat != null) "chat": this.chat?.toJson(),
+    if (this.canCall != null) "canCall": this.canCall,
+    if (this.call != null) "call": this.call?.toJson(),
     if (this.myRating != null) "myRating": this.myRating?.toJson(),
     if (this.rateUntil != null)
       "rateUntil": this.rateUntil?.toUtc().toIso8601String(),

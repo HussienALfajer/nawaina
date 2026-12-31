@@ -21,6 +21,8 @@ type Props = {
   /** What a refusal means here, when the usual words say too little. */
   explain?: (failure: Failure) => ReactNode;
   missing?: ReactNode;
+  /** What is said while no words are there. */
+  missingWords?: TextId;
   isBusy: boolean;
   failure: Failure | undefined;
   onGo: (reason: string) => void;
@@ -29,7 +31,7 @@ type Props = {
 /** One question in a sheet, with what it needs for an answer. */
 export function Question(props: Props) {
   const { text, reasons, named = [], children, go, isDanger = false, missing, isBusy, failure, onGo } = props;
-  const { own = 'ownWords', most, explain = failureText } = props;
+  const { own = 'ownWords', most, explain = failureText, missingWords = 'needsReasonOrWords' } = props;
   const [reason, setReason] = useState('');
   const online = useOnline();
   return (
@@ -51,7 +53,7 @@ export function Question(props: Props) {
         kind={isDanger ? 'danger' : 'main'}
         busy={isBusy}
         offline={!online}
-        missing={reasons && !isReason(reason) ? <Text id="needsReasonOrWords" /> : missing}
+        missing={reasons && !isReason(reason) ? <Text id={missingWords} /> : missing}
         onPress={() => onGo(reason.trim())}
       >
         <Text id={go} />

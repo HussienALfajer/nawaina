@@ -12,7 +12,6 @@
     <!-- The apps share their packages, and only the captain photographs papers inside the app. The photo of the account
          comes from the camera app of the phone, which needs nothing of this. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
-    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-feature android:name="android.hardware.camera" android:required="false" tools:node="replace"/>

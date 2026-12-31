@@ -136,6 +136,10 @@ export type Numbers = {
   /** An average below this, in tenths of a star, with so many ratings or more. */
   signalAverageTenths: number;
   signalRatings: number;
+  /** So long a call rings before nobody has answered (S-025). */
+  callRingSeconds: number;
+  /** So long a call waits for a network that is gone. */
+  callReconnectSeconds: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -154,6 +158,8 @@ export type Settings = Numbers & {
   joiningOpen: boolean;
   /** Whether agents may top captains up. Only the owner switches it, in the panel (L-04). */
   topUpsOpen: boolean;
+  /** Whether customer and captain can call each other inside the app. Closed for real people until L-10. */
+  callsOpen: boolean;
   /** So many days before the end of a paper the app warns: three numbers, each smaller than the last (CAP-6). */
   documentWarningDays: [number, number, number];
 };
@@ -235,6 +241,8 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   signalCancelDays: [1, 90],
   signalAverageTenths: [11, 50],
   signalRatings: [5, 1_000],
+  callRingSeconds: [15, 90],
+  callReconnectSeconds: [5, 60],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */
@@ -248,7 +256,7 @@ export const FALLING = { documentWarningDays: [1, 90] } as const satisfies Parti
 >;
 
 /** What it switches on and off. */
-export const SWITCHES = ['joiningOpen'] as const satisfies (keyof Settings)[];
+export const SWITCHES = ['joiningOpen', 'callsOpen'] as const satisfies (keyof Settings)[];
 
 export type SettingChange<Name extends keyof Settings> = {
   name: Name;

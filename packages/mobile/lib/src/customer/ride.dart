@@ -141,6 +141,10 @@ class CustomerRide {
   /// What the two write to each other. Null without a captain.
   ChatOfRide? get chat => chatOfRide(json['chat']);
 
+  /// Whether the two can call each other inside the app, and the call of now or the last one.
+  bool get canCall => json['canCall'] == true;
+  Object? get call => json['call'];
+
   /// Whether the customer has said how it was, and until when they still can.
   bool get isRated => json['myRating'] != null;
   DateTime? get rateUntil => switch (json['rateUntil']) {

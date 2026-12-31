@@ -8,6 +8,7 @@ import '../http_request_options.dart';
 import '../phone_sign_in/models/problem.dart' as models show Problem;
 import 'models/admin_ride.dart' as models show AdminRide;
 import 'models/admin_rides.dart' as models show AdminRides;
+import 'models/new_passed_on.dart' as models show NewPassedOn;
 import 'models/read_ride_by_itself.dart' as models show ReadRideByItself;
 import 'models/read_rides_by_itself.dart' as models show ReadRidesByItself;
 import 'models/read_rides_period.dart' as models show ReadRidesPeriod;
@@ -231,6 +232,62 @@ class RideAdminClient {
         }),
       ),
       final int status => ShowNumberDefault(
+        status,
+        await convert.utf8.decoder.bind(response.stream).join().then((text) {
+          final Object? value = convert.jsonDecode(text);
+          return models.Problem.fromJson(value as Map<String, Object?>);
+        }),
+      ),
+    };
+  }
+
+  /// What the team told one of the two from the other.
+  Future<WritePassedOnResult> writePassedOn({
+    Map<String, Object?> extra = const {},
+    Future<void>? abortTrigger,
+    HttpRequestOptions? options,
+    required String id,
+
+    /// Made once per intention of the user and reused for every retry of it
+    required String idempotencyKey,
+    required models.NewPassedOn body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _base = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    var _url = Uri.parse(
+      _base + ("/v1/admin/rides/" + Uri.encodeComponent(id) + "/passed-on"),
+    );
+    final request = http.AbortableRequest(
+      "POST",
+      _url,
+      abortTrigger: abortTrigger,
+    );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
+    request.headers.addAll(
+      <String, Object?>{
+        ...?options?.headers,
+        'Accept': "application/json",
+        "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
+      }.map((key, value) => MapEntry(key, value.toString())),
+    );
+    if (options?.followRedirects case final value?)
+      request.followRedirects = value;
+    if (options?.maxRedirects case final value?) request.maxRedirects = value;
+    prepareRequest?.call(request, extra);
+    final response = await _transport.send(request);
+    final _status = response.statusCode;
+    if (!(_status >= 100 && _status < 600)) {
+      await response.stream.listen(null).cancel();
+      throw http.ClientException('HTTP $_status', _url);
+    }
+    return switch (response.statusCode) {
+      204 => await response.stream.drain<void>().then(
+        (_) => WritePassedOn204(),
+      ),
+      final int status => WritePassedOnDefault(
         status,
         await convert.utf8.decoder.bind(response.stream).join().then((text) {
           final Object? value = convert.jsonDecode(text);

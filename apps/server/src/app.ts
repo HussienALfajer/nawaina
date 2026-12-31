@@ -3,6 +3,7 @@ import { ConsoleLogger, Module, StandardSchemaValidationPipe } from '@nestjs/com
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json } from 'express';
+import { CallsModule } from './calls/calls.module.ts';
 import { CaptainsModule } from './captains/captains.module.ts';
 import { CityModule } from './city/city.module.ts';
 import { ComplaintsModule } from './complaints/complaints.module.ts';
@@ -33,6 +34,7 @@ import { WritingModule } from './writing/writing.module.ts';
     RidesModule,
     SafetyModule,
     WritingModule,
+    CallsModule,
     ComplaintsModule,
     SignalsModule,
     CaptainsModule,

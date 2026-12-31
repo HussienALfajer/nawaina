@@ -51,7 +51,7 @@ On Windows the owner can try both apps with the mouse: `pnpm window` opens them 
 
 The owner may have the project running, and their data must be the same afterwards. So start a second one beside it, with these variables in every command (`pnpm start`, `pnpm phone`, `docker compose`); they win over `.env`:
 
-`COMPOSE_PROJECT_NAME=nawaina-verify POSTGRES_PORT=5540 SERVER_PORT=3500 ADMIN_PORT=3505 OFFICE_PORT=3506 CUSTOMER_WEB_PORT=3507 AGENT_PORT=3508`
+`COMPOSE_PROJECT_NAME=nawaina-verify POSTGRES_PORT=5540 SERVER_PORT=3500 ADMIN_PORT=3505 OFFICE_PORT=3506 CUSTOMER_WEB_PORT=3507 AGENT_PORT=3508 RELAY_PORT=3509`
 
 | What | How |
 | --- | --- |

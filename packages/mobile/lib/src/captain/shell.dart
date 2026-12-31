@@ -9,6 +9,10 @@ import 'package:nawaina_api_client/nawaina_api_client.dart'
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../calls/call_button.dart';
+import '../calls/call_keeper.dart';
+import '../calls/call_page.dart';
+import '../calls/call_ways.dart';
 import '../cases/complain_page.dart';
 import '../cases/complaint_page.dart';
 import '../customer/account_page.dart' show AboutAppPage, LicencesPage;
@@ -293,6 +297,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
 
   void _onSession() {
     if (!mounted) return;
+    _followCall();
     // Closed while nobody looked at its page: the red line goes away with it.
     if (_session.alarm.isClosed && !_showsHelp) return _session.alarm.forget();
     if (_showsHelp && !_session.alarm.isOpen && !_session.alarm.isClosed) _showsHelp = false;
@@ -339,7 +344,11 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
 
   /// The button of emergencies. During an open alarm it only leads to its page (AC-14 of S-023).
   Future<void> _help() async {
-    if (_session.alarm.isOpen || await askForHelp(context, _session)) _openHelp();
+    if (_session.alarm.isOpen) return _openHelp();
+    _asksHelp = true;
+    final hasCalled = await askForHelp(context, _session);
+    _asksHelp = false;
+    if (hasCalled) _openHelp();
   }
 
   void _openHelp() {
@@ -358,7 +367,37 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
     _session.alarm.forget();
   }
 
+  /// Somebody calls, or the call is over: a sheet would lie above its page, or asks about something that is past. Only
+  /// the question whether somebody is in danger stays.
+  void _followCall() {
+    final isOn = _session.calls.isOn;
+    if (isOn == _wasCalling) return;
+    _wasCalling = isOn;
+    if (isOn) FocusManager.instance.primaryFocus?.unfocus();
+    if (!_asksHelp && !_showsHelp) _closeSheets();
+  }
+
+  /// The page of an alarm is never covered, and the call has a line above it.
+  Widget? _callOverAlarm() => !_showsHelp || _session.calls.stage == null
+      ? null
+      : CallStrip(
+          _session,
+          ask: (what) => unawaited(showHindrance(context, _session, what, onWrite: _writeInstead)),
+        );
+
+  /// From the page of the alarm, which goes behind its red line: the conversation would stay hidden below it.
+  void _writeInstead() {
+    if (_session.calls.stage == CallStage.coming) _session.calls.refuse();
+    _leaveHelp();
+    _talk(isOpen: true);
+  }
+
+  bool _wasCalling = false;
+  bool _asksHelp = false;
+  void _call() => unawaited(callOther(context, _session, onWrite: () => _talk(isOpen: true)));
+
   void _talk({required bool isOpen}) {
+    if (isOpen) _session.calls.seeMissed();
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _talks = isOpen;
@@ -755,10 +794,23 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         // It is only open as long as the ride is on.
         onTeam: () {},
         onBack: () => _talk(isOpen: false),
+        onCall: _call,
       ),
-      'go' => GoPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
-      'arrived' => ArrivedPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
-      'riding' => RidingPage(session: session, ride: session.ride!, onTalk: talk, onHelp: help),
+      'go' => GoPage(session: session, ride: session.ride!, onTalk: talk, onCall: _call, onHelp: help),
+      'arrived' => ArrivedPage(
+        session: session,
+        ride: session.ride!,
+        onTalk: talk,
+        onCall: _call,
+        onHelp: help,
+      ),
+      'riding' => RidingPage(
+        session: session,
+        ride: session.ride!,
+        onTalk: talk,
+        onCall: _call,
+        onHelp: help,
+      ),
       'cash' => CashPage(session: session, ride: session.ride!, onHelp: help),
       'fin' => FinishedPage(
         session: session,
@@ -970,10 +1022,13 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
             'sub:earnings' => _lastArrived(texts, _session.income.shown?.now),
             _ => null,
           };
+    final isCalled = _session.calls.stage != null && id != 'sos';
     return PopScope(
-      canPop: id == 'idle' || id == 'off' || id == 'stop' || id == 'prepare' || widget.isLeaving,
+      canPop:
+          !isCalled && (id == 'idle' || id == 'off' || id == 'stop' || id == 'prepare') || widget.isLeaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (isCalled) return _session.calls.closePage();
         if (id == 'talk') return _talk(isOpen: false);
         if (_ofRide.contains(id)) return;
         if (id == 'sos') return _leaveHelp();
@@ -991,6 +1046,8 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
             UnderHelp(
               strip: _session.alarm.isOpen && id != 'sos' && id != 'offer'
                   ? HelpStrip(_session.alarm, onOpen: _openHelp)
+                  : id == 'sos'
+                  ? _callOverAlarm()
                   : null,
               child: UnderStrip(
                 strip: strip,
@@ -1014,6 +1071,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
                 newsAt: _session.writing.team.hasNews ? CaptainTab.help.index : null,
               ),
             ),
+            CallCover(_session, onWrite: () => _talk(isOpen: true), isHeld: id == 'sos'),
           ],
         ),
       ),

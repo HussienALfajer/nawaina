@@ -5272,7 +5272,7 @@ class TextsAr extends Texts {
       two: 'يومين',
       one: 'يوم واحد',
     );
-    return 'كانت آخر رحلة لك $day، وقد يكتب لنا زبون عنها خلال $_temp0. تستطيع الحذف بعد $until.';
+    return 'كانت آخر رحلة لك $day، وقد يكتب لنا زبون عنها خلال $_temp0. تستطيع الحذف ابتداءً من $until.';
   }
 
   @override
@@ -5280,7 +5280,7 @@ class TextsAr extends Texts {
 
   @override
   String somethingToFinishUntil(String until) {
-    return 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد $until.';
+    return 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف ابتداءً من $until.';
   }
 
   @override
@@ -5316,7 +5316,7 @@ class TextsAr extends Texts {
 
   @override
   String thenAfter(String when) {
-    return 'وتستطيع الحذف بعد $when، إن أُغلقت.';
+    return 'وتستطيع الحذف ابتداءً من $when، إن أُغلقت.';
   }
 
   @override
@@ -5448,4 +5448,138 @@ class TextsAr extends Texts {
 
   @override
   String get askMeLater => 'لاحقًا';
+
+  @override
+  String get callThem => 'اتصل';
+
+  @override
+  String get callAgain => 'أعد الاتصال';
+
+  @override
+  String get callOverNawaina => 'مكالمة عبر نوينا';
+
+  @override
+  String get captainCalls => 'مكالمة واردة من الكابتن';
+
+  @override
+  String get customerCalls => 'مكالمة واردة من الزبون';
+
+  @override
+  String get callEnded => 'انتهت المكالمة';
+
+  @override
+  String get callFailed => 'لم تتم المكالمة';
+
+  @override
+  String callWith(String name) {
+    return 'مكالمة، $name';
+  }
+
+  @override
+  String get callGoesOut => 'جارٍ الاتصال…';
+
+  @override
+  String get callRingsThere => 'يرن الآن…';
+
+  @override
+  String get callVoiceComes => 'جارٍ توصيل الصوت…';
+
+  @override
+  String get callEndedByOrdinary => 'وردت مكالمة هاتفية عادية.';
+
+  @override
+  String get callWeak => 'الاتصال ضعيف';
+
+  @override
+  String get callConnectsAgain => 'جارٍ إعادة الاتصال…';
+
+  @override
+  String get callNoAnswer => 'لا يوجد رد';
+
+  @override
+  String get callNoAnswerWhat => 'أعد الاتصال بعد قليل أو أرسل رسالة.';
+
+  @override
+  String callNotReached(String name) {
+    return 'تعذّر الوصول إلى $name';
+  }
+
+  @override
+  String get callNotReachedWhat =>
+      'قد يكون الهاتف بلا إنترنت أو التطبيق مغلقًا. اترك رسالة، وستظهر عند فتح التطبيق.';
+
+  @override
+  String get callCut => 'انقطع الاتصال';
+
+  @override
+  String get callCutWhat => 'تعذّرت إعادة الاتصال. تحقق من الإنترنت ثم أعد المحاولة.';
+
+  @override
+  String callMeetsAt(String place) {
+    return 'نقطة الالتقاء: $place';
+  }
+
+  @override
+  String get callHidesFromCaptain => 'لا يظهر رقمك للكابتن.';
+
+  @override
+  String get callHidesFromCustomer => 'لا يظهر رقمك للزبون.';
+
+  @override
+  String teamPassesOn(String name) {
+    return 'يوصل فريق نوينا رسالتك إلى $name.';
+  }
+
+  @override
+  String get writeInstead => 'أرسل رسالة';
+
+  @override
+  String get closeCall => 'إغلاق';
+
+  @override
+  String get muteVoice => 'كتم الصوت';
+
+  @override
+  String get loudspeaker => 'مكبر الصوت';
+
+  @override
+  String get endCall => 'إنهاء';
+
+  @override
+  String get refuseCall => 'رفض';
+
+  @override
+  String get messageInstead => 'رسالة';
+
+  @override
+  String get takeCall => 'رد';
+
+  @override
+  String get noNetCall => 'لا يوجد اتصال بالإنترنت';
+
+  @override
+  String noNetCallWhat(String name) {
+    return 'تحتاج مكالمات نوينا إلى الإنترنت. اتصل بفريق نوينا مكالمة عادية، ويوصل رسالتك إلى $name.';
+  }
+
+  @override
+  String get noNetCallNoPhone => 'تحتاج مكالمات نوينا إلى الإنترنت. أعد المحاولة حين يعود الاتصال.';
+
+  @override
+  String get notNow => 'ليس الآن';
+
+  @override
+  String get allowMicrophone => 'اسمح باستخدام الميكروفون';
+
+  @override
+  String get allowMicrophoneWhat =>
+      'لن يصل صوتك في المكالمة قبل أن تسمح لنوينا باستخدام الميكروفون. فعّله من إعدادات الهاتف.';
+
+  @override
+  String get callsNotRecorded => 'لا نسجّل المكالمات. نحفظ وقتها ومدتها فقط.';
+
+  @override
+  String missedCall(String name, String time) {
+    return 'مكالمة فائتة من $name، $time.';
+  }
 }

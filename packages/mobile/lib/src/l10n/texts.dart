@@ -8617,7 +8617,7 @@ abstract class Texts {
   /// No description provided for @lastRideRecent.
   ///
   /// In ar, this message translates to:
-  /// **'كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال {days, plural, =1{يوم واحد} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}. تستطيع الحذف بعد {until}.'**
+  /// **'كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال {days, plural, =1{يوم واحد} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}. تستطيع الحذف ابتداءً من {until}.'**
   String lastRideRecent(String day, int days, String until);
 
   /// No description provided for @somethingToFinish.
@@ -8629,7 +8629,7 @@ abstract class Texts {
   /// No description provided for @somethingToFinishUntil.
   ///
   /// In ar, this message translates to:
-  /// **'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد {until}.'**
+  /// **'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف ابتداءً من {until}.'**
   String somethingToFinishUntil(String until);
 
   /// No description provided for @ownComplaintOpen.
@@ -8677,7 +8677,7 @@ abstract class Texts {
   /// No description provided for @thenAfter.
   ///
   /// In ar, this message translates to:
-  /// **'وتستطيع الحذف بعد {when}، إن أُغلقت.'**
+  /// **'وتستطيع الحذف ابتداءً من {when}، إن أُغلقت.'**
   String thenAfter(String when);
 
   /// No description provided for @answerTheComplaint.
@@ -8913,6 +8913,246 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'لاحقًا'**
   String get askMeLater;
+
+  /// No description provided for @callThem.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل'**
+  String get callThem;
+
+  /// No description provided for @callAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعد الاتصال'**
+  String get callAgain;
+
+  /// No description provided for @callOverNawaina.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكالمة عبر نوينا'**
+  String get callOverNawaina;
+
+  /// No description provided for @captainCalls.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكالمة واردة من الكابتن'**
+  String get captainCalls;
+
+  /// No description provided for @customerCalls.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكالمة واردة من الزبون'**
+  String get customerCalls;
+
+  /// No description provided for @callEnded.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت المكالمة'**
+  String get callEnded;
+
+  /// No description provided for @callFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تتم المكالمة'**
+  String get callFailed;
+
+  /// No description provided for @callWith.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكالمة، {name}'**
+  String callWith(String name);
+
+  /// No description provided for @callGoesOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ الاتصال…'**
+  String get callGoesOut;
+
+  /// No description provided for @callRingsThere.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرن الآن…'**
+  String get callRingsThere;
+
+  /// No description provided for @callVoiceComes.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ توصيل الصوت…'**
+  String get callVoiceComes;
+
+  /// No description provided for @callEndedByOrdinary.
+  ///
+  /// In ar, this message translates to:
+  /// **'وردت مكالمة هاتفية عادية.'**
+  String get callEndedByOrdinary;
+
+  /// No description provided for @callWeak.
+  ///
+  /// In ar, this message translates to:
+  /// **'الاتصال ضعيف'**
+  String get callWeak;
+
+  /// No description provided for @callConnectsAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ إعادة الاتصال…'**
+  String get callConnectsAgain;
+
+  /// No description provided for @callNoAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد رد'**
+  String get callNoAnswer;
+
+  /// No description provided for @callNoAnswerWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعد الاتصال بعد قليل أو أرسل رسالة.'**
+  String get callNoAnswerWhat;
+
+  /// No description provided for @callNotReached.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر الوصول إلى {name}'**
+  String callNotReached(String name);
+
+  /// No description provided for @callNotReachedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'قد يكون الهاتف بلا إنترنت أو التطبيق مغلقًا. اترك رسالة، وستظهر عند فتح التطبيق.'**
+  String get callNotReachedWhat;
+
+  /// No description provided for @callCut.
+  ///
+  /// In ar, this message translates to:
+  /// **'انقطع الاتصال'**
+  String get callCut;
+
+  /// No description provided for @callCutWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّرت إعادة الاتصال. تحقق من الإنترنت ثم أعد المحاولة.'**
+  String get callCutWhat;
+
+  /// No description provided for @callMeetsAt.
+  ///
+  /// In ar, this message translates to:
+  /// **'نقطة الالتقاء: {place}'**
+  String callMeetsAt(String place);
+
+  /// No description provided for @callHidesFromCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يظهر رقمك للكابتن.'**
+  String get callHidesFromCaptain;
+
+  /// No description provided for @callHidesFromCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يظهر رقمك للزبون.'**
+  String get callHidesFromCustomer;
+
+  /// No description provided for @teamPassesOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوصل فريق نوينا رسالتك إلى {name}.'**
+  String teamPassesOn(String name);
+
+  /// No description provided for @writeInstead.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل رسالة'**
+  String get writeInstead;
+
+  /// No description provided for @closeCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'إغلاق'**
+  String get closeCall;
+
+  /// No description provided for @muteVoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتم الصوت'**
+  String get muteVoice;
+
+  /// No description provided for @loudspeaker.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكبر الصوت'**
+  String get loudspeaker;
+
+  /// No description provided for @endCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'إنهاء'**
+  String get endCall;
+
+  /// No description provided for @refuseCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'رفض'**
+  String get refuseCall;
+
+  /// No description provided for @messageInstead.
+  ///
+  /// In ar, this message translates to:
+  /// **'رسالة'**
+  String get messageInstead;
+
+  /// No description provided for @takeCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'رد'**
+  String get takeCall;
+
+  /// No description provided for @noNetCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد اتصال بالإنترنت'**
+  String get noNetCall;
+
+  /// No description provided for @noNetCallWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحتاج مكالمات نوينا إلى الإنترنت. اتصل بفريق نوينا مكالمة عادية، ويوصل رسالتك إلى {name}.'**
+  String noNetCallWhat(String name);
+
+  /// No description provided for @noNetCallNoPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحتاج مكالمات نوينا إلى الإنترنت. أعد المحاولة حين يعود الاتصال.'**
+  String get noNetCallNoPhone;
+
+  /// No description provided for @notNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليس الآن'**
+  String get notNow;
+
+  /// No description provided for @allowMicrophone.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسمح باستخدام الميكروفون'**
+  String get allowMicrophone;
+
+  /// No description provided for @allowMicrophoneWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لن يصل صوتك في المكالمة قبل أن تسمح لنوينا باستخدام الميكروفون. فعّله من إعدادات الهاتف.'**
+  String get allowMicrophoneWhat;
+
+  /// No description provided for @callsNotRecorded.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نسجّل المكالمات. نحفظ وقتها ومدتها فقط.'**
+  String get callsNotRecorded;
+
+  /// No description provided for @missedCall.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكالمة فائتة من {name}، {time}.'**
+  String missedCall(String name, String time);
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

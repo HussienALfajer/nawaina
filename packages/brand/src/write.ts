@@ -298,13 +298,16 @@ export function files(): Map<string, Buffer> {
     [`packages/mobile/fonts/${typeface.mobile}`, readFileSync(`${FONT}${typeface.mobile}`)],
     ['packages/mobile/licences/Alexandria.txt', readFileSync(`${FONT}OFL.txt`)],
     ['packages/mobile/licences/Solar.txt', icon],
-    ...APPS.flatMap((app): [string, Buffer][] => {
-      const res = `apps/${app}/android/app/src/main/res`;
-      return [
-        [`${res}/values/colors.xml`, Buffer.from(android('day'))],
-        [`${res}/values-night/colors.xml`, Buffer.from(android('night'))],
-        [`apps/${app}/ios/Runner/Assets.xcassets/Ground.colorset/Contents.json`, Buffer.from(iphone())],
-      ];
-    }),
+    // What both apps share draws with it too, and is compiled without them.
+    ...['packages/mobile/android', ...APPS.map((app) => `apps/${app}/android/app`)].flatMap(
+      (module): [string, Buffer][] => [
+        [`${module}/src/main/res/values/colors.xml`, Buffer.from(android('day'))],
+        [`${module}/src/main/res/values-night/colors.xml`, Buffer.from(android('night'))],
+      ],
+    ),
+    ...APPS.map((app): [string, Buffer] => [
+      `apps/${app}/ios/Runner/Assets.xcassets/Ground.colorset/Contents.json`,
+      Buffer.from(iphone()),
+    ]),
   ]);
 }

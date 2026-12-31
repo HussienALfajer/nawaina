@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../calls/call_button.dart';
 import '../cases/cash_due.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -20,7 +21,6 @@ import '../theme.dart';
 import '../ticket.dart';
 import '../writing/lost_notice.dart';
 import '../writing/news_card.dart';
-import '../writing/write_button.dart';
 import 'city_map.dart';
 import 'map_scene.dart';
 import 'pieces.dart';
@@ -220,6 +220,7 @@ class RidePage extends StatefulWidget {
     required this.onCancel,
     required this.onDestination,
     required this.onTalk,
+    required this.onCall,
     required this.onHelp,
     super.key,
   });
@@ -235,6 +236,9 @@ class RidePage extends StatefulWidget {
 
   /// To what the captain and the customer write to each other.
   final VoidCallback onTalk;
+
+  /// Rings at the captain.
+  final VoidCallback onCall;
   final VoidCallback onHelp;
 
   @override
@@ -368,6 +372,8 @@ class _RidePageState extends State<RidePage> {
                                   BackPress(widget.onBack),
                                 ],
                               ),
+                              if (session.calls.missedAt != null)
+                                MissedCall(session.calls, onCall: widget.onCall),
                               if (session.writing.ride.news case final news? when captain != null)
                                 NewsCard(
                                   name: captain.firstName,
@@ -512,7 +518,7 @@ class _RidePageState extends State<RidePage> {
                               if (captain != null && isHere) _BigPlate(captain.plate),
                               if (captain != null) _who(context, texts, captain, hasPlate: !isHere),
                               if (!isRiding && session.writing.ride.isOpen)
-                                WriteButton(isOnCard: true, onPress: widget.onTalk),
+                                CallOrWrite(isOnCard: true, onCall: widget.onCall, onWrite: widget.onTalk),
                               if (isRiding)
                                 JourneyCard(
                                   isPlain: true,

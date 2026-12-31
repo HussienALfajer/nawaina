@@ -84,12 +84,15 @@ class BackPress extends StatelessWidget {
 
 /// Always at the top, and never scrolled away.
 class PageTop extends StatelessWidget {
-  const PageTop({required this.onBack, this.title, this.text, super.key});
+  const PageTop({required this.onBack, this.title, this.text, this.start, super.key});
 
   final String? title;
 
   /// Below the title, softer: how things stand with whoever the page is about.
   final String? text;
+
+  /// Across from the way back: what else can be done with whoever the page is about.
+  final Widget? start;
   final VoidCallback onBack;
 
   @override
@@ -98,7 +101,7 @@ class PageTop extends StatelessWidget {
     child: Row(
       spacing: LookSpace.tight,
       children: [
-        const SizedBox(width: LookSize.touch),
+        SizedBox(width: LookSize.touch, child: start),
         Expanded(
           child: title == null
               ? const SizedBox()

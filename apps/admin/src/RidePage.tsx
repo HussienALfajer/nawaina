@@ -1,4 +1,4 @@
-import { type AdminRide, readLandmarks, readRide, showNumber } from '@nawaina/api-client';
+import { type AdminRide, readLandmarks, readRide, showNumber, writePassedOn } from '@nawaina/api-client';
 import {
   amount,
   Button,
@@ -10,6 +10,7 @@ import {
   Sheet,
   syrianDay,
   syrianTime,
+  timeAgo,
   useOnline,
 } from '@nawaina/web';
 import { CityMap, type NamedPoint, type Point } from '@nawaina/web/map';
@@ -26,6 +27,7 @@ import {
   PhoneNumber,
   useToast,
 } from './parts.tsx';
+import { Question } from './Question.tsx';
 import { ask, failureText, hasFailed } from './request.tsx';
 import { AGAIN_AFTER, counted, inPounds, isFree, isRunning, placeName, RideState } from './rides.tsx';
 import { isText, Text, type TextId, textOf } from './texts.ts';
@@ -152,18 +154,20 @@ function Ride({ ride, mayCorrect, again, onEnded }: RideProps) {
           {ride.commission && (
             <Commission {...{ ride, commission: ride.commission, mayCorrect, again, onEnded }} onDone={say} />
           )}
-          <div className="card people">
-            <Person ride={ride} whose="customer" onShown={say} onEnded={onEnded} />
-            {ride.captain && (
-              <Person
-                key={`${ride.captain.name} ${ride.captain.hiddenNumber}`}
-                ride={ride}
-                whose="captain"
-                onShown={say}
-                onEnded={onEnded}
-              />
-            )}
-          </div>
+          <Between {...{ ride, again, onEnded, say }}>
+            <div className="card people">
+              <Person ride={ride} whose="customer" onShown={say} onEnded={onEnded} />
+              {ride.captain && (
+                <Person
+                  key={`${ride.captain.name} ${ride.captain.hiddenNumber}`}
+                  ride={ride}
+                  whose="captain"
+                  onShown={say}
+                  onEnded={onEnded}
+                />
+              )}
+            </div>
+          </Between>
           {ride.note && (
             <Notice kind="information">
               <Text id="noteForCaptain" />: <bdi>{ride.note}</bdi>
@@ -204,13 +208,16 @@ function WhyLeft({ ride: { events, customer } }: { ride: AdminRide }) {
   );
 }
 
-function Section({ title, children }: { title: TextId; children: ReactNode }) {
+/** Without a title it only keeps its place on the page. */
+function Section({ title, children }: { title?: TextId | false; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="ride-section" aria-labelledby={id}>
-      <h2 id={id}>
-        <Text id={title} />
-      </h2>
+    <section className="ride-section" aria-labelledby={title ? id : undefined}>
+      {title && (
+        <h2 id={id}>
+          <Text id={title} />
+        </h2>
+      )}
       {children}
     </section>
   );
@@ -351,6 +358,120 @@ function Commission({ ride, commission, mayCorrect, again, onEnded, onDone }: Co
         )}
       </Sheet>
     </div>
+  );
+}
+
+const firstName = (name: string) => name.split(' ')[0] ?? name;
+/** What the last call came to, in the words of whoever has to call them now. */
+const HOW: Record<Exclude<NonNullable<AdminRide['lastCall']>['how'], null>, TextId> = {
+  ...{ done: 'call_done', lost: 'call_lost', phone_call: 'call_phone_call', ride_over: 'call_ride_over' },
+  ...{ not_reachable: 'call_not_reachable', no_answer: 'call_no_answer' },
+  // The team calls both in any case, and nobody has to explain why they did not answer.
+  ...{ refused: 'call_no_answer', withdrawn: 'call_no_answer' },
+};
+
+type BetweenProps = Omit<RideProps, 'mayCorrect'> & { say: (words: ReactNode) => void; children: ReactNode };
+/** Both people, and as long as they need each other what the team has to know to stand between them (F011). */
+function Between({ ride, again, onEnded, say, children }: BetweenProps) {
+  const { captain, lastCall, passedOn, state } = ride;
+  const names = { customer: firstName(ride.customer.name), captain: firstName(captain?.name ?? '') };
+  // Whose words are being written down. The ride may end meanwhile, or lose its captain.
+  const [writing, setWriting] = useState<typeof names & { captainId: string }>();
+  const { send, isBusy, failure } = useSend(onEnded);
+  const isOn = captain !== null && isRunning(state);
+  const notes = passedOn.length > 0 && (
+    <ul className="card roomy passed-on">
+      {passedOn.map(({ id, by, words, at }) => (
+        <li key={id}>
+          <span className="as-written">{words}</span>
+          <small className="quiet">
+            {by}، <bdi>{syrianTime(new Date(at))}</bdi>
+          </small>
+        </li>
+      ))}
+    </ul>
+  );
+  const { how } = lastCall ?? {};
+  const isFailed = how === 'not_reachable' || how === 'no_answer' || how === 'refused' || how === 'withdrawn';
+  const called = lastCall?.by === 'customer' ? names.captain : names.customer;
+  return (
+    <Section title={isOn && 'cannotReachEachOther'}>
+      {children}
+      {isOn && (
+        <p className="quiet">
+          <Text id="standBetween" />
+        </p>
+      )}
+      {/* As plain words: a letter before a name joins it only there. */}
+      {isOn && lastCall && (
+        <div className="card roomy">
+          <Pair
+            label={<Text id="lastTry" />}
+            value={
+              <>
+                <bdi>{syrianTime(new Date(lastCall.at))}</bdi>
+                {'، '}
+                {textOf(lastCall.by === 'customer' ? 'customerCalled' : 'captainCalled', names)}
+              </>
+            }
+          />
+          <Pair
+            label={<Text id={isFailed ? 'whyItFailed' : 'howItEnded'} />}
+            value={<Text id={how ? HOW[how] : 'call_runs'} values={{ name: called }} />}
+          />
+          <Pair
+            label={textOf('lastPlaceOf', { name: names.captain })}
+            value={
+              captain.positionAt === null ? (
+                <Text id="noPlaceYet" />
+              ) : (
+                <Text id="ago" values={{ ago: timeAgo(Date.now() - Date.parse(captain.positionAt)) }} />
+              )
+            }
+          />
+        </div>
+      )}
+      {isOn ? notes : notes && <Section title="whatWasPassedOn">{notes}</Section>}
+      {isOn && (
+        <Button kind="secondary" onPress={() => captain && setWriting({ ...names, captainId: captain.id })}>
+          <Text id="writePassedOn" />
+        </Button>
+      )}
+      <Sheet
+        isOpen={writing !== undefined}
+        title={<Text id="whatDidYouPassOn" />}
+        onClose={() => setWriting(undefined)}
+      >
+        {writing && (
+          <Question
+            text={<Text id="staysWithTheRide" />}
+            named={[
+              textOf('passedOn_onTheWay', writing),
+              textOf('passedOn_newPlace', writing),
+              textOf('passedOn_nobody'),
+            ]}
+            reasons={[]}
+            go="save"
+            missingWords="needsPassedOn"
+            {...{ isBusy, failure }}
+            onGo={async (words) => {
+              const answer = await send(
+                ['passed on', words],
+                (options) =>
+                  writePassedOn({
+                    ...{ path: { id: ride.id }, body: { words, captainId: writing.captainId } },
+                    ...options,
+                  }),
+                again,
+              );
+              if (answer === undefined) return;
+              setWriting(undefined);
+              say(<Text id="keptWithTheRide" />);
+            }}
+          />
+        )}
+      </Sheet>
+    </Section>
   );
 }
 

@@ -7,6 +7,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' hide Landmarks;
 import 'package:uuid/uuid.dart';
 
 import '../api.dart';
+import '../calls/call_keeper.dart';
 import '../cases/case_keeper.dart';
 import '../l10n/texts_ar.dart';
 import '../live_line.dart';
@@ -25,7 +26,7 @@ import 'ride.dart';
 /// All that the pages of a customer show, kept on the phone and brought up to date behind them. The pages ask
 /// nothing by themselves about the ride: whoever is without internet sees what was last known, and everything
 /// goes on by itself afterwards (AC-6 and AC-7 of S-013).
-class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCases {
+class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCases, WhoCalls {
   CustomerSession(this.api, this.kept);
 
   final CustomerApi api;
@@ -39,6 +40,18 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
 
   @override
   late final cases = CaseKeeper(api, kept.cases, this, onChanged: _tell, heard: _heard);
+
+  @override
+  late final calls = CallKeeper(
+    api,
+    isCustomer: true,
+    onChanged: _tell,
+    heard: _heard,
+    isOffline: () => isOffline,
+    isTold: () => _line.isOpen,
+    now: () => now,
+    ask: _askRide,
+  );
 
   /// With a ride or an order under way the phone asks this often when it has no open connection.
   static const _beat = Duration(seconds: 3);
@@ -132,6 +145,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     _timer?.cancel();
     _caseTimer?.cancel();
     alarm.end();
+    calls.end();
     writing.end();
     cases.end();
     _line.hangUp();
@@ -154,10 +168,21 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
       isOn: ride?.stage.isOn ?? false,
       name: ride?.captain?.firstName,
     );
+    calls.follow(
+      rideId: ride?.id,
+      chat: ride?.chat,
+      isOn: ride?.stage.isOn ?? false,
+      canCall: ride?.canCall ?? false,
+      call: ride?.call,
+      name: ride?.captain?.firstName,
+    );
+    // Behind a dark screen a call goes on, and with its end the app rests.
+    if (_isAway) _keepBeating();
   }
 
   /// The person signed out of this phone.
   void leave() {
+    calls.end();
     rest();
     alarm.end();
     writing.end();
@@ -250,14 +275,12 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     _tell();
   }
 
-  /// The app went out of sight. An open connection would only cost battery and data.
+  /// The app went out of sight. An open connection would only cost battery and data, unless somebody is on the phone.
   void rest() {
     _isAway = true;
-    _timer?.cancel();
-    _timer = null;
     _listenForCases();
-    _line.hangUp();
     writing.team.rest();
+    _keepBeating();
   }
 
   void wake() {
@@ -436,7 +459,13 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   }
 
   void _keepBeating() {
-    if (_isOver || _isAway) return;
+    if (_isOver) return;
+    if (_isAway && !calls.isOn) {
+      _timer?.cancel();
+      _timer = null;
+      _line.hangUp();
+      return;
+    }
     if (_isWatching || isOffline || _isPaused) {
       _timer ??= Timer.periodic(_beat, (_) => unawaited(_onBeat()));
     } else {

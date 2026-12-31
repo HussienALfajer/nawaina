@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by `pnpm generate` from packages/brand. Do not edit. -->
+<resources>
+    <color name="ground">#F2F4F5</color>
+</resources>

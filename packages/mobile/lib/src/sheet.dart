@@ -156,7 +156,12 @@ class SheetPaper extends StatelessWidget {
                   child: Semantics(
                     header: true,
                     namesRoute: true,
-                    child: Text(title, style: LookType.cardTitle.copyWith(color: colours.ink)),
+                    child: Text(
+                      title,
+                      style: LookType.cardTitle.copyWith(color: colours.ink),
+                      // Twice as large, a long word breaks in the middle on a small phone.
+                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.7),
+                    ),
                   ),
                 ),
               ),

@@ -60,6 +60,8 @@ void main() {
         ..tell();
     },
     says: 'مكالمة واردة من الزبون',
+    // It rings behind it: whoever calls may be the danger.
+    quiet: {'the page of help on a ride'},
     after: const Duration(seconds: 4),
   );
   meets(

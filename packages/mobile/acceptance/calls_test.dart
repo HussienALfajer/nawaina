@@ -310,6 +310,8 @@ void main() {
       await press(tester, 'مكبر الصوت');
       expect(phone.line.isLoud, isFalse);
 
+      // Another phone, and not the same app with another person.
+      await tester.pumpWidget(const SizedBox());
       final (_, _, his) = await khaledCalls(tester);
       expect(his.line.setUp.isLoud, isFalse);
       expect(_isOn('مكبر الصوت'), isFalse);
@@ -480,10 +482,36 @@ void main() {
         await press(tester, _call);
         await complete(tester, 'the team passes it on');
         await press(tester, 'ليس الآن');
+        world.canCall = true;
+        await soon(tester);
         world.isCut = true;
         await wait(tester, 20000);
         await press(tester, _call);
+        expect(shows('لا يوجد اتصال بالإنترنت'), findsOneWidget, reason: screen(tester));
         await complete(tester, 'without internet');
+      });
+
+      testWidgets('of a call of the captain, ${setting.name}, text × $textSize', (tester) async {
+        final phone = inventedPhone();
+        final (world, _) = await ahmadComes(tester, setting: setting, textSize: textSize, still: true);
+        await complete(tester, 'on the way');
+        await press(tester, _call);
+        await complete(tester, 'calling the customer');
+        world.ends('no_answer');
+        await soon(tester);
+        await complete(tester, 'the customer does not answer');
+        await press(tester, 'إغلاق');
+        world.isCalled();
+        await soon(tester);
+        await complete(tester, 'the customer calls');
+        await press(tester, 'رد');
+        phone.line.listener.onSound(CallSound.weak);
+        await wait(tester, 500);
+        await complete(tester, 'talking to the customer');
+        world.ends('done');
+        await soon(tester);
+        await press(tester, 'راسله');
+        await complete(tester, 'the call beside the conversation');
       });
     }
   });

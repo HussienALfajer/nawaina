@@ -9,8 +9,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nawaina_mobile/nawaina_mobile.dart';
 
-import 'captain_test.dart' show atWork;
-import 'captain_world.dart' show CaptainApp;
+import 'captain_world.dart' as captain show open;
+import 'captain_world.dart' show CaptainApp, market;
 import 'customer_world.dart';
 import 'writing_world.dart';
 
@@ -81,7 +81,14 @@ InventedPhone inventedPhone() {
 }
 
 mixin Calls on Writes {
-  bool canCall = true;
+  bool _canCall = true;
+  bool get canCall => _canCall;
+
+  /// Switched off or on in the panel. The ride of now says it at once.
+  set canCall(bool isOn) {
+    _canCall = isOn;
+    _tell();
+  }
 
   /// As this phone sees it.
   Json? call;
@@ -249,9 +256,17 @@ Future<(CustomerCalling, Customer)> khaledWaits(
 }
 
 /// Ahmad drives to Khaled.
-Future<(CaptainCalling, CaptainApp)> ahmadComes(WidgetTester tester) async {
+Future<(CaptainCalling, CaptainApp)> ahmadComes(
+  WidgetTester tester, {
+  Brightness setting = Brightness.light,
+  double textSize = 1,
+  bool still = false,
+}) async {
   final world = CaptainCalling();
-  final app = await atWork(tester, world: world);
+  final app = await captain.open(tester, world: world, setting: setting, textSize: textSize, still: still);
+  await press(tester, 'ابدأ العمل');
+  await app.phone.standAt(market);
+  await wait(tester, 600);
   world.order();
   await wait(tester, 1500);
   await press(tester, 'أقبل الرحلة');

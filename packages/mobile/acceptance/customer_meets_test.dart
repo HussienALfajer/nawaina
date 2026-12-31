@@ -85,6 +85,8 @@ void main() {
     {..._coming, 'the captain who is there': const Place(_isThere), 'the ride': const Place(_riding)},
     (app) => app.world.ride = {...app.world.ride!, 'chat': aChat, 'canCall': true, 'call': comingCall()},
     says: 'مكالمة واردة من الكابتن',
+    // It rings behind it: whoever calls may be the danger.
+    quiet: {'the page of help on a ride'},
     after: const Duration(seconds: 4),
   );
 }

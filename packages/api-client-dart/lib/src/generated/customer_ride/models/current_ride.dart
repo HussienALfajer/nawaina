@@ -2,6 +2,7 @@
 
 import 'cases.dart';
 import 'current_ride_ride.dart';
+import 'customer_suspension.dart';
 
 class CurrentRide {
   const CurrentRide({
@@ -15,6 +16,9 @@ class CurrentRide {
 
     /// What waits for this customer. Older servers send none.
     this.cases,
+
+    /// Only while this customer cannot order.
+    this.suspension,
     this.additionalProperties = const {},
   });
 
@@ -32,6 +36,11 @@ class CurrentRide {
           : null,
       cases: json.containsKey("cases")
           ? Cases.fromJson(json["cases"] as Map<String, Object?>)
+          : null,
+      suspension: json.containsKey("suspension")
+          ? CustomerSuspension.fromJson(
+              json["suspension"] as Map<String, Object?>,
+            )
           : null,
       additionalProperties: {
         for (final entry in json.entries)
@@ -51,7 +60,16 @@ class CurrentRide {
   /// What waits for this customer. Older servers send none.
   final Cases? cases;
 
-  static const _knownKeys = <String>{"now", "ride", "discount", "cases"};
+  /// Only while this customer cannot order.
+  final CustomerSuspension? suspension;
+
+  static const _knownKeys = <String>{
+    "now",
+    "ride",
+    "discount",
+    "cases",
+    "suspension",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -62,6 +80,7 @@ class CurrentRide {
     "ride": this.ride?.toJson(),
     if (this.discount != null) "discount": this.discount,
     if (this.cases != null) "cases": this.cases?.toJson(),
+    if (this.suspension != null) "suspension": this.suspension?.toJson(),
   };
 }
 

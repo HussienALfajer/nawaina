@@ -51,6 +51,7 @@ Approved by the owner on 2026-12-31, when the slice began:
 
 ## Notes
 
+- Acceptance tests first: `d40da8d`. Corrected since: `act` in `packages/test-environment/acceptance/rides.ts` threw away the reason with which a captain gives a ride back, so the test of «a dangerous area does not count» sent none. No expectation changed.
 - Two parts that work, in this order: signals and suspension, then deletion. Commit and review them one after the other.
 - The thresholds are proposals. Each needs an invented story in the test data, one above and one below.
 - If calls (S-025) come later than this slice, they bring their own tables into the deletion; the test of AC-7 finds them if that is forgotten.
@@ -62,7 +63,7 @@ Approved by the owner on 2026-12-31, when the slice began:
 **Data and constraints.** Migration 0020, only added to:
 
 - `signals` (one open per person and pattern by a partial unique index; the evidence is a copy, because the facts are erased), `signal_facts` (metres or speed, no place), `phone_marks`.
-- `cancelled_at_the_door` and `places_after_a_cancellation`: the places of a captain at work for 15 minutes. They are two small tables of their own, so that erasing them is deleting rows, and nothing else ever reads them.
+- No table for the places after a cancellation, although the first plan had two. A trigger compares each place with the destination while it arrives and writes down metres. What is never kept needs no erasing.
 - `customer_suspensions`: one open per customer. A trigger on `rides` refuses the order, so no way into a ride can forget it.
 - `suspended_numbers`: fingerprint, app, reason, until. One per fingerprint and app, and the first date stays.
 - `customers` and `captains` get `gone_at`. Triggers refuse every new row of somebody who is gone, after waiting for the row of the person.

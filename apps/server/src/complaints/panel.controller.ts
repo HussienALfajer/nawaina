@@ -95,6 +95,7 @@ const ComplaintPage = z
       })
       .meta({ id: 'ComplaintRide' }),
     ...{ customer: CasePerson, captain: CasePerson },
+    customerId: z.uuid(),
     before: z.int().describe('Earlier complaints about the same person.'),
     own: z
       .object({
@@ -619,6 +620,7 @@ async function complaintPage(db: Kysely<DB>, id: string, person: Person): Promis
       ...{ received: row.received === null ? null : toAmount(row.received), line: lineIn(row.line) },
     },
     customer: { name: `${row.customer_first} ${row.customer_last}`, firstName: row.customer_first },
+    customerId: row.customer_id,
     captain: { name: `${row.captain_first} ${row.captain_last}`, firstName: row.captain_first },
     ...{ before: row.before, own: row.own },
     asked:

@@ -1612,6 +1612,8 @@
   "yourAnswer": "جوابك",
   "warningFromTeam": "تنبيه من فريق نوينا",
   "readBeforeNext": "اقرأه قبل رحلتك القادمة",
+  "warningByAlone": "من {name}، {when}.",
+  "@warningByAlone": { "placeholders": { "name": { "type": "String" }, "when": { "type": "String" } } },
   "warningBy": "من {name}، {when}، عن رحلة {number}.",
   "@warningBy": { "placeholders": { "name": { "type": "String" }, "when": { "type": "String" }, "number": { "type": "String" } } },
   "iReadIt": "قرأته",

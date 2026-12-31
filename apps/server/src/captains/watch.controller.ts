@@ -26,6 +26,7 @@ const NewSuspension = z
   .object({
     reason: Refusal.shape.reason.describe('The captain reads it as it is written, without a name.'),
     paper: PaperKind.nullable().describe('Which one has ended, when it is for that.'),
+    signalId: z.uuid().optional().describe('The signal that this decides.'),
   })
   .meta({ id: 'NewSuspension' });
 type NewSuspension = z.infer<typeof NewSuspension>;

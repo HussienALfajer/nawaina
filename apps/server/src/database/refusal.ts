@@ -64,6 +64,8 @@ const STATUS: Record<RefusalCode, number> = {
   complaint_closed: 409,
   complaint_exists: 409,
   discount_in_use: 409,
+  signal_closed: 409,
+  account_suspended: 403,
 };
 
 /**
@@ -107,6 +109,9 @@ export function asProblem(error: unknown): unknown {
   }
   if (error.constraint === 'complaints_one_per_side') {
     return new ProblemError(409, 'complaint_exists', 'One complaint of each side for one ride');
+  }
+  if (error.constraint === 'customer_suspensions_one_open') {
+    return new ProblemError(409, 'transition_refused', 'This customer is suspended already');
   }
   if (error.constraint === 'lost_items_one_open') {
     return new ProblemError(409, 'transition_refused', 'This captain is asked already');

@@ -115,6 +115,27 @@ export type Numbers = {
   lostItemMinutes: number;
   /** How long the chat of a ride is kept after the end of a complaint about it (D-077). */
   chatDaysAfterComplaint: number;
+  /** So long the number of a suspended person who left stays suspended (D-079). */
+  suspendedNumberDays: number;
+  /** Signals (F081). So many drives to the destination after a cancellation at the door, in so many days, each so long. */
+  signalDrives: number;
+  signalDriveDays: number;
+  signalDriveMetres: number;
+  /** So many rides of the same two people in so many days. */
+  signalPairRides: number;
+  signalPairDays: number;
+  /** So many accounts on one phone in so many days. */
+  signalAccounts: number;
+  signalAccountDays: number;
+  /** So many jumps within an hour, each faster than this. */
+  signalJumps: number;
+  signalJumpKmh: number;
+  /** So many cancellations after the acceptance in so many days. */
+  signalCancels: number;
+  signalCancelDays: number;
+  /** An average below this, in tenths of a star, with so many ratings or more. */
+  signalAverageTenths: number;
+  signalRatings: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -200,6 +221,20 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   otherSideHours: [1, 72],
   lostItemMinutes: [10, 1_440],
   chatDaysAfterComplaint: [1, 365],
+  suspendedNumberDays: [30, 1_095],
+  signalDrives: [1, 100],
+  signalDriveDays: [1, 90],
+  signalDriveMetres: [100, 20_000],
+  signalPairRides: [2, 100],
+  signalPairDays: [1, 90],
+  signalAccounts: [2, 100],
+  signalAccountDays: [1, 90],
+  signalJumps: [1, 100],
+  signalJumpKmh: [100, 2_000],
+  signalCancels: [2, 100],
+  signalCancelDays: [1, 90],
+  signalAverageTenths: [11, 50],
+  signalRatings: [5, 1_000],
 };
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */

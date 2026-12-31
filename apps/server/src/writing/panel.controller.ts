@@ -48,6 +48,7 @@ const ConversationPage = z
     id: z.uuid(),
     now: Moment,
     side: z.enum(SIDES),
+    personId: z.uuid(),
     name: z.string(),
     firstName: z.string(),
     waitsSince: Moment.nullable(),
@@ -88,7 +89,15 @@ const people = (db: Kysely<DB>) =>
     // The chat of a ride is never among them, whoever asks and with whichever ID.
     .where('c.ride_id', 'is', null)
     .select([
-      ...(['c.id', 'c.customer_id', 'c.last_at', 'c.opened_at', 'c.waits_since', 'c.last_number'] as const),
+      ...([
+        'c.id',
+        'c.customer_id',
+        'c.captain_id',
+        'c.last_at',
+        'c.opened_at',
+        'c.waits_since',
+        'c.last_number',
+      ] as const),
       sql<string>`coalesce(u.first_name, k.first_name)`.as('first_name'),
       sql<string>`coalesce(u.last_name, k.last_name)`.as('last_name'),
       sql<Date>`clock_timestamp()`.as('now'),
@@ -275,6 +284,7 @@ export class PanelChatController {
     return {
       ...{ id, now: row.now.toISOString() },
       side: row.customer_id ? 'customer' : 'captain',
+      personId: (row.customer_id ?? row.captain_id) as string,
       ...{ name: `${row.first_name} ${row.last_name}`, firstName: row.first_name },
       waitsSince: row.waits_since?.toISOString() ?? null,
       messages: last

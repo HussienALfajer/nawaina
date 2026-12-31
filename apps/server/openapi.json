@@ -6391,6 +6391,600 @@
         ]
       }
     },
+    "/v1/admin/signals": {
+      "get": {
+        "operationId": "readSignals",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page «الإشارات»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Signals"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Signal"
+        ]
+      }
+    },
+    "/v1/admin/signals/{id}": {
+      "get": {
+        "operationId": "readSignal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signal as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Signal"
+        ]
+      }
+    },
+    "/v1/admin/signals/{id}/ask": {
+      "post": {
+        "description": "Colleagues see that somebody asks.",
+        "operationId": "askAboutSignal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The signal as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Signal"
+        ]
+      }
+    },
+    "/v1/admin/signals/{id}/warning": {
+      "post": {
+        "description": "Only captains read warnings. It stops nothing.",
+        "operationId": "warnFromSignal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalWarning"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The signal as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Signal"
+        ]
+      }
+    },
+    "/v1/admin/signals/{id}/close": {
+      "post": {
+        "description": "«لا شيء فيها». The person never hears of it.",
+        "operationId": "closeSignal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosingSignal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The signal as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Signal"
+        ]
+      }
+    },
+    "/v1/admin/customers": {
+      "get": {
+        "operationId": "findCustomers",
+        "parameters": [
+          {
+            "name": "find",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most 50",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "CustomerFile"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}": {
+      "get": {
+        "operationId": "readCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page «ملف زبون»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerFile"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "CustomerFile"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}/suspend": {
+      "post": {
+        "description": "No order from now on. A ride runs to its end, and the customer reads the reason.",
+        "operationId": "suspendCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendingCustomer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "CustomerFile"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}/restore": {
+      "post": {
+        "description": "The customer can order at once, and hears of it.",
+        "operationId": "restoreCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoringCustomer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "CustomerFile"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}/lost-phone": {
+      "post": {
+        "description": "«ضاع هاتفه»: whoever holds it is out with the next request.",
+        "operationId": "endCustomerPhone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "CustomerFile"
+        ]
+      }
+    },
+    "/v1/admin/captains/{id}/lost-phone": {
+      "post": {
+        "description": "«ضاع هاتفه»: whoever holds it is out with the next request, and off work.",
+        "operationId": "endCaptainPhone",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It is so now"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "CustomerFile"
+        ]
+      }
+    },
     "/v1/admin/applications": {
       "get": {
         "operationId": "readApplications",
@@ -11272,6 +11866,11 @@
           "code": {
             "type": "string",
             "pattern": "^\\d{6}$"
+          },
+          "phoneId": {
+            "description": "What the system calls this phone for our app. Kept only as a mark that nobody can read.",
+            "type": "string",
+            "pattern": "^[\\w-]{8,64}$"
           }
         },
         "required": [
@@ -11579,6 +12178,11 @@
           "consentVersion": {
             "type": "string",
             "description": "Of the text that the person has agreed to."
+          },
+          "phoneId": {
+            "description": "What the system calls this phone for our app. Kept only as a mark that nobody can read.",
+            "type": "string",
+            "pattern": "^[\\w-]{8,64}$"
           }
         },
         "required": [
@@ -11651,7 +12255,9 @@
                 "correctBalances",
                 "followAlarms",
                 "answerPeople",
-                "decideComplaints"
+                "decideComplaints",
+                "readSignals",
+                "suspendCustomers"
               ]
             },
             "description": "The panel hides what is not in here. The server refuses it."
@@ -11871,6 +12477,10 @@
                 },
                 "complaint": {
                   "description": "S-207. With everything that was done about one.",
+                  "type": "string"
+                },
+                "signal": {
+                  "description": "G-12. With everything that was done about one.",
                   "type": "string"
                 },
                 "whose": {
@@ -12156,7 +12766,9 @@
               "correctBalances",
               "followAlarms",
               "answerPeople",
-              "decideComplaints"
+              "decideComplaints",
+              "readSignals",
+              "suspendCustomers"
             ]
           },
           "isOn": {
@@ -14945,6 +15557,14 @@
                 "$ref": "#/components/schemas/Cases"
               }
             ]
+          },
+          "suspension": {
+            "description": "Only while this customer cannot order.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerSuspension"
+              }
+            ]
           }
         },
         "required": [
@@ -15015,8 +15635,9 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
           "ride": {
-            "type": "string",
-            "description": "The number of the ride, such as N-1041."
+            "nullable": true,
+            "description": "The number of the ride, such as N-1041. Null when no complaint led to it.",
+            "type": "string"
           }
         },
         "required": [
@@ -15025,6 +15646,24 @@
           "by",
           "at",
           "ride"
+        ]
+      },
+      "CustomerSuspension": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "As the team wrote it."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "reason",
+          "at"
         ]
       },
       "GivenUpOrder": {
@@ -16134,6 +16773,10 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
             "description": "When the phone sends this, by its own clock, which may be wrong."
+          },
+          "isFaked": {
+            "description": "The system of the phone says that a program made this place up.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -18999,6 +19642,11 @@
               "captain"
             ]
           },
+          "personId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "name": {
             "type": "string"
           },
@@ -19026,6 +19674,7 @@
           "id",
           "now",
           "side",
+          "personId",
           "name",
           "firstName",
           "waitsSince",
@@ -19436,6 +20085,11 @@
           "captain": {
             "$ref": "#/components/schemas/CasePerson"
           },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "before": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -19525,6 +20179,7 @@
           "ride",
           "customer",
           "captain",
+          "customerId",
           "before",
           "own",
           "asked",
@@ -20021,6 +20676,530 @@
         },
         "required": [
           "found"
+        ]
+      },
+      "Signals": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "fresh": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Those that nobody has looked into yet."
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignalRow"
+            },
+            "description": "Open ones first, then the last ones that were decided."
+          }
+        },
+        "required": [
+          "now",
+          "fresh",
+          "signals"
+        ]
+      },
+      "SignalRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "«G-12»."
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "drives",
+              "pair",
+              "phone",
+              "place",
+              "cancels",
+              "average"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "asked",
+              "warned",
+              "suspended",
+              "nothing"
+            ]
+          },
+          "foundAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "person": {
+            "$ref": "#/components/schemas/SignalPerson"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "pattern",
+          "state",
+          "foundAt",
+          "person"
+        ]
+      },
+      "SignalPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "side",
+          "name"
+        ]
+      },
+      "SignalPage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "«G-12»."
+          },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "drives",
+              "pair",
+              "phone",
+              "place",
+              "cancels",
+              "average"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "new",
+              "asked",
+              "warned",
+              "suspended",
+              "nothing"
+            ]
+          },
+          "foundAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "person": {
+            "$ref": "#/components/schemas/SignalPerson"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignalEvidence"
+            },
+            "description": "The oldest first."
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignalAccount"
+            },
+            "description": "`phone`: everybody who came in on it, whoever was first on top."
+          },
+          "isSuspended": {
+            "type": "boolean",
+            "description": "The person of this signal, now."
+          },
+          "conversationId": {
+            "nullable": true,
+            "description": "With the team, when there is one.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "askedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "What was written with the decision.",
+            "type": "string"
+          },
+          "by": {
+            "nullable": true,
+            "type": "string"
+          },
+          "decidedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "pattern",
+          "state",
+          "foundAt",
+          "person",
+          "now",
+          "evidence",
+          "accounts",
+          "isSuspended",
+          "conversationId",
+          "askedBy",
+          "reason",
+          "by",
+          "decidedAt"
+        ]
+      },
+      "SignalEvidence": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "ride": {
+            "nullable": true,
+            "description": "«N-1041».",
+            "type": "string"
+          },
+          "rideId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "metres": {
+            "nullable": true,
+            "description": "`drives`: driven towards the destination after the cancellation.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "kmh": {
+            "nullable": true,
+            "description": "`place`: how fast that would have been.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "isFaked": {
+            "type": "boolean",
+            "description": "`place`: the system of the phone said so itself."
+          },
+          "why": {
+            "nullable": true,
+            "description": "`cancels`: the reason that a captain gave.",
+            "type": "string"
+          },
+          "other": {
+            "nullable": true,
+            "description": "`pair`: with whom.",
+            "type": "string"
+          },
+          "average": {
+            "nullable": true,
+            "type": "number"
+          },
+          "counted": {
+            "nullable": true,
+            "description": "`average`: from so many ratings.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "at",
+          "ride",
+          "rideId",
+          "metres",
+          "kmh",
+          "isFaked",
+          "why",
+          "other",
+          "average",
+          "counted"
+        ]
+      },
+      "SignalAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isSuspended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "side",
+          "name",
+          "at",
+          "isSuspended"
+        ]
+      },
+      "SignalWarning": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "The captain reads them as they are."
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "ClosingSignal": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CustomerList": {
+        "type": "object",
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerRow"
+            },
+            "description": "Without a word to look for: those who are suspended."
+          }
+        },
+        "required": [
+          "customers"
+        ]
+      },
+      "CustomerRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rides": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "isSuspended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "rides",
+          "isSuspended"
+        ]
+      },
+      "CustomerFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isGone": {
+            "type": "boolean",
+            "description": "The account was deleted, and only its number of rides is left."
+          },
+          "rides": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "That they completed."
+          },
+          "average": {
+            "nullable": true,
+            "type": "number"
+          },
+          "discount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "For the next rides, in minor units."
+          },
+          "suspension": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionOfCustomer"
+              }
+            ]
+          },
+          "conversationId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "since",
+          "now",
+          "isGone",
+          "rides",
+          "average",
+          "discount",
+          "suspension",
+          "conversationId"
+        ]
+      },
+      "SuspensionOfCustomer": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "by": {
+            "nullable": true,
+            "description": "Null when it came back with the number of an account that left.",
+            "type": "string"
+          },
+          "until": {
+            "nullable": true,
+            "description": "Then it ends by itself.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "reason",
+          "at",
+          "by",
+          "until"
+        ]
+      },
+      "SuspendingCustomer": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "The customer reads it as it is written."
+          },
+          "signalId": {
+            "description": "The signal that this decides.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "RestoringCustomer": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "reason"
         ]
       },
       "ApplicationList": {
@@ -21333,6 +22512,12 @@
               "ownerIdentityCard",
               null
             ]
+          },
+          "signalId": {
+            "description": "The signal that this decides.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [

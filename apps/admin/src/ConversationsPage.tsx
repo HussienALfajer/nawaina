@@ -45,7 +45,7 @@ const useWide = () =>
 const open = (id: string, instead = false) => goTo(`/conversations?with=${id}`, { instead });
 
 /** «المحادثات»: everybody who wrote to the team, whoever waits longest first (AC-5). */
-export function ConversationsPage({ onEnded }: PersonalPageProps) {
+export function ConversationsPage({ person, onEnded }: PersonalPageProps) {
   const { data, at, failure, again } = useConversations();
   const online = useOnline();
   const isWide = useWide();
@@ -72,7 +72,7 @@ export function ConversationsPage({ onEnded }: PersonalPageProps) {
           ) : (
             <div className="inbox" data-open={chosen !== null}>
               {(isWide || !chosen) && <People rows={data.conversations} now={data.now} chosen={chosen} />}
-              {chosen && <Conversation key={chosen} id={chosen} onEnded={onEnded} isWide={isWide} />}
+              {chosen && <Conversation key={chosen} id={chosen} {...{ person, onEnded, isWide }} />}
             </div>
           )}
         </>
@@ -135,8 +135,13 @@ function When({ at, now }: { at: string; now: string }) {
   );
 }
 
-type ConversationProps = { id: string; onEnded: () => void; isWide: boolean };
-function Conversation({ id, onEnded, isWide }: ConversationProps) {
+type ConversationProps = {
+  id: string;
+  person: PersonalPageProps['person'];
+  onEnded: () => void;
+  isWide: boolean;
+};
+function Conversation({ id, person, onEnded, isWide }: ConversationProps) {
   const read = useCallback(
     (signal: AbortSignal, byItself: boolean) =>
       readConversation({ path: { id }, query: byItself ? { byItself: 'true' } : {}, signal }),
@@ -169,6 +174,11 @@ function Conversation({ id, onEnded, isWide }: ConversationProps) {
     <section className="card conversation" aria-labelledby="with-whom">
       {back}
       <h2 id="with-whom">{data.name}</h2>
+      {data.side === 'customer' && person.permissions.includes('suspendCustomers') && (
+        <button type="button" className="quiet-link" onClick={() => goTo(`/customers/${data.personId}`)}>
+          <Text id="openCustomerFile" />
+        </button>
+      )}
       <NotRefreshed failure={failure} onRetry={again} />
       <Talk page={data} />
       <Answer page={data} again={again} onEnded={onEnded} />

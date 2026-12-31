@@ -307,6 +307,11 @@ export const CurrentRide = z
     ride: Ride.nullable().describe('The present one, or the last one for ten minutes after its end.'),
     discount: Money.optional().describe('What is taken off the next rides. Older servers send none.'),
     cases: Cases.optional().describe('What waits for this customer. Older servers send none.'),
+    suspension: z
+      .object({ reason: z.string().describe('As the team wrote it.'), at: Moment })
+      .meta({ id: 'CustomerSuspension' })
+      .optional()
+      .describe('Only while this customer cannot order.'),
   })
   .meta({ id: 'CurrentRide' });
 export type CurrentRide = z.infer<typeof CurrentRide>;
@@ -638,13 +643,17 @@ export async function currentRide(
   const row = await latest(db, 'r.customer_id', customerId);
   const now =
     row?.now ?? (await sql<{ now: Date }>`select clock_timestamp() as now`.execute(db)).rows[0]?.now;
-  const { rows } = await sql<{ discount: string }>`
-    select discount_of(${customerId})::text as discount`.execute(db);
+  const { rows } = await sql<{ discount: string; reason: string | null; at: Date | null }>`
+    select discount_of(${customerId})::text as discount, s.reason, s.suspended_at as at
+      from (select) as one left join customer_suspensions s on s.customer_id = ${customerId}
+        and s.ended_at is null and (s.until is null or s.until > clock_timestamp())`.execute(db);
+  const [{ discount, reason, at } = { discount: 0, reason: null, at: null }] = rows;
   return {
     now: (now ?? new Date()).toISOString(),
     ride: row ? forCustomer(row, secrets) : null,
-    discount: Number(rows[0]?.discount ?? 0),
+    discount: Number(discount),
     cases: await casesFor(db, 'customer', customerId),
+    ...(reason && at && { suspension: { reason, at: at.toISOString() } }),
   };
 }
 

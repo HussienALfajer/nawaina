@@ -165,13 +165,16 @@ const shownValue = (setting: string | undefined, value: number | undefined, text
 };
 
 /** Some actions have more than one sentence. */
-function sentenceOf({ action, reason, whose, isOn, complaint }: Line): string {
+function sentenceOf({ action, reason, whose, isOn, complaint, signal }: Line): string {
   if (action === 'setting_changed' && !reason) return 'setting_changed_here';
   if (action === 'number_shown' && whose === 'captain') return 'number_shown_captain';
   if (action === 'alarm_number_shown' && whose === 'captain') return 'alarm_number_shown_captain';
   if (action === 'permission_changed') return isOn ? 'permission_on' : 'permission_off';
   if (action === 'ride_chat_read' && complaint) return 'complaint_chat_read';
   if (action === 'lost_item_answered' && isOn === false) return 'lost_item_not_found';
+  if (action === 'captain_warned' && signal) return 'captain_warned_signal';
+  // The word of the state has this name already.
+  if (action === 'signal_asked') return 'signal_was_asked';
   if (action === 'face_matched' && isOn === false) return 'face_unmatched';
   if (action === 'car_checked' && isOn === false) return 'car_unchecked';
   return action;
@@ -187,7 +190,7 @@ function Corrected({ kind, of, ride, complaint }: CorrectedProps) {
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
   const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
-  const { changed, share, terms, corrected, complaint } = line;
+  const { changed, share, terms, corrected, complaint, signal } = line;
   const shareWas = (value: number | null) =>
     value === null ? <Text id="sameForAll" /> : <Rate of={value} />;
   const sentence = sentenceOf(line);
@@ -221,6 +224,7 @@ function What({ line }: { line: Line }) {
             area: named(area),
             ride,
             complaint,
+            signal,
             startsAt: startsAt && momentOf(startsAt),
             parts: changed
               ?.map((part) => `part_${part}`)

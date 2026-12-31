@@ -14,6 +14,7 @@ export type AboutCustomer = {
   gender: 'man' | 'woman';
   birthDate?: string | undefined;
   consentVersion: string;
+  phoneId?: string | undefined;
 };
 /** Without a person and an application the token opens only the form about them, or a new application. */
 export type Entered = { token: string; person: PhonePerson | null; joining?: Joining | undefined };
@@ -35,12 +36,18 @@ export class Customers {
   }
 
   /** With the right code somebody we know comes in. Who is new says who they are, or applies as a captain. */
-  enter(typed: { number: string; app: PhoneApp; code: string }, key: string): Promise<Entered> {
+  enter(
+    typed: { number: string; app: PhoneApp; code: string; phoneId?: string | undefined },
+    key: string,
+  ): Promise<Entered> {
     return this.#codes.take(typed, key, async (db, { codeId, signUpToken }) => {
       // Held before the captains are looked at, so that an activation at this moment is not missed.
       const application = typed.app === 'captain' && (await openApplicationOf(db, typed.number, true));
       const person = await findPerson(db, typed.number, typed.app);
-      if (person) return { token: await this.#sessions.open(db, person, codeId), person };
+      if (person) {
+        await this.#sessions.mark(db, { id: person.id, app: typed.app }, typed.phoneId);
+        return { token: await this.#sessions.open(db, person, codeId), person };
+      }
       if (application) {
         const token = await this.#sessions.open(db, { id: application.id, app: 'applicant' }, codeId);
         return { token, person: null, joining: await joiningOf(db, application.id) };
@@ -73,6 +80,7 @@ export class Customers {
         await db.insertInto('consents').values({ customer_id: id, version: consentVersion }).execute();
         person = { id, app: 'customer', firstName, lastName, number };
       }
+      await this.#sessions.mark(db, { id: person.id, app: 'customer' }, about.phoneId);
       return { token: await this.#sessions.open(db, person, codeId), person };
     });
   }

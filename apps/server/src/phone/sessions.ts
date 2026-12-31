@@ -78,6 +78,31 @@ export class PhoneSessions {
       .execute();
   }
 
+  /** «ضاع هاتفه»: whoever holds that phone is out with the next request. */
+  async lost(db: Kysely<DB>, person: Whose): Promise<void> {
+    await db
+      .updateTable('phone_sessions')
+      .set({ ended_at: sql`clock_timestamp()`, ended_why: 'lost' })
+      .where(WHOSE[person.app], '=', person.id)
+      .where('ended_at', 'is', null)
+      .execute();
+  }
+
+  /** On which phone somebody came in. Only the mark of it is kept, which nobody can calculate without our key. */
+  async mark(db: Kysely<DB>, person: Whose & { app: PhoneApp }, phoneId: string | undefined): Promise<void> {
+    if (!phoneId) return;
+    await db
+      .insertInto('phone_marks')
+      .values({
+        fingerprint: this.#secrets.keyed('phoneMark', phoneId),
+        [WHOSE[person.app]]: person.id,
+      } as never)
+      .onConflict((on) =>
+        on.constraint('phone_marks_once').doUpdateSet({ last_seen: sql`clock_timestamp()` }),
+      )
+      .execute();
+  }
+
   /** The agent who sends this request. The secret of an app opens nothing here, and theirs nothing in an app. */
   async useAgent(token: string | undefined): Promise<string> {
     const session = await this.#database

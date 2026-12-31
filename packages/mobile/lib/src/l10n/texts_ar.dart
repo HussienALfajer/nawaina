@@ -4903,6 +4903,11 @@ class TextsAr extends Texts {
   String get readBeforeNext => 'اقرأه قبل رحلتك القادمة';
 
   @override
+  String warningByAlone(String name, String when) {
+    return 'من $name، $when.';
+  }
+
+  @override
   String warningBy(String name, String when, String number) {
     return 'من $name، $when، عن رحلة $number.';
   }

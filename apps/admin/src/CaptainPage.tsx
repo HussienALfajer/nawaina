@@ -43,6 +43,7 @@ import {
 import { Adjust, secondFor, TakeBack } from './correcting.tsx';
 import { newerPaper, useDeciding } from './deciding.tsx';
 import { CountedCash, HandOver } from './hand-over.tsx';
+import { LostPhone } from './LostPhone.tsx';
 import {
   Amount,
   BalanceState,
@@ -254,7 +255,7 @@ function Reviewed(props: Props) {
 }
 
 type HeadProps = Props & { action?: React.ReactNode; showing: React.ReactNode };
-function Head({ captain, action, showing, onEnded }: HeadProps) {
+function Head({ captain, person, action, showing, onEnded }: HeadProps) {
   const [number, setNumber] = useState<string>();
   const { send, isBusy, failure } = useSend(onEnded);
   const { say, toast } = useToast();
@@ -285,6 +286,10 @@ function Head({ captain, action, showing, onEnded }: HeadProps) {
       </div>
       {failure && <Notice kind="error">{failureText(failure)}</Notice>}
       {showing}
+      {/* Whoever may do it for a customer on the phone may do it for a captain. */}
+      {person.permissions.includes('suspendCustomers') && (
+        <LostPhone side="captain" {...{ id, say, onEnded }} />
+      )}
       {toast}
     </>
   );

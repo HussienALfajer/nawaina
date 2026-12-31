@@ -218,7 +218,7 @@ export function act(
     happenedAt: new Date(sent - ago * 1_000).toISOString(),
     sentAt: new Date(sent).toISOString(),
   };
-  const body = what === 'withdraw' ? {} : { place, accuracy, ...when, ...more };
+  const body = what === 'withdraw' ? more : { place, accuracy, ...when, ...more };
   return ask(nawaina, 'POST', `captain/rides/${rideId}/${what}`, { token, body, ...(key && { key }) });
 }
 

@@ -338,6 +338,17 @@ export interface Customers {
   number: string;
 }
 
+export interface CustomerSuspensions {
+  customer_id: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  id: Generated<string>;
+  reason: string;
+  suspended_at: Generated<Timestamp>;
+  suspended_by: string | null;
+  until: Timestamp | null;
+}
+
 export interface Departures {
   id: Generated<string>;
   segment_count: number;
@@ -481,6 +492,15 @@ export interface NonPaymentReports {
   ride_id: string;
   state: Generated<string>;
   words: string | null;
+}
+
+export interface PhoneMarks {
+  captain_id: string | null;
+  customer_id: string | null;
+  fingerprint: Buffer;
+  first_seen: Generated<Timestamp>;
+  id: Generated<Int8>;
+  last_seen: Generated<Timestamp>;
 }
 
 export interface PhoneRequests {
@@ -741,6 +761,38 @@ export interface ShareLinks {
   token_hash: Buffer;
 }
 
+export interface SignalFacts {
+  at: Generated<Timestamp>;
+  captain_id: string;
+  id: Generated<Int8>;
+  is_faked: Generated<boolean>;
+  kmh: number | null;
+  metres: number | null;
+  pattern: string;
+  ride_id: string | null;
+  until: Timestamp | null;
+  whole_metres: number | null;
+}
+
+export interface Signals {
+  asked_at: Timestamp | null;
+  asked_by: string | null;
+  captain_id: string | null;
+  customer_id: string | null;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  evidence: Json;
+  found_at: Generated<Timestamp>;
+  id: Generated<string>;
+  newest_at: Timestamp;
+  pattern: string;
+  person_id: Generated<string>;
+  phone: Buffer | null;
+  reason: string | null;
+  short_number: Generated<Int8>;
+  state: Generated<string>;
+}
+
 export interface SignInCodes {
   app: string;
   code_hash: Buffer;
@@ -871,11 +923,12 @@ export interface Tariffs {
 
 export interface Warnings {
   captain_id: string;
-  complaint_id: string;
+  complaint_id: string | null;
   id: Generated<string>;
   read_at: Timestamp | null;
   sent_at: Generated<Timestamp>;
   sent_by: string;
+  signal_id: string | null;
   words: string;
 }
 
@@ -900,6 +953,7 @@ export interface DB {
   conversations: Conversations;
   corrections: Corrections;
   customer_photos: CustomerPhotos;
+  customer_suspensions: CustomerSuspensions;
   customers: Customers;
   departure_seats: DepartureSeats;
   departures: Departures;
@@ -916,6 +970,7 @@ export interface DB {
   lost_items: LostItems;
   messages: Messages;
   non_payment_reports: NonPaymentReports;
+  phone_marks: PhoneMarks;
   phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;
   photos: Photos;
@@ -938,6 +993,8 @@ export interface DB {
   share_links: ShareLinks;
   sign_in_codes: SignInCodes;
   sign_in_messages: SignInMessages;
+  signal_facts: SignalFacts;
+  signals: Signals;
   staff: Staff;
   staff_links: StaffLinks;
   staff_paper_codes: StaffPaperCodes;

@@ -9,22 +9,27 @@ class TeamWarning {
     required this.by,
     required this.at,
 
-    /// The number of the ride, such as N-1041.
+    /// The number of the ride, such as N-1041. Null when no complaint led to it.
     required this.ride,
     this.additionalProperties = const {},
   });
 
-  factory TeamWarning.fromJson(Map<String, Object?> json) => TeamWarning(
-    id: json["id"] as String,
-    words: json["words"] as String,
-    by: json["by"] as String,
-    at: DateTime.parse(json["at"] as String).toUtc(),
-    ride: json["ride"] as String,
-    additionalProperties: {
-      for (final entry in json.entries)
-        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    },
-  );
+  factory TeamWarning.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("ride")) {
+      throw ArgumentError("Missing required property: ride");
+    }
+    return TeamWarning(
+      id: json["id"] as String,
+      words: json["words"] as String,
+      by: json["by"] as String,
+      at: DateTime.parse(json["at"] as String).toUtc(),
+      ride: json["ride"] as String?,
+      additionalProperties: {
+        for (final entry in json.entries)
+          if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      },
+    );
+  }
 
   final String id;
 
@@ -35,8 +40,8 @@ class TeamWarning {
 
   final DateTime at;
 
-  /// The number of the ride, such as N-1041.
-  final String ride;
+  /// The number of the ride, such as N-1041. Null when no complaint led to it.
+  final String? ride;
 
   static const _knownKeys = <String>{"id", "words", "by", "at", "ride"};
 

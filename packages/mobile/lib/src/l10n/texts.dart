@@ -8020,6 +8020,12 @@ abstract class Texts {
   /// **'اقرأه قبل رحلتك القادمة'**
   String get readBeforeNext;
 
+  /// No description provided for @warningByAlone.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {name}، {when}.'**
+  String warningByAlone(String name, String when);
+
   /// No description provided for @warningBy.
   ///
   /// In ar, this message translates to:

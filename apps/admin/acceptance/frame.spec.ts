@@ -23,11 +23,12 @@ for (const { role, pages, sees } of [
   // Nobody has ordered a ride or applied here.
   {
     role: 'support',
-    pages: ['الطوارئ', 'المحادثات', 'الشكاوى', 'الآن', 'الرحلات', 'الكباتن', 'المال'],
+    // Since S-027 also the signals, and the customers between the rides and the captains.
+    pages: ['الطوارئ', 'المحادثات', 'الشكاوى', 'الإشارات', 'الآن', 'الرحلات', 'الزبائن', 'الكباتن', 'المال'],
     sees: 'لا رحلات بهذا الاختيار.',
   },
   { role: 'accountant', pages: ['الآن', 'الرحلات', 'الكباتن', 'المال'], sees: 'لا رحلات بهذا الاختيار.' },
-  { role: 'captainReviewer', pages: ['الكباتن'], sees: 'لا طلبات تنتظر.' },
+  { role: 'captainReviewer', pages: ['الإشارات', 'الكباتن'], sees: 'لا طلبات تنتظر.' },
 ] as const) {
   test(`AC-5 ${role}: the menu does not show the log, and its address shows nothing`, async ({
     page,

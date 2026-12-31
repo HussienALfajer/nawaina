@@ -96,7 +96,10 @@ export const Cases = z
         words: z.string(),
         by: z.string().describe('The first name of whoever sent it.'),
         at: Moment,
-        ride: z.string().describe('The number of the ride, such as N-1041.'),
+        ride: z
+          .string()
+          .nullable()
+          .describe('The number of the ride, such as N-1041. Null when no complaint led to it.'),
       })
       .meta({ id: 'TeamWarning' })
       .nullable()
@@ -228,8 +231,8 @@ export async function casesFor(db: Kysely<DB>, side: Side, personId: string): Pr
         side === 'captain'
           ? sql`(select json_build_object('id', w.id, 'words', w.words, 'by', split_part(s.name, ' ', 1),
               'at', ${at(sql`w.sent_at`)}, 'ride', 'N-' || y.number)
-            from warnings w join staff s on s.id = w.sent_by join complaints c on c.id = w.complaint_id
-              join rides y on y.id = c.ride_id
+            from warnings w join staff s on s.id = w.sent_by left join complaints c on c.id = w.complaint_id
+              left join rides y on y.id = c.ride_id
             where w.captain_id = ${personId} and w.read_at is null order by w.sent_at limit 1)`
           : sql`null::json`
       } as warning,

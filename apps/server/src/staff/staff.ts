@@ -220,6 +220,7 @@ const LogPage = z
           .optional()
           .describe('With number_shown, a commission given back, a complaint and a forgotten thing: N-1041.'),
         complaint: z.string().optional().describe('S-207. With everything that was done about one.'),
+        signal: z.string().optional().describe('G-12. With everything that was done about one.'),
         whose: z
           .string()
           .optional()
@@ -329,10 +330,13 @@ function moneyOf({
   };
 }
 /** An erased applicant has only the number of the application left. */
-function applicantOf({ subject, application, captain, person, new: now }: Row) {
-  const { kind, isDone } = (now ?? {}) as { kind?: string; isDone?: boolean };
+function applicantOf({ subject, application, captain, person, signal, new: now }: Row) {
+  const { kind, isDone, reason } = (now ?? {}) as { kind?: string; isDone?: boolean; reason?: string };
   return {
-    about: captain ? `C-${captain}` : `J-${application}`,
+    // A customer has no short number.
+    ...((captain || application) && { about: captain ? `C-${captain}` : `J-${application}` }),
+    ...(signal && { signal: `G-${signal}` }),
+    ...(reason && { reason }),
     ...(person && { subject: { id: subject ?? '', name: person } }),
     ...(kind && { document: kind }),
     ...(isDone !== undefined && { isOn: isDone }),
@@ -405,7 +409,7 @@ export class LogController {
       ...(row.action === 'alarm_number_shown' && { whose: (row.new as { whose: string }).whose }),
       ...(CASE.test(row.action) && caseOf(row)),
       ...(row.kind === 'people' &&
-        !CASE.test(row.action) &&
+        (!CASE.test(row.action) || row.signal) &&
         !/^(number|alarm)_/.test(row.action) &&
         applicantOf(row)),
     }));

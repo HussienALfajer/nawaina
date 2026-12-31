@@ -3776,3 +3776,41 @@ button.alarm-bar {
     justify-items: end;
   }
 }
+
+/* Signals, and the files of customers (S-027) */
+
+.signal-who small {
+  display: block;
+  color: var(--soft);
+}
+
+.signal-who .row-link::after {
+  content: none;
+}
+
+.happened .quiet-link {
+  display: inline;
+  min-block-size: 0;
+  padding: 0;
+}
+
+.accounts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accounts > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-tight);
+  align-items: center;
+  min-block-size: var(--size-touch);
+  padding-block: var(--space-tight);
+  border-block-start: 1px solid var(--line);
+}
+
+.accounts > li > b {
+  flex: 1 1 auto;
+}

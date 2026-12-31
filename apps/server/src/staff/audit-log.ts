@@ -34,9 +34,18 @@ export type LogLine =
   | ({
       action: 'complaint_asked' | 'complaint_closed' | 'captain_warned';
       subject: string;
-      new: { complaint: string };
+      new: { complaint: string } | { signal: string };
     } & By)
   | ({ action: 'lost_item_answered' | 'lost_item_returned'; subject: string; new: { item: string } } & By)
+  /** The subject is the person. Why, too: these are the lines where somebody looks up who decided what. */
+  | ({ action: 'signal_asked'; subject: string; new: { signal: string } } & By)
+  | ({ action: 'signal_closed'; subject: string; new: { signal: string; reason: string } } & By)
+  | ({
+      action: 'customer_suspended' | 'customer_restored';
+      subject: string;
+      new: { suspension: string; reason: string };
+    } & By)
+  | ({ action: 'phone_lost'; subject: string } & By)
   | TeamLine
   | PersonLine
   | MoneyLine;
@@ -184,6 +193,9 @@ export async function readLog(
           on.or([on(sql`k.id::text`, '=', sql.ref('l.subject')), on('k.id', '=', on.ref('a.captain_id'))]),
         ),
     )
+    .leftJoin('customers as u', (join) =>
+      join.on('l.kind', '=', 'people').on(sql`u.id::text`, '=', sql.ref('l.subject')),
+    )
     .leftJoin('agents as g', (join) =>
       join.on('l.kind', '=', 'money').on(sql`g.id::text`, '=', sql.ref('l.subject')),
     )
@@ -203,18 +215,19 @@ export async function readLog(
       join.on('x.id', '=', sql<string>`coalesce(c.complaint_id, (l.new->>'complaint')::uuid)`),
     )
     .leftJoin('lost_items as i', (join) => join.on('i.id', '=', sql<string>`(l.new->>'item')::uuid`))
+    .leftJoin('signals as s', (join) => join.on('s.id', '=', sql<string>`(l.new->>'signal')::uuid`))
     .leftJoin('rides as r', (join) =>
       join.on('r.id', '=', sql<string>`coalesce(c.ride_id, x.ride_id, i.ride_id)`),
     )
-    .select(['x.number as complaint', 'i.is_found'])
+    .select(['x.number as complaint', 'i.is_found', 's.short_number as signal'])
     .select(['c.reason as corrected_why', 'c.amount as corrected', 'n.words'])
     .select(['c.kind as corrected_kind', 'h.kind as handed', 'r.number as corrected_ride'])
     .select(['a.short_number as application', 'k.short_number as captain'])
     .select(['g.short_number as agent', 'g.shop'])
     .select(
-      sql<string | null>`coalesce(k.first_name || ' ' || k.last_name, a.first_name || ' ' || a.last_name)`.as(
-        'person',
-      ),
+      sql<string | null>`coalesce(
+        rtrim(k.first_name || ' ' || k.last_name), rtrim(u.first_name || ' ' || u.last_name),
+        a.first_name || ' ' || a.last_name)`.as('person'),
     )
     .select([
       'l.id',

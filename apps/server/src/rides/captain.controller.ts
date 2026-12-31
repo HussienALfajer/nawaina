@@ -34,6 +34,10 @@ const NewPosition = z
     accuracy: Accuracy.nullable(),
     takenAt: Clock.describe('By the clock of the phone.'),
     sentAt: SENT,
+    isFaked: z
+      .boolean()
+      .optional()
+      .describe('The system of the phone says that a program made this place up.'),
   })
   .meta({ id: 'NewPosition' });
 type NewPosition = z.infer<typeof NewPosition>;

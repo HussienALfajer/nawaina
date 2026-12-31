@@ -11,6 +11,9 @@ class NewCustomer {
 
     /// Of the text that the person has agreed to.
     required this.consentVersion,
+
+    /// What the system calls this phone for our app. Kept only as a mark that nobody can read.
+    this.phoneId,
     this.additionalProperties = const {},
   });
 
@@ -22,6 +25,7 @@ class NewCustomer {
         ? json["birthDate"] as String
         : null,
     consentVersion: json["consentVersion"] as String,
+    phoneId: json.containsKey("phoneId") ? json["phoneId"] as String : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -39,12 +43,16 @@ class NewCustomer {
   /// Of the text that the person has agreed to.
   final String consentVersion;
 
+  /// What the system calls this phone for our app. Kept only as a mark that nobody can read.
+  final String? phoneId;
+
   static const _knownKeys = <String>{
     "firstName",
     "lastName",
     "gender",
     "birthDate",
     "consentVersion",
+    "phoneId",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -57,5 +65,6 @@ class NewCustomer {
     "gender": this.gender.toJson(),
     if (this.birthDate != null) "birthDate": this.birthDate,
     "consentVersion": this.consentVersion,
+    if (this.phoneId != null) "phoneId": this.phoneId,
   };
 }

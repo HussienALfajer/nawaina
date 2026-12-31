@@ -21,6 +21,9 @@
     "./signals": "./acceptance/signals.ts",
     "./safety": "./acceptance/safety.ts",
     "./writing": "./acceptance/writing.ts",
+    "./calls": "./acceptance/calls.ts",
+    "./voices": "./acceptance/voices.ts",
+    "./weak-network": "./src/weak-network.ts",
     "./web-application": "./acceptance/web-application.ts"
   },
   "scripts": {

@@ -5,8 +5,9 @@ import { good, openCity, sendPosition } from '@nawaina/test-environment/rides';
 import { openAccount, type Staff } from '@nawaina/test-environment/staff';
 import { fare } from '../../src/prices/fare.ts';
 
-export async function startRides() {
-  const nawaina = await startTestEnvironment({ city: true, development: true });
+/** `calls`: with a relay, so that two phones can talk (S-025). */
+export async function startRides({ calls = false } = {}) {
+  const nawaina = await startTestEnvironment({ city: true, development: true, calls });
   const owner: Staff = await openAccount(nawaina, 'owner', 'سليم المجرّب');
   await openCity(nawaina, owner);
   const routingUrl = nawaina.routing?.url ?? '';

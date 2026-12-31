@@ -91,7 +91,11 @@ export async function newCaptain(
 }
 
 /** All tests come from one address. This keeps them out of the shared limits, unless one is about them. */
-export async function changeSetting(nawaina: TestEnvironment, name: string, value: number): Promise<void> {
+export async function changeSetting(
+  nawaina: TestEnvironment,
+  name: string,
+  value: number | boolean,
+): Promise<void> {
   await nawaina.query(
     `insert into setting_changes (name, value, made_by, reason) values ($1, $2::jsonb, $3, 'a test')`,
     [name, String(value), randomUUID()],

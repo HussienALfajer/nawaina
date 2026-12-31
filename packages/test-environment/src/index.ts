@@ -166,8 +166,19 @@ export type TestEnvironment = {
   startSecondServer(): Promise<void>;
   /** With `city` only: the routing server, from the small extract of Azaz (S-010). */
   routing?: Routing;
+  /** With `calls` only: the relay of the voices (S-025). */
+  relay?: Relay;
   /** What all servers printed. */
   serverOutput(): string;
+  close(): Promise<void>;
+};
+
+export type Relay = {
+  /** As a phone finds it. */
+  url: string;
+  port: number;
+  /** What the server makes the passwords from. No phone ever sees it. */
+  secret: string;
   close(): Promise<void>;
 };
 
@@ -538,6 +549,40 @@ async function startRouting(): Promise<Routing> {
   };
 }
 
+/** The relay of the voices, thrown away afterwards, with what `pnpm start` tells it (compose.yaml). */
+async function startRelay(): Promise<Relay> {
+  const compose = readFileSync(resolve(root, 'compose.yaml'), 'utf8');
+  const image = /^\s*image: (coturn\/\S+)$/m.exec(compose)?.[1];
+  const command = /^\s*- (exec turnserver .+)$/m.exec(compose)?.[1];
+  if (!image || !command) throw new Error('compose.yaml names no relay');
+  const port = await freePort();
+  const secret = randomBytes(24).toString('hex');
+  const container = `nawaina-test-${randomUUID()}`;
+  const removeNow = () => {
+    spawnSync('docker', ['rm', '--force', container], { windowsHide: true });
+  };
+  const close = async () => {
+    await docker('rm', '--force', container);
+    process.removeListener('exit', removeNow);
+  };
+  process.once('exit', removeNow);
+  try {
+    await docker(
+      ...['run', '--detach', '--name', container, '--label', LABEL, '--env', `RELAY_SECRET=${secret}`],
+      ...['--publish', `127.0.0.1:${port}:3478/udp`, '--publish', `127.0.0.1:${port}:3478/tcp`],
+      ...['--user', '0', '--entrypoint', 'timeout', image, String(LONGEST_RUN)],
+      ...['sh', '-c', command.replaceAll('$$', '$')],
+    );
+    // Docker answers on the port before the program behind it does, so it is asked from inside.
+    const asks = ['exec', container, 'sh', '-c', 'nc -z -w 1 $(hostname -i) 3478'];
+    await until('the relay', () => docker(...asks).then(() => true));
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  return { url: `turn:127.0.0.1:${port}`, port, secret, close };
+}
+
 const routingFor = (city: true | 'straight streets') =>
   OWN_POSTGRES || city === 'straight streets' ? startOwnRouting() : (sharedRouting() ?? startRouting());
 
@@ -552,6 +597,7 @@ export async function startTestEnvironment({
   web = admin ? 'admin' : undefined,
   development = false,
   city = false,
+  calls = false,
 }: {
   admin?: boolean;
   web?: WebApplication;
@@ -562,11 +608,14 @@ export async function startTestEnvironment({
    * run, straight lines take their place, and a test may ask for them.
    */
   city?: boolean | 'straight streets';
+  /** With a relay, through which two phones can talk (S-025). Without one nobody is offered a call. */
+  calls?: boolean;
 } = {}): Promise<TestEnvironment> {
   const sharedUrl = shared()?.ownerUrl;
-  const [database, routing] = await Promise.all([
+  const [database, routing, relay] = await Promise.all([
     sharedUrl ? copyDatabase(sharedUrl) : startTestDatabase(),
     city ? routingFor(city) : undefined,
+    calls ? startRelay() : undefined,
   ]);
   const [serverPort, secondPort, webPort] = await Promise.all([freePort(), freePort(), freePort()]);
   const apiUrl = `http://127.0.0.1:${serverPort}`;
@@ -584,6 +633,7 @@ export async function startTestEnvironment({
     MAP_FOLDER: routing?.mapFolder ?? join(tmpdir(), 'nawaina-test-without-a-map'),
     // Port 9 answers nobody.
     ROUTING_URL: routing?.url ?? 'http://127.0.0.1:9',
+    ...{ RELAY_URL: relay?.url ?? '', RELAY_SECRET: relay?.secret ?? '' },
     ...inDevelopment(development),
   };
   const serverOn = (port: number) =>
@@ -615,7 +665,7 @@ export async function startTestEnvironment({
   process.once('exit', killNow);
   const close = async () => {
     await Promise.all([stopServer(), page?.stop()]);
-    await Promise.all([database.close(), routing?.close()]);
+    await Promise.all([database.close(), routing?.close(), relay?.close()]);
     process.removeListener('exit', killNow);
   };
 
@@ -633,6 +683,7 @@ export async function startTestEnvironment({
     serverDatabaseUrl: database.serverUrl,
     commandEnvironment,
     ...(routing && { routing }),
+    ...(relay && { relay }),
     query: database.query,
     stopDatabase: database.stop,
     startDatabase: database.start,

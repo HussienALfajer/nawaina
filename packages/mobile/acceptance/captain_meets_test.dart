@@ -1,6 +1,7 @@
 // What comes over the pages of the captain app: see meets.dart.
 import 'package:flutter_test/flutter_test.dart';
 
+import 'calls_world.dart' show aChat, comingCall;
 import 'captain_test.dart' show arrived, atTheEnd, atWork, onTheWay, riding;
 import 'captain_world.dart' show CaptainApp;
 import 'customer_world.dart' show id, loadFont;
@@ -48,6 +49,17 @@ void main() {
     says: 'أنا عند الباب الثاني',
     // It waits behind whatever the captain opened, and with the cash in hand the customer stands beside him.
     quiet: {'the reasons', 'the page of help on a ride', 'the cash'},
+    after: const Duration(seconds: 4),
+  );
+  meets(
+    'a call of the customer',
+    {..._before, ..._riding},
+    (app) {
+      app.world
+        ..ride = {...app.world.ride!, 'chat': aChat, 'canCall': true, 'call': comingCall()}
+        ..tell();
+    },
+    says: 'مكالمة واردة من الزبون',
     after: const Duration(seconds: 4),
   );
   meets(

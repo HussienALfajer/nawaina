@@ -34,6 +34,7 @@ The phone is used in this slice alone (D-083). The lines of the slices before it
 | From | What to do, and what has to be seen | Waits for it |
 | --- | --- | --- |
 | S-025 | The call between two phones over mobile internet in Syria, before the rest of this slice is built | AC-1 here |
+| S-026 | A complaint written with the real keyboard, asked back and answered from the panel; the same without internet and with the app closed in between; a forgotten thing asked for with `pnpm try customer lose` while the captain is at work; the next ride with its discount: the cash that the captain reads, and the end of the ride with one hand | nothing, all are proved without a phone |
 | S-024 | Two phones on one ride: write in both directions with the real keyboard open, the captain while driving; break the connection, write on both, and see the same conversation afterwards; a new message on the page of the ride; write to the team and get an answer from the panel; rate on the receipt with one hand | nothing, all are proved without a phone |
 | S-023 | The button of emergencies with the real dialler, a phone that moves behind it, without internet, an app closed in between, sharing. In full in the Notes of [S-023](S-023-family-and-emergency.md); `pnpm try alarm` has never run | AC-4, AC-9, AC-16 there |
 | S-022 | A customer who paid less, the answer with a yes and a no, cash that goes back, the same without internet. In full in the Notes of [S-022](S-022-correct-and-give-back.md); `pnpm try correct` and `pnpm try team` have never run | AC-10 there |

@@ -15,7 +15,8 @@
 //                                              the app with `pnpm phone captain --device … --profile`
 //   pnpm try phone --device … dump, tap <text>, has <text>, digits <n>, type <latin>, key <name>, shot <name>,
 //                                              at <longitude,latitude>, cut, back, sleep <seconds>: any number of them
-//   pnpm try customer order [<from> <to>] | get | cancel | ask <METHOD> <path> [<json>]
+//   pnpm try customer order [<from> <to>] | get | cancel | complain <amount paid> [<words>] | lose <words>
+//                     | ask <METHOD> <path> [<json>]   complain and lose are about the newest ride that has ended
 //   pnpm try shop top-up <pounds> | cancel   an invented shop takes cash of the captain of --captain, or takes it back
 //   pnpm try money --device emulator-5580      the captain app at work: the question of a shop put aside, answered and taken
 //                                              back, the balance and where to pay, with a picture of every state. Where to pay
@@ -360,9 +361,21 @@ async function customer([first, ...more]) {
     console.log(JSON.stringify(await order(from, to)));
   } else if (first === 'get') console.log(JSON.stringify(await current()));
   else if (first === 'cancel') await ask('POST', `rides/${(await current()).id}/cancel`);
-  else if (first === 'ask' && more.length >= 2)
+  else if ((first === 'complain' && Number(more[0]) > 0) || (first === 'lose' && more[0])) {
+    const { rides } = await ask('GET', 'rides');
+    const { id } =
+      rides.find(({ helpUntil }) => helpUntil) ?? stop('No ride of the last days can be asked about.');
+    const [what, body] =
+      first === 'lose'
+        ? ['lost-item', { words: more.join(' ') }]
+        : [
+            'complaint',
+            { kind: 'paid_more', paid: Number(more[0]) * 100, words: more.slice(1).join(' ') || null },
+          ];
+    console.log(JSON.stringify(await ask('POST', `rides/${id}/${what}`, body)));
+  } else if (first === 'ask' && more.length >= 2)
     console.log(JSON.stringify(await ask(more[0], more[1], more[2] && JSON.parse(more[2]))));
-  else stop('`pnpm try customer` takes order, get, cancel or ask.');
+  else stop('`pnpm try customer` takes order, get, cancel, complain, lose or ask.');
 }
 
 // ---- A shop that takes cash

@@ -70,3 +70,34 @@ The tests of money that a discount could touch are looked at when S-024 has merg
 **What could go wrong.** Money: a refund twice (unique per complaint, and the complaint closes in the same transaction); a ride that cannot end because its discount is gone (the look above); cash and discount rounded apart (whole tens, MON-3, checked by the database). Privacy: the name of the one who complains reaches the other side (no answer to a phone holds it); the chat of a ride read out of curiosity (only from an open or closed complaint on that ride, and the log is written first); a chat that is never erased (its time counts from the end of the complaint).
 
 **Undo.** Reverting the merge hides complaints and stops new discounts. Rides that carry one end by the triggers of the database, so nothing posted is lost; the migration stays.
+
+### What the next session should know
+
+**Tests.** Written before the code: `deed20f` (server). Those of the panel and the apps came with their pages.
+
+- Corrected afterwards in `a074ebf`, none lets more through:
+  - `refund.test.ts`, the limit: the captain may be 1,000 below zero there, because after two refunds no ride reached him any more (CAP-17) and the test never came to the limit.
+  - `discount.test.ts`, AC-2: what the customer has left is searched for in the discount that the captain reads, on the offer and on the ride. The word `left` also stands in the commission, as what is left of the caps.
+  - `discount.test.ts`, CAP-25: a payout is in whole notes of 10, so the most is 130.00 and not 134.00.
+  - `discount.test.ts`, the app of a customer: the price is set back to 160 before its last offer.
+- The same commit makes AC-9 of `complaint.test.ts` stricter: the customer never reads what the captain was answered.
+- `cases_meets_test.dart` says what comes over the pages of this slice and where news about a complaint is seen first.
+
+**Worth remembering:**
+
+- Nothing is posted when a discount is fixed. The end of the ride posts it, and taking a refund back is refused while the discount is fixed or used (`discount_in_use`).
+- Commission is taken on the whole price, and the cash that is compared, asked for and complained about is what is due after the discount. Every page of the apps that said `price` where it meant cash was changed; a new one has to choose.
+- The apps ask by themselves while something waits: every 20 seconds for a forgotten thing without an answer, every minute for an open complaint. No live message was added.
+
+**Different from the drawing:**
+
+- The home page of the customer app has a line when the team asks and when it has decided. The captain has one too when a complaint was closed without action.
+- Panel: a refund can be taken back on the page of its complaint; the chat of the ride opens only with a press, which is logged; there is no «افتح ملف الزبون» before M1.5.
+- An answer that came too late or never reads «لم يصلنا جوابه في الوقت», without a number of hours, because the time is a setting.
+- What the team answered to a captain is not shown to the customer.
+- «لم يدفع الزبون كاملًا؟» (S-022) stays beside the new page of problems.
+
+**Known limits.**
+
+- A captain app from before this slice shows the whole price as cash for a customer with a discount. None has been released; from the first release on, a change of this kind needs a lowest version.
+- No notification reaches a closed app before M1.6.

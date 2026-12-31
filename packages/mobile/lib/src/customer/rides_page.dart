@@ -301,6 +301,12 @@ class RideOfBefore extends StatelessWidget {
       children: [
         if (session.isOffline && isPaid) Notice(kind: NoticeKind.offline, text: texts.receiptOffline),
         if (!isPaid) Notice(kind: NoticeKind.information, text: _whyNot(texts)),
+        // Whoever forgot something looks for the answer, and the ride can wait.
+        if (lost != null) ...[
+          LostItemCard(lost),
+          if (lost.state.toJson() == 'not_found')
+            Button(text: texts.writeToUs, kind: ButtonKind.secondary, onPress: onTeam),
+        ],
         JourneyCard(from: placeText(texts, startOf(ride)), to: placeText(texts, endOf(ride)), moves: false),
         PaperCard(
           child: Column(
@@ -329,11 +335,6 @@ class RideOfBefore extends StatelessWidget {
             key: ValueKey('complaint ${complaint.id}'),
             child: Group(children: [ComplaintLine(session, complaint, onPress: () => onCase(complaint.id))]),
           ),
-        if (lost != null) ...[
-          LostItemCard(lost),
-          if (lost.state.toJson() == 'not_found')
-            Button(text: texts.writeToUs, kind: ButtonKind.secondary, onPress: onTeam),
-        ],
         RateCard(
           question: ride.captain == null
               ? texts.howWas(texts.theCaptain)

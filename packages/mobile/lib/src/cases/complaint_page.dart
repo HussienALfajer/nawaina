@@ -415,14 +415,16 @@ class _Answered extends StatelessWidget {
           Button(text: texts.writeToTeam, kind: ButtonKind.secondary, onPress: page.widget.onTeam),
       ],
       children: [
-        StandsNow(
-          icon: isAnswered ? LookIcons.check : LookIcons.time,
-          title: isAnswered ? texts.answerArrived : texts.timeIsOver,
-          text: !isAnswered
-              ? texts.answerTooLate
-              : page._who.isCustomer
-              ? texts.answerOfCustomerWhat
-              : texts.answerOfCaptainWhat,
+        LineComes(
+          child: StandsNow(
+            icon: isAnswered ? LookIcons.check : LookIcons.time,
+            title: isAnswered ? texts.answerArrived : texts.timeIsOver,
+            text: !isAnswered
+                ? texts.answerTooLate
+                : page._who.isCustomer
+                ? texts.answerOfCustomerWhat
+                : texts.answerOfCaptainWhat,
+          ),
         ),
       ],
     );

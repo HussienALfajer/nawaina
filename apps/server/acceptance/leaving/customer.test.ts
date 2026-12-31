@@ -205,6 +205,24 @@ test('AC-9 a ride, an open complaint and an open alarm stand in the way, and the
   good(await deleteAccount(nawaina, customer));
 });
 
+test('AC-9 a ride that a captain had accepted and the customer cancelled counts for the 24 hours too', async () => {
+  const { nawaina } = world;
+  const [customer, captain] = [await newCustomer(nawaina), await newCaptain(nawaina)];
+  const { id } = await rideIn(nawaina, 'accepted', { customer, captain });
+  good(await ask(nawaina, 'POST', `rides/${id}/cancel`, { token: customer.token, body: {} }));
+  await setAtWork(nawaina, captain, false);
+  for (const one of [customer, captain]) {
+    expect((await leavingOf(nawaina, one)).blocked).toMatchObject({
+      ...{ reason: 'recent_ride', from: expect.any(String) },
+    });
+  }
+  await letTheWorldAge(nawaina, DAY + 60);
+  good(await deleteAccount(nawaina, customer));
+  // The customer could have complained for seven days, so this captain waits for longer (RIDE-37).
+  await letTheWorldAge(nawaina, 6 * DAY);
+  good(await deleteAccount(nawaina, captain));
+});
+
 test('AC-9 whether the other side has pressed the button is not to be seen from the sheet, neither on the day of the ride nor afterwards', async () => {
   const { nawaina } = world;
   const people: { customer: Customer; captain: Captain }[] = [];

@@ -657,7 +657,8 @@ language sql security definer set search_path = pg_catalog, pg_temp as $$
       where customer_id = person and ended_at is null and (until is null or until > clock_timestamp())
     on conflict on constraint suspended_numbers_pkey
       do update set reason = excluded.reason, until = excluded.until, chain = excluded.chain
-      where s.until <= clock_timestamp();
+      -- Another suspension that lasts longer counts for itself.
+      where s.until <= clock_timestamp() or s.chain <> excluded.chain and s.until < excluded.until;
 $$;
 revoke all on function keep_the_suspended_number(uuid, bytea) from public;
 grant execute on function keep_the_suspended_number(uuid, bytea) to nawaina_server;

@@ -217,21 +217,36 @@ export class CustomerFileController {
     @Body({ schema: Restoring }) { reason }: Restoring,
   ): Promise<void> {
     await this.#once(key, person, { restore: idIn(id), reason }, async (trx) => {
-      await this.#hold(trx, id);
-      const [open] = await trx
-        .selectFrom('customer_suspensions')
-        .select('chain')
-        .where('customer_id', '=', id)
-        .where('ended_at', 'is', null)
+      const open = trx.selectFrom('customer_suspensions').where('ended_at', 'is', null);
+      // It may have come back with another number of this customer, on an account that is open too. That one never had
+      // a decision of its own, so it ends with this one. One that the team decided ends only by itself.
+      const chain = open.select('chain').where('customer_id', '=', id);
+      const cameBack = await open
+        .select('customer_id')
+        .where('chain', '=', chain)
+        .where('suspended_by', 'is', null)
         .execute();
+      // Always in the same order, so that two who give back at the same moment do not wait for each other.
+      const all = [...new Set([id, ...cameBack.map((one) => one.customer_id)])].sort();
+      for (const one of all) await this.#hold(trx, one);
+      const own = await chain.executeTakeFirst();
+      if (!own) throw new ProblemError(409, 'transition_refused', 'This customer is not suspended');
       const ended = await trx
         .updateTable('customer_suspensions')
         .set({ ended_by: person.id })
-        .where('customer_id', '=', id)
         .where('ended_at', 'is', null)
-        .returning('id')
-        .executeTakeFirst();
-      if (!ended) throw new ProblemError(409, 'transition_refused', 'This customer is not suspended');
+        .where((eb) =>
+          eb.or([
+            eb('customer_id', '=', id),
+            eb.and([
+              eb('chain', '=', own.chain),
+              eb('suspended_by', 'is', null),
+              eb('customer_id', 'in', all),
+            ]),
+          ]),
+        )
+        .returning(['id', 'customer_id'])
+        .execute();
       // Or it would come back once more after another deletion, also with a number they had before.
       const { number } = await trx
         .selectFrom('customers')
@@ -243,17 +258,15 @@ export class CustomerFileController {
         .where('app', '=', 'customer')
         .where((eb) =>
           eb.or([
-            eb('chain', '=', open?.chain ?? null),
+            eb('chain', '=', own.chain),
             eb('fingerprint', '=', number ? markOf(this.#secrets, number) : null),
           ]),
         )
         .execute();
-      const line = {
-        action: 'customer_restored',
-        subject: id,
-        new: { suspension: ended.id, reason },
-      } as const;
-      await writeLog(trx, { ...line, ...by(person) });
+      for (const { id: suspension, customer_id: subject } of ended) {
+        const line = { action: 'customer_restored', subject, new: { suspension, reason } } as const;
+        await writeLog(trx, { ...line, ...by(person) });
+      }
     });
   }
 

@@ -106,6 +106,48 @@ test('AC-12 changing the number before the deletion does not free the old one, u
   good(await deleteAccount(nawaina, returned));
 });
 
+test('AC-12 giving an account back also frees whoever was suspended only because of its old number', async () => {
+  const { nawaina, support } = world;
+  const customer = await comesBack(nawaina, inventedNumber());
+  expect((await suspendCustomer(nawaina, support, customer, REASON)).status).toBe(204);
+  await changes(customer, inventedNumber());
+  // Somebody has the old number now, and both accounts are open.
+  const next = await comesBack(nawaina, customer.number);
+  expect(await suspensionAt(nawaina, next)).toMatchObject({ reason: REASON });
+  expect((await restoreCustomer(nawaina, support, customer)).status).toBe(204);
+  for (const one of [customer, next]) expect(await suspensionAt(nawaina, one)).toBeNull();
+  await orderNow(nawaina, await comesBack(nawaina, inventedNumber()));
+  // And it does not come back with a deletion.
+  good(await deleteAccount(nawaina, next));
+  expect(await suspensionAt(nawaina, await comesBack(nawaina, customer.number))).toBeNull();
+});
+
+test('AC-12 giving back whoever has the old number does not end what the team decided about the first one', async () => {
+  const { nawaina, support } = world;
+  const customer = await comesBack(nawaina, inventedNumber());
+  expect((await suspendCustomer(nawaina, support, customer, REASON)).status).toBe(204);
+  await changes(customer, inventedNumber());
+  const next = await comesBack(nawaina, customer.number);
+  expect((await restoreCustomer(nawaina, support, next)).status).toBe(204);
+  expect(await suspensionAt(nawaina, next)).toBeNull();
+  expect(await suspensionAt(nawaina, customer)).toMatchObject({ reason: REASON });
+  good(await deleteAccount(nawaina, customer));
+});
+
+test('AC-12 a second suspension counts its own year on a number that an older one had', async () => {
+  const { nawaina, support } = world;
+  const { number } = await leaves();
+  const other = await comesBack(nawaina, inventedNumber());
+  await letTheWorldAge(nawaina, 300 * DAY);
+  expect((await suspendCustomer(nawaina, support, other, REASON)).status).toBe(204);
+  await changes(other, number);
+  good(await deleteAccount(nawaina, other));
+  await letTheWorldAge(nawaina, 100 * DAY);
+  const back = await comesBack(nawaina, number);
+  expect(await suspensionAt(nawaina, back)).toMatchObject({ reason: REASON });
+  good(await deleteAccount(nawaina, back));
+});
+
 test('AC-12 changing the number and deleting again does not extend the year either', async () => {
   const { nawaina } = world;
   const { number } = await leaves();
@@ -125,11 +167,13 @@ test('AC-12 changing the number and deleting again does not extend the year eith
 
 test('AC-12 the suspension ends a year after the first deletion, and deleting again does not extend it', async () => {
   const { nawaina } = world;
-  const { number } = await leaves();
-  const kept = await leaves();
+  // Words of its own, because they are looked for in every table at the end.
+  const reason = 'لم يخرج إلى أربع رحلات.';
+  const { number } = await leaves(reason);
+  const kept = await leaves(reason);
   await letTheWorldAge(nawaina, 200 * DAY);
   const back = await comesBack(nawaina, number);
-  expect(await suspensionAt(nawaina, back)).toMatchObject({ reason: REASON });
+  expect(await suspensionAt(nawaina, back)).toMatchObject({ reason });
   good(await deleteAccount(nawaina, back));
   // Somebody who stays signed in is free on the same day.
   const stays = await comesBack(nawaina, kept.number);
@@ -143,7 +187,7 @@ test('AC-12 the suspension ends a year after the first deletion, and deleting ag
   // The mark itself is erased too, with the reason.
   await letItLook(nawaina);
   await expect
-    .poll(async () => (await rowsWith(nawaina, [REASON])).filter((row) => !row.startsWith('audit_log')), {
+    .poll(async () => (await rowsWith(nawaina, [reason])).filter((row) => !row.startsWith('audit_log')), {
       timeout: 20_000,
     })
     .toHaveLength(1);

@@ -28,4 +28,4 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-024](S-024-write-to-each-other.md) Customer, captain and team write to each other, and both sides rate | M1.4 | merged |
 | [S-025](S-025-call-in-the-app.md) Customer and captain call each other inside the app | M1.4 | building |
 | [S-026](S-026-complaint-and-money-back.md) A complaint is answered, and money taken wrongly comes back | M1.4 | merged |
-| [S-027](S-027-signals-and-leaving.md) The team sees who cheats, and whoever wants to leave deletes the account | M1.4 | ready |
+| [S-027](S-027-signals-and-leaving.md) The team sees who cheats, and whoever wants to leave deletes the account | M1.4 | merged |

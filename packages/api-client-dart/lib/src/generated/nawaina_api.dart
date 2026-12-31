@@ -22,6 +22,7 @@ import 'exports.dart'
         JoiningClient,
         LandmarkClient,
         LandmarkReviewClient,
+        LeavingClient,
         LogClient,
         MoneyClient,
         PanelCaseClient,
@@ -148,6 +149,11 @@ final class NawainaApi {
         baseUrl: baseUrl,
         prepareRequest: prepareRequest,
       );
+  late final clients.LeavingClient leaving = clients.LeavingClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.LogClient log = clients.LogClient(
     _client,
     baseUrl: baseUrl,

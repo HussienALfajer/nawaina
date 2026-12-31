@@ -14,7 +14,7 @@ import { writeLog } from '../staff/audit-log.ts';
 import { Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
 import { DocumentKind, dayOn } from './papers.ts';
-import { captainNumber, hidden, idIn, Moment, notFound, sameCar } from './shapes.ts';
+import { captainNumber, fullName, hidden, idIn, Moment, notFound, sameCar } from './shapes.ts';
 import { NewerInOffice, Suspension, suspensionsNow } from './watching.ts';
 
 const State = z
@@ -51,6 +51,7 @@ const CaptainFile = z
   .object({
     ...Row,
     colour: z.string(),
+    isGone: z.boolean().describe('The account was deleted. Rides and money are left, without a name.'),
     hiddenNumber: z.string(),
     activatedBy: z.string().nullable().describe('Null for the invented ones of development.'),
     sameCar: z.array(
@@ -110,7 +111,7 @@ const rows = (db: Kysely<DB>) =>
     .selectFrom('captains as k')
     .leftJoin('captain_work as w', 'w.captain_id', 'k.id')
     .select(['k.id', 'k.short_number', 'k.first_name', 'k.last_name', 'k.model', 'k.plate', 'k.vehicle_type'])
-    .select(['k.created_at', 'k.number', 'k.colour'])
+    .select(['k.created_at', 'k.number', 'k.colour', 'k.gone_at'])
     .select([
       sql<z.infer<typeof State>>`case
         when exists (select from suspensions s where s.captain_id = k.id and s.ended_at is null) then 'stopped'
@@ -122,7 +123,7 @@ const rows = (db: Kysely<DB>) =>
     ]);
 type Found = Awaited<ReturnType<ReturnType<typeof rows>['execute']>>[number];
 const shown = (row: Found) => ({
-  ...{ id: row.id, number: captainNumber(row.short_number), name: `${row.first_name} ${row.last_name}` },
+  ...{ id: row.id, number: captainNumber(row.short_number), name: fullName(row.first_name, row.last_name) },
   ...{ model: row.model, plate: row.plate, vehicleType: row.vehicle_type as 'taxi', state: row.state },
   ...{ rides: row.rides, since: row.created_at.toISOString() },
 });
@@ -158,6 +159,7 @@ export class CaptainController {
   async list(@Query({ schema: CaptainsQuery }) { search, before }: CaptainsQuery): Promise<CaptainList> {
     const [found, { total }] = await Promise.all([
       rows(this.#database)
+        .where('k.gone_at', 'is', null)
         .$if(search.trim() !== '', (query) => query.where(matching(search)))
         .$if(before !== undefined, (query) => query.where('k.short_number', '<', before as string))
         .orderBy('k.short_number', 'desc')
@@ -166,6 +168,7 @@ export class CaptainController {
       this.#database
         .selectFrom('captains')
         .select(sql<number>`count(*)::int`.as('total'))
+        .where('gone_at', 'is', null)
         .executeTakeFirstOrThrow(),
     ]);
     const page = found.slice(0, PAGE);
@@ -193,8 +196,8 @@ export class CaptainController {
       .executeTakeFirst();
     return {
       ...shown(row),
-      colour: row.colour,
-      hiddenNumber: hidden(row.number),
+      ...{ colour: row.colour, isGone: row.gone_at !== null },
+      hiddenNumber: hidden(row.number ?? ''),
       activatedBy: activated?.name ?? null,
       sameCar: await sameCar(this.#database, { type: row.vehicle_type, plate: row.plate }, id),
     };
@@ -217,7 +220,7 @@ export class CaptainController {
       .select('number')
       .where('id', '=', idIn(id))
       .executeTakeFirst();
-    if (!captain) throw notFound();
+    if (!captain?.number) throw notFound();
     // The number is not in the saved answer, which would be one more place that holds it.
     await once(this.#database, { key, staffId: person.id, asked: { captainNumber: id } }, async (trx) => {
       const by = { staffId: person.id, channel: 'panel' } as const;
@@ -276,7 +279,7 @@ export class CaptainController {
       where l.kind = 'people' and (l.subject = ${id}::text
         or l.subject in (select a.id::text from applications a where a.captain_id = ${id}::uuid))
       union all
-      select a.id::text, a.created_at, k.first_name || ' ' || k.last_name, 'appealed', null, a.words
+      select a.id::text, a.created_at, rtrim(k.first_name || ' ' || k.last_name), 'appealed', null, a.words
       from appeals a join suspensions s on s.id = a.suspension_id join captains k on k.id = s.captain_id
       where s.captain_id = ${id}::uuid
       order by at desc limit ${EVENTS}`.execute(this.#database);

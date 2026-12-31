@@ -476,7 +476,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
         metresBetween(known.spot, place.spot) > _nearMetres;
   }
 
-  void _onFound(Spot spot, double accuracy, Duration age) {
+  void _onFound(Spot spot, double accuracy, Duration age, {bool isFaked = false}) {
     if (_isOver) return;
     final at = clock.now().subtract(age);
     alarm.found(spot, accuracy, at);
@@ -484,7 +484,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
     final before = _known;
     // A guess does not replace what the phone knew well a moment ago.
     if (before != null && accuracy > _nearMetres && before.accuracy <= _nearMetres) return;
-    _found = (spot: spot, accuracy: accuracy, at: at);
+    _found = (spot: spot, accuracy: accuracy, at: at, isFaked: isFaked);
     _isFar = false;
     unawaited(_sendPlace());
     _tell();
@@ -506,6 +506,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
           'accuracy': found.accuracy,
           'takenAt': found.at.toUtc().toIso8601String(),
           'sentAt': sentAt.toUtc().toIso8601String(),
+          if (found.isFaked) 'isFaked': true,
         }),
       );
     } finally {

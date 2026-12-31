@@ -88,8 +88,8 @@ void keepWithin(TextEditingController field, int most) => field.addListener(() {
 });
 
 /// Of the text `consent` and of the sheet `whatWeKeep`. Whoever changes one of them raises it,
-/// here and in the server. Before the first release nobody has agreed to anything, so until then it stays.
-const consentVersion = '2026-12-26';
+/// here and in the server. Whoever agreed to an older one is asked again.
+const consentVersion = '2026-12-31';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({
@@ -316,8 +316,12 @@ void showWhatWeKeep(BuildContext context) {
           (texts.keepBirthDate, texts.keepBirthDateFor),
           (texts.keepRides, texts.keepRidesFor),
           (texts.keepChat, texts.keepChatFor),
+          (texts.keepComplaint, texts.keepComplaintFor),
+          (texts.keepCalls, texts.keepCallsFor),
           (texts.yourPhoto, texts.keepPhotoFor),
           (texts.keepPlaces, texts.keepPlacesFor),
+          (texts.keepPhone, texts.keepPhoneFor),
+          (texts.keepAfter, texts.keepAfterFor),
         ])
           MergeSemantics(
             child: Row(

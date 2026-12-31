@@ -866,6 +866,84 @@ export type NamedPlace = {
     name?: string | null;
 };
 
+export type Deletion = {
+    /**
+     * What stands in the way, the first of it.
+     */
+    blocked: DeletionBlocked | null;
+    /**
+     * Of a customer: it is lost with the account.
+     */
+    discount: number;
+    /**
+     * Of a captain: what was paid in and comes back in cash first.
+     */
+    refund: number;
+    /**
+     * Of a captain: what is lost with the account.
+     */
+    gifts: number;
+    /**
+     * Of a captain: it stays in our books, without a name.
+     */
+    debt: number;
+    /**
+     * The number then stays suspended for a year.
+     */
+    isSuspended: boolean;
+};
+
+export type DeletionBlocked = {
+    /**
+     * Treat an unknown one like `recent_ride` without a day.
+     */
+    reason: 'ride' | 'alarm' | 'handover' | 'correction' | 'complaint' | 'recent_ride' | 'balance';
+    /**
+     * From when it works, as far as this is known.
+     */
+    from?: string | null;
+    rideId?: string | null;
+    /**
+     * Its number for people, such as N-1041.
+     */
+    ride?: string | null;
+    /**
+     * The hand-over or the complaint.
+     */
+    caseId?: string | null;
+    /**
+     * The number of the complaint, such as S-1041.
+     */
+    case?: string | null;
+    /**
+     * Whether this person wrote the complaint.
+     */
+    isMine?: boolean | null;
+    /**
+     * Whether the complaint waits for an answer of this person.
+     */
+    canAnswer?: boolean | null;
+    /**
+     * Until when our team answers the complaint.
+     */
+    answerBy?: string | null;
+};
+
+export type ConsentOfMe = {
+    /**
+     * The newest version that this customer has agreed to.
+     */
+    agreed: string;
+    /**
+     * Newer than `agreed`: ask once, and send the answer.
+     */
+    current: string;
+};
+
+export type AgreeingAgain = {
+    version: string;
+};
+
 export type NewQuote = {
     from: NamedPlace;
     to: NamedPlace;
@@ -2630,7 +2708,7 @@ export type Chat = {
 
 export type ChatMessage = {
     /**
-     * The order, by the server. Without a gap.
+     * The order, by the server. Where somebody deleted the account, numbers are missing.
      */
     number: number;
     isMine: boolean;
@@ -2677,7 +2755,7 @@ export type TeamChat = {
 
 export type TeamMessage = {
     /**
-     * The order, by the server. Without a gap.
+     * The order, by the server. Where somebody deleted the account, numbers are missing.
      */
     number: number;
     isMine: boolean;
@@ -3387,6 +3465,10 @@ export type Application = {
     } | null;
     captainId: string | null;
     /**
+     * An account of this number was suspended and then deleted, less than a year ago (D-079).
+     */
+    suspendedBefore: Array<SuspendedBefore>;
+    /**
      * In Syria.
      */
     today: string;
@@ -3437,6 +3519,12 @@ export type ApplicationPaper = {
 export type DoneBy = {
     by: string;
     at: string;
+};
+
+export type SuspendedBefore = {
+    app: 'customer' | 'captain';
+    reason: string;
+    until: string;
 };
 
 export type CorrectedApplication = {
@@ -3555,6 +3643,10 @@ export type CaptainFile = {
     rides: number;
     since: string;
     colour: string;
+    /**
+     * The account was deleted. Rides and money are left, without a name.
+     */
+    isGone: boolean;
     hiddenNumber: string;
     /**
      * Null for the invented ones of development.
@@ -6341,6 +6433,116 @@ export type DeletePlaceResponses = {
 };
 
 export type DeletePlaceResponse = DeletePlaceResponses[keyof DeletePlaceResponses];
+
+export type GetDeletionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/deletion';
+};
+
+export type GetDeletionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetDeletionError = GetDeletionErrors[keyof GetDeletionErrors];
+
+export type GetDeletionResponses = {
+    /**
+     * What the sheet says before it
+     */
+    200: Deletion;
+};
+
+export type GetDeletionResponse = GetDeletionResponses[keyof GetDeletionResponses];
+
+export type DeleteMeData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/deletion';
+};
+
+export type DeleteMeErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DeleteMeError = DeleteMeErrors[keyof DeleteMeErrors];
+
+export type DeleteMeResponses = {
+    /**
+     * The account is gone
+     */
+    200: unknown;
+};
+
+export type GetMyConsentData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/consent';
+};
+
+export type GetMyConsentErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetMyConsentError = GetMyConsentErrors[keyof GetMyConsentErrors];
+
+export type GetMyConsentResponses = {
+    /**
+     * Which text this customer agreed to
+     */
+    200: ConsentOfMe;
+};
+
+export type GetMyConsentResponse = GetMyConsentResponses[keyof GetMyConsentResponses];
+
+export type AgreeAgainData = {
+    body: AgreeingAgain;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/me/consent';
+};
+
+export type AgreeAgainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AgreeAgainError = AgreeAgainErrors[keyof AgreeAgainErrors];
+
+export type AgreeAgainResponses = {
+    /**
+     * Which text this customer agreed to
+     */
+    200: ConsentOfMe;
+};
+
+export type AgreeAgainResponse = AgreeAgainResponses[keyof AgreeAgainResponses];
 
 export type CreateQuoteData = {
     body: NewQuote;

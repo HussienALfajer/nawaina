@@ -4,6 +4,7 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@ne
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
+import { fullName } from '../captains/shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
@@ -159,7 +160,7 @@ export class PanelChatController {
       conversations: all.map((row) => ({
         id: row.id,
         side: row.customer_id ? 'customer' : 'captain',
-        name: `${row.first_name} ${row.last_name}`,
+        name: fullName(row.first_name, row.last_name),
         text: row.text,
         isOurs: row.writer === 'staff',
         lastAt: (row.last_at ?? row.opened_at).toISOString(),
@@ -285,7 +286,7 @@ export class PanelChatController {
       ...{ id, now: row.now.toISOString() },
       side: row.customer_id ? 'customer' : 'captain',
       personId: (row.customer_id ?? row.captain_id) as string,
-      ...{ name: `${row.first_name} ${row.last_name}`, firstName: row.first_name },
+      ...{ name: fullName(row.first_name, row.last_name), firstName: row.first_name },
       waitsSince: row.waits_since?.toISOString() ?? null,
       messages: last
         .slice(0, PAGE)

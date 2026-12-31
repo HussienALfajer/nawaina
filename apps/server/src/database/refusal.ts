@@ -62,6 +62,7 @@ const STATUS: Record<RefusalCode, number> = {
   chat_closed: 409,
   rating_closed: 409,
   complaint_closed: 409,
+  deletion_blocked: 409,
   complaint_exists: 409,
   discount_in_use: 409,
   signal_closed: 409,
@@ -69,20 +70,23 @@ const STATUS: Record<RefusalCode, number> = {
 };
 
 /**
+ * A refusal that a function or a trigger wrote for the caller. The account of a person can go between any two steps of a
+ * request, so this one is also understood where nobody waited for it.
+ */
+export function refusedByDatabase(error: unknown): ProblemError | undefined {
+  if (!(error instanceof pg.DatabaseError) || error.code !== REFUSED) return undefined;
+  const code = error.message as RefusalCode;
+  return new ProblemError(STATUS[code], code, error.detail ?? code, error.hint ? { reason: error.hint } : {});
+}
+
+/**
  * What the database refused, in the shape of ADR-0005; everything else as it was. The title names the
  * constraint and no values, because it reaches the caller.
  */
 export function asProblem(error: unknown): unknown {
   if (!(error instanceof pg.DatabaseError)) return error;
-  if (error.code === REFUSED) {
-    const code = error.message as RefusalCode;
-    return new ProblemError(
-      STATUS[code],
-      code,
-      error.detail ?? code,
-      error.hint ? { reason: error.hint } : {},
-    );
-  }
+  const refused = refusedByDatabase(error);
+  if (refused) return refused;
   // Only code that forgot to lock the seats comes here. Its caller still hears the truth.
   if (error.constraint === 'seat_claims_one_owner') {
     return new ProblemError(409, 'seats_taken', 'A seat is already taken');

@@ -237,14 +237,15 @@ export class CorrectionsController {
       // Whoever has no ride to look at needs the number only as long as the question is open.
       .where('n.state', '=', 'sent')
       .executeTakeFirst();
-    if (!row) throw new ProblemError(404, 'not_found', 'No report waits here');
+    const number = row?.number;
+    if (!row || !number) throw new ProblemError(404, 'not_found', 'No report waits here');
     // Without the number in the answer that is saved, or it would stay there for ever.
     await this.#once(key, person, { numberOfReport: id }, async (trx) => {
       const shown = { ride: numberOf(row.ride), whose: 'customer', person: row.customer };
       await writeLog(trx, { action: 'number_shown', subject: row.id, new: shown, ...by(person) });
       return {};
     });
-    return { number: row.number };
+    return { number };
   }
 
   @Post('captains/:id/payouts')

@@ -1865,6 +1865,176 @@
         ]
       }
     },
+    "/v1/me/deletion": {
+      "get": {
+        "operationId": "getDeletion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "What the sheet says before it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Deletion"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Leaving"
+        ]
+      },
+      "post": {
+        "description": "Refused with `deletion_blocked` and one of the reasons. Afterwards every request of this phone gets `signed_out` with the reason `account_deleted`.",
+        "operationId": "deleteMe",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account is gone"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Leaving"
+        ]
+      }
+    },
+    "/v1/me/consent": {
+      "get": {
+        "operationId": "getMyConsent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Which text this customer agreed to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOfMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Leaving"
+        ]
+      },
+      "post": {
+        "operationId": "agreeAgain",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreeingAgain"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Which text this customer agreed to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentOfMe"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Leaving"
+        ]
+      }
+    },
     "/v1/quotes": {
       "post": {
         "operationId": "createQuote",
@@ -14303,6 +14473,153 @@
           "latitude"
         ]
       },
+      "Deletion": {
+        "type": "object",
+        "properties": {
+          "blocked": {
+            "type": "object",
+            "nullable": true,
+            "description": "What stands in the way, the first of it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeletionBlocked"
+              }
+            ]
+          },
+          "discount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of a customer: it is lost with the account."
+          },
+          "refund": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of a captain: what was paid in and comes back in cash first."
+          },
+          "gifts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of a captain: what is lost with the account."
+          },
+          "debt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of a captain: it stays in our books, without a name."
+          },
+          "isSuspended": {
+            "type": "boolean",
+            "description": "The number then stays suspended for a year."
+          }
+        },
+        "required": [
+          "blocked",
+          "discount",
+          "refund",
+          "gifts",
+          "debt",
+          "isSuspended"
+        ]
+      },
+      "DeletionBlocked": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "ride",
+              "alarm",
+              "handover",
+              "correction",
+              "complaint",
+              "recent_ride",
+              "balance"
+            ],
+            "description": "Treat an unknown one like `recent_ride` without a day."
+          },
+          "from": {
+            "description": "From when it works, as far as this is known.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "rideId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "ride": {
+            "description": "Its number for people, such as N-1041.",
+            "nullable": true,
+            "type": "string"
+          },
+          "caseId": {
+            "description": "The hand-over or the complaint.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "case": {
+            "description": "The number of the complaint, such as S-1041.",
+            "nullable": true,
+            "type": "string"
+          },
+          "isMine": {
+            "description": "Whether this person wrote the complaint.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "canAnswer": {
+            "description": "Whether the complaint waits for an answer of this person.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "answerBy": {
+            "description": "Until when our team answers the complaint.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ConsentOfMe": {
+        "type": "object",
+        "properties": {
+          "agreed": {
+            "type": "string",
+            "description": "The newest version that this customer has agreed to."
+          },
+          "current": {
+            "type": "string",
+            "description": "Newer than `agreed`: ask once, and send the answer."
+          }
+        },
+        "required": [
+          "agreed",
+          "current"
+        ]
+      },
+      "AgreeingAgain": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
       "NewQuote": {
         "type": "object",
         "properties": {
@@ -19288,7 +19605,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "The order, by the server. Without a gap."
+            "description": "The order, by the server. Where somebody deleted the account, numbers are missing."
           },
           "isMine": {
             "type": "boolean"
@@ -19400,7 +19717,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "The order, by the server. Without a gap."
+            "description": "The order, by the server. Where somebody deleted the account, numbers are missing."
           },
           "isMine": {
             "type": "boolean"
@@ -21529,6 +21846,13 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "suspendedBefore": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuspendedBefore"
+            },
+            "description": "An account of this number was suspended and then deleted, less than a year ago (D-079)."
+          },
           "today": {
             "type": "string",
             "format": "date",
@@ -21565,6 +21889,7 @@
           "agreement",
           "decision",
           "captainId",
+          "suspendedBefore",
           "today",
           "oldestRecord"
         ]
@@ -21707,6 +22032,31 @@
         "required": [
           "by",
           "at"
+        ]
+      },
+      "SuspendedBefore": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "app",
+          "reason",
+          "until"
         ]
       },
       "CorrectedApplication": {
@@ -22090,6 +22440,10 @@
           "colour": {
             "type": "string"
           },
+          "isGone": {
+            "type": "boolean",
+            "description": "The account was deleted. Rides and money are left, without a name."
+          },
           "hiddenNumber": {
             "type": "string"
           },
@@ -22116,6 +22470,7 @@
           "rides",
           "since",
           "colour",
+          "isGone",
           "hiddenNumber",
           "activatedBy",
           "sameCar"

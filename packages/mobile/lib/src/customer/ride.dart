@@ -230,7 +230,7 @@ class CustomerRide {
 
 /// The present ride of the customer, by the clock of the server.
 class Present {
-  const Present(this.now, this.ride, {this.cases, this.discount});
+  const Present(this.now, this.ride, {this.cases, this.discount, this.suspension});
 
   Present.of(CurrentRide current)
     : this(
@@ -238,6 +238,7 @@ class Present {
         current.ride == null ? null : CustomerRide(current.ride!.toJson()),
         cases: current.cases,
         discount: current.discount,
+        suspension: current.suspension,
       );
 
   final DateTime now;
@@ -246,4 +247,7 @@ class Present {
   /// Complaints and forgotten things, and what is taken off the next ride. Null from a server that has none.
   final Cases? cases;
   final int? discount;
+
+  /// Only while this customer cannot order.
+  final CustomerSuspension? suspension;
 }

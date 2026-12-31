@@ -1287,6 +1287,26 @@ abstract final class LookIcons {
     ..moveTo(17.3, 6.7)
     ..lineTo(18.7, 5.3));
 
+  static final delete = LookShape(line: Path()
+    ..moveTo(4, 6.5)
+    ..lineTo(20, 6.5)
+    ..moveTo(9.5, 6.5)
+    ..lineTo(9.5, 5)
+    ..arcToPoint(const Offset(11, 3.5), radius: const Radius.elliptical(1.5, 1.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(13, 3.5)
+    ..arcToPoint(const Offset(14.5, 5), radius: const Radius.elliptical(1.5, 1.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(14.5, 6.5)
+    ..moveTo(6, 6.5)
+    ..lineTo(6.8, 17.7)
+    ..arcToPoint(const Offset(9.8, 20.5), radius: const Radius.elliptical(3, 3), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(14.2, 20.5)
+    ..arcToPoint(const Offset(17.2, 17.7), radius: const Radius.elliptical(3, 3), rotation: 0, largeArc: false, clockwise: false)
+    ..lineTo(18, 6.5)
+    ..moveTo(10, 11)
+    ..lineTo(10, 16)
+    ..moveTo(14, 11)
+    ..lineTo(14, 16));
+
   static final discount = LookShape(line: Path()
     ..moveTo(3.5, 11)
     ..lineTo(3.5, 6)

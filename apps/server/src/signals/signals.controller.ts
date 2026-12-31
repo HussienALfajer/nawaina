@@ -3,16 +3,17 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@ne
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { z } from 'zod';
+import { onceForOffice } from '../captains/office.ts';
 import { fullName } from '../captains/shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
-import { once } from '../http/once.ts';
 import { Problem, ProblemError } from '../http/problem.ts';
 import { idIn, OneRide } from '../rides/customer.controller.ts';
 import { Paragraph } from '../rides/shapes.ts';
 import { writeLog } from '../staff/audit-log.ts';
 import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
+import { Secrets } from '../staff/secrets.ts';
 import type { Person } from '../staff/sessions.ts';
 import { decideSignal } from './deciding.ts';
 
@@ -114,8 +115,10 @@ const shown = (row: Row): z.infer<typeof SignalRow> => ({
 @Controller('v1/admin/signals')
 export class SignalController {
   readonly #database: Database;
+  readonly #secrets: Secrets;
 
-  constructor(@Inject(Database) database: Database) {
+  constructor(@Inject(Database) database: Database, @Inject(Secrets) secrets: Secrets) {
+    this.#secrets = secrets;
     this.#database = database;
   }
 
@@ -246,15 +249,13 @@ export class SignalController {
 
   async #once(
     key: string,
-    { id: staffId }: Person,
+    person: Person,
     id: string,
     asked: object,
     work: (trx: Transaction<DB>) => Promise<void>,
   ): Promise<SignalPage> {
-    await once(this.#database, { key, staffId, asked: { signal: idIn(id), ...asked } }, async (trx) => {
-      await work(trx);
-      return {};
-    });
+    const whole = { signal: idIn(id), ...asked };
+    await onceForOffice(this.#database, this.#secrets, { key, person }, whole, work);
     return signalPage(this.#database, id);
   }
 }

@@ -15,7 +15,7 @@ export type PhonePerson = {
   number: string;
 };
 
-export const signedOut = (reason?: 'other_phone' | 'ended' | 'application_over') =>
+export const signedOut = (reason?: 'other_phone' | 'ended' | 'application_over' | 'account_deleted') =>
   new ProblemError(401, 'signed_out', 'Nobody is signed in', reason && { reason });
 export const notACaptain = (title = 'No captain has this number') =>
   new ProblemError(403, 'not_a_captain', title);
@@ -26,7 +26,7 @@ const WHOSE = {
   applicant: 'application_id',
   agent: 'agent_id',
 } as const;
-const ENDED = { other_phone: 'other_phone', over: 'application_over' } as const;
+const ENDED = { other_phone: 'other_phone', over: 'application_over', deleted: 'account_deleted' } as const;
 
 type Whose = { id: string; app: keyof typeof WHOSE };
 

@@ -215,15 +215,17 @@ function Person({ item, whose, onShown, onEnded }: PersonProps) {
           isBusy={isBusy}
           onShow={() => show(false)}
         />
-        <button
-          type="button"
-          className="round-call"
-          disabled={!online || isBusy}
-          aria-label={textOf('callNamed', { name })}
-          onClick={() => show(true)}
-        >
-          <Icon name="call" />
-        </button>
+        {hiddenNumber && (
+          <button
+            type="button"
+            className="round-call"
+            disabled={!online || isBusy}
+            aria-label={textOf('callNamed', { name })}
+            onClick={() => show(true)}
+          >
+            <Icon name="call" />
+          </button>
+        )}
       </span>
       {failure && (
         <p className="wrong" role="alert">

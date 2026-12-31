@@ -28,7 +28,7 @@ import { DRIVEN, hasEnded, notFound, placeOf, STATES, type State, WAITING_SINCE 
 
 export const VehicleType = z.enum(VEHICLE_TYPES);
 const Moment = z.iso.datetime();
-const Money = z.int().describe('In minor units.');
+export const Money = z.int().describe('In minor units.');
 
 /** Read out and printed, so nothing that breaks a line or turns the writing around. */
 export const Words = (most: number) =>

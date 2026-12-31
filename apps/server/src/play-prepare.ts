@@ -49,6 +49,18 @@ const WATCHED = [
   { number: '+963944990303', name: 'طارق منصور', shows: 'appeal' },
   { number: '+963944990304', name: 'حسام بركات', shows: 'car' },
 ] as const;
+/** For «الإشارات» and «الزبائن»: three accounts on one phone are a signal, two on another are none (S-027). */
+const LOOKED_AT = [
+  { number: '+963944990111', name: 'رامي زيدان', gender: 'man', phoneId: 'the phone of three' },
+  { number: '+963944990112', name: 'رامي زيدان', gender: 'man', phoneId: 'the phone of three' },
+  { number: '+963944990113', name: 'أبو رامي', gender: 'man', phoneId: 'the phone of three' },
+  { number: '+963944990114', name: 'لمى سعيد', gender: 'woman', phoneId: 'the phone of a family' },
+  { number: '+963944990115', name: 'سعيد سعيد', gender: 'man', phoneId: 'the phone of a family' },
+] as const;
+const SUSPENDED = {
+  person: { number: '+963944990116', name: 'غسان نعمة', gender: 'man' },
+  reason: 'لم تدفع أجرة رحلتين في كانون الأول.',
+} as const;
 const OFFICE = 'شارع مخترع 1، اعزاز';
 /** What each took from the invented captains, by their place in the list. */
 const SHOPS = [
@@ -152,20 +164,10 @@ await run(async ({ database, secrets }) => {
     captains.push({ name, number, token: await enter(id, 'captain') });
   }
   const customers = [];
-  for (const { number, name, gender } of CUSTOMERS) {
-    const [firstName = '', lastName = ''] = name.split(' ');
-    await database
-      .insertInto('customers')
-      .values({ number, first_name: firstName, last_name: lastName, gender })
-      .onConflict((conflict) => conflict.column('number').doNothing())
-      .execute();
-    const { id } = await database
-      .selectFrom('customers')
-      .select('id')
-      .where('number', '=', number)
-      .executeTakeFirstOrThrow();
-    customers.push({ name, token: await enter(id, 'customer') });
+  for (const one of CUSTOMERS) {
+    customers.push({ name: one.name, token: await enter(await addCustomer(database, one), 'customer') });
   }
+  await addWhomTheTeamLooksAt(database, sessions, owner.id);
   if (!(await settingAt(database, 'officeAddress'))) {
     await changeSetting(database, { name: 'officeAddress', value: OFFICE, madeBy: owner.id, reason: 'مثال' });
   }
@@ -195,6 +197,49 @@ await run(async ({ database, secrets }) => {
     }),
   );
 });
+
+async function addCustomer(
+  database: Kysely<DB>,
+  { number, name, gender }: { number: string; name: string; gender: 'man' | 'woman' },
+): Promise<string> {
+  const [firstName = '', lastName = ''] = name.split(' ');
+  await database
+    .insertInto('customers')
+    .values({ number, first_name: firstName, last_name: lastName, gender })
+    .onConflict((conflict) => conflict.column('number').doNothing())
+    .execute();
+  const { id } = await database
+    .selectFrom('customers')
+    .select('id')
+    .where('number', '=', number)
+    .executeTakeFirstOrThrow();
+  return id;
+}
+
+/** Only once: whoever was brought back or decided about stays as the panel left it. */
+async function addWhomTheTeamLooksAt(
+  database: Kysely<DB>,
+  sessions: PhoneSessions,
+  staffId: string,
+): Promise<void> {
+  const there = await database
+    .selectFrom('customers')
+    .select('id')
+    .where('number', '=', SUSPENDED.person.number)
+    .executeTakeFirst();
+  if (there) return;
+  for (const { phoneId, ...one } of LOOKED_AT) {
+    await sessions.mark(database, { id: await addCustomer(database, one), app: 'customer' }, phoneId);
+  }
+  await database
+    .insertInto('customer_suspensions')
+    .values({
+      customer_id: await addCustomer(database, SUSPENDED.person),
+      ...{ reason: SUSPENDED.reason, suspended_by: staffId },
+    })
+    .execute();
+  await sql`select look_for_signals()`.execute(database);
+}
 
 /** What a person in the office does about one captain, for a walk with one phone. */
 async function actAsTheTeam(

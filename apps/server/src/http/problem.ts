@@ -78,6 +78,7 @@ export type RefusalCode =
   | 'chat_closed'
   | 'rating_closed'
   | 'complaint_closed'
+  | 'deletion_blocked'
   | 'complaint_exists'
   | 'discount_in_use'
   | 'signal_closed'

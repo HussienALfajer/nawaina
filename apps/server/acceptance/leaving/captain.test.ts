@@ -5,7 +5,7 @@ import { answerComplaint, askOther, complained } from '@nawaina/test-environment
 import { accountOf, corrected, offerPayout, payOut, report } from '@nawaina/test-environment/corrections';
 import { booksOf, deleteAccount, leavingOf, rowsWith, waysToWrite } from '@nawaina/test-environment/leaving';
 import { offerTopUp, say, topUp } from '@nawaina/test-environment/money';
-import { ask, codeFor, newCustomer as customerWith, enter } from '@nawaina/test-environment/phones';
+import { ask, askForCode, newCustomer as customerWith } from '@nawaina/test-environment/phones';
 import {
   accept,
   act,
@@ -101,13 +101,10 @@ test('AC-7, AC-8 and AC-14 nothing holds the name, the number, the papers or the
   expect(await ask(nawaina, 'GET', 'captain/work', { token: captain.token })).toMatchObject({
     ...{ status: 401, body: { code: 'signed_out', reason: 'account_deleted' } },
   });
-  const back = await enter(
-    nawaina,
-    captain.number,
-    await codeFor(nawaina, captain.number, 'captain'),
-    'captain',
-  );
-  expect(back.body.person ?? null).toBeNull();
+  // The number belongs to no captain any more, and while nobody new may apply it gets no code either.
+  expect(await askForCode(nawaina, captain.number, 'captain')).toMatchObject({
+    ...{ status: 403, body: { code: 'not_a_captain' } },
+  });
 });
 
 test('AC-9 refused until seven days after the last ride, with the day from which it works', async () => {

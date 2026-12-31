@@ -1,11 +1,14 @@
 // S-027: «الإشارات», «الزبائن» and «ضاع هاتفه» in the panel. What makes a signal is tested on the server.
 import { startTestEnvironment, type TestEnvironment } from '@nawaina/test-environment';
+import { fadi, openApplication } from '@nawaina/test-environment/captains';
 import { drive, setTerms } from '@nawaina/test-environment/commission';
 import { casesOf, complained } from '@nawaina/test-environment/complaints';
+import { deleteAccount } from '@nawaina/test-environment/leaving';
 import { ask } from '@nawaina/test-environment/phones';
 import {
   type Captain,
   type Customer,
+  good,
   newCaptain,
   newCustomer,
   openCity,
@@ -192,6 +195,49 @@ test('AC-6 AC-7 a customer is found, suspended, brought back, and their lost pho
   expect(await ask(nawaina, 'GET', 'rides/current', { token: customer.token })).toMatchObject({
     status: 401,
   });
+});
+
+test('AC-8 whoever deleted the account has no name, no number and no button any more', async ({
+  page,
+  nawaina,
+  inside,
+}) => {
+  const customer = await newCustomer(nawaina, 'سليم');
+  const captain = await newCaptain(nawaina, { name: 'زياد المسافر' });
+  good(await deleteAccount(nawaina, customer));
+  good(await deleteAccount(nawaina, captain));
+
+  await inside('owner', `/customers/${customer.id}`, 'المالك');
+  await expect(main(page)).toContainText('زبون سابق');
+  await expect(main(page)).toContainText('حُذف الحساب');
+  await expect(main(page)).not.toContainText('سليم');
+  await expect(button(page, 'أوقفه')).toHaveCount(0);
+  await expect(button(page, 'ضاع هاتفه')).toHaveCount(0);
+
+  await inside('captainReviewer', `/captains/${captain.id}`, 'جمال');
+  await expect(main(page)).toContainText('كابتن سابق');
+  await expect(main(page)).toContainText('حُذف الحساب');
+  await expect(main(page)).not.toContainText('زياد');
+  await expect(button(page, 'أوقفه')).toHaveCount(0);
+  await expect(button(page, 'ضاع هاتفه')).toHaveCount(0);
+});
+
+test('AC-12 the reviewer of an application reads why its number was suspended before', async ({
+  page,
+  nawaina,
+  inside,
+}) => {
+  const customer = await newCustomer(nawaina, 'مروان');
+  await nawaina.query(
+    "insert into customer_suspensions (customer_id, reason, suspended_by) values ($1, 'لم تدفع أجرة أربع رحلات.', (select id from staff limit 1))",
+    [customer.id],
+  );
+  good(await deleteAccount(nawaina, customer));
+  const reviewer = await openAccount(nawaina, 'captainReviewer', 'جمال');
+  const { id } = await openApplication(nawaina, reviewer, { ...fadi(), number: customer.number });
+  await inside('captainReviewer', `/captains/application/${id}`, 'جمال');
+  await expect(main(page)).toContainText('كان لهذا الرقم حساب زبون موقوف، وحُذف.');
+  await expect(main(page)).toContainText('السبب: لم تدفع أجرة أربع رحلات.');
 });
 
 test('AC-6 the complaint of a captain leads to the file, and the log tells who did what and why', async ({

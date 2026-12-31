@@ -2,7 +2,7 @@
 
 class ChatMessage {
   const ChatMessage({
-    /// The order, by the server. Without a gap.
+    /// The order, by the server. Where somebody deleted the account, numbers are missing.
     required this.number,
     required this.isMine,
     required this.text,
@@ -21,7 +21,7 @@ class ChatMessage {
     },
   );
 
-  /// The order, by the server. Without a gap.
+  /// The order, by the server. Where somebody deleted the account, numbers are missing.
   final int number;
 
   final bool isMine;

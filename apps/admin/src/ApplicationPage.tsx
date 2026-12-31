@@ -31,6 +31,7 @@ import {
 import { DateFields } from './DateFields.tsx';
 import { InterviewForm } from './InterviewForm.tsx';
 import { useKept } from './kept.ts';
+import { whichDay } from './money.tsx';
 import { AboutFields, aboutOf, bodyOf } from './OfficeForm.tsx';
 import { Decision, mistakeInDate, PaperViewer } from './PaperViewer.tsx';
 import type { OnePageProps } from './pages.ts';
@@ -234,6 +235,14 @@ function Review({ first, again, reader, onEnded }: ReviewProps) {
       </div>
       <Steps at={step} />
       {meanwhile}
+      {now.suspendedBefore.map(({ app, reason, until }) => (
+        <Notice key={app} kind="warning">
+          <Text
+            id={app === 'captain' ? 'wasSuspendedAsCaptain' : 'wasSuspendedAsCustomer'}
+            values={{ reason, until: whichDay(until, new Date(now.today)) }}
+          />
+        </Notice>
+      ))}
       {now.sameCar.map((other) => (
         <Notice key={other.id} kind="warning">
           <Text id="sameCar" values={{ name: other.name, since: since(other.since) }} />

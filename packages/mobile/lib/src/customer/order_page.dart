@@ -190,6 +190,8 @@ class _OrderPageState extends State<OrderPage> {
           _offers = {};
           _failure = Refused(problem);
         });
+      case 'account_suspended':
+        setState(() => _said = texts.cannotOrderSuspended);
       case 'ride_active' || 'signed_out':
         break;
       default:

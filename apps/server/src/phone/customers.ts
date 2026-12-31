@@ -3,10 +3,11 @@ import type { Kysely } from 'kysely';
 import { type Joining, joiningOf } from '../captains/joining-shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
-import { hashOf } from '../staff/secrets.ts';
+import { hashOf, Secrets } from '../staff/secrets.ts';
 import type { PhoneApp } from './channel.ts';
 import { Codes, openApplicationOf } from './codes.ts';
 import { type PhonePerson, PhoneSessions, signedOut } from './sessions.ts';
+import { suspendedBefore } from './suspended-numbers.ts';
 
 export type AboutCustomer = {
   firstName: string;
@@ -24,15 +25,18 @@ export class Customers {
   readonly #database: Database;
   readonly #codes: Codes;
   readonly #sessions: PhoneSessions;
+  readonly #secrets: Secrets;
 
   constructor(
     @Inject(Database) database: Database,
     @Inject(Codes) codes: Codes,
     @Inject(PhoneSessions) sessions: PhoneSessions,
+    @Inject(Secrets) secrets: Secrets,
   ) {
     this.#database = database;
     this.#codes = codes;
     this.#sessions = sessions;
+    this.#secrets = secrets;
   }
 
   /** With the right code somebody we know comes in. Who is new says who they are, or applies as a captain. */
@@ -78,6 +82,16 @@ export class Customers {
           .returning('id')
           .executeTakeFirstOrThrow();
         await db.insertInto('consents').values({ customer_id: id, version: consentVersion }).execute();
+        // Whoever was suspended and left does not begin anew with the same number (D-079).
+        const [before] = (await suspendedBefore(db, this.#secrets, number)).filter(
+          ({ app }) => app === 'customer',
+        );
+        if (before) {
+          await db
+            .insertInto('customer_suspensions')
+            .values({ customer_id: id, reason: before.reason, until: before.until })
+            .execute();
+        }
         person = { id, app: 'customer', firstName, lastName, number };
       }
       await this.#sessions.mark(db, { id: person.id, app: 'customer' }, about.phoneId);
@@ -95,6 +109,8 @@ export async function findPerson(
     .selectFrom(app === 'customer' ? 'customers' : 'captains')
     .select(['id', 'first_name', 'last_name'])
     .where('number', '=', number)
+    // After a deletion that is under way, and then there is nobody.
+    .forKeyShare()
     .executeTakeFirst();
   return row && { id: row.id, app, firstName: row.first_name, lastName: row.last_name, number };
 }

@@ -2,22 +2,24 @@
 // ending the session of a phone that was lost (F081, S-027).
 import { applyDecorators, Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { type Kysely, sql, type Transaction } from 'kysely';
+import { sql, type Transaction } from 'kysely';
 import { z } from 'zod';
+import { onceForOffice } from '../captains/office.ts';
 import { fullName } from '../captains/shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
-import { once } from '../http/once.ts';
 import { Problem, ProblemError } from '../http/problem.ts';
 import { toAmount } from '../ledger/ledger.ts';
 import { cleanNumber } from '../phone/number.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
+import { markOf } from '../phone/suspended-numbers.ts';
 import { idIn, OneRide } from '../rides/customer.controller.ts';
 import { holdCaptain, withCaptain } from '../rides/hold-captain.ts';
 import { Paragraph } from '../rides/shapes.ts';
 import { writeLog } from '../staff/audit-log.ts';
 import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
+import { Secrets } from '../staff/secrets.ts';
 import type { Person } from '../staff/sessions.ts';
 import { decideSignal } from './deciding.ts';
 
@@ -86,10 +88,16 @@ const RIDES = sql<number>`(select count(*)::int from rides where customer_id = c
 export class CustomerFileController {
   readonly #database: Database;
   readonly #sessions: PhoneSessions;
+  readonly #secrets: Secrets;
 
-  constructor(@Inject(Database) database: Database, @Inject(PhoneSessions) sessions: PhoneSessions) {
+  constructor(
+    @Inject(Database) database: Database,
+    @Inject(PhoneSessions) sessions: PhoneSessions,
+    @Inject(Secrets) secrets: Secrets,
+  ) {
     this.#database = database;
     this.#sessions = sessions;
+    this.#secrets = secrets;
   }
 
   /** By the whole number or by a part of the name. No answer holds a number. */
@@ -113,6 +121,7 @@ export class CustomerFileController {
             ? eb('c.number', '=', number)
             : sql<boolean>`c.first_name || ' ' || c.last_name ilike ${part}`,
       )
+      .where('c.gone_at', 'is', null)
       .orderBy('c.first_name')
       .orderBy('c.last_name')
       .orderBy('c.id')
@@ -149,7 +158,7 @@ export class CustomerFileController {
         join.onRef('t.customer_id', '=', 'c.id').on('t.ride_id', 'is', null),
       )
       .leftJoin('rating_averages as a', 'a.person_id', 'c.id')
-      .select(['c.id', 'c.first_name', 'c.last_name', 'c.created_at', 't.id as conversation'])
+      .select(['c.id', 'c.first_name', 'c.last_name', 'c.created_at', 'c.gone_at', 't.id as conversation'])
       .select(['s.reason', 's.suspended_at', 's.until', 'p.name as by'])
       .select([
         RIDES.as('rides'),
@@ -162,7 +171,7 @@ export class CustomerFileController {
     if (!row) throw noCustomer();
     return {
       ...{ id: row.id, name: fullName(row.first_name, row.last_name), since: row.created_at.toISOString() },
-      ...{ now: row.now.toISOString(), isGone: false, rides: row.rides, average: row.average },
+      ...{ now: row.now.toISOString(), isGone: row.gone_at !== null, rides: row.rides, average: row.average },
       discount: toAmount(row.discount),
       suspension:
         row.reason && row.suspended_at
@@ -217,6 +226,19 @@ export class CustomerFileController {
         .returning('id')
         .executeTakeFirst();
       if (!ended) throw new ProblemError(409, 'transition_refused', 'This customer is not suspended');
+      // Or it would come back once more after another deletion.
+      const { number } = await trx
+        .selectFrom('customers')
+        .select('number')
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+      if (number) {
+        await trx
+          .deleteFrom('suspended_numbers')
+          .where('fingerprint', '=', markOf(this.#secrets, number))
+          .where('app', '=', 'customer')
+          .execute();
+      }
       const line = {
         action: 'customer_restored',
         subject: id,
@@ -266,13 +288,10 @@ export class CustomerFileController {
 
   async #once(
     key: string,
-    { id: staffId }: Person,
+    person: Person,
     asked: object,
     work: (trx: Transaction<DB>) => Promise<void>,
   ): Promise<void> {
-    await once(this.#database as Kysely<DB>, { key, staffId, asked }, async (trx) => {
-      await work(trx);
-      return {};
-    });
+    await onceForOffice(this.#database, this.#secrets, { key, person }, asked, work);
   }
 }

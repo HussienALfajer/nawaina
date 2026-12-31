@@ -2,7 +2,7 @@
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
 import { matching } from '../captains/captain.controller.ts';
-import { captainNumber } from '../captains/shapes.ts';
+import { captainNumber, fullName } from '../captains/shapes.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import { toAmount } from '../ledger/ledger.ts';
@@ -183,7 +183,11 @@ export async function moneyPage(db: Kysely<DB>, { find, show, before }: MoneyQue
     },
     check: check ? { at: check.ended_at.toISOString(), isRight: check.is_right } : null,
     captains: page.map((row) => ({
-      ...{ id: row.id, number: captainNumber(row.short_number), name: `${row.first_name} ${row.last_name}` },
+      ...{
+        id: row.id,
+        number: captainNumber(row.short_number),
+        name: fullName(row.first_name, row.last_name),
+      },
       ...{ model: row.model, plate: row.plate, balance: toAmount(row.balance), state: row.state },
       commissionToday: toAmount(row.commission_today),
       lastTopUpAt: row.last_top_up_at?.toISOString() ?? null,
@@ -250,7 +254,7 @@ export async function officeCash(db: Kysely<DB>): Promise<OfficeCash> {
     .execute();
   const settlements = rows.map((row) => ({
     ...{ id: row.id, kind: row.kind as 'settlement', agentId: row.agent_id, shop: row.shop ?? '' },
-    captain: row.kind === 'payout' ? `${row.first_name} ${row.last_name}` : null,
+    captain: row.kind === 'payout' ? fullName(row.first_name, row.last_name) : null,
     amount: row.kind === 'payout' ? -toAmount(row.amount) : toAmount(row.amount),
     ...{ by: row.name, isTakenBack: row.is_taken_back },
     at: (row.answered_at as Date).toISOString(),

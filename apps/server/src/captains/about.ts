@@ -3,6 +3,7 @@
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
 import type { DB } from '../database/schema.generated.ts';
+import { signedOut } from '../phone/sessions.ts';
 import type { VehicleType as Type } from '../prices/price.ts';
 import { daysLeft, NewerState } from '../rides/account.ts';
 import { VehicleType } from '../rides/shapes.ts';
@@ -82,6 +83,8 @@ export const aboutCaptain = (database: Kysely<DB>, id: string): Promise<AboutCap
         .select(['vehicle_type', 'model', 'colour', 'plate'])
         .where('id', '=', id)
         .executeTakeFirstOrThrow();
+      // Deleted since this request was let in.
+      if (!captain.number) throw signedOut('account_deleted');
       const numbers = await numbersNow(db, 'nearMetres', 'noShowMinutes', 'draftKeptDays');
       const { vehicle_type, model, colour, plate } = captain;
       return {

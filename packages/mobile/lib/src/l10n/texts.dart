@@ -8467,13 +8467,13 @@ abstract class Texts {
   /// No description provided for @keepChat.
   ///
   /// In ar, this message translates to:
-  /// **'محادثة الرحلة'**
+  /// **'محادثتك مع الكابتن'**
   String get keepChat;
 
   /// No description provided for @keepChatFor.
   ///
   /// In ar, this message translates to:
-  /// **'نمحوها بعد 30 يومًا. وإن كانت عنها شكوى، فبعد 90 يومًا من إغلاقها'**
+  /// **'30 يومًا، ثم تُمحى'**
   String get keepChatFor;
 
   /// No description provided for @priceLessDiscount.
@@ -8499,6 +8499,354 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'وصل جوابنا عن شكواك {number}.'**
   String complaintAnsweredNotice(String number);
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'احذف حسابي'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحذف حسابك؟'**
+  String get deleteAccountQuestion;
+
+  /// No description provided for @cannotDeleteNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يمكن الحذف الآن'**
+  String get cannotDeleteNow;
+
+  /// No description provided for @weReturnFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعيد إليك {amount} أولًا'**
+  String weReturnFirst(String amount);
+
+  /// No description provided for @fetchItFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعال إلى مكتبنا وخذها نقدًا، ثم نحذف حسابك.'**
+  String get fetchItFirst;
+
+  /// No description provided for @balanceOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'رصيدك'**
+  String get balanceOnly;
+
+  /// No description provided for @comesBackInCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'يعود إليك نقدًا'**
+  String get comesBackInCash;
+
+  /// No description provided for @giftsNoCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'هدايا نوينا، لا تصير نقدًا'**
+  String get giftsNoCash;
+
+  /// No description provided for @officeHours.
+  ///
+  /// In ar, this message translates to:
+  /// **'الدوام'**
+  String get officeHours;
+
+  /// No description provided for @iWillComeBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'فهمت، سأمرّ على المكتب'**
+  String get iWillComeBy;
+
+  /// No description provided for @rideStillOn.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلتك ما زالت جارية. احذف حسابك بعد أن تصل.'**
+  String get rideStillOn;
+
+  /// No description provided for @rideStillOnCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلتك ما زالت جارية. احذف حسابك بعد أن تنتهي.'**
+  String get rideStillOnCaptain;
+
+  /// No description provided for @openTheRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الرحلة'**
+  String get openTheRide;
+
+  /// No description provided for @alarmStillOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلبك للمساعدة ما زال مفتوحًا. أنهه أولًا، ثم احذف حسابك.'**
+  String get alarmStillOpen;
+
+  /// No description provided for @amountWaits.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك مبلغ ينتظر التأكيد. أجب عنه أولًا.'**
+  String get amountWaits;
+
+  /// No description provided for @openTheAmount.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح المبلغ'**
+  String get openTheAmount;
+
+  /// No description provided for @amountUnderReview.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع الآن مبلغًا يخصّ حسابك. جرّب بعد أن يصلك جوابنا.'**
+  String get amountUnderReview;
+
+  /// No description provided for @lastRideRecent.
+  ///
+  /// In ar, this message translates to:
+  /// **'كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال 7 أيام. تستطيع الحذف بعد {until}.'**
+  String lastRideRecent(String day, String until);
+
+  /// No description provided for @somethingToFinish.
+  ///
+  /// In ar, this message translates to:
+  /// **'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. جرّب بعد قليل.'**
+  String get somethingToFinish;
+
+  /// No description provided for @ownComplaintOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكواك {number} مفتوحة، ونحتاج إليك حتى نجيب.'**
+  String ownComplaintOpen(String number);
+
+  /// No description provided for @complaintOnRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'على رحلتك {number} شكوى مفتوحة.'**
+  String complaintOnRide(String number);
+
+  /// No description provided for @weAnswerBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجيب عنها قبل {when}.'**
+  String weAnswerBefore(String when);
+
+  /// No description provided for @weAnswerYouBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجيبك قبل {when}.'**
+  String weAnswerYouBefore(String when);
+
+  /// No description provided for @weAnswerSoon.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجيب عنها في أقرب وقت.'**
+  String get weAnswerSoon;
+
+  /// No description provided for @thenAfter.
+  ///
+  /// In ar, this message translates to:
+  /// **'وتستطيع الحذف بعد {when}، إن أُغلقت.'**
+  String thenAfter(String when);
+
+  /// No description provided for @answerTheComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجب عنها'**
+  String get answerTheComplaint;
+
+  /// No description provided for @deleteWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نحذف اسمك ورقمك وصورتك وأماكنك نهائيًا، ولا نستطيع إعادتها. نحتفظ بوصولات الرحلات بلا اسمك، لأن الكابتن يحتاجها.'**
+  String get deleteWhat;
+
+  /// No description provided for @deleteWhatCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'تتوقف عن العمل معنا، ونحذف اسمك ورقمك ووثائقك وصور سيارتك نهائيًا. نحتفظ بسجل الرحلات والحساب بلا اسمك.'**
+  String get deleteWhatCaptain;
+
+  /// No description provided for @onlyThisApp.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُحذف حسابك في هذا التطبيق فقط. إن كنت كابتن أيضًا، يبقى حسابك هناك.'**
+  String get onlyThisApp;
+
+  /// No description provided for @onlyThisAppCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'يُحذف حسابك في هذا التطبيق فقط. إن كنت زبونًا أيضًا، يبقى حسابك هناك.'**
+  String get onlyThisAppCaptain;
+
+  /// No description provided for @discountIsLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك خصم {amount}. يضيع مع الحساب.'**
+  String discountIsLost(String amount);
+
+  /// No description provided for @giftsAreLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندك من هدايا نوينا {amount}. تضيع مع الحساب.'**
+  String giftsAreLost(String amount);
+
+  /// No description provided for @debtStays.
+  ///
+  /// In ar, this message translates to:
+  /// **'عليك {amount} لنوينا. ادفعها عند أي وكيل. وإن حذفت قبلها، تبقى مسجلة عندنا بلا اسمك.'**
+  String debtStays(String amount);
+
+  /// No description provided for @suspensionStays.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك موقوف. نحفظ علامة لا تُقرأ من رقمك لمدة سنة، فيبقى موقوفًا إن عدت به.'**
+  String get suspensionStays;
+
+  /// No description provided for @suspensionStaysCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'حسابك موقوف. نحفظ علامة لا تُقرأ من رقمك لمدة سنة، ويرى فريقنا السبب إن عدت به.'**
+  String get suspensionStaysCaptain;
+
+  /// No description provided for @deletionUnsure.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصلنا جواب، ولا نعرف هل حُذف حسابك. اضغط مرة أخرى حين يعود الإنترنت.'**
+  String get deletionUnsure;
+
+  /// No description provided for @keepAccount.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، أبقِه'**
+  String get keepAccount;
+
+  /// No description provided for @accountGone.
+  ///
+  /// In ar, this message translates to:
+  /// **'حُذف حسابك'**
+  String get accountGone;
+
+  /// No description provided for @goneCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'محونا اسمك ورقمك وصورتك وأماكنك. إن عدت يومًا، تبدأ حسابًا جديدًا.'**
+  String get goneCustomer;
+
+  /// No description provided for @goneSuspended.
+  ///
+  /// In ar, this message translates to:
+  /// **'محونا اسمك ورقمك وصورتك وأماكنك. وبقي الإيقاف سنة على هذا الرقم.'**
+  String get goneSuspended;
+
+  /// No description provided for @goneCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'محونا اسمك ورقمك ووثائقك. شكرًا لكل رحلة معنا.'**
+  String get goneCaptain;
+
+  /// No description provided for @weSuspendedYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقفنا حسابك'**
+  String get weSuspendedYou;
+
+  /// No description provided for @weSuspendedYouWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تستطيع طلب رحلة الآن. زر الطوارئ يبقى معك دائمًا.'**
+  String get weSuspendedYouWhat;
+
+  /// No description provided for @reasonOfTeam.
+  ///
+  /// In ar, this message translates to:
+  /// **'السبب، كما كتبه فريق نوينا'**
+  String get reasonOfTeam;
+
+  /// No description provided for @howItComesBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'ليعود حسابك، اتصل بنا أو اكتب لنا، ونتفق على ما بقي. وإن رأيت خطأ، قل لنا.'**
+  String get howItComesBack;
+
+  /// No description provided for @cannotOrderSuspended.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوقفنا حسابك. اتصل بنا أو اكتب لنا لتعرف السبب.'**
+  String get cannotOrderSuspended;
+
+  /// No description provided for @keepComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن كانت لها شكوى'**
+  String get keepComplaint;
+
+  /// No description provided for @keepComplaintFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'90 يومًا بعد إغلاقها'**
+  String get keepComplaintFor;
+
+  /// No description provided for @keepCalls.
+  ///
+  /// In ar, this message translates to:
+  /// **'المكالمات'**
+  String get keepCalls;
+
+  /// No description provided for @keepCallsFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا نسجّلها أبدًا'**
+  String get keepCallsFor;
+
+  /// No description provided for @keepPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'هاتفك'**
+  String get keepPhone;
+
+  /// No description provided for @keepPhoneFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'علامة لا تُقرأ، لنكشف التحايل'**
+  String get keepPhoneFor;
+
+  /// No description provided for @keepAfter.
+  ///
+  /// In ar, this message translates to:
+  /// **'بعد حذف الحساب'**
+  String get keepAfter;
+
+  /// No description provided for @keepAfterFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرحلات بلا اسمك'**
+  String get keepAfterFor;
+
+  /// No description provided for @agreeAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'زدنا ما نقوله عن بياناتك'**
+  String get agreeAgain;
+
+  /// No description provided for @agreeAgainWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتبنا كم نحفظ المحادثات والشكاوى، وماذا يبقى إن حذفت حسابك. اقرأه، ثم وافق مرة أخرى.'**
+  String get agreeAgainWhat;
+
+  /// No description provided for @iAgree.
+  ///
+  /// In ar, this message translates to:
+  /// **'أوافق'**
+  String get iAgree;
+
+  /// No description provided for @askMeLater.
+  ///
+  /// In ar, this message translates to:
+  /// **'لاحقًا'**
+  String get askMeLater;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

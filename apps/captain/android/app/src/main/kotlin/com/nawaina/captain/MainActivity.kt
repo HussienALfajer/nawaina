@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,6 +28,8 @@ class MainActivity : FlutterActivity() {
                 } catch (_: ActivityNotFoundException) {
                     result.error("no_phone", null, null)
                 }
+                // Android gives every app another one, and a new one when the phone is reset.
+                "id" -> result.success(Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID))
                 "version" -> result.success(packageManager.getPackageInfo(packageName, 0).versionName)
                 else -> result.notImplemented()
             }

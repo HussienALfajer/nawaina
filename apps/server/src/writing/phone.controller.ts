@@ -17,7 +17,9 @@ const Moment = z.iso.datetime();
 const Text = MessageText.describe('1 to 500 characters. Shown as plain text everywhere.');
 const ChatMessage = z
   .object({
-    number: z.int().describe('The order, by the server. Without a gap.'),
+    number: z
+      .int()
+      .describe('The order, by the server. Where somebody deleted the account, numbers are missing.'),
     isMine: z.boolean(),
     text: z.string(),
     sentAt: Moment,

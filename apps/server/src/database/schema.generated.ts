@@ -162,10 +162,11 @@ export interface Captains {
   colour: string;
   created_at: Generated<Timestamp>;
   first_name: string;
+  gone_at: Timestamp | null;
   id: Generated<string>;
   last_name: string;
   model: string;
-  number: string;
+  number: string | null;
   plate: string;
   short_number: Generated<Int8>;
   vehicle_type: string;
@@ -332,10 +333,11 @@ export interface Customers {
   birth_date: Timestamp | null;
   created_at: Generated<Timestamp>;
   first_name: string;
-  gender: string;
+  gender: string | null;
+  gone_at: Timestamp | null;
   id: Generated<string>;
   last_name: string;
-  number: string;
+  number: string | null;
 }
 
 export interface CustomerSuspensions {
@@ -879,6 +881,13 @@ export interface StaffTries {
   tries: number;
 }
 
+export interface SuspendedNumbers {
+  app: string;
+  fingerprint: Buffer;
+  reason: string;
+  until: Timestamp;
+}
+
 export interface Suspensions {
   captain_id: string;
   ended_at: Timestamp | null;
@@ -1001,6 +1010,7 @@ export interface DB {
   staff_presence: StaffPresence;
   staff_sessions: StaffSessions;
   staff_tries: StaffTries;
+  suspended_numbers: SuspendedNumbers;
   suspensions: Suspensions;
   tariff_periods: TariffPeriods;
   tariff_rates: TariffRates;

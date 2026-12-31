@@ -291,6 +291,8 @@ language plpgsql set search_path = '' as $$
 declare
   decided constant text[] := '{warned,suspended,nothing}';
 begin
+  if public.is_emptying(to_jsonb(old) - 'person_id', to_jsonb(new) - 'person_id',
+    coalesce(old.customer_id, old.captain_id), '{phone}') then return new; end if;
   if old.state = any (decided) and new is distinct from old then
     raise exception 'signal_closed' using errcode = 'NW001', detail = 'Somebody has decided this signal already';
   end if;
@@ -393,6 +395,8 @@ begin
       union all select 'phone', customer_id, captain_id, fingerprint, newest_at, evidence from phones
   loop
     if num_nonnulls(found.customer_id, found.captain_id) <> 1 then continue; end if;
+    -- Nobody can be asked or suspended any more.
+    if public.is_gone(coalesce(found.customer_id, found.captain_id)) then continue; end if;
     -- Whoever is suspended was decided about.
     if found.customer_id is not null and public.is_customer_suspended(found.customer_id) or exists (
       select from public.suspensions where captain_id = found.captain_id and ended_at is null
@@ -458,7 +462,7 @@ $$;
 
 -- `lost`: the team ended it, because the phone is not with its owner any more.
 alter table phone_sessions drop constraint phone_sessions_ended_why_check,
-  add constraint phone_sessions_ended_why_check check (ended_why in ('other_phone', 'left', 'over', 'lost'));
+  add constraint phone_sessions_ended_why_check check (ended_why in ('other_phone', 'left', 'over', 'lost', 'deleted'));
 
 -- Who may, and the log ----------------------------------------------------------------------------------------
 
@@ -558,6 +562,702 @@ alter table audit_log drop constraint audit_log_what, add constraint audit_log_w
   end
 );
 
+-- Somebody who deletes the account (F018) ----------------------------------------------------------------------
+
+-- The row stays and is emptied: rides, ratings and the ledger point to it, and nobody belongs to it any more.
+alter table customers add column gone_at timestamptz,
+  alter column number drop not null, alter column gender drop not null,
+  drop constraint customers_last_name_check,
+  add constraint customers_gone check (
+    case when gone_at is null then num_nulls(number, gender) = 0 and last_name ~ '\S'
+      else num_nonnulls(number, gender, birth_date) = 0 and first_name = 'زبون سابق' and last_name = '' end
+  );
+alter table captains add column gone_at timestamptz,
+  alter column number drop not null,
+  drop constraint captains_last_name_check, drop constraint captains_model_check,
+  drop constraint captains_colour_check, drop constraint captains_plate_check,
+  add constraint captains_gone check (
+    case when gone_at is null then number is not null and last_name ~ '\S'
+        and model ~ '\S' and length(model) <= 40 and colour ~ '\S' and length(colour) <= 20
+        and plate ~ '\S' and length(plate) <= 20
+      else number is null and first_name = 'كابتن سابق' and last_name = '' and model = '' and colour = ''
+        and plate = '' end
+  );
+-- The number of somebody who was suspended and left. Without the key of the server nobody finds the number by trying
+-- all of them (D-079).
+create table suspended_numbers (
+  fingerprint bytea not null check (octet_length(fingerprint) = 32),
+  app text not null check (app in ('customer', 'captain')),
+  -- As it was written when the account was suspended.
+  reason text not null check (reason ~ '\S' and length(reason) <= 300),
+  until timestamptz not null,
+  primary key (fingerprint, app)
+);
+
+create function is_gone(person uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select from public.customers where id = person and gone_at is not null)
+    or exists (select from public.captains where id = person and gone_at is not null)
+$$;
+-- What stands where somebody had written, so that nothing that shows such a text has to know about it.
+create function words_of_the_gone() returns text
+language sql immutable set search_path = '' return 'حُذف النص مع الحساب.';
+
+-- Whether nothing happens but that some of these columns lose what somebody who is gone had left there. Everything
+-- that is fixed lets this through, and only this.
+create function is_emptying(before jsonb, after jsonb, person uuid, columns text[]) returns boolean
+language sql stable set search_path = '' as $$
+  select before - columns = after - columns
+    and not exists (
+      select from unnest(columns) as name where after -> name is distinct from before -> name
+        and coalesce(after ->> name, '') not in ('', public.words_of_the_gone())
+    )
+    and public.is_gone(person)
+$$;
+
+drop trigger rides_step on rides;
+create trigger rides_step before insert on rides for each row execute function check_ride_step();
+create trigger rides_step_on before update on rides for each row
+  when (case when old.ended_by is null then true else not (
+    is_emptying(to_jsonb(old), to_jsonb(new), old.customer_id, '{note,from_name,to_name}')
+    or is_emptying(to_jsonb(old), to_jsonb(new), old.captain_id, '{car_model,car_colour,car_plate}')
+  ) end) execute function check_ride_step();
+drop trigger rides_car on rides;
+create trigger rides_car before insert on rides for each row execute function take_the_car_along();
+create trigger rides_car_on before update on rides for each row
+  when (case when old.ended_by is null then true else
+    not is_emptying(to_jsonb(old), to_jsonb(new), old.captain_id, '{car_model,car_colour,car_plate}')
+  end) execute function take_the_car_along();
+drop trigger ride_quotes_are_fixed on ride_quotes;
+create trigger ride_quotes_are_fixed before update on ride_quotes for each row
+  when (not is_emptying(to_jsonb(old), to_jsonb(new), old.customer_id, '{from_name,to_name}'))
+  execute function check_quote_change();
+-- As in 0017, with the first lines about somebody who is gone.
+create or replace function check_alarm_change() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if public.is_emptying(to_jsonb(old) - 'person_id', to_jsonb(new) - 'person_id', old.captain_id,
+    '{car_model,car_colour,car_plate}') then return new; end if;
+  if old.state = 'closed' then
+    raise exception 'A closed alarm stays as it is' using errcode = 'check_violation', constraint = 'alarms_step';
+  end if;
+  if (new.id, new.side, new.pressed_at, new.received_at) is distinct from
+      (old.id, old.side, old.pressed_at, old.received_at)
+    or (new.customer_id, new.captain_id, new.ride_id, new.car_plate) is distinct from
+      (old.customer_id, old.captain_id, old.ride_id, old.car_plate) then
+    raise exception 'Who pressed, when and on which ride stays' using errcode = 'check_violation',
+      constraint = 'alarms_step';
+  end if;
+  -- Back to ringing only when the panel of the follower is gone, and closed only by a follower.
+  if new.state <> old.state and not (
+    (old.state, new.state) in (('ringing', 'followed'), ('followed', 'closed'))
+    or (old.state = 'followed' and new.state = 'ringing' and new.lost_follower_id = old.follower_id
+      and new.everybody_at is not null)
+  ) then
+    raise exception 'An alarm does not go from % to %', old.state, new.state
+      using errcode = 'check_violation', constraint = 'alarms_step';
+  end if;
+  if new.state = old.state and new.follower_id is distinct from old.follower_id then
+    raise exception 'Nobody takes an alarm from somebody else' using errcode = 'check_violation',
+      constraint = 'alarms_step';
+  end if;
+  return new;
+end
+$$;
+drop trigger complaints_go_their_way on complaints;
+create trigger complaints_go_their_way before insert or delete on complaints
+  for each row execute function check_a_complaint();
+create trigger complaints_go_on before update on complaints for each row
+  when (not (
+    is_emptying(to_jsonb(old), to_jsonb(new), case old.side when 'customer' then old.customer_id else old.captain_id end,
+      '{words}')
+    or is_emptying(to_jsonb(old), to_jsonb(new),
+      case old.side when 'customer' then old.captain_id else old.customer_id end, '{answer}')
+  )) execute function check_a_complaint();
+drop trigger lost_items_go_their_way on lost_items;
+create trigger lost_items_go_their_way before insert or delete on lost_items
+  for each row execute function check_a_lost_item();
+create trigger lost_items_go_on before update on lost_items for each row
+  when (not is_emptying(to_jsonb(old), to_jsonb(new), old.customer_id, '{words}'))
+  execute function check_a_lost_item();
+create function whose_suspension(suspension uuid) returns uuid
+language sql stable set search_path = '' return (select captain_id from public.suspensions where id = suspension);
+drop trigger appeals_stay on appeals;
+create trigger appeals_stay before insert on appeals for each row execute function check_an_appeal();
+create trigger appeals_go_on before update on appeals for each row
+  when (not is_emptying(to_jsonb(old), to_jsonb(new), whose_suspension(old.suspension_id), '{words,picture}'))
+  execute function check_an_appeal();
+drop trigger applications_go_their_way on applications;
+create trigger applications_go_their_way before insert on applications
+  for each row execute function check_an_application();
+-- One that became a captain was over for good until now.
+create trigger applications_go_on before update on applications for each row
+  when (not (old.state = 'activated' and new.state = 'erased' and is_gone(old.captain_id)))
+  execute function check_an_application();
+create or replace function refuse_to_change_a_message() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' and (
+    public.is_message_over(old) or public.is_gone(old.writer_id) or exists (
+      -- With the team all of it goes, also what the team wrote to somebody by name.
+      select from public.conversations c where c.id = old.conversation_id and c.ride_id is null
+        and public.is_gone(coalesce(c.customer_id, c.captain_id))
+    )
+  ) then return old; end if;
+  raise exception 'A message is never changed, and erased only when its days are over or its writer is gone'
+    using errcode = 'insufficient_privilege';
+end
+$$;
+create or replace function refuse_to_change_an_alarm_line() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' and (
+    not exists (select from public.alarms where id = old.alarm_id)
+    or tg_table_name = 'alarm_places' and exists (
+      select from public.alarms where id = old.alarm_id and state = 'closed' and public.is_gone(person_id)
+    )
+  ) then return old; end if;
+  raise exception 'What happened in an alarm is never changed or deleted'
+    using errcode = 'insufficient_privilege';
+end
+$$;
+
+-- A request that was on its way when the account went waits here for the end of the deletion, and then writes nothing.
+-- The first argument says whose row it is. The second one is there when somebody else writes it: they are not signed out.
+create function refuse_who_is_gone() returns trigger
+language plpgsql set search_path = '' as $$
+declare
+  person uuid;
+  gone timestamptz;
+begin
+  execute 'select ' || tg_argv[0] into person using new;
+  if person is null then return new; end if;
+  select gone_at into gone from public.customers where id = person for key share;
+  if not found then
+    select gone_at into gone from public.captains where id = person for key share;
+  end if;
+  if gone is null then return new; end if;
+  if tg_nargs > 1 then
+    raise exception 'transition_refused' using errcode = 'NW001', detail = 'This person has deleted the account';
+  end if;
+  raise exception 'signed_out' using errcode = 'NW001', detail = 'This account was deleted', hint = 'account_deleted';
+end
+$$;
+create function keep_who_is_gone() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  -- The version of a captain rises with their papers, also when those are deleted.
+  if to_jsonb(new) - 'version' is distinct from to_jsonb(old) - 'version' then
+    raise exception 'signed_out' using errcode = 'NW001', detail = 'This account was deleted', hint = 'account_deleted';
+  end if;
+  return new;
+end
+$$;
+create trigger customers_stay_gone before update on customers for each row
+  when (old.gone_at is not null) execute function keep_who_is_gone();
+create trigger captains_stay_gone before update on captains for each row
+  when (old.gone_at is not null) execute function keep_who_is_gone();
+do $$
+declare
+  one record;
+begin
+  -- The names come after those of the triggers that fill in whose row it is, and that take the lock of a customer.
+  for one in select * from (values
+    ('saved_places', '$1.customer_id'), ('customer_photos', '$1.customer_id'), ('consents', '$1.customer_id'),
+    ('ride_quotes', '$1.customer_id'), ('rides', '$1.customer_id'), ('lost_items', '$1.customer_id'),
+    ('phone_marks', 'coalesce($1.customer_id, $1.captain_id)'),
+    ('phone_sessions', 'coalesce($1.customer_id, $1.captain_id)'),
+    ('photos', '$1.captain_id'), ('car_changes', '$1.captain_id'), ('non_payment_reports', '$1.captain_id'),
+    ('documents', 'coalesce($1.captain_id, (select captain_id from public.car_changes where id = $1.car_change_id))'),
+    ('appeals', 'public.whose_suspension($1.suspension_id)'),
+    ('complaints', 'case $1.side when ''customer'' then $1.customer_id else $1.captain_id end'),
+    ('ratings', 'case $1.side when ''customer'' then $1.customer_id else $1.captain_id end'),
+    ('alarms', 'case $1.side when ''customer'' then $1.customer_id else $1.captain_id end'),
+    ('conversations', 'case when $1.ride_id is null then coalesce($1.customer_id, $1.captain_id) end')
+  ) as mine (name, whose) loop
+    execute format('create trigger %I before insert on %I for each row execute function refuse_who_is_gone(%L)',
+      one.name || '_not_of_the_gone', one.name, one.whose);
+  end loop;
+  for one in select * from (values
+    ('customer_suspensions', '$1.customer_id'), ('suspensions', '$1.captain_id'), ('warnings', '$1.captain_id'),
+    ('cash_handovers', '$1.captain_id'), ('ride_offers', '$1.captain_id')
+  ) as theirs (name, whose) loop
+    execute format('create trigger %I before insert on %I for each row execute function refuse_who_is_gone(%L, ''by others'')',
+      one.name || '_not_of_the_gone', one.name, one.whose);
+  end loop;
+end
+$$;
+create trigger captain_work_not_of_the_gone before insert or update of at_work_since on captain_work for each row
+  when (new.at_work_since is not null) execute function refuse_who_is_gone('$1.captain_id');
+
+-- What is left of a discount goes with the account. It is money that we do not owe any more, and it stays visible.
+alter table ledger_accounts drop constraint ledger_accounts_kind_and_owner,
+  add constraint ledger_accounts_kind_and_owner check (
+    case
+      when kind in ('captain_balance', 'top_up_agent', 'company_receivable', 'customer_discount')
+        then owner_id is not null
+      when kind in ('commission_earned', 'cash_received', 'support_cost', 'agent_shares', 'lapsed_discounts')
+        then owner_id is null
+      else false
+    end
+  );
+insert into ledger_accounts (kind) values ('lapsed_discounts');
+alter table ledger_entries drop constraint ledger_entries_kind_check, add constraint ledger_entries_kind_check
+  check (kind in (
+    'top_up', 'commission', 'settlement', 'manual_adjustment', 'reversal', 'agent_share', 'payout',
+    'discount_granted', 'discount_used', 'discount_lapsed'
+  ));
+alter table ledger_entries drop constraint ledger_entries_source_type_check,
+  add constraint ledger_entries_source_type_check check (
+    source_type in ('ride', 'seat_booking', 'top_up', 'settlement', 'support_case', 'payout', 'deletion')
+  );
+alter table ledger_entries drop constraint ledger_entries_who_makes_what,
+  add constraint ledger_entries_who_makes_what check (
+    case kind
+      when 'commission' then maker_type = 'system'
+      when 'agent_share' then maker_type = 'system'
+      when 'discount_used' then maker_type = 'system' and source_type = 'ride'
+      when 'discount_granted' then maker_type = 'support' and source_type = 'support_case'
+      when 'discount_lapsed' then maker_type = 'system' and source_type = 'deletion'
+      when 'manual_adjustment' then maker_type = 'support'
+      when 'payout' then maker_type = 'support'
+      when 'top_up' then maker_type = 'top_up_agent'
+      else maker_type <> 'top_up_agent'
+    end and (kind = 'discount_lapsed') = (source_type = 'deletion')
+  );
+-- As in 0019, with the line about 'discount_lapsed'.
+create or replace function post_ledger_entry(entry jsonb) returns uuid
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare
+  wanted public.ledger_entries;
+  first public.ledger_entries;
+  reversed public.ledger_entries;
+  lines jsonb := entry -> 'lines';
+  line record;
+  account uuid;
+  accounts uuid[] := '{}';
+  amounts bigint[] := '{}';
+  manual_limit bigint;
+  only_what_is_owed boolean := coalesce((entry ->> 'only_what_is_owed')::boolean, false);
+  new_id uuid;
+begin
+  -- A misspelt name must not pass as a value that is missing.
+  if exists (
+    select from jsonb_object_keys(entry) as field where field <> all (array[
+      'idempotency_key', 'position', 'kind', 'source_type', 'source_id', 'maker_type', 'maker_id',
+      'approver_id', 'reason', 'used_values', 'reverses_entry_id', 'occurred_at', 'lines',
+      'only_what_is_owed'])
+  ) then
+    raise exception using errcode = 'NW001', message = 'validation_failed', detail = 'Unknown field';
+  end if;
+  wanted := jsonb_populate_record(null::public.ledger_entries, entry - 'lines' - 'only_what_is_owed');
+  if only_what_is_owed and wanted.kind is distinct from 'settlement' then
+    raise exception using errcode = 'NW001', message = 'validation_failed',
+      detail = 'Only a settlement is compared with what is owed';
+  end if;
+
+  if wanted.kind = 'reversal' then
+    if lines is not null then
+      raise exception using errcode = 'NW001', message = 'validation_failed',
+        detail = 'The lines of a reversal follow from its entry';
+    end if;
+    select * into reversed from public.ledger_entries where id = wanted.reverses_entry_id;
+    if not found then
+      raise exception using errcode = 'NW001', message = 'validation_failed',
+        detail = 'There is no entry to reverse';
+    end if;
+    select jsonb_agg(jsonb_build_object(
+      'kind', a.kind, 'owner_id', a.owner_id, 'amount', -l.amount, 'currency', a.currency)) into lines
+    from public.ledger_lines l join public.ledger_accounts a on a.id = l.account_id
+    where l.entry_id = reversed.id;
+  end if;
+
+  -- Always in the same order, or two entries could wait for each other (AC-7). Everything that follows
+  -- happens after the locks, so that it sees what the entry before this one did.
+  for line in
+    select * from jsonb_to_recordset(lines) as l (kind text, owner_id uuid, amount bigint, currency text)
+    order by l.kind, l.owner_id
+  loop
+    if line.owner_id is null then
+      select id into account from public.ledger_accounts where kind = line.kind and owner_id is null;
+    else
+      insert into public.ledger_accounts (kind, owner_id) values (line.kind, line.owner_id)
+        on conflict (kind, owner_id) do nothing;
+      select id into account from public.ledger_accounts where kind = line.kind and owner_id = line.owner_id;
+      insert into public.ledger_balances (account_id) values (account) on conflict do nothing;
+      perform from public.ledger_balances where account_id = account for update;
+    end if;
+    if account is null or line.currency is distinct from 'SYP' then
+      raise exception using errcode = 'NW001', message = 'validation_failed',
+        detail = 'Unknown account or currency';
+    end if;
+    accounts := accounts || account;
+    amounts := amounts || line.amount;
+  end loop;
+
+  loop
+    select * into first from public.ledger_entries
+    where idempotency_key = wanted.idempotency_key and position = wanted.position;
+    if found then
+      if row(first.kind, first.source_type, first.source_id, first.reverses_entry_id, first.maker_type,
+             first.maker_id, first.approver_id, first.reason, first.used_values)
+        is not distinct from
+         row(wanted.kind, wanted.source_type, wanted.source_id, wanted.reverses_entry_id, wanted.maker_type,
+             wanted.maker_id, wanted.approver_id, wanted.reason, wanted.used_values)
+        and (select jsonb_object_agg(l.account_id, l.amount) from public.ledger_lines l
+             where l.entry_id = first.id)
+          = (select jsonb_object_agg(l.account_id, l.amount) from unnest(accounts, amounts) as l (account_id, amount))
+      then
+        return first.id;
+      end if;
+      raise exception using errcode = 'NW001', message = 'idempotency_key_reused',
+        detail = 'This key was used for another entry';
+    end if;
+
+    if wanted.kind = 'reversal' then
+      if reversed.kind = 'reversal' then
+        raise exception using errcode = 'NW001', message = 'not_reversible',
+          detail = 'A reversal cannot be reversed';
+      end if;
+      if exists (select from public.ledger_entries where reverses_entry_id = reversed.id) then
+        raise exception using errcode = 'NW001', message = 'already_reversed',
+          detail = 'This entry was reversed before';
+      end if;
+      -- That cash is in the hand of the captain. Whoever finds the top-up wrong takes the payout back first.
+      if reversed.kind = 'top_up' and exists (
+        select from public.ledger_lines paid join public.ledger_entries e on e.id = paid.entry_id and e.kind = 'payout'
+        join public.ledger_lines cash on cash.entry_id = reversed.id and cash.account_id = paid.account_id
+        where paid.number > cash.number
+          and not exists (select from public.ledger_entries b where b.reverses_entry_id = e.id)
+      ) then
+        raise exception using errcode = 'NW001', message = 'not_reversible',
+          detail = 'It was paid out since';
+      end if;
+    end if;
+
+    if (select count(*) < 2 or count(*) <> count(distinct l.account_id) or coalesce(sum(l.amount) <> 0, true)
+        from unnest(accounts, amounts) as l (account_id, amount)) then
+      raise exception using errcode = 'NW001', message = 'validation_failed',
+        detail = 'An entry has at least two lines on different accounts, which add up to zero';
+    end if;
+    -- Or a person could credit a captain without limit by calling it a settlement (MON-15).
+    if exists (
+      select from public.ledger_accounts a where a.id = any (accounts) and not case wanted.kind
+        when 'top_up' then a.kind in ('top_up_agent', 'captain_balance')
+        when 'commission' then a.kind in ('captain_balance', 'company_receivable', 'commission_earned')
+        when 'settlement' then a.kind in ('top_up_agent', 'cash_received')
+        when 'payout' then a.kind in ('captain_balance', 'cash_received')
+        when 'agent_share' then a.kind in ('top_up_agent', 'agent_shares')
+        when 'discount_granted' then a.kind in ('captain_balance', 'customer_discount')
+        when 'discount_used' then a.kind in ('captain_balance', 'customer_discount')
+        when 'discount_lapsed' then a.kind in ('customer_discount', 'lapsed_discounts')
+        when 'manual_adjustment' then a.owner_id is not null and a.kind <> 'customer_discount' or a.kind = 'support_cost'
+        else true
+      end
+    ) then
+      raise exception using errcode = 'NW001', message = 'validation_failed',
+        detail = 'This kind of entry does not touch such an account';
+    end if;
+
+    -- Here and not before the call: the balance is locked now, so nobody can make it smaller any more.
+    if only_what_is_owed and exists (
+      select from unnest(accounts, amounts) as l (account_id, amount)
+      join public.ledger_balances b on b.account_id = l.account_id
+      where b.amount + l.amount < 0
+    ) then
+      raise exception using errcode = 'NW001', message = 'more_than_owed',
+        detail = 'The agent owes less than this';
+    end if;
+
+    -- Never by a word of the caller, and behind the same lock.
+    if wanted.kind = 'payout' and exists (
+      select from unnest(accounts, amounts) as l (account_id, amount)
+      join public.ledger_accounts a on a.id = l.account_id and a.kind = 'captain_balance'
+      where l.amount <= 0 or l.amount > public.refundable(a.owner_id)
+    ) then
+      raise exception using errcode = 'NW001', message = 'more_than_refundable',
+        detail = 'The captain has less that was paid in and not used';
+    end if;
+
+    wanted.posted_at := clock_timestamp();
+
+    if wanted.approver_id is null
+      and (wanted.kind in ('manual_adjustment', 'discount_granted') or (wanted.kind = 'reversal' and wanted.maker_type <> 'system'))
+    then
+      manual_limit := (public.setting_at('manualEntryLimit', wanted.posted_at) #>> '{}')::bigint;
+      if manual_limit is null then
+        raise exception 'The setting manualEntryLimit has no value';
+      end if;
+      if exists (
+        select from unnest(accounts, amounts) as new (account_id, amount)
+        join public.ledger_accounts a on a.id = new.account_id and a.owner_id is not null
+          and a.kind <> 'customer_discount'
+        where abs(new.amount) + (
+          select coalesce(sum(abs(l.amount)), 0)
+          from public.ledger_entries e join public.ledger_lines l on l.entry_id = e.id
+          where l.account_id = new.account_id
+            and e.kind in ('manual_adjustment', 'discount_granted', 'reversal') and e.maker_type = 'support'
+            and e.approver_id is null and e.maker_id = wanted.maker_id
+            and e.posted_at >= date_trunc('day', wanted.posted_at, 'Asia/Damascus')
+        ) > manual_limit
+      ) then
+        raise exception using errcode = 'NW001', message = 'second_person_required',
+          detail = 'Above the limit of one person for this account and day';
+      end if;
+    end if;
+
+    -- A conflict means that the same key, or another reversal, was saved a moment ago on accounts that
+    -- did not make us wait. The next round finds it.
+    insert into public.ledger_entries (
+      idempotency_key, position, kind, source_type, source_id, maker_type, maker_id, approver_id, reason,
+      used_values, reverses_entry_id, occurred_at, posted_at)
+    values (
+      wanted.idempotency_key, wanted.position, wanted.kind, wanted.source_type, wanted.source_id,
+      wanted.maker_type, wanted.maker_id, wanted.approver_id, wanted.reason, wanted.used_values,
+      wanted.reverses_entry_id, coalesce(wanted.occurred_at, wanted.posted_at), wanted.posted_at)
+    on conflict do nothing
+    returning id into new_id;
+    exit when found;
+  end loop;
+
+  insert into public.ledger_lines (entry_id, account_id, amount)
+  select new_id, l.account_id, l.amount from unnest(accounts, amounts) as l (account_id, amount);
+  update public.ledger_balances b set amount = b.amount + l.amount
+  from unnest(accounts, amounts) as l (account_id, amount) where b.account_id = l.account_id;
+  return new_id;
+end;
+$$;
+
+-- Whoever is gone has no discount when the transaction ends, and gets none afterwards.
+create function check_a_discount_of_the_gone() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if exists (
+    select from public.ledger_accounts a join public.ledger_balances b on b.account_id = a.id
+    join public.customers c on c.id = a.owner_id and c.gone_at is not null
+    where a.kind = 'customer_discount' and b.amount <> 0
+      and (tg_table_name = 'customers' and c.id = (to_jsonb(new) ->> 'id')::uuid
+        or tg_table_name = 'ledger_balances' and a.id = (to_jsonb(new) ->> 'account_id')::uuid)
+  ) then
+    raise exception 'Somebody who is gone has a discount' using errcode = 'check_violation',
+      constraint = 'customer_discount_of_the_gone';
+  end if;
+  return null;
+end
+$$;
+create constraint trigger customers_leave_no_discount after update on customers
+  deferrable initially deferred for each row when (old.gone_at is null and new.gone_at is not null)
+  execute function check_a_discount_of_the_gone();
+create constraint trigger ledger_balances_not_of_the_gone after insert or update on ledger_balances
+  deferrable initially deferred for each row when (new.amount < 0)
+  execute function check_a_discount_of_the_gone();
+
+-- What stands in the way of a deletion, the first of it, or null. The sheet and the deletion both ask here.
+create function what_blocks_a_deletion(app text, person uuid) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+  now constant timestamptz := clock_timestamp();
+  one record;
+  -- A customer may still complain about a ride of this captain until then (RIDE-37).
+  helped_until timestamptz;
+begin
+  select r.id, r.number into one from public.rides r
+    where case app when 'customer' then r.customer_id else r.captain_id end = person and r.ended_by is null limit 1;
+  if found then
+    return jsonb_build_object('reason', 'ride', 'rideId', one.id, 'ride', 'N-' || one.number);
+  end if;
+  if exists (select from public.alarms where side = app and person_id = person and state <> 'closed') then
+    return jsonb_build_object('reason', 'alarm');
+  end if;
+  if app = 'captain' then
+    select max(public.can_be_helped_until(o.ride_id)) into helped_until from public.ride_offers o
+      where o.captain_id = person and o.answer = 'accepted' and public.last_captain_of(o.ride_id) = person;
+    select h.id into one from public.cash_handovers h
+      where h.captain_id = person and public.handover_state(h.state, h.ends_at) = 'waiting' limit 1;
+    if found then return jsonb_build_object('reason', 'handover', 'caseId', one.id); end if;
+  end if;
+  select x.*, r.number as ride into one from public.complaints x join public.rides r on r.id = x.ride_id
+    where case app when 'customer' then x.customer_id else x.captain_id end = person and x.closed_at is null
+    order by x.due_at limit 1;
+  if found then
+    return jsonb_build_object('reason', 'complaint', 'caseId', one.id, 'case', 'S-' || one.number,
+      'rideId', one.ride_id, 'ride', 'N-' || one.ride, 'isMine', one.side = app, 'answerBy', one.due_at,
+      'canAnswer', one.side <> app and one.answer is null and coalesce(one.answer_until > now, false),
+      'from', case when helped_until > now then helped_until end);
+  end if;
+  if exists (
+    select from public.corrections c left join public.complaints x on x.id = c.complaint_id
+    where c.state = 'waiting' and case app when 'customer' then x.customer_id else c.captain_id end = person
+  ) or app = 'captain' and exists (
+    select from public.non_payment_reports where captain_id = person and state in ('sent', 'waiting')
+  ) then
+    return jsonb_build_object('reason', 'correction');
+  end if;
+  if helped_until > now then return jsonb_build_object('reason', 'recent_ride', 'from', helped_until); end if;
+  -- The other side of a ride has pressed the button, and nobody has closed it. We never tell this one so.
+  if exists (
+    select from public.alarms where side <> app and state <> 'closed'
+      and case app when 'customer' then customer_id else captain_id end = person
+  ) then
+    return jsonb_build_object('reason', 'recent_ride');
+  end if;
+  if app = 'captain' and public.refundable(person) > 0 then return jsonb_build_object('reason', 'balance'); end if;
+  return null;
+end
+$$;
+
+-- All of it or nothing. The server holds the rides, the work and the row of the person before it calls this.
+-- `mark` is the fingerprint of `known`, which the server has read without a lock.
+create function delete_account(app text, person uuid, known text, mark bytea) returns void
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare
+  now timestamptz;
+  blocked jsonb;
+  its_number text;
+  why text;
+  discount bigint;
+  own_names text[];
+  its_applications uuid[];
+begin
+  if app is null or app not in ('customer', 'captain') then raise exception 'Unknown app'; end if;
+  -- In the order of everybody: the rides, and then the person. Whoever holds a conversation waits for no person.
+  perform from public.rides where case app when 'customer' then customer_id else captain_id end = person
+    order by id for update;
+  if app = 'customer' then perform public.lock_customer(person); end if;
+  if app = 'customer' then
+    select number into its_number from public.customers where id = person and gone_at is null for update;
+  else
+    select number into its_number from public.captains where id = person and gone_at is null for update;
+  end if;
+  if not found then
+    raise exception 'signed_out' using errcode = 'NW001', detail = 'This account was deleted', hint = 'account_deleted';
+  end if;
+  -- They have changed the number at this moment. The server tries again.
+  if its_number <> known then
+    raise exception 'The number has changed' using errcode = 'serialization_failure';
+  end if;
+  blocked := public.what_blocks_a_deletion(app, person);
+  if blocked is not null then
+    raise exception 'deletion_blocked' using errcode = 'NW001', detail = 'Something has to end first',
+      hint = blocked ->> 'reason';
+  end if;
+  now := clock_timestamp();
+
+  -- The first date stays, however often somebody comes back and leaves again (D-079).
+  if app = 'customer' then
+    select reason into why from public.customer_suspensions
+      where customer_id = person and ended_at is null and (until is null or until > now);
+  else
+    select reason into why from public.suspensions where captain_id = person and ended_at is null
+      order by suspended_at limit 1;
+  end if;
+  if why is not null then
+    insert into public.suspended_numbers as s (fingerprint, app, reason, until)
+      values (mark, app, why, now + make_interval(days => public.number_setting('suspendedNumberDays')))
+      on conflict on constraint suspended_numbers_pkey do update set reason = excluded.reason, until = excluded.until
+        where s.until <= now;
+  end if;
+
+  if app = 'customer' then
+    update public.customers set gone_at = now, number = null, first_name = 'زبون سابق', last_name = '',
+      gender = null, birth_date = null where id = person;
+    discount := public.discount_of(person);
+    if discount > 0 then
+      perform public.post_ledger_entry(jsonb_build_object(
+        'idempotency_key', person, 'position', 1, 'kind', 'discount_lapsed', 'source_type', 'deletion',
+        'source_id', person, 'maker_type', 'system', 'used_values', '{}'::jsonb, 'lines', jsonb_build_array(
+          jsonb_build_object('kind', 'customer_discount', 'owner_id', person, 'amount', discount, 'currency', 'SYP'),
+          jsonb_build_object('kind', 'lapsed_discounts', 'owner_id', null, 'amount', -discount, 'currency', 'SYP'))));
+    end if;
+    -- The places of a ride stay, because the receipt of the captain shows them. What this customer called one does not.
+    select coalesce(array_agg(n), '{}') into own_names
+      from public.saved_places p cross join unnest(array[p.name, p.place_name]) as n
+      where p.customer_id = person and n is not null;
+    delete from public.ride_quotes q where q.customer_id = person
+      and not exists (select from public.rides where quote_id = q.id)
+      and not exists (select from public.ride_prices where quote_id = q.id);
+    update public.ride_quotes set
+        from_name = case when from_name <> all (own_names) then from_name end,
+        to_name = case when to_name <> all (own_names) then to_name end
+      where customer_id = person and (from_name = any (own_names) or to_name = any (own_names));
+    update public.rides set
+        note = null,
+        from_name = case when from_name <> all (own_names) then from_name end,
+        to_name = case when to_name <> all (own_names) then to_name end
+      where customer_id = person
+        and (note is not null or from_name = any (own_names) or to_name = any (own_names));
+    delete from public.share_links where ride_id in (select id from public.rides where customer_id = person);
+    update public.lost_items set words = public.words_of_the_gone() where customer_id = person;
+    delete from public.saved_places where customer_id = person;
+    delete from public.customer_photos where customer_id = person;
+    delete from public.customer_suspensions where customer_id = person;
+  else
+    perform public.take_off_work(person);
+    update public.captains set gone_at = now, number = null, first_name = 'كابتن سابق', last_name = '', model = '',
+      colour = '', plate = '' where id = person;
+    update public.rides set car_model = '', car_colour = '', car_plate = '' where captain_id = person;
+    update public.alarms set car_model = '', car_colour = '', car_plate = ''
+      where captain_id = person and car_plate is not null;
+    with recursive its (id, previous_id) as (
+      select id, previous_id from public.applications where captain_id = person or phone = its_number
+      union select a.id, a.previous_id from public.applications a join its on its.previous_id = a.id
+    ) select coalesce(array_agg(id), '{}') into its_applications from its;
+    delete from public.documents where captain_id = person or application_id = any (its_applications)
+      or car_change_id in (select id from public.car_changes where captain_id = person);
+    delete from public.car_changes where captain_id = person;
+    delete from public.photos where captain_id = person;
+    delete from public.phone_sessions where application_id = any (its_applications);
+    update public.applications set state = 'erased', captain_id = null, phone = null, first_name = null,
+        last_name = null, vehicle_type = null, model = null, colour = null, plate = null, is_own_car = null,
+        interview_note = null, reason = null, changed_at = now, version = version + 1
+      where id = any (its_applications) and state <> 'erased';
+    update public.appeals set words = public.words_of_the_gone(), picture = null
+      where suspension_id in (select id from public.suspensions where captain_id = person);
+    -- An agent who looked for the number, and only a hash of it stands there. Everybody can calculate that one.
+    delete from public.phone_requests where outcome ->> 'captainId' = person::text;
+  end if;
+
+  delete from public.alarm_places where alarm_id in (
+    select id from public.alarms where side = app and person_id = person);
+  update public.complaints set words = public.words_of_the_gone()
+    where side = app and words is not null
+      and case app when 'customer' then customer_id else captain_id end = person;
+  update public.complaints set answer = public.words_of_the_gone()
+    where side <> app and answer is not null
+      and case app when 'customer' then customer_id else captain_id end = person;
+  delete from public.messages m using public.conversations c where c.id = m.conversation_id
+    and case app when 'customer' then c.customer_id else c.captain_id end = person
+    and (m.writer_id = person or c.ride_id is null);
+  delete from public.conversations
+    where ride_id is null and case app when 'customer' then customer_id else captain_id end = person;
+  update public.signals set phone = null where person_id = person and phone is not null;
+  delete from public.phone_marks where coalesce(customer_id, captain_id) = person;
+  delete from public.phone_requests where person_id = person;
+  -- The phone that asked may not hear the answer. It asks again, and reads from its session that the account is gone.
+  delete from public.phone_sessions where coalesce(customer_id, captain_id) = person and ended_at is not null;
+  update public.phone_sessions set ended_at = now, ended_why = 'deleted'
+    where coalesce(customer_id, captain_id) = person;
+end
+$$;
+revoke all on function delete_account(text, uuid, text, bytea) from public;
+grant execute on function delete_account(text, uuid, text, bytea) to nawaina_server;
+
+-- What remains of a deletion by time: the kept numbers after their year, and the ended sessions after 30 days.
+create function erase_what_is_left_of_the_gone() returns integer
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare
+  erased integer;
+begin
+  delete from public.phone_sessions
+    where ended_why = 'deleted' and ended_at < clock_timestamp() - interval '30 days';
+  delete from public.suspended_numbers where until <= clock_timestamp();
+  get diagnostics erased = row_count;
+  return erased;
+end
+$$;
+revoke all on function erase_what_is_left_of_the_gone() from public;
+grant execute on function erase_what_is_left_of_the_gone() to nawaina_server;
+
 -- Without the clocks: the database writes those.
 grant select on signal_facts to nawaina_server;
 grant select, insert (fingerprint, customer_id, captain_id), update (last_seen) on phone_marks to nawaina_server;
@@ -568,3 +1268,5 @@ grant
   on customer_suspensions to nawaina_server;
 grant select, update (state, asked_by, reason, decided_by) on signals to nawaina_server;
 grant insert (signal_id) on warnings to nawaina_server;
+-- A mark is written by the deletion alone. The team takes one away when it gives the account back.
+grant select, delete on suspended_numbers to nawaina_server;

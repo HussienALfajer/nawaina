@@ -68,6 +68,12 @@ class KeptCustomer implements Kept {
   Uint8List? photo;
   String? photoVersion;
 
+  /// As the team wrote it. Without internet it still says why nothing can be ordered.
+  CustomerSuspension? suspension;
+
+  @override
+  bool get isSuspended => suspension != null;
+
   Home? home;
   List<Landmark> landmarks = const [];
   String? landmarksMark;
@@ -84,6 +90,7 @@ class KeptCustomer implements Kept {
   static const _ride = 'nawaina-ride';
   static const _order = 'nawaina-order';
   static const _photo = 'nawaina-photo';
+  static const _suspension = 'nawaina-suspension';
   static const _home = 'nawaina-home';
   static const _landmarks = 'nawaina-landmarks';
 
@@ -117,6 +124,11 @@ class KeptCustomer implements Kept {
         ..photoVersion = (json as Map)['version'] as String
         ..photo = base64Decode(json['picture'] as String);
     });
+    read(
+      _suspension,
+      mine[_suspension],
+      (json) => kept.suspension = CustomerSuspension.fromJson(json as Map<String, dynamic>),
+    );
     read(KeptAlarm.name, mine[KeptAlarm.name], kept.alarm.read);
     read(KeptWriting.name, mine[KeptWriting.name], kept.writing.take);
     read(KeptCases.name, mine[KeptCases.name], kept.cases.take);
@@ -140,6 +152,8 @@ class KeptCustomer implements Kept {
     ride == null ? null : {'ride': ride!.json, 'ahead': ahead.inMilliseconds, 'withdrew': withdrew},
   );
   Future<void> keepOrder(SentOrder? value) => _shelf.write(_order, (order = value)?.json);
+  Future<void> keepSuspension(CustomerSuspension? value) =>
+      _shelf.write(_suspension, (suspension = value)?.toJson());
   Future<void> keepPhoto(String? version, Uint8List? picture) {
     photo = picture;
     photoVersion = version;

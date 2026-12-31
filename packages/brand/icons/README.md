@@ -53,6 +53,7 @@ Solar has none that is right for Syria. They keep its square of 24 and its line 
 | File | Used for |
 | --- | --- |
 | `taxi.svg` | Taxi |
+| `delete.svg` | Both apps: delete the account (S-027) |
 | `seat.svg` | A seat |
 | `tour.svg` | Tours |
 | `umrah.svg` | Umrah |

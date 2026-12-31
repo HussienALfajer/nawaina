@@ -15,7 +15,7 @@ import { notFound, placeOf } from '../rides/ride.ts';
 import { NamedPlace, RidePlace, Words } from '../rides/shapes.ts';
 import { Codes } from './codes.ts';
 import { Name } from './name.ts';
-import { PhoneSessions } from './sessions.ts';
+import { PhoneSessions, signedOut } from './sessions.ts';
 import { BirthDate, Gender } from './sign-in.ts';
 
 /** Enough for everybody, and an end for somebody who would fill the database. */
@@ -84,6 +84,8 @@ async function aboutOf(db: Kysely<DB>, id: string): Promise<About> {
       .orderBy('id')
       .execute(),
   ]);
+  // Deleted since this request was let in.
+  if (!row.number) throw signedOut('account_deleted');
   return {
     firstName: row.first_name,
     lastName: row.last_name,

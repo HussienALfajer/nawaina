@@ -5,7 +5,7 @@ import { ApiExcludeEndpoint, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
-import { hidden } from '../captains/shapes.ts';
+import { fullName, hidden } from '../captains/shapes.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
@@ -278,14 +278,14 @@ async function alarmPage(db: Kysely<DB>, id: string, me: string): Promise<AlarmP
       : null,
     customer: row.customer_id
       ? {
-          name: `${row.customer_first} ${row.customer_last}`,
+          name: fullName(row.customer_first, row.customer_last),
           gender: row.gender as 'man' | 'woman',
           hiddenNumber: hidden(row.customer_number ?? ''),
         }
       : null,
     captain: row.captain_id
       ? {
-          name: `${row.captain_first} ${row.captain_last}`,
+          name: fullName(row.captain_first, row.captain_last),
           gender: null,
           hiddenNumber: hidden(row.captain_number ?? ''),
         }
@@ -640,14 +640,14 @@ export class AlarmPanelController {
       now: news.now,
       rides: rides.map((row) => ({
         ...{ id: row.id, number: numberOf(row.number), state: row.state as State },
-        customer: `${row.first_name} ${row.last_name}`,
-        captain: `${row.captain_first} ${row.captain_last}`,
+        customer: fullName(row.first_name, row.last_name),
+        captain: fullName(row.captain_first, row.captain_last),
         ...{ plate: row.car_plate ?? '', car: row.car_model ?? '', colour: row.car_colour ?? '' },
         ...{ from: { ...row.from, name: row.from_name }, to: { ...row.to, name: row.to_name } },
         ...{ place: row.place, placeAt: row.place_at?.toISOString() ?? null },
       })),
       captains: captains.map((row) => ({
-        ...{ id: row.id, name: `${row.first_name} ${row.last_name}` },
+        ...{ id: row.id, name: fullName(row.first_name, row.last_name) },
         ...{ plate: row.plate, car: row.model, colour: row.colour },
         ...{ place: row.place, placeAt: row.place_at?.toISOString() ?? null },
       })),

@@ -13,6 +13,7 @@ import 'customer/kept.dart';
 import 'customer/shell.dart';
 import 'generated/look.dart';
 import 'l10n/texts.dart';
+import 'leaving/gone_page.dart';
 import 'look_choice.dart';
 import 'personal_shelf.dart';
 import 'press_motion.dart';
@@ -61,6 +62,13 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
   SignedIn? _leaving;
   String? _said;
 
+  /// The account was deleted, and nobody has read so yet. Afterwards its page falls away.
+  ({bool wasSuspended})? _gone;
+  ({bool wasSuspended})? _goneFalls;
+
+  /// It stays the same page while it falls away, and does not arrive again.
+  final _gonePageKey = GlobalKey();
+
   /// The city is still over the page of the person.
   bool _isEntering = false;
 
@@ -84,7 +92,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
       if (status.isCompleted) setState(() => _isEntering = false);
     });
     _end.addStatusListener((status) {
-      if (status.isCompleted) setState(() => _leaving = null);
+      if (status.isCompleted) setState(() => _leaving = _goneFalls = null);
     });
     _push.addStatusListener((status) {
       if (status.isCompleted) setState(() {});
@@ -126,6 +134,8 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
         );
         if (now.name == asked.name && now.number == asked.number) return;
         _change(now);
+      case Refused(:final problem) when problem.reason == 'account_deleted':
+        _goAway(wasSuspended: _kept.isSuspended);
       case Refused(:final problem) when problem.code == 'signed_out':
         final texts = Texts.of(context);
         _leave(switch (problem.reason) {
@@ -199,6 +209,20 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
     _leave(null);
   }
 
+  void _goAway({required bool wasSuspended}) {
+    if (_person == null) return;
+    _gone = (wasSuspended: wasSuspended);
+    _leave(null);
+  }
+
+  void _readGone() {
+    setState(() {
+      _goneFalls = _gone;
+      _gone = null;
+    });
+    _fall();
+  }
+
   void _leave(String? said) {
     // What is still being written must not arrive after the storage was emptied.
     _forgotten = _kept.end().then((_) => KeptSignIn.forget());
@@ -224,7 +248,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
   void _fall() {
     if (MediaQuery.disableAnimationsOf(context)) {
       _end.value = 1;
-      _leaving = null;
+      _leaving = _goneFalls = null;
     } else {
       _end.forward(from: 0);
     }
@@ -258,6 +282,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
         isLeaving: isLeaving,
         onSignedOut: () => unawaited(_ask()),
         onSignOut: _signOut,
+        onGone: _goAway,
       );
     }
     return CustomerShell(
@@ -272,8 +297,16 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
       onPerson: _change,
       onSignedOut: () => unawaited(_ask()),
       onSignOut: _signOut,
+      onGone: _goAway,
     );
   }
+
+  Widget _gonePage(({bool wasSuspended}) how) => GonePage(
+    key: _gonePageKey,
+    isCustomer: widget.app == MobileApp.customer,
+    wasSuspended: how.wasSuspended,
+    onDone: _readGone,
+  );
 
   /// Always the same widgets around a page, whether it moves or not: otherwise it would be built anew.
   Widget _stepsForward({required Key key, required bool isComing, required Widget child}) => AnimatedBuilder(
@@ -315,7 +348,9 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
             isComing: true,
             child: _home(person, isLeaving: false),
           ),
-        if (person == null || _isEntering || _push.isAnimating)
+        if (_gone case final gone? when person == null)
+          _stepsForward(key: const ValueKey('gone'), isComing: true, child: _gonePage(gone))
+        else if (person == null || _isEntering || _push.isAnimating)
           _stepsForward(
             key: ValueKey('sign-in $_round'),
             isComing: false,
@@ -327,7 +362,7 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
               onJoining: _enterJoining,
             ),
           ),
-        if (leaving != null)
+        if (leaving != null || _goneFalls != null)
           AnimatedBuilder(
             animation: _end,
             builder: (context, page) {
@@ -339,7 +374,11 @@ class _GateState extends State<Gate> with TickerProviderStateMixin, WidgetsBindi
                 child: page,
               );
             },
-            child: IgnorePointer(child: ExcludeSemantics(child: _home(leaving, isLeaving: true))),
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: leaving == null ? _gonePage(_goneFalls!) : _home(leaving, isLeaving: true),
+              ),
+            ),
           ),
       ],
     );

@@ -52,9 +52,16 @@ Approved by the owner on 2026-12-31, when the slice began:
 ## Notes
 
 - Acceptance tests first: `d40da8d`. Corrected since: `act` in `packages/test-environment/acceptance/rides.ts` threw away the reason with which a captain gives a ride back, so the test of «a dangerous area does not count» sent none. No expectation changed.
+- Corrected since, second one: in `apps/server/acceptance/leaving/captain.test.ts` a captain who left and asks for a code hears 403 `not_a_captain` while joining is closed, like every other number that belongs to no captain. The test expected a code. No criterion changed.
 - Two parts that work, in this order: signals and suspension, then deletion. Commit and review them one after the other.
 - The thresholds are proposals. Each needs an invented story in the test data, one above and one below.
 - If calls (S-025) come later than this slice, they bring their own tables into the deletion; the test of AC-7 finds them if that is forgotten.
+- A race that only a cold server showed, about once in four starts: a message to the team that met the deletion was refused by the database, and the server answered 500, because this one place did not expect a refusal. The common filter now understands every refusal of the database (`refusedByDatabase`).
+- An alarm of the other side that is still open blocks a deletion too, but the phone reads only «something about your last ride»: nobody learns from us that the other one pressed.
+- What the person wrote in a complaint, about a lost thing or in an appeal becomes «حُذف النص مع الحساب.», because the row with its decision stays. Messages are removed, so their numbers have gaps.
+- The phone's own name (`phoneId`) is asked for when the app starts, and nobody waits for it. A phone that never answered would otherwise have kept somebody from signing in.
+- The sheet that asks for the consent again was not drawn. It stands over the first page alone, once each time the app starts, never during a ride.
+- For trying: `pnpm play` makes three accounts on one phone, which is a signal, two on another, which is none, and a suspended customer. The other patterns have their stories in the tests alone.
 - Closes the row of S-009 in the [backlog](../backlog.md).
 - Before the first real person, L-09 has to confirm what stays.
 

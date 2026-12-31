@@ -151,7 +151,7 @@ export class CustomerFileController {
         join
           .onRef('s.customer_id', '=', 'c.id')
           .on('s.ended_at', 'is', null)
-          .on(sql<boolean>`s.until is null or s.until > clock_timestamp()`),
+          .on(sql<boolean>`(s.until is null or s.until > clock_timestamp())`),
       )
       .leftJoin('staff as p', 'p.id', 's.suspended_by')
       .leftJoin('conversations as t', (join) =>

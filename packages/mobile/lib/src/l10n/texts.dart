@@ -3148,6 +3148,12 @@ abstract class Texts {
   /// **'أمس'**
   String get yesterday;
 
+  /// No description provided for @dateAndTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'{date}، الساعة {time}'**
+  String dateAndTime(String date, String time);
+
   /// No description provided for @dayAndTime.
   ///
   /// In ar, this message translates to:

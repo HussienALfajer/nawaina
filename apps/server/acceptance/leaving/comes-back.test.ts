@@ -5,6 +5,7 @@ import { comesBack, deleteAccount, leavingOf, rowsWith } from '@nawaina/test-env
 import { ask, codeFor, inventedNumber } from '@nawaina/test-environment/phones';
 import { good, newCaptain, order, orderNow, quoteFor } from '@nawaina/test-environment/rides';
 import {
+  customerAt,
   DAY,
   letItLook,
   letTheWorldAge,
@@ -46,6 +47,9 @@ test('AC-12 the same number within a year is suspended with the old reason, anot
   });
   const other = await comesBack(nawaina, inventedNumber());
   expect(await suspensionAt(nawaina, other)).toBeNull();
+  // The team reads it in the file of this person, and in nobody else's.
+  expect((await customerAt(nawaina, support, back)).suspension).toMatchObject({ reason: REASON, by: null });
+  expect((await customerAt(nawaina, support, other)).suspension).toBeNull();
   await orderNow(nawaina, other);
   // The team can give the account back, and then it stays so, also after another deletion.
   await restoreCustomer(nawaina, support, back);

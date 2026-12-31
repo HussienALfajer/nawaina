@@ -584,6 +584,8 @@
   "@rideOf": { "placeholders": { "when": { "type": "String" } } },
   "today": "اليوم",
   "yesterday": "أمس",
+  "dateAndTime": "{date}، الساعة {time}",
+  "@dateAndTime": { "placeholders": { "date": { "type": "String" }, "time": { "type": "String" } } },
   "dayAndTime": "{day} {time}",
   "@dayAndTime": { "placeholders": { "day": { "type": "String" }, "time": { "type": "String" } } },
   "weekday": "{day, select, d1{الاثنين} d2{الثلاثاء} d3{الأربعاء} d4{الخميس} d5{الجمعة} d6{السبت} d7{الأحد} other{}}",

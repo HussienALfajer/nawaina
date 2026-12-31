@@ -1,5 +1,5 @@
 import { type CustomerFile, readCustomer, restoreCustomer, suspendCustomer } from '@nawaina/api-client';
-import { amount, Button, Icon, Nothing, Sheet, useOnline } from '@nawaina/web';
+import { amount, Button, dayAndMonth, Icon, Nothing, Sheet, syrianDate, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useState } from 'react';
 import { goTo } from './address.ts';
 import { CustomerState } from './CustomersPage.tsx';
@@ -130,7 +130,12 @@ function One({ customer, mayAnswer, again, onEnded }: OneProps) {
             {suspension.by ? (
               `${suspension.by}، ${when(suspension.at, today)}`
             ) : (
-              <Text id="cameBackSuspended" values={{ until: whichDay(suspension.until ?? now, today) }} />
+              <Text
+                id="cameBackSuspended"
+                values={{
+                  until: dayAndMonth(syrianDate(new Date(suspension.until ?? now)), { withYear: true }),
+                }}
+              />
             )}
           </Pair>
           <Pair name={<Text id="whatCustomerRead" />}>

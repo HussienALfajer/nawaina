@@ -237,7 +237,7 @@ String _until(Texts texts, DateTime moment, DateTime now) =>
     syrianDay(texts, moment, now) == texts.today ||
         syrianDay(texts, moment.subtract(_aDay), now) == texts.today
     ? syrianDeadline(texts, moment, now)
-    : '${syrianDate(texts, moment)}، ${texts.atHour(syrianTime(moment))}';
+    : texts.dateAndTime(syrianDate(texts, moment), syrianTime(moment));
 const _aDay = Duration(days: 1);
 
 (String, String?) _ofComplaint(

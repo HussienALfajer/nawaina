@@ -1823,6 +1823,11 @@ class TextsAr extends Texts {
   String get yesterday => 'أمس';
 
   @override
+  String dateAndTime(String date, String time) {
+    return '$date، الساعة $time';
+  }
+
+  @override
   String dayAndTime(String day, String time) {
     return '$day $time';
   }

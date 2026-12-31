@@ -2218,6 +2218,7 @@ export type AdminRideCaptain = {
      * Only its last three digits: «+963 ••• ••• 123».
      */
     hiddenNumber: string;
+    id: string;
     vehicleType: 'taxi' | 'private';
     model: string;
     colour: string;
@@ -2339,6 +2340,10 @@ export type ShownNumber = {
 
 export type NewPassedOn = {
     words: string;
+    /**
+     * Whose words these are: of the captain of the ride when they were begun.
+     */
+    captainId: string;
 };
 
 export type SharedLink = {

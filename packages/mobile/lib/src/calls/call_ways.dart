@@ -8,6 +8,7 @@ import '../customer/pieces.dart' show Say;
 import '../l10n/texts.dart';
 import '../sheet.dart';
 import 'call_keeper.dart';
+import 'call_phone.dart';
 
 /// Calls the other one. Where that is not possible, a sheet says why and offers the way that is left.
 Future<void> callOther(BuildContext context, WhoCalls who, {required VoidCallback onWrite}) async {
@@ -115,3 +116,31 @@ class _GoesOnReturnState extends State<_GoesOnReturn> with WidgetsBindingObserve
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
+
+/// How a call stands, in a few words, and whether that is bad and comes from the network. On the page of the call and on
+/// the line that stands above an open alarm.
+(String?, bool, bool) howItStands(Texts texts, WhoCalls who, CallStage stage, CallSound sound) =>
+    switch (stage) {
+      CallStage.calling => (who.calls.ringsThere ? texts.callRingsThere : texts.callGoesOut, false, false),
+      CallStage.coming => (who.calls.from == null ? null : texts.callMeetsAt(who.calls.from!), false, false),
+      CallStage.talking => switch (sound) {
+        CallSound.weak => (texts.callWeak, true, true),
+        CallSound.gone => (texts.callConnectsAgain, true, true),
+        CallSound.connecting when who.calls.waitsForVoice => (texts.callVoiceComes, false, false),
+        CallSound.connecting || CallSound.clear => (null, false, false),
+      },
+      CallStage.over => (texts.callEnded, false, false),
+      CallStage.noAnswer => (texts.callNoAnswer, true, false),
+      CallStage.notReached => (texts.callNotReached(who.calls.name), true, false),
+      CallStage.cut => (texts.callCut, true, false),
+    };
+
+/// What the person can do about it, or has to know.
+String? whatItMeans(Texts texts, WhoCalls who, CallStage stage) => switch (stage) {
+  CallStage.calling => who.isCustomer ? texts.callHidesFromCaptain : texts.callHidesFromCustomer,
+  CallStage.noAnswer => texts.callNoAnswerWhat,
+  CallStage.notReached => texts.callNotReachedWhat,
+  CallStage.cut => texts.callCutWhat,
+  CallStage.over when who.calls.wasOrdinaryCall => texts.callEndedByOrdinary,
+  CallStage.coming || CallStage.talking || CallStage.over => null,
+};

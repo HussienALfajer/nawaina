@@ -5479,6 +5479,15 @@ class TextsAr extends Texts {
   String get callGoesOut => 'جارٍ الاتصال…';
 
   @override
+  String get callRingsThere => 'يرن الآن…';
+
+  @override
+  String get callVoiceComes => 'جارٍ توصيل الصوت…';
+
+  @override
+  String get callEndedByOrdinary => 'وردت مكالمة هاتفية عادية.';
+
+  @override
   String get callWeak => 'الاتصال ضعيف';
 
   @override
@@ -5488,9 +5497,7 @@ class TextsAr extends Texts {
   String get callNoAnswer => 'لا يوجد رد';
 
   @override
-  String callNoAnswerWhat(String name) {
-    return 'ستظهر مكالمة فائتة عند $name.';
-  }
+  String get callNoAnswerWhat => 'أعد الاتصال بعد قليل أو أرسل رسالة.';
 
   @override
   String callNotReached(String name) {

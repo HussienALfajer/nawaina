@@ -8,6 +8,8 @@ import 'package:nawaina_api_client/nawaina_api_client.dart'
 
 import '../amount.dart';
 import '../api.dart';
+import '../calls/call_button.dart';
+import '../calls/call_keeper.dart';
 import '../calls/call_page.dart';
 import '../calls/call_ways.dart';
 import '../cases/complain_page.dart';
@@ -630,17 +632,36 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (isOn == _wasCalling) return;
     _wasCalling = isOn;
     if (isOn) FocusManager.instance.primaryFocus?.unfocus();
-    if (!_asksHelp) _closeSheets();
+    if (!_asksHelp && !_showsHelp) _closeSheets();
+  }
+
+  /// The page of an alarm is never covered, and the call has a line above it.
+  Widget? _callOverAlarm() => !_showsHelp || _session.calls.stage == null
+      ? null
+      : CallStrip(
+          _session,
+          ask: (what) => unawaited(showHindrance(context, _session, what, onWrite: _writeInstead)),
+        );
+
+  /// From the page of the alarm, which goes behind its red line: the conversation would stay hidden below it.
+  void _writeInstead() {
+    if (_session.calls.stage == CallStage.coming) _session.calls.refuse();
+    _leaveHelp();
+    _openTalk();
   }
 
   bool _wasCalling = false;
   bool _asksHelp = false;
   void _call() => unawaited(callOther(context, _session, onWrite: _openTalk));
 
-  void _openTalk() => setState(() {
-    _talks = true;
-    _talksIn = _session.ride?.chat?.id;
-  });
+  void _openTalk() {
+    _session.calls.seeMissed();
+    setState(() {
+      _talks = true;
+      _talksIn = _session.ride?.chat?.id;
+    });
+  }
+
   void _closeTalk() => setState(() {
     FocusManager.instance.primaryFocus?.unfocus();
     _talks = false;
@@ -1001,13 +1022,14 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final texts = Texts.of(context);
     final (id, page, hasBar) = _page(context);
     final banner = hasBar ? _banner(context, texts) : null;
+    final isCalled = _session.calls.stage != null && !_showsHelp;
     final isOnRide = id == 'searching' || id == 'ride' || id == 'pin:ride';
     final bottom = MediaQuery.paddingOf(context).bottom;
     return PopScope(
-      canPop: _session.calls.stage == null && (id == 'home:home' || id == 'home:stopped') || widget.isLeaving,
+      canPop: !isCalled && (id == 'home:home' || id == 'home:stopped') || widget.isLeaving,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (_session.calls.stage != null) {
+        if (isCalled) {
           _session.calls.closePage();
         } else if (id == 'sos') {
           _leaveHelp();
@@ -1035,7 +1057,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             UnderHelp(
               strip: _session.alarm.isOpen && !_showsHelp
                   ? HelpStrip(_session.alarm, onOpen: () => setState(() => _showsHelp = true))
-                  : null,
+                  : _callOverAlarm(),
               child: Turning(at: id, turn: _turn, child: page),
             ),
             if (banner != null)
@@ -1066,7 +1088,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
                 newsAt: _session.writing.team.hasNews ? CustomerTab.help.index : null,
               ),
             ),
-            CallCover(_session, onWrite: _openTalk),
+            CallCover(_session, onWrite: _openTalk, isHeld: _showsHelp),
           ],
         ),
       ),

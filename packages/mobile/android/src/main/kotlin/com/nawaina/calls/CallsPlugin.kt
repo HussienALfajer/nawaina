@@ -70,11 +70,12 @@ class CallsPlugin :
             "openSettings" -> openSettings()
             "ring" -> {
                 ringer.ring(words("title"), words("text"), isInFront)
+                needsScreen = true
                 overLock(true)
             }
             "stopRinging" -> {
                 ringer.quiet()
-                if (!isTalking) overLock(false)
+                if (!isTalking) letScreenGo()
             }
             "begin" -> begin(words("title"), words("text"), isSo("isLoud"))
             "setLoud" -> sounds.choose(isSo("isLoud"))
@@ -87,6 +88,9 @@ class CallsPlugin :
 
     private fun begin(title: String, text: String, isLoud: Boolean) {
         isTalking = true
+        // Whoever answered on the locked phone goes on talking there, and hangs up there.
+        needsScreen = true
+        overLock(true)
         CallService.start(context, title, text)
         sounds.begin(isLoud)
         // The buttons at the side change how loud the other one is.
@@ -99,6 +103,11 @@ class CallsPlugin :
         sounds.end()
         CallService.stop(context)
         screen?.volumeControlStream = AudioManager.USE_DEFAULT_STREAM_TYPE
+        letScreenGo()
+    }
+
+    private fun letScreenGo() {
+        needsScreen = false
         overLock(false)
     }
 
@@ -184,7 +193,12 @@ class CallsPlugin :
     override fun onReattachedToActivityForConfigChanges(shown: ActivityPluginBinding) = onAttachedToActivity(shown)
     override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
 
-    private companion object {
-        const val QUESTION = 4731
+    companion object {
+        private const val QUESTION = 4731
+
+        /** A call rings or runs, and its page stays in front of the lock. Whoever else uses that switch looks here. */
+        @JvmStatic
+        var needsScreen = false
+            private set
     }
 }

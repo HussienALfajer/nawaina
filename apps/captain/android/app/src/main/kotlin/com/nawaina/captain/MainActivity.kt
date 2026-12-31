@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.view.WindowManager
+import com.nawaina.calls.CallsPlugin
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -59,7 +60,7 @@ class MainActivity : FlutterActivity() {
     override fun onStop() {
         super.onStop()
         // From the next time on the lock of the phone stands before it again.
-        if (!WorkPhone.isRinging) overLock(false)
+        if (!WorkPhone.isRinging && !CallsPlugin.needsScreen) overLock(false)
     }
 
     override fun onDestroy() {

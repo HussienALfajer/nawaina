@@ -520,6 +520,7 @@ export interface NonPaymentReports {
 }
 
 export interface PassedOn {
+  captain_id: string;
   id: Generated<string>;
   made_at: Generated<Timestamp>;
   ride_id: string;

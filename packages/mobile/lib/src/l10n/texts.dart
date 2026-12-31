@@ -8968,6 +8968,24 @@ abstract class Texts {
   /// **'جارٍ الاتصال…'**
   String get callGoesOut;
 
+  /// No description provided for @callRingsThere.
+  ///
+  /// In ar, this message translates to:
+  /// **'يرن الآن…'**
+  String get callRingsThere;
+
+  /// No description provided for @callVoiceComes.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ توصيل الصوت…'**
+  String get callVoiceComes;
+
+  /// No description provided for @callEndedByOrdinary.
+  ///
+  /// In ar, this message translates to:
+  /// **'وردت مكالمة هاتفية عادية.'**
+  String get callEndedByOrdinary;
+
   /// No description provided for @callWeak.
   ///
   /// In ar, this message translates to:
@@ -8989,8 +9007,8 @@ abstract class Texts {
   /// No description provided for @callNoAnswerWhat.
   ///
   /// In ar, this message translates to:
-  /// **'ستظهر مكالمة فائتة عند {name}.'**
-  String callNoAnswerWhat(String name);
+  /// **'أعد الاتصال بعد قليل أو أرسل رسالة.'**
+  String get callNoAnswerWhat;
 
   /// No description provided for @callNotReached.
   ///

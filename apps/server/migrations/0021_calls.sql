@@ -58,10 +58,12 @@ create table call_signals (
 );
 create sequence call_signals_number owned by call_signals.number;
 
--- The conversation decides who may call whom, and until when. While it is held here it does not close.
+-- The conversation decides who may call whom, and until when. While it is held here it does not close. The ride comes
+-- first, as in every step of a ride: the other way round, a call and a cancellation would wait for each other.
 create function check_a_new_call() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 begin
+  perform from public.rides where id = new.ride_id for key share;
   perform from public.conversations where ride_id = new.ride_id and customer_id = new.customer_id
     and captain_id = new.captain_id and closed_at is null for share;
   if not found then
@@ -172,17 +174,20 @@ create trigger conversations_end_their_call after update of closed_at on convers
 create table passed_on (
   id uuid primary key default uuidv7(),
   ride_id uuid not null references rides,
+  -- Whose words these are too: a ride that was given back has another captain later.
+  captain_id uuid not null references captains,
   staff_id uuid not null references staff,
   words text not null constraint passed_on_words check (length(words) between 1 and 300 and words ~ '\S'),
   made_at timestamptz not null default clock_timestamp()
 );
 create index passed_on_of_a_ride on passed_on (ride_id, made_at);
+create index passed_on_of_a_captain on passed_on (captain_id);
 
 create function refuse_to_change_what_was_passed_on() returns trigger
 language plpgsql set search_path = '' as $$
 begin
   if tg_op = 'UPDATE' and exists (
-    select from public.rides r, unnest(array[r.customer_id, r.captain_id]) as person
+    select from public.rides r, unnest(array[r.customer_id, old.captain_id]) as person
       where r.id = old.ride_id and public.is_emptying(to_jsonb(old), to_jsonb(new), person, '{words}')
   ) then return new; end if;
   raise exception 'What was passed on stays as it was written' using errcode = 'insufficient_privilege';
@@ -198,7 +203,7 @@ create trigger calls_not_of_the_gone before insert on calls for each row
 create trigger passed_on_not_of_the_gone before insert on passed_on for each row
   execute function refuse_who_is_gone('(select customer_id from public.rides where id = $1.ride_id)', 'by others');
 create trigger passed_on_not_of_a_captain_who_is_gone before insert on passed_on for each row
-  execute function refuse_who_is_gone('(select captain_id from public.rides where id = $1.ride_id)', 'by others');
+  execute function refuse_who_is_gone('$1.captain_id', 'by others');
 
 -- As in 0020, with what the team passed on. Of a call only times are kept, like of the ride it belongs to.
 create or replace function delete_account(app text, person uuid, known text, mark bytea) returns void
@@ -322,8 +327,9 @@ begin
   delete from public.conversations
     where ride_id is null and case app when 'customer' then customer_id else captain_id end = person;
   -- The team writes in its own words what the two said to each other.
-  update public.passed_on set words = public.words_of_the_gone() where ride_id in (
-    select id from public.rides where case app when 'customer' then customer_id else captain_id end = person);
+  update public.passed_on set words = public.words_of_the_gone() where case app
+    when 'customer' then ride_id in (select id from public.rides where customer_id = person)
+    else captain_id = person end;
   update public.signals set phone = null where person_id = person and phone is not null;
   delete from public.phone_marks where coalesce(customer_id, captain_id) = person;
   -- An old code opened an old session. Sent once more, it may not open the account that comes after this one.
@@ -344,4 +350,4 @@ revoke all on function check_a_new_call(), tell_about_a_call(), number_a_signal(
 grant select, insert (ride_id, customer_id, captain_id, caller), update (rang_at, answered_at, how)
   on calls to nawaina_server;
 grant select, insert (call_id, side, round, kind, text) on call_signals to nawaina_server;
-grant select, insert (ride_id, staff_id, words) on passed_on to nawaina_server;
+grant select, insert (ride_id, captain_id, staff_id, words) on passed_on to nawaina_server;

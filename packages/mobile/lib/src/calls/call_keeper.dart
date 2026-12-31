@@ -20,6 +20,9 @@ enum CallStage {
   /// The other one calls.
   coming,
   talking,
+
+  /// They talked, and it is over. The page says so for a moment and leaves by itself.
+  over,
   noAnswer,
   notReached,
 
@@ -85,6 +88,12 @@ class CallKeeper implements CallListener {
   static const _again = Duration(seconds: 1);
   static const _tellsAgain = Duration(seconds: 3);
 
+  /// So long the page says that a call is over.
+  static const _reads = Duration(seconds: 2);
+
+  /// The voice mostly comes with the answer. Only where it takes longer the page says that it is on its way.
+  static const _soon = Duration(milliseconds: 1200);
+
   /// So long a press on `callThem` tries. After that the phone has no internet, whatever it shows.
   static const _tries = Duration(seconds: 10);
 
@@ -115,7 +124,17 @@ class CallKeeper implements CallListener {
   bool isAnswering = false;
 
   /// This phone calls, talks or rings.
-  bool get isOn => stage != null && !stage!.isFailed;
+  bool get isOn => stage == CallStage.calling || stage == CallStage.coming || stage == CallStage.talking;
+
+  /// The other phone says that it rings there.
+  bool get ringsThere => stage == CallStage.calling && _call?.rangAt != null;
+
+  /// They can talk, and nothing is heard yet.
+  bool get waitsForVoice => stage == CallStage.talking && sound == CallSound.connecting && _isLate;
+
+  /// How long they talked in the call that is just over, and whether an ordinary one ended it.
+  Duration? lasted;
+  bool wasOrdinaryCall = false;
 
   /// Since when they talk, by the clock of the server. Null until the server has heard of the answer.
   DateTime? get talksSince => stage == CallStage.talking ? _call?.answeredAt : null;
@@ -126,16 +145,27 @@ class CallKeeper implements CallListener {
   /// Whether calling leads anywhere at all.
   bool get isPossible => _canCall;
 
-  /// Somebody called, and nobody answered here. Gone with the next call.
+  /// Somebody called, and nobody answered here. Gone with the next call, and once the person has seen it.
   DateTime? get missedAt => switch (_call) {
-    RideCall(isMine: false, endedAt: _?, :final startedAt, :final how)
-        when !isOn && const {'no_answer', 'not_reachable', 'withdrawn'}.contains(how?.toJson()) =>
+    RideCall(:final id, isMine: false, endedAt: _?, :final startedAt, :final how)
+        when !isOn &&
+            id != _seen &&
+            const {'no_answer', 'not_reachable', 'withdrawn'}.contains(how?.toJson()) =>
       startedAt,
     _ => null,
   };
 
+  /// The missed call that the person has put away, or answered with a message.
+  String? _seen;
+  void seeMissed() {
+    if (missedAt == null) return;
+    _seen = _call!.id;
+    onChanged();
+  }
+
   CallLine? _line;
   String? _lineOf;
+  bool _isLate = false;
   bool _isSpeaking = false;
   bool _isRingingBack = false;
   int _heardTo = 0;
@@ -145,6 +175,8 @@ class CallKeeper implements CallListener {
 
   Timer? _ringEnds;
   Timer? _goneEnds;
+  Timer? _late;
+  Timer? _pageEnds;
   Timer? _asking;
   bool _isAsking = false;
 
@@ -271,6 +303,10 @@ class CallKeeper implements CallListener {
   void _speak() {
     if (_isSpeaking) return;
     _isSpeaking = true;
+    _late = Timer(_soon, () {
+      _isLate = true;
+      onChanged();
+    });
     _line?.speak();
   }
 
@@ -279,12 +315,24 @@ class CallKeeper implements CallListener {
     if (!_over.add(now.id) || !wasHere) return;
     _start = null;
     _hangUp();
-    stage = switch (now.how?.toJson()) {
+    final how = now.how?.toJson();
+    stage = switch (how) {
       'no_answer' when now.isMine => CallStage.noAnswer,
       'not_reachable' when now.isMine => CallStage.notReached,
       'lost' => CallStage.cut,
       _ => null,
     };
+    if (now.answeredAt != null && stage == null) _sayItIsOver(isOrdinaryCall: how == 'phone_call');
+  }
+
+  /// Whoever looks at the page again reads that nothing has failed, and that they pressed nothing by mistake.
+  void _sayItIsOver({required bool isOrdinaryCall}) {
+    wasOrdinaryCall = isOrdinaryCall;
+    final since = _call?.answeredAt;
+    lasted = since == null ? null : (_call?.endedAt ?? _now()).difference(since);
+    stage = CallStage.over;
+    _pageEnds?.cancel();
+    _pageEnds = Timer(_reads, closePage);
   }
 
   // --- the line
@@ -292,9 +340,12 @@ class CallKeeper implements CallListener {
   void _open(RideCall now) {
     _hangUp();
     final relay = now.relay;
-    isMuted = false;
     sound = CallSound.connecting;
-    way = isCustomer ? CallWay.ear : CallWay.loudspeaker;
+    // Whoever calls sees the buttons from the first moment, and what they pressed since then counts.
+    if (!now.isMine) {
+      isMuted = false;
+      way = _firstWay;
+    }
     _lineOf = now.id;
     _line = _phone.open(
       CallSetUp(
@@ -303,20 +354,25 @@ class CallKeeper implements CallListener {
         username: relay?.username ?? '',
         password: relay?.password ?? '',
         isCaller: now.isMine,
-        // The hands of a captain belong to the wheel.
-        isLoud: !isCustomer,
+        isLoud: way == CallWay.loudspeaker,
         title: _texts.callOverNawaina,
         text: name,
       ),
       _Ear(this, now.id),
     );
+    if (isMuted) _line!.mute(isMuted: true);
     final left = now.ringsUntil.difference(_now()) + _grace;
     // A clock that is wrong by more than that would let it ring for ever.
     _ringEnds = Timer(left > const Duration(minutes: 2) ? const Duration(minutes: 2) : left, _ringingIsOver);
   }
 
+  /// The hands of a captain belong to the wheel.
+  CallWay get _firstWay => isCustomer ? CallWay.ear : CallWay.loudspeaker;
+
   void _hangUp() {
     _ringEnds?.cancel();
+    _late?.cancel();
+    _isLate = false;
     _goneEnds?.cancel();
     _goneEnds = null;
     if (stage == CallStage.coming) _phone.stopRinging();
@@ -328,14 +384,17 @@ class CallKeeper implements CallListener {
   void _ringingIsOver() {
     final on = _call;
     if (_isEnded || on == null || !isOn || on.answeredAt != null) return;
+    // They pressed `takeCall`, and the server never said that it heard of it.
+    final hasAnswered = stage == CallStage.talking;
     _over.add(on.id);
     _hangUp();
-    if (on.isMine) _tellEnd(on.id, 'done');
-    stage = !on.isMine
-        ? null
-        : on.rangAt == null
-        ? CallStage.cut
-        : CallStage.noAnswer;
+    if (on.isMine || hasAnswered) _tellEnd(on.id, hasAnswered ? 'lost' : 'done');
+    stage = switch (on) {
+      _ when hasAnswered => CallStage.cut,
+      RideCall(isMine: false) => null,
+      RideCall(rangAt: null) => CallStage.cut,
+      _ => CallStage.noAnswer,
+    };
     onChanged();
   }
 
@@ -366,10 +425,15 @@ class CallKeeper implements CallListener {
     // While it rings the person chooses which of the two to take.
     if (stage == CallStage.coming) return;
     _close('phone_call', null);
+    _sayItIsOver(isOrdinaryCall: true);
+    onChanged();
   }
 
   @override
   void onSay(int round, String kind, String text) => unawaited(_say(_lineOf!, round, kind, text));
+
+  /// Without an answer, or with one that only says that our server cannot at the moment, the same is asked again.
+  static bool _isPassing(Answer<Object?> answer) => answer is Failed<Object?> && isPassing(answer);
 
   /// Until it has arrived, or the call is over. Several leave at once: each second counts, and the server puts them in
   /// their order.
@@ -377,7 +441,7 @@ class CallKeeper implements CallListener {
     final key = const Uuid().v4();
     while (!_isEnded && _lineOf == id) {
       final answer = _heard(await _api.signalInCall(id, round, kind, text, key: key));
-      if (answer is! NotReachable) return;
+      if (!_isPassing(answer)) return;
       await Future<void>.delayed(_again);
     }
   }
@@ -385,7 +449,7 @@ class CallKeeper implements CallListener {
   Future<void> _sayItRings(String id) async {
     final key = const Uuid().v4();
     while (!_isEnded && _lineOf == id && stage == CallStage.coming) {
-      if (_heard(await _api.callRings(id, key: key)) is! NotReachable) return;
+      if (!_isPassing(_heard(await _api.callRings(id, key: key)))) return;
       await Future<void>.delayed(_again);
     }
   }
@@ -410,8 +474,9 @@ class CallKeeper implements CallListener {
       return CallHindrance.microphone;
     }
     sound = CallSound.connecting;
-    way = isCustomer ? CallWay.ear : CallWay.loudspeaker;
+    way = _firstWay;
     isMuted = false;
+    _pageEnds?.cancel();
     stage = CallStage.calling;
     onChanged();
     // The last call has to be over there too, or this one is refused.
@@ -432,26 +497,28 @@ class CallKeeper implements CallListener {
           _over.add(value.id);
           _tellEnd(value.id, 'done');
           return null;
-        case Refused(:final problem):
-          if (_start != start) return null;
-          _start = null;
-          if (stage == CallStage.calling) stage = null;
-          onChanged();
-          // The other one was faster, or the ride ended: the next state shows it.
-          if (const {'call_running', 'chat_closed', 'not_found'}.contains(problem.code)) {
-            await _ask();
-            return null;
-          }
-          return CallHindrance.toTeam;
-        case NotReachable():
+        case final Failed<RideCall> failed when isPassing(failed):
           if (_start != start) return null;
           if (clock.now().difference(since) >= _tries) {
             _start = null;
             stage = null;
             onChanged();
-            return CallHindrance.offline;
+            // The internet is there when our server says itself that it cannot.
+            return failed is NotReachable ? CallHindrance.offline : CallHindrance.toTeam;
           }
           await Future<void>.delayed(_again);
+        case final Failed<RideCall> failed:
+          if (_start != start) return null;
+          _start = null;
+          if (stage == CallStage.calling) stage = null;
+          onChanged();
+          // The other one was faster, or the ride ended: the next state shows it.
+          if (failed case Refused(:final problem)
+              when const {'call_running', 'chat_closed', 'not_found'}.contains(problem.code)) {
+            await _ask();
+            return null;
+          }
+          return CallHindrance.toTeam;
       }
     }
     return null;
@@ -481,7 +548,9 @@ class CallKeeper implements CallListener {
           if (_lineOf == on.id) _take(value);
           onChanged();
           return null;
-        case Refused():
+        case final Failed<RideCall> failed when isPassing(failed):
+          await Future<void>.delayed(_again);
+        case Failed():
           // Too late: the other one has given up.
           if (_lineOf != on.id) return null;
           _over.add(on.id);
@@ -490,8 +559,6 @@ class CallKeeper implements CallListener {
           onChanged();
           await _ask();
           return null;
-        case NotReachable():
-          await Future<void>.delayed(_again);
       }
     }
     return null;
@@ -511,7 +578,8 @@ class CallKeeper implements CallListener {
 
   /// The person has read how it ended.
   void closePage() {
-    if (!(stage?.isFailed ?? false)) return;
+    if (stage == null || isOn) return;
+    _pageEnds?.cancel();
     stage = null;
     onChanged();
   }
@@ -563,7 +631,7 @@ class CallKeeper implements CallListener {
         how == null ? await _api.refuseCall(id, key: key) : await _api.endCall(id, how, key: key),
       );
       if (_isEnded) return;
-      if (answer is NotReachable) {
+      if (_isPassing(answer)) {
         _delivers = Timer(_tellsAgain, () => unawaited(_deliver()));
         return;
       }
@@ -596,6 +664,7 @@ class CallKeeper implements CallListener {
     stage = null;
     _asking?.cancel();
     _delivers?.cancel();
+    _pageEnds?.cancel();
   }
 }
 

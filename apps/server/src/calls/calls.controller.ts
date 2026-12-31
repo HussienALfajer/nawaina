@@ -7,6 +7,7 @@ import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { PhoneSessions } from '../phone/sessions.ts';
 import { idIn, OneRide } from '../rides/customer.controller.ts';
 import { Bearer, ForPhones } from '../rides/person.ts';
+import { noChat } from '../writing/chats.ts';
 import type { PhonePerson } from '../writing/who.ts';
 import { whoAsksAboutARide } from '../writing/who.ts';
 import { Calls, over } from './calls.ts';
@@ -149,13 +150,16 @@ export class CallsController {
     await this.#calls.signal({ key, who }, idIn(id), signal);
   }
 
-  async #show({ side }: PhonePerson, rideId: string): Promise<RideCall> {
-    const { call } = await this.#database
+  /** A request that is repeated does nothing again, so whether the ride is still theirs is looked at here. */
+  async #show({ id, side }: PhonePerson, rideId: string): Promise<RideCall> {
+    const ride = await this.#database
       .selectFrom('rides as r')
       .select(callOf(side).as('call'))
       .where('r.id', '=', rideId)
-      .executeTakeFirstOrThrow();
-    const shown = callFor(call, side);
+      .where(side === 'customer' ? 'r.customer_id' : 'r.captain_id', '=', id)
+      .executeTakeFirst();
+    if (!ride) throw noChat();
+    const shown = callFor(ride.call, side);
     // The captain has left the ride at this very moment.
     if (!shown) throw over();
     return shown;

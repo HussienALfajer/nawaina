@@ -19,8 +19,11 @@ import 'call_ways.dart';
 
 /// Grows over every page as long as there is a call, or its end has not been read.
 class CallCover extends StatefulWidget {
-  const CallCover(this.who, {required this.onWrite, super.key});
+  const CallCover(this.who, {required this.onWrite, this.isHeld = false, super.key});
   final WhoCalls who;
+
+  /// Something lies in front that nobody may cover: the page of an alarm.
+  final bool isHeld;
 
   /// Opens the conversation of the ride.
   final VoidCallback onWrite;
@@ -35,6 +38,8 @@ class _CallCoverState extends State<CallCover> with SingleTickerProviderStateMix
         ..addStatusListener((status) {
           if (status.isDismissed && mounted) setState(() => _last = null);
         });
+
+  CallStage? get _stage => widget.isHeld ? null : widget.who.calls.stage;
 
   /// The page as it was last, while it leaves.
   Widget? _last;
@@ -52,8 +57,16 @@ class _CallCoverState extends State<CallCover> with SingleTickerProviderStateMix
     _follow();
   }
 
+  /// Also from a sheet: a page that still stands there would hide the conversation.
+  void _write() {
+    final calls = widget.who.calls;
+    if (calls.stage == CallStage.coming) calls.refuse();
+    calls.closePage();
+    widget.onWrite();
+  }
+
   void _follow() {
-    final stage = widget.who.calls.stage;
+    final stage = _stage;
     if ((stage == null) == (_before == null)) {
       _before = stage;
       return;
@@ -78,7 +91,7 @@ class _CallCoverState extends State<CallCover> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final WhoCalls(:calls) = widget.who;
-    if (calls.stage case final stage?) {
+    if (_stage case final stage?) {
       _last = _CallPage(
         who: widget.who,
         stage: stage,
@@ -87,14 +100,14 @@ class _CallCoverState extends State<CallCover> with SingleTickerProviderStateMix
         isMuted: calls.isMuted,
         isAnswering: calls.isAnswering,
         since: calls.talksSince,
-        onWrite: widget.onWrite,
+        onWrite: _write,
         // The sheets look like those of the other pages.
-        ask: (what) => unawaited(showHindrance(context, widget.who, what, onWrite: widget.onWrite)),
+        ask: (what) => unawaited(showHindrance(context, widget.who, what, onWrite: _write)),
       );
     }
     final page = _last;
     if (page == null) return const SizedBox.shrink();
-    final isLeaving = calls.stage == null;
+    final isLeaving = _stage == null;
     return IgnorePointer(
       ignoring: isLeaving,
       child: ExcludeSemantics(
@@ -167,13 +180,6 @@ class _CallPage extends StatelessWidget {
     if (await who.calls.begin() case final what?) ask(what);
   }
 
-  void _write() {
-    final calls = who.calls;
-    if (stage == CallStage.coming) calls.refuse();
-    calls.closePage();
-    onWrite();
-  }
-
   @override
   Widget build(BuildContext context) {
     // Dark by day too: it is read beside the ear and at night in a car.
@@ -205,6 +211,11 @@ class _CallPage extends StatelessWidget {
         ? _failed(context, texts)
         : stage == CallStage.coming
         ? _coming(texts)
+        : stage == CallStage.over
+        // They keep their place for the moment, so that nothing moves.
+        ? ExcludeSemantics(
+            child: IgnorePointer(child: Opacity(opacity: .4, child: _talking(texts))),
+          )
         : _talking(texts);
     // Large letters need the room for the words. Then what can be done after a call stands below them.
     final scrolls = isLarge && stage.isFailed;
@@ -233,14 +244,15 @@ class _CallPage extends StatelessWidget {
                       if (!isLarge || !isHuge && !stage.isFailed)
                         _face(isSmall: isLowScreen(context) && (isLarge || stage.isFailed)),
                       _words(context, texts),
-                      if (scrolls) foot,
+                      if (scrolls) _others(context, texts),
                     ],
                   ),
                 ),
               ),
             ),
           ),
-          if (!scrolls) foot,
+          // What helps first is there without looking for it.
+          if (scrolls) ?_first(texts) else foot,
         ],
       ),
     );
@@ -250,7 +262,7 @@ class _CallPage extends StatelessWidget {
       Driving.style(context, LookType.text).copyWith(color: _day.onDarkSoft);
 
   String _kind(Texts texts) => switch (stage) {
-    CallStage.calling || CallStage.talking => texts.callOverNawaina,
+    CallStage.calling || CallStage.talking || CallStage.over => texts.callOverNawaina,
     CallStage.coming => who.isCustomer ? texts.captainCalls : texts.customerCalls,
     CallStage.cut => texts.callEnded,
     CallStage.noAnswer || CallStage.notReached => texts.callFailed,
@@ -262,7 +274,7 @@ class _CallPage extends StatelessWidget {
     final face = Face(name: who.calls.name, size: isSmall ? 72 : LookSize.callFace);
     return _Rings(
       isOn: stage == CallStage.calling || stage == CallStage.coming,
-      child: stage.isFailed || _isGone
+      child: stage.isFailed || stage == CallStage.over || _isGone
           ? Opacity(
               opacity: .55,
               child: ColorFiltered(
@@ -281,25 +293,8 @@ class _CallPage extends StatelessWidget {
 
   Widget _words(BuildContext context, Texts texts) {
     final name = who.calls.name;
-    final (line, isBad, isOfNet) = switch (stage) {
-      CallStage.calling => (texts.callGoesOut, false, false),
-      CallStage.coming => (who.calls.from == null ? null : texts.callMeetsAt(who.calls.from!), false, false),
-      CallStage.talking => switch (sound) {
-        CallSound.weak => (texts.callWeak, true, true),
-        CallSound.gone => (texts.callConnectsAgain, true, true),
-        CallSound.connecting || CallSound.clear => (null, false, false),
-      },
-      CallStage.noAnswer => (texts.callNoAnswer, true, false),
-      CallStage.notReached => (texts.callNotReached(name), true, false),
-      CallStage.cut => (texts.callCut, true, false),
-    };
-    final more = switch (stage) {
-      CallStage.calling => who.isCustomer ? texts.callHidesFromCaptain : texts.callHidesFromCustomer,
-      CallStage.noAnswer => texts.callNoAnswerWhat(name),
-      CallStage.notReached => texts.callNotReachedWhat,
-      CallStage.cut => texts.callCutWhat,
-      CallStage.coming || CallStage.talking => null,
-    };
+    final (line, isBad, isOfNet) = howItStands(texts, who, stage, sound);
+    final more = whatItMeans(texts, who, stage);
     return ConstrainedBox(
       // The same height while it rings and while they talk, so that the name does not jump with the answer.
       constraints: BoxConstraints(minHeight: stage.isFailed || hasLargeText(context) ? 0 : 150),
@@ -311,6 +306,8 @@ class _CallPage extends StatelessWidget {
             textAlign: TextAlign.center,
             style: LookType.screenTitle.copyWith(color: _day.onDark),
           ),
+          if (who.calls.lasted case final lasted? when stage == CallStage.over)
+            Text(clockOf(lasted), style: Driving.style(context, LookType.text).copyWith(color: _day.onDark)),
           if (stage == CallStage.talking)
             EverySecond(
               builder: (context) => Text(
@@ -368,7 +365,7 @@ class _CallPage extends StatelessWidget {
       isLaidDown: true,
       onPress: who.calls.refuse,
     ),
-    _Round(icon: LookIcons.messages, word: texts.messageInstead, onPress: _write),
+    _Round(icon: LookIcons.messages, word: texts.messageInstead, onPress: onWrite),
     _Round(
       icon: LookIcons.call,
       word: texts.takeCall,
@@ -381,19 +378,34 @@ class _CallPage extends StatelessWidget {
   Widget _failed(BuildContext context, Texts texts) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: LookSpace.close,
+    children: [?_first(texts), _others(context, texts)],
+  );
+
+  /// Whoever was not reached would not be reached a moment later either.
+  bool get _canAgain => stage != CallStage.notReached;
+
+  Widget? _first(Texts texts) {
+    if (_canAgain) return Button(text: texts.callAgain, calls: true, onPress: () => unawaited(_again()));
+    final phone = who.teamPhone;
+    return phone == null ? null : _team(texts, phone);
+  }
+
+  Widget _team(Texts texts, String phone) =>
+      Button(text: texts.callTeam, kind: ButtonKind.call, onPress: () => unawaited(dial(phone)));
+
+  Widget _others(BuildContext context, Texts texts) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: LookSpace.close,
     children: [
-      // Whoever was not reached would not be reached a moment later either.
-      if (stage != CallStage.notReached)
-        Button(text: texts.callAgain, calls: true, onPress: () => unawaited(_again())),
       if (who.teamPhone case final phone?) ...[
-        Button(text: texts.callTeam, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
+        if (_canAgain) _team(texts, phone),
         Text(texts.teamPassesOn(who.calls.name), textAlign: TextAlign.center, style: _soft(context)),
       ],
       Wrap(
         alignment: WrapAlignment.spaceEvenly,
         spacing: LookSpace.edge,
         children: [
-          UnderlinedAction(texts.writeInstead, colour: _day.onDark, onPress: _write),
+          UnderlinedAction(texts.writeInstead, colour: _day.onDark, onPress: onWrite),
           UnderlinedAction(texts.closeCall, colour: _day.onDark, onPress: who.calls.closePage),
         ],
       ),

@@ -241,7 +241,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
       canCall: ride?.canCall ?? false,
       call: ride?.call,
       name: ride?.name,
-      from: ride?.stage == RideStage.accepted ? placeText(_texts, ride!.from) : null,
+      // A place without a name would say nothing.
+      from: ride?.stage == RideStage.accepted ? ride!.from.name : null,
     );
     // Also in the middle of a sentence of the way.
     if (calls.isOn && !wasCalling) unawaited(phone.hush());

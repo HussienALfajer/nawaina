@@ -22,7 +22,7 @@ export function describe(text: string): string | null {
     }
     return null;
   };
-  const sound = find(/^m=audio \d{1,5} UDP\/TLS\/RTP\/SAVPF ((?:\d{1,3} ?)+)$/);
+  const sound = find(/^m=audio \d{1,5} UDP\/TLS\/RTP\/SAVPF (\d{1,3}(?: \d{1,3})*) ?$/);
   const opus = find(/^a=rtpmap:(\d{1,3}) opus\/48000\/2$/i);
   const user = find(/^a=ice-ufrag:([A-Za-z0-9+/]{4,32})$/);
   const password = find(/^a=ice-pwd:([A-Za-z0-9+/]{22,64})$/);

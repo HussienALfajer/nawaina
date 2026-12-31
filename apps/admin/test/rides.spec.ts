@@ -105,7 +105,13 @@ const STOPPED: AdminRide = {
   marks: ['code_wrong_offline', 'place_unsure', 'reason_disputed', 'a_later_one'],
   customer: { name: 'هدى المجرّبة', hiddenNumber: '+963 ••• ••• 123' },
   captain: {
-    ...{ name: 'أحمد المجرّب', hiddenNumber: '+963 ••• ••• 456', vehicleType: 'taxi', model: 'كيا ريو' },
+    ...{
+      id: idOf(2),
+      name: 'أحمد المجرّب',
+      hiddenNumber: '+963 ••• ••• 456',
+      vehicleType: 'taxi',
+      model: 'كيا ريو',
+    },
     ...{ colour: 'أصفر', plate: 'حلب 123456', position: null, positionAt: null },
   },
   ...{ lastCall: null, passedOn: [] },

@@ -105,6 +105,7 @@ const AdminRide = z
     marks: z.array(z.string()).describe('What should be looked at. More are added later.'),
     customer: AdminPerson.meta({ id: 'AdminRideCustomer' }),
     captain: AdminPerson.extend({
+      id: z.uuid(),
       vehicleType: VehicleType,
       model: z.string(),
       colour: z.string(),
@@ -184,7 +185,12 @@ type AdminRide = z.infer<typeof AdminRide>;
 
 const Whose = z.object({ whose: z.enum(['customer', 'captain']) }).meta({ id: 'WhoseNumber' });
 type Whose = z.infer<typeof Whose>;
-const NewPassedOn = z.object({ words: Paragraph(300) }).meta({ id: 'NewPassedOn' });
+const NewPassedOn = z
+  .object({
+    words: Paragraph(300),
+    captainId: z.uuid().describe('Whose words these are: of the captain of the ride when they were begun.'),
+  })
+  .meta({ id: 'NewPassedOn' });
 type NewPassedOn = z.infer<typeof NewPassedOn>;
 export const ShownNumber = z.object({ number: z.string() }).meta({ id: 'ShownNumber' });
 export type ShownNumber = z.infer<typeof ShownNumber>;
@@ -419,6 +425,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
         },
         captain: ride.captain_id
           ? {
+              id: ride.captain_id,
               name: fullName(ride.captain_first, ride.captain_last),
               hiddenNumber: hidden(ride.captain_number ?? ''),
               vehicleType: ride.car as AdminRide['vehicleType'],
@@ -552,7 +559,7 @@ export class RideAdminController {
     );
     return { number };
   }
-  /** Also a moment after the end: whoever wrote while it ended does not lose the words. */
+  /** Also after the end, or when the captain gave it back: whoever wrote meanwhile does not lose the words. */
   @Post(':id/passed-on')
   @HttpCode(204)
   @StaffOnly('readRides')
@@ -567,18 +574,22 @@ export class RideAdminController {
     @IdempotencyKey() key: string,
     @Staff() person: Person,
     @Param('id') id: string,
-    @Body({ schema: NewPassedOn }) { words }: NewPassedOn,
+    @Body({ schema: NewPassedOn }) { words, captainId }: NewPassedOn,
   ): Promise<void> {
-    const ride = await this.#database
-      .selectFrom('rides')
+    const between = await this.#database
+      .selectFrom('conversations')
       .select('captain_id')
-      .where('id', '=', idIn(id))
+      .where('ride_id', '=', idIn(id))
+      .where('captain_id', '=', captainId)
       .executeTakeFirst();
-    if (!ride?.captain_id) throw notFound();
+    if (!between) throw notFound();
     // The words go with the account of either of them, so the request keeps only their hash.
-    const asked = { passedOn: id, words: createHash('sha256').update(words).digest('hex') };
+    const asked = { passedOn: id, captainId, words: createHash('sha256').update(words).digest('hex') };
     await once(this.#database, { key, staffId: person.id, asked }, async (trx) => {
-      await trx.insertInto('passed_on').values({ ride_id: id, staff_id: person.id, words }).execute();
+      await trx
+        .insertInto('passed_on')
+        .values({ ride_id: id, captain_id: captainId, staff_id: person.id, words })
+        .execute();
       return {};
     });
   }

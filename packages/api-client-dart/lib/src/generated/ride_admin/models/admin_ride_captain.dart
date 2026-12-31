@@ -9,6 +9,7 @@ class AdminRideCaptain {
 
     /// Only its last three digits: «+963 ••• ••• 123».
     required this.hiddenNumber,
+    required this.id,
     required this.vehicleType,
     required this.model,
     required this.colour,
@@ -30,6 +31,7 @@ class AdminRideCaptain {
     return AdminRideCaptain(
       name: json["name"] as String,
       hiddenNumber: json["hiddenNumber"] as String,
+      id: json["id"] as String,
       vehicleType: AdminRideCaptain2VehicleType.fromJson(json["vehicleType"]),
       model: json["model"] as String,
       colour: json["colour"] as String,
@@ -54,6 +56,8 @@ class AdminRideCaptain {
   /// Only its last three digits: «+963 ••• ••• 123».
   final String hiddenNumber;
 
+  final String id;
+
   final AdminRideCaptain2VehicleType vehicleType;
 
   final String model;
@@ -70,6 +74,7 @@ class AdminRideCaptain {
   static const _knownKeys = <String>{
     "name",
     "hiddenNumber",
+    "id",
     "vehicleType",
     "model",
     "colour",
@@ -85,6 +90,7 @@ class AdminRideCaptain {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "name": this.name,
     "hiddenNumber": this.hiddenNumber,
+    "id": this.id,
     "vehicleType": this.vehicleType.toJson(),
     "model": this.model,
     "colour": this.colour,

@@ -17,7 +17,7 @@ import {
   platformOf,
   SDK_MISSING,
 } from './mobile.mjs';
-import { root } from './run.mjs';
+import { output, root } from './run.mjs';
 
 function stop(problem) {
   console.error(`✗ ${problem}`);
@@ -109,6 +109,11 @@ try {
   await adb(serial, ['install', '-r', file]);
   // The server listens on this computer only. The cable carries the same address to the phone.
   await adb(serial, ['reverse', `tcp:${port}`, `tcp:${port}`]);
+  // The relay of the calls has another port each time, and only Docker knows it.
+  const relay = await output('docker', ['compose', 'port', 'relay', '3478']).catch(() => '');
+  const relayPort = /^127\.0\.0\.1:(\d+)$/m.exec(relay)?.[1];
+  if (relayPort) await adb(serial, ['reverse', `tcp:${relayPort}`, `tcp:${relayPort}`]);
+  else if (app !== PIECES) console.log('Calls inside the app will not connect: the relay does not run.');
   await adb(serial, ['shell', 'am', 'force-stop', id]);
   await adb(serial, ['shell', 'am', 'start', '-W', '-n', `${id}/com.nawaina.${folder}.MainActivity`]);
 } catch (error) {

@@ -85,6 +85,9 @@ class _RealLine implements CallLine {
   bool _isMuted = false;
   bool _speaks = false;
 
+  /// The voice of this phone goes over the line.
+  bool _isHeard = false;
+
   /// Each start of the connection has a number. The caller counts.
   int _round = 0;
   int _describedRound = 0;
@@ -245,15 +248,20 @@ class _RealLine implements CallLine {
     _speaks = true;
     _health.begin();
     _begin();
-    _then(() async {
-      final voice = _voice = await navigator.mediaDevices.getUserMedia({
-        'audio': {'echoCancellation': true, 'noiseSuppression': true, 'autoGainControl': true},
-        'video': false,
-      });
-      await Helper.setMicrophoneMuteMode(MicrophoneMuteMode.inputMixer);
-      await _quieten();
-      await _sender?.replaceTrack(voice.getAudioTracks().first);
+    _then(_openMicrophone);
+  }
+
+  /// Another app may still hold it for a moment. The beat asks again until it is open, or the call would be silent.
+  Future<void> _openMicrophone() async {
+    if (_isHeard) return;
+    final voice = _voice ??= await navigator.mediaDevices.getUserMedia({
+      'audio': {'echoCancellation': true, 'noiseSuppression': true, 'autoGainControl': true},
+      'video': false,
     });
+    await _quieten();
+    // Without one the answer to the offer puts it there.
+    await _sender?.replaceTrack(voice.getAudioTracks().first);
+    _isHeard = true;
   }
 
   @override
@@ -266,6 +274,12 @@ class _RealLine implements CallLine {
   /// off sends nothing at all, which looks over there like a network that is gone.
   Future<void> _quieten() async {
     var isSilence = false;
+    try {
+      await Helper.setMicrophoneMuteMode(MicrophoneMuteMode.inputMixer);
+    } on Object catch (error) {
+      // Then it mutes in the way of the phone.
+      debugPrint('The way to mute was not set: ${error.runtimeType}');
+    }
     try {
       await Helper.setMicrophoneMuted(_isMuted);
       isSilence = await Helper.isMicrophoneMuted();
@@ -289,6 +303,7 @@ class _RealLine implements CallLine {
     if (_isClosed || _peer == null) return;
     _waited += 1;
     if (!_isConnected) _tryAgain();
+    if (_speaks && !_isHeard) _then(_openMicrophone);
     if (_speaks) _then(_listen);
   }
 

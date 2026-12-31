@@ -3,11 +3,15 @@
 class NewPassedOn {
   const NewPassedOn({
     required this.words,
+
+    /// Whose words these are: of the captain of the ride when they were begun.
+    required this.captainId,
     this.additionalProperties = const {},
   });
 
   factory NewPassedOn.fromJson(Map<String, Object?> json) => NewPassedOn(
     words: json["words"] as String,
+    captainId: json["captainId"] as String,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -16,7 +20,10 @@ class NewPassedOn {
 
   final String words;
 
-  static const _knownKeys = <String>{"words"};
+  /// Whose words these are: of the captain of the ride when they were begun.
+  final String captainId;
+
+  static const _knownKeys = <String>{"words", "captainId"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -24,5 +31,6 @@ class NewPassedOn {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "words": this.words,
+    "captainId": this.captainId,
   };
 }

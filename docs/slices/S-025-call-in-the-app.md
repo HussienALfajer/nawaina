@@ -15,17 +15,17 @@ Customer and captain talk without seeing a number, also on a weak network. When 
 ## Acceptance criteria
 
 - [x] AC-1: **First, before the rest is built:** a call between two real phones over mobile internet in Syria, heard by two people, with the delay and the sound that was filled in measured. If it cannot be understood, the slice stops there and the owner decides; «اتصل» then leads to the team.
-- [ ] AC-2: Given two phones, they talk through our relay alone; no message to either phone holds the number or internet address of the other.
-- [ ] AC-3: Given the weak network of the trial (300 ms, 8% lost, 64 kbit/s), less than 15% of the sound is filled in over a minute.
-- [ ] AC-4: Given a network that is gone for 8 seconds, the call goes on by itself; given 25 seconds, it has ended on both phones and offers «اتصل بفريق نوينا».
-- [ ] AC-5: Given the other phone without an open app, the caller reads it within 3 seconds. Given a refused call, the caller reads «لا يوجد رد». Given no answer, the ringing ends after 45 seconds and the other one reads who called.
-- [ ] AC-6: Given both who call at the same moment, there is one call. Given a third person or a ride that is over, a call is refused.
-- [ ] AC-7: Given the end of a call, what is kept is who, when, how long and how it ended, and the messages of its set-up are gone. No file and no table holds sound.
-- [ ] AC-8: Given a muted voice, the other side hears nothing and the call goes on. The captain's call starts on the loudspeaker, the customer's at the ear, and a headset wins over both.
-- [ ] AC-9: Given a refused microphone, an ordinary call that comes in, a headset, a dark screen: each has its words or goes on.
-- [ ] AC-10: Given a password of the relay from an ended call, after an hour it opens nothing; one that is valid reaches no other address than the relay's own.
-- [ ] AC-11: Given `callsOpen` off, no phone offers a call and «اتصل» leads to the team. In the panel the team writes down what it passed on, and it stays with the ride.
-- [ ] AC-12: Every screen of the drawings for this, by day and night, on a small phone with the largest text.
+- [x] AC-2: Given two phones, they talk through our relay alone; no message to either phone holds the number or internet address of the other. *(`calls.test.ts` (the live messages and the ride of both phones read for numbers and addresses), `voice.test.ts` (two browsers and the real relay))*
+- [x] AC-3: Given the weak network of the trial (300 ms, 8% lost, 64 kbit/s), less than 15% of the sound is filled in over a minute. *(`voice.test.ts`: a minute on that network. What a person hears of it was heard in AC-1, and is heard again in the walk)*
+- [x] AC-4: Given a network that is gone for 8 seconds, the call goes on by itself; given 25 seconds, it has ended on both phones and offers «اتصل بفريق نوينا». *(`voice.test.ts`, `line_health_test.dart`, `calls_test.dart`, and both apps on two emulators)*
+- [x] AC-5: Given the other phone without an open app, the caller reads it within 3 seconds. Given a refused call, the caller reads «لا يوجد رد». Given no answer, the ringing ends after 45 seconds and the other one reads who called. *(`calls.test.ts`, `calls_test.dart`, and both apps on two emulators)*
+- [x] AC-6: Given both who call at the same moment, there is one call. Given a third person or a ride that is over, a call is refused. *(`calls.test.ts` (both at once, twelve times; a stranger; a captain who gave the ride back, also with a request sent again), `calls_test.dart`)*
+- [x] AC-7: Given the end of a call, what is kept is who, when, how long and how it ended, and the messages of its set-up are gone. No file and no table holds sound. *(`calls.test.ts`; `captain.test.ts` of the deletion for what the team passed on)*
+- [ ] AC-8: Given a muted voice, the other side hears nothing and the call goes on. The captain's call starts on the loudspeaker, the customer's at the ear, and a headset wins over both. *Tested: `calls_test.dart`, and muting on two emulators. Open: the ear, the headsets and that nothing is heard, in the walk.*
+- [ ] AC-9: Given a refused microphone, an ordinary call that comes in, a headset, a dark screen: each has its words or goes on. *Tested: `calls_test.dart`, and on an emulator the dark and the locked screen and an ordinary call. Open: a headset and real phones, in the walk.*
+- [x] AC-10: Given a password of the relay from an ended call, after an hour it opens nothing; one that is valid reaches no other address than the relay's own. *(`calls.test.ts`, `voice.test.ts` against the real relay)*
+- [x] AC-11: Given `callsOpen` off, no phone offers a call and «اتصل» leads to the team. In the panel the team writes down what it passed on, and it stays with the ride. *(`calls.test.ts`, `calls.spec.ts`, `calls_test.dart`)*
+- [x] AC-12: Every screen of the drawings for this, by day and night, on a small phone with the largest text. *(`calls_test.dart`, `films_calls_test.dart`, `calls.spec.ts`; every picture was looked at)*
 
 ## The list for the phone
 
@@ -34,8 +34,8 @@ The phone is used in this slice alone (D-083). The lines of the slices before it
 | From | What to do, and what has to be seen | Waits for it |
 | --- | --- | --- |
 | S-025 | The call between two phones over mobile internet in Syria, before the rest of this slice is built | AC-1 here |
-| S-025 | A call in both directions between the two apps, on two phones, over mobile internet: how long until the first word, and how late the voice is. The customer's call starts at the ear and the screen goes dark there; the captain's starts on the loudspeaker. Put a headset in and take it out, with a cable and with Bluetooth, before and during the call. No echo with both on the loudspeaker | AC-8: the ear, the headsets |
-| S-025 | The captain's app behind another one and the phone locked and dark: it rings, shakes and shows who calls; on silent it only shakes. Answer from there. Lock the screen while talking, and the talk goes on | AC-9 |
+| S-025 | A call in both directions between the two apps, on two phones, over mobile internet: how long until the first word, and how late the voice is. The customer's call starts at the ear and the screen goes dark there; the captain's starts on the loudspeaker. Put a headset in and take it out, with a cable and with Bluetooth, before and during the call. Mute one side: the other hears nothing, and the call goes on. No echo with both on the loudspeaker | AC-8: the ear, the headsets, muting |
+| S-025 | The captain's app behind another one and the phone locked and dark: it rings, shakes and shows who calls; on silent it only shakes. Answer from there without unlocking: the page of the call stays, and «إنهاء» works there. Lock the screen while talking, and the talk goes on | AC-9 |
 | S-025 | An ordinary call that comes in while the two talk: it is taken, and the page of our call closes on both. Refuse the microphone, call, allow it in the settings and come back | AC-9 |
 | S-025 | From Wi-Fi to mobile internet in the middle of a sentence, and a lift or a cellar for some seconds | nothing, AC-4 is proved with two emulators |
 | S-025 | The same first line on an iPhone. Nobody has run a call there yet | AC-8, AC-9 on the iPhone |
@@ -63,6 +63,10 @@ The phone is used in this slice alone (D-083). The lines of the slices before it
 
 - **The acceptance tests** were committed before the code: `21ad4d7`.
 - **Corrected in them afterwards:** a call was expected above the question whether somebody is in danger. It rings behind it now, as the arrival and a message stay behind it, because whoever calls may be the danger. The walk over the pages showed the sheet of the team where that without internet was meant, and it goes through the pages of the captain too.
+- **Corrected after the review:** after «لا يوجد رد» the test expected «ستظهر مكالمة فائتة عند أحمد.». That is untrue when the other one refused, and the caller is not told which of the two it was. It is «أعد الاتصال بعد قليل أو أرسل رسالة.» now, on the page and in the test. The tests of an ordinary call that ends ours, and of the pages, know the words «انتهت المكالمة», which are new, like «يرن الآن…», «جارٍ توصيل الصوت…» and «وردت مكالمة هاتفية عادية.»: the page left without a word before. The drawing the owner approved has the old sentence, so the owner is told of all five. No criterion changed and none lets more through.
+- **A call during an open alarm** has a line above the page of the alarm, with «رفض» and «رد», and says there how the call stands. The page of the call never covers the alarm, and the button of the police stays within reach; with the largest text what to tell them is a little further down meanwhile.
+- **The packets are 40 ms long**, not 60 as the trial had it. The spec says so and why.
+- **Before a test of the server in a session, build it** (`pnpm --filter @nawaina/server build`): `pnpm generate` builds into a folder of its own, and a test then runs against the code of before. One run failed here for that reason alone.
 - **Tried with both apps on two emulators and a network between them and the relay** that can be changed during the call: see "Measured in the apps" below. An emulator has no earpiece, so the customer hears the loudspeaker there. Two apps on one phone cannot both have the microphone.
 - `CallEnd` has no name of its own in the API: the generator of the Dart client cannot read a named list of words that may be null.
 - `pnpm start` runs the relay too, with a new secret each time. For an emulator give `RELAY_PORT` and `RELAY_URL=turn:10.0.2.2:<port>`.
@@ -85,6 +89,8 @@ Both apps on two emulators (Android 13) with our relay, 2026-12-31. The times ar
 | Refused; nobody answers | «لا يوجد رد»; after 46 s |
 | The app behind another one, and the phone dark | it rings, the screen comes on, and dark during the talk changes nothing |
 | An ordinary call that is taken | ours ends as `phone_call` |
+| The captain's phone locked with a code and dark | it rings above the lock, «رد» keeps the page of the call there, dark and awake again changes nothing, and after «إنهاء» the lock stands in front again |
+| One side hangs up | the other one reads «انتهت المكالمة» with the length for 2 s, and is back at the ride |
 
 Two faults were found this way that no test had shown. A muted phone sent nothing at all, because the library stops the microphone with the track, and the other one read a lost network and would have ended the call after 20 seconds: `RealPhone` now mutes the microphone and sends silence. While the line was made anew the page said for some seconds that all was well (`line_health_test.dart` holds it now).
 

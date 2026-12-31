@@ -53,7 +53,8 @@ jobs:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.run), 'server')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # It took 13 to more than 15 minutes with S-026. The limit is for a test that hangs, not for a slow computer.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

@@ -16,6 +16,7 @@ import {
   listedCase,
   readWarning,
   refunded,
+  takeBack,
   warn,
 } from '@nawaina/test-environment/complaints';
 import { statementOf } from '@nawaina/test-environment/corrections';
@@ -26,6 +27,7 @@ import {
   good,
   type Json,
   listen,
+  newCaptain,
   newCustomer,
   orderNow,
   rideIn,
@@ -193,6 +195,36 @@ test('AC-8 RIDE-33 the page of a complaint shows the ride, both sides, what came
   });
   const second = await complained(nawaina, next.customer, next.rideId, { paid: 200_00 });
   expect(await complaintAt(nawaina, support, second.id)).toMatchObject({ before: 1 });
+});
+
+test('AC-8 a customer who claims to have paid more again and again is seen, whoever the captain was', async () => {
+  const { nawaina, support } = world;
+  const customer = await newCustomer(nawaina);
+  const seen: unknown[] = [];
+  const all: string[] = [];
+  for (let time = 1; time <= 3; time += 1) {
+    const captain = await newCaptain(nawaina);
+    const { complaint } = await world.complaint(150_00, 200_00, { captain, customer });
+    const { before, own } = await complaintAt(nawaina, support, complaint.id);
+    seen.push([before, own]);
+    all.push(complaint.id);
+    if (time === 1) await refunded(nawaina, support, complaint.id, 200_00);
+    // Or the ride after it would cost less.
+    if (time === 1) good(await takeBack(nawaina, support, complaint.id));
+    if (time === 2) good(await closeComplaint(nawaina, support, complaint.id, 'لم نجد خطأ'));
+  }
+  expect(seen).toEqual([
+    [0, { complaints: 0, refunds: 0 }],
+    [0, { complaints: 1, refunds: 0 }],
+    [0, { complaints: 2, refunds: 0 }],
+  ]);
+  await refunded(nawaina, support, all[2] as string, 200_00);
+  const captain = await newCaptain(nawaina);
+  const { rideId } = await world.ride(150_00, 100_00, { captain, customer });
+  const last = await complained(nawaina, customer, rideId, { paid: 150_00 });
+  expect(await complaintAt(nawaina, support, last.id)).toMatchObject({
+    ...{ before: 0, own: { complaints: 3, refunds: 1 } },
+  });
 });
 
 test('AC-8 the chat of a ride stays 90 days after the end of its complaint, and then it is gone', async () => {

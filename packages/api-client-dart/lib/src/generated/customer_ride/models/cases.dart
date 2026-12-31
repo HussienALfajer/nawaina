@@ -9,7 +9,7 @@ class Cases {
     /// What this person is asked about a ride.
     required this.asked,
 
-    /// Decided, and not read here yet.
+    /// Decided, or its refund taken back, and not read here since.
     required this.closed,
 
     /// For a captain: the oldest one that was not read.
@@ -47,7 +47,7 @@ class Cases {
   /// What this person is asked about a ride.
   final List<Complaint> asked;
 
-  /// Decided, and not read here yet.
+  /// Decided, or its refund taken back, and not read here since.
   final List<Complaint> closed;
 
   /// For a captain: the oldest one that was not read.

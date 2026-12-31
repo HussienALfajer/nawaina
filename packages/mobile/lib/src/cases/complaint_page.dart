@@ -257,7 +257,10 @@ class _Mine extends StatelessWidget {
       (
         title: texts.stepAnswer,
         text: isClosed
-            ? [one.reason, if (one.refund != null) texts.weApologise].nonNulls.join(' ')
+            ? [
+                one.reason,
+                if (one.refund != null && one.takenBack == null) texts.weApologise,
+              ].nonNulls.join(' ')
             : texts.notHappenedYet,
         isDone: isClosed,
       ),
@@ -489,7 +492,8 @@ class _Decided extends StatelessWidget {
                       NameAndValue(texts.hadToPayCash, amount(ride.cashDue)),
                     if (refund != null) ...[
                       if (one.paid case final paid?) NameAndValue(texts.customerSaidHePaid, amount(paid)),
-                      if (one.confirmed case final confirmed?)
+                      // Not after it was taken back: that was the mistake.
+                      if (one.confirmed case final confirmed? when back == null)
                         NameAndValue(texts.weConfirmed, amount(confirmed)),
                     ],
                   ],

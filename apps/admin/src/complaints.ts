@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react';
 import { type LastAnswer, useLastAnswer } from './use-last-answer.ts';
 
 /** Hours decide here and not seconds, but a new one is seen soon. In milliseconds. */
-const LOOK_EVERY = 15_000;
+const LOOK_EVERY = 10_000;
 const toComplaints = (signal: AbortSignal, byItself: boolean) =>
   readComplaints({ query: byItself ? { byItself: 'true' } : {}, signal });
 

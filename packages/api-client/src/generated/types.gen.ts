@@ -1327,7 +1327,7 @@ export type Cases = {
      */
     asked: Array<Complaint>;
     /**
-     * Decided, and not read here yet.
+     * Decided, or its refund taken back, and not read here since.
      */
     closed: Array<Complaint>;
     /**
@@ -1945,6 +1945,10 @@ export type AdminRide = {
      * In minor units.
      */
     price: number;
+    /**
+     * What the ride uses of a discount of its customer.
+     */
+    discount: number;
     /**
      * In minor units.
      */
@@ -2887,6 +2891,10 @@ export type ComplaintPage = {
      * Earlier complaints about the same person.
      */
     before: number;
+    /**
+     * What whoever complains wrote before, about anybody.
+     */
+    own: EarlierComplaints;
     asked: AskedAboutComplaint | null;
     /**
      * The last one. One that was refused or withdrawn left the complaint open.
@@ -2940,6 +2948,14 @@ export type ComplaintRide = {
 export type CasePerson = {
     name: string;
     firstName: string;
+};
+
+export type EarlierComplaints = {
+    complaints: number;
+    /**
+     * How many of them gave money back, which nobody took back since.
+     */
+    refunds: number;
 };
 
 export type AskedAboutComplaint = {
@@ -4859,6 +4875,14 @@ export type ReportedRide = {
      * In minor units.
      */
     price: number;
+    /**
+     * What the ride used of a discount.
+     */
+    discount: number;
+    /**
+     * The price less the discount: what the amount is compared with.
+     */
+    cashDue: number;
     /**
      * What the captain confirmed when the ride ended.
      */

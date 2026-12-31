@@ -14967,7 +14967,7 @@
             "items": {
               "$ref": "#/components/schemas/Complaint"
             },
-            "description": "Decided, and not read here yet."
+            "description": "Decided, or its refund taken back, and not read here since."
           },
           "warning": {
             "type": "object",
@@ -16585,6 +16585,12 @@
             "maximum": 9007199254740991,
             "description": "In minor units."
           },
+          "discount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the ride uses of a discount of its customer."
+          },
           "received": {
             "nullable": true,
             "type": "integer",
@@ -16703,6 +16709,7 @@
           "to",
           "note",
           "price",
+          "discount",
           "received",
           "commission",
           "report",
@@ -19435,6 +19442,14 @@
             "maximum": 9007199254740991,
             "description": "Earlier complaints about the same person."
           },
+          "own": {
+            "description": "What whoever complains wrote before, about anybody.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EarlierComplaints"
+              }
+            ]
+          },
           "asked": {
             "type": "object",
             "nullable": true,
@@ -19511,6 +19526,7 @@
           "customer",
           "captain",
           "before",
+          "own",
           "asked",
           "refund",
           "takenBack",
@@ -19624,6 +19640,26 @@
         "required": [
           "name",
           "firstName"
+        ]
+      },
+      "EarlierComplaints": {
+        "type": "object",
+        "properties": {
+          "complaints": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "refunds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many of them gave money back, which nobody took back since."
+          }
+        },
+        "required": [
+          "complaints",
+          "refunds"
         ]
       },
       "AskedAboutComplaint": {
@@ -24893,6 +24929,18 @@
             "maximum": 9007199254740991,
             "description": "In minor units."
           },
+          "discount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the ride used of a discount."
+          },
+          "cashDue": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The price less the discount: what the amount is compared with."
+          },
           "received": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -24905,6 +24953,8 @@
           "number",
           "to",
           "price",
+          "discount",
+          "cashDue",
           "received"
         ]
       },

@@ -65,7 +65,11 @@ List<Widget> casesOnHome(BuildContext context, WhoHasCases who, {required ValueC
 }
 
 LookShape _icon(Complaint one) => one.isMine
-    ? (one.refund == null ? LookIcons.check : LookIcons.discount)
+    ? (one.refund == null
+          ? LookIcons.check
+          : one.takenBack == null
+          ? LookIcons.discount
+          : LookIcons.attention)
     : one.refund == null
     ? LookIcons.check
     : LookIcons.attention;
@@ -73,7 +77,8 @@ LookShape _icon(Complaint one) => one.isMine
 String _decision(Texts texts, Complaint one, {required bool isCustomer}) => switch (one.refund) {
   final refund? when !one.isMine && one.takenBack != null => texts.backToYou(amount(refund)),
   final refund? when !one.isMine => texts.deductedNotice(amount(refund)),
-  final refund? when one.isMine && isCustomer && one.takenBack == null => texts.discountMade(amount(refund)),
+  final refund? when one.isMine && isCustomer =>
+    one.takenBack == null ? texts.discountMade(amount(refund)) : texts.discountUndone(amount(refund)),
   _ when one.isMine =>
     isCustomer ? texts.complaintAnsweredNotice(ltr(one.number)) : texts.problemAnswered(ltr(one.number)),
   _ => texts.closedNothingNotice(ltr(one.ride.number)),

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'cases_world.dart';
+import 'commission_world.dart' show valueOf;
 import 'customer_test.dart' show complete;
 import 'customer_world.dart';
 
@@ -106,7 +107,14 @@ void main() {
         await type(tester, typed);
         expect(screen(tester), contains(says));
         expect(shows(_send), findsNothing, reason: 'the button says what is missing');
+        expect(shows('اكتب كم دفعت'), findsNothing, reason: 'it stands there');
       }
+      // The reason stands between the field and the numbers, where the keyboard hides nothing.
+      await type(tester, '160');
+      expect(
+        tester.getTopLeft(find.textContaining('كان عليك', findRichText: true).first).dy,
+        lessThan(tester.getTopLeft(shows('السعر المقفل')).dy),
+      );
       expect(world.sent(_complain), isEmpty);
     });
 
@@ -278,10 +286,51 @@ void main() {
         ..decide(mine, 'أكد الكابتن أنه أخذ 200.', refund: 40_00, confirmed: 200_00)
         ..become(mine, {'takenBack': 'كان الخطأ منا'});
       await opened(tester, world: world);
-      await press(tester, 'وصل جوابنا عن شكواك S-207.');
+      await press(tester, 'ألغينا خصم 40 ل.س');
       expect(screen(tester), contains('ألغينا خصم 40 ل.س'));
       expect(screen(tester), contains('كان الخطأ منا'));
       expect(screen(tester), isNot(contains('صار لك خصم')));
+      expect(screen(tester), isNot(contains('نعتذر منك')));
+    });
+
+    testWidgets('AC-5 one that was read on this phone changes with the taking back', (tester) async {
+      final world = CustomerCases()..thisMorning();
+      final mine = paid200(world);
+      world.decide(mine, 'أكد الكابتن أنه أخذ 200.', refund: 40_00, confirmed: 200_00);
+      await opened(tester, world: world);
+      await toRide(tester);
+      // What the captain wrote, and what we found.
+      expect(valueOf(tester, 'استلم الكابتن'), '160 ل.س');
+      expect(valueOf(tester, 'المبلغ الذي أكدناه'), '200 ل.س');
+      await press(tester, 'شكواك S-207');
+      expect(screen(tester), contains('صار لك خصم 40 ل.س'));
+      await back(tester);
+      expect(screen(tester), contains('صار لك خصم 40 ل.س'));
+      // Nobody waits for it, so the phone hears of it when the app opens again.
+      world
+        ..decide(mine, 'أكد الكابتن أنه أخذ 200.', refund: 40_00, confirmed: 200_00)
+        ..become(mine, {'takenBack': 'كان الخطأ منا'});
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await wait(tester, 2000);
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await wait(tester, 1500);
+      expect(screen(tester), isNot(contains('صار لك خصم')), reason: screen(tester));
+      expect(shows('المبلغ الذي أكدناه'), findsNothing);
+      // The first page says it too, although the decision was read here, and reading it is told once more.
+      await back(tester);
+      await press(tester, 'الرئيسية');
+      await press(tester, 'ألغينا خصم 40 ل.س');
+      expect(screen(tester), contains('كان الخطأ منا'));
+      await wait(tester, 1000);
+      expect(world.keysOf('POST complaints/ID/read'), hasLength(2));
+      await back(tester);
+      expect(shows('ألغينا خصم 40 ل.س'), findsNothing);
     });
 
     testWidgets('AC-9 a customer who is asked answers in own words, and what was typed stays', (
@@ -479,6 +528,16 @@ void main() {
         await wait(tester, 9000);
         await press(tester, 'أرسل جوابي');
         await complete(tester, 'answered');
+        await close(tester);
+        final undone = CustomerCases()..thisMorning();
+        final paid = paid200(undone);
+        undone
+          ..decide(paid, 'أكد الكابتن أنه أخذ 200.', refund: 40_00, confirmed: 200_00)
+          ..become(paid, {'takenBack': 'كتبنا المبلغ خطأ. دفعت 160، وهو السعر المتفق عليه.'});
+        await begin(tester, undone);
+        await complete(tester, 'taken back, the first page');
+        await press(tester, 'ألغينا خصم 40 ل.س');
+        await complete(tester, 'taken back');
       });
 
       testWidgets('AC-12 of a forgotten thing, $look', (tester) async {
@@ -490,11 +549,21 @@ void main() {
         await press(tester, 'اسأل الكابتن');
         await wait(tester, 1500);
         await complete(tester, 'asked');
-        for (final state in ['late', 'found', 'not_found', 'returned']) {
+        for (final state in ['late', 'found', 'returned']) {
           world.lostIs(state);
           await wait(tester, 63_000);
           await complete(tester, state);
         }
+        expect(shows('استلمت ما نسيته'), findsOneWidget, reason: screen(tester));
+        await close(tester);
+        await begin(
+          tester,
+          CustomerCases()
+            ..thisMorning()
+            ..lose('مظلة', name: 'أحمد', state: 'not_found'),
+        );
+        await toRide(tester);
+        await complete(tester, 'not found');
       });
 
       testWidgets('AC-12 of a discount, $look', (tester) async {

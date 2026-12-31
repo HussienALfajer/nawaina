@@ -7564,6 +7564,12 @@ abstract class Texts {
   /// **'اكتب كم دفعت'**
   String get writeHowMuch;
 
+  /// No description provided for @notMoreThanDue.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ ليس أكثر من المطلوب'**
+  String get notMoreThanDue;
+
   /// No description provided for @yourDiscount.
   ///
   /// In ar, this message translates to:
@@ -8179,7 +8185,7 @@ abstract class Texts {
   /// No description provided for @weToldThem.
   ///
   /// In ar, this message translates to:
-  /// **'أخبرنا {name}. إن وجدته لاحقًا، اكتب لفريق نوينا.'**
+  /// **'وصل جوابك إلى {name}: لم تجده. إن وجدته لاحقًا، اكتب لفريق نوينا.'**
   String weToldThem(String name);
 
   /// No description provided for @youReturnedIt.

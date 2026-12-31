@@ -131,8 +131,10 @@ class _ComplainPageState extends State<ComplainPage> {
     final isWhole = paid != null && (paid - due) % 1000 == 0;
     final used = ride.discount?.used ?? 0;
     final missing = _isAboutMoney
-        ? (!isAbove
+        ? (paid == null
               ? texts.writeHowMuch
+              : !isAbove
+              ? texts.notMoreThanDue
               : !isWhole
               ? texts.endsWithZero.replaceAll('.', '')
               : null)
@@ -167,6 +169,14 @@ class _ComplainPageState extends State<ComplainPage> {
                 ),
               ),
             ),
+            // Right below the field: with the keyboard open nobody sees further down.
+            if (paid != null && !isAbove)
+              LineComes(
+                child: Notice(
+                  kind: NoticeKind.information,
+                  text: due == 0 ? texts.nothingWasDueSoWrite : texts.notAboveDue(amount(due)),
+                ),
+              ),
             one(
               PaperCard(
                 child: Column(
@@ -183,13 +193,6 @@ class _ComplainPageState extends State<ComplainPage> {
                 ),
               ),
             ),
-            if (paid != null && !isAbove)
-              LineComes(
-                child: Notice(
-                  kind: NoticeKind.information,
-                  text: due == 0 ? texts.nothingWasDueSoWrite : texts.notAboveDue(amount(due)),
-                ),
-              ),
           ],
           one(
             Named(

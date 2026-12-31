@@ -107,7 +107,10 @@ export const close = (
 
 export type WaitingReport = {
   id: string;
-  ride: { id: string; number: string; to: string | null; price: number; received: number };
+  ride: { id: string; number: string; to: string | null; price: number; received: number } & {
+    discount: number;
+    cashDue: number;
+  };
   /** What the captain says the customer paid. */
   amount: number;
   commission: number;

@@ -13,6 +13,7 @@ import {
   takenBack,
 } from '@nawaina/test-environment/complaints';
 import { close, decisionsOf, statementOf } from '@nawaina/test-environment/corrections';
+import { ask } from '@nawaina/test-environment/phones';
 import { good, letTimePass, newCustomer } from '@nawaina/test-environment/rides';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { countedOf } from '../corrections/world.ts';
@@ -211,6 +212,28 @@ test('AC-5 a wrong refund is taken back once, the complaint stays closed, and a 
   await world.ride(160_00, 110_00, { captain, customer: spent.customer });
   expect((await takeBack(nawaina, support, spent.complaint.id)).status).toBe(409);
   await expectSound();
+});
+
+test('AC-5 whoever has read the decision hears once more when the refund is taken back', async () => {
+  const { nawaina, support } = world;
+  const { captain, customer, complaint } = await world.complaint(150_00, 200_00);
+  await refunded(nawaina, support, complaint.id, 200_00);
+  const phones = [
+    { phone: customer, app: 'customer' },
+    { phone: captain, app: 'captain' },
+  ] as const;
+  const read = async ({ token }: { token: string }) =>
+    good(await ask(nawaina, 'POST', `complaints/${complaint.id}/read`, { token, body: {} }));
+  const waiting = async () =>
+    Promise.all(phones.map(async ({ phone, app }) => (await casesOf(nawaina, phone, app)).closed));
+  for (const { phone } of phones) await read(phone);
+  expect(await waiting()).toEqual([[], []]);
+  good(await takeBack(nawaina, support, complaint.id));
+  for (const closed of await waiting()) {
+    expect(closed).toMatchObject([{ id: complaint.id, refund: 50_00, takenBack: 'خطأ منا' }]);
+  }
+  for (const { phone } of phones) await read(phone);
+  expect(await waiting()).toEqual([[], []]);
 });
 
 test('who is not asked cannot decide, and an accountant approves without reading complaints', async () => {

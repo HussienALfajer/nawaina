@@ -406,6 +406,8 @@ const WaitingReport = z
         number: z.string(),
         to: z.string().nullable(),
         price: Money,
+        discount: Money.describe('What the ride used of a discount.'),
+        cashDue: Money.describe('The price less the discount: what the amount is compared with.'),
         received: Money.describe('What the captain confirmed when the ride ended.'),
       })
       .meta({ id: 'ReportedRide' }),
@@ -487,9 +489,8 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
       .select(['k.id as captain_id', 'k.first_name', 'k.last_name', 'c.first_name as customer'])
       .select(sql<string>`right(c.number, 3)`.as('ends'))
       .select([
-        sql<string>`(select price from ride_prices where ride_id = r.id order by id desc limit 1)`.as(
-          'price',
-        ),
+        sql<string>`price_of(r.id)`.as('price'),
+        sql<string>`cash_due(r.id)`.as('due'),
         sql<string>`coalesce((select m.amount from ride_commissions m
           where m.ride_id = r.id and commission_entry_of(r.id) is not null), 0)`.as('commission'),
         sql<string>`left_alone('captain_balance', k.id, ${person.id})`.as('alone'),
@@ -505,6 +506,7 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
       ...{ id: row.id, at: row.reported_at.toISOString(), amount: toAmount(row.amount) },
       ride: {
         ...{ id: row.ride_id, number: numberOf(row.number), to: row.to_name, price: toAmount(row.price) },
+        ...{ cashDue: toAmount(row.due), discount: toAmount(row.price) - toAmount(row.due) },
         received: toAmount(row.received ?? '0'),
       },
       commission: toAmount(row.commission),

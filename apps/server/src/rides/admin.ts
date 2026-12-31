@@ -78,6 +78,7 @@ const AdminRide = z
     to: RidePlace,
     note: z.string().nullable(),
     price: Money,
+    discount: Money.describe('What the ride uses of a discount of its customer.'),
     received: Money.nullable(),
     commission: z
       .object({
@@ -287,6 +288,8 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
               'needsSecond', m.amount > left_alone('captain_balance', r.captain_id, ${person.id}))
             from ride_commissions m join commission_terms t on t.id = m.terms_id
             where m.ride_id = r.id and m.amount > 0 and not t.is_waived)`.as('commission'),
+          sql<string>`coalesce((select coalesce(d.used, least(d.fixed, price_of(r.id))) from ride_discounts d
+            where d.ride_id = r.id), 0)`.as('discount'),
           sql<AdminRide['report']>`(select json_build_object('state', n.state, 'amount', n.amount)
             from non_payment_reports n where n.ride_id = r.id)`.as('report'),
         ])
@@ -370,6 +373,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
         to: { ...ride.to, name: ride.to_name },
         note: ride.note,
         price: Number(prices.at(-1)?.price),
+        discount: Number(ride.discount),
         received: ride.received === null ? null : Number(ride.received),
         ...{ commission: ride.commission, report: ride.report },
         endedBy: ride.ended_by as AdminRide['endedBy'],

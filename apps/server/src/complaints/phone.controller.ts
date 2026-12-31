@@ -157,7 +157,7 @@ export class PhoneCaseController {
         .updateTable('complaints')
         .set({ [mark]: sql`clock_timestamp()` })
         .where('id', '=', id)
-        .where(mark, 'is', null)
+        .where(sql<boolean>`has_news(id, ${sql.ref(mark)})`)
         .execute();
     }
     return complaint;

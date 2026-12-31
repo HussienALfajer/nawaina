@@ -224,7 +224,7 @@ const Pair = ({ label, value, isTotal }: { label: ReactNode; value: ReactNode; i
 
 /** Its lines add up to the price, because somebody may calculate them again on the phone with a customer. */
 function Price({ ride }: { ride: AdminRide }) {
-  const { tariff, prices, price, received, vehicleType } = ride;
+  const { tariff, prices, price, discount, received, vehicleType } = ride;
   const { opening, inside, outside, minutes, minutesAmount, minimum } = tariff;
   const km = (metres: number) => Math.round(metres / 100) / 10;
   const whole = (minor: number) => Math.round(minor / 100) * 100;
@@ -286,6 +286,12 @@ function Price({ ride }: { ride: AdminRide }) {
               </small>
             </>
           )
+        )}
+        {discount > 0 && (
+          <>
+            <Pair label={<Text id="customersDiscount" />} value={sign(-discount)} />
+            <Pair isTotal label={<Text id="cashOfRide" />} value={amount(price - discount)} />
+          </>
         )}
         {received !== null && <Pair label={<Text id="receivedCash" />} value={amount(received)} />}
         <small className="quiet">

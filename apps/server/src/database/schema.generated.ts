@@ -595,6 +595,7 @@ export interface RideQuotes {
   created_at: Generated<Timestamp>;
   customer_id: string;
   declined_at: Timestamp | null;
+  discount: Int8 | null;
   driven_inside: Generated<number>;
   driven_outside: Generated<number>;
   driven_seconds: Generated<number>;

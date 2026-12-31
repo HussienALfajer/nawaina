@@ -358,9 +358,10 @@ const named = (place: Point, name: string | null) => ({ ...place, name });
 export const lineIn = (geojson: { coordinates: [number, number][] }) =>
   geojson.coordinates.map(([longitude, latitude]) => ({ longitude, latitude }));
 
-/** With what the discount of this customer takes off, as it stands now. */
+/** With what the discount of this customer takes off: as it was told first, because the price holds like that. */
 export async function quoteFor(db: Kysely<DB>, row: QuoteRow, customerId: string): Promise<Quote> {
-  const about = { customerId, rideId: row.ride_id, price: Number(row.price) };
+  const told = row.discount === null ? null : Number(row.discount);
+  const about = { customerId, rideId: row.ride_id, price: Number(row.price), told };
   return { ...quoteShape(row), discount: await discountOn(db, about) };
 }
 const quoteShape = (row: QuoteRow): Quote => ({

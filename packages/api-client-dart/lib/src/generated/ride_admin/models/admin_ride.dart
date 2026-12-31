@@ -30,6 +30,9 @@ class AdminRide {
     /// In minor units.
     required this.price,
 
+    /// What the ride uses of a discount of its customer.
+    required this.discount,
+
     /// In minor units.
     required this.received,
 
@@ -98,6 +101,7 @@ class AdminRide {
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
       price: _readJsonInteger(json["price"]),
+      discount: _readJsonInteger(json["discount"]),
       received: json["received"] == null
           ? null
           : _readJsonInteger(json["received"]),
@@ -169,6 +173,9 @@ class AdminRide {
   /// In minor units.
   final int price;
 
+  /// What the ride uses of a discount of its customer.
+  final int discount;
+
   /// In minor units.
   final int? received;
 
@@ -219,6 +226,7 @@ class AdminRide {
     "to",
     "note",
     "price",
+    "discount",
     "received",
     "commission",
     "report",
@@ -251,6 +259,7 @@ class AdminRide {
     "to": this.to.toJson(),
     "note": this.note,
     "price": this.price,
+    "discount": this.discount,
     "received": this.received,
     "commission": this.commission?.toJson(),
     "report": this.report?.toJson(),

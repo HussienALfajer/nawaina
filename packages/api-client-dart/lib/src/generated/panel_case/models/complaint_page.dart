@@ -8,6 +8,7 @@ import 'complaint_page_side.dart';
 import 'complaint_page_state.dart';
 import 'complaint_page_taken_back.dart';
 import 'complaint_ride.dart';
+import 'earlier_complaints.dart';
 import 'sent_warning.dart';
 
 class ComplaintPage {
@@ -36,6 +37,9 @@ class ComplaintPage {
 
     /// Earlier complaints about the same person.
     required this.before,
+
+    /// What whoever complains wrote before, about anybody.
+    required this.own,
     required this.asked,
 
     /// The last one. One that was refused or withdrawn left the complaint open.
@@ -100,6 +104,7 @@ class ComplaintPage {
       customer: CasePerson.fromJson(json["customer"] as Map<String, Object?>),
       captain: CasePerson.fromJson(json["captain"] as Map<String, Object?>),
       before: _readJsonInteger(json["before"]),
+      own: EarlierComplaints.fromJson(json["own"] as Map<String, Object?>),
       asked: json["asked"] == null
           ? null
           : ComplaintPageAsked.fromJson(json["asked"] as Map<String, Object?>),
@@ -164,6 +169,9 @@ class ComplaintPage {
   /// Earlier complaints about the same person.
   final int before;
 
+  /// What whoever complains wrote before, about anybody.
+  final EarlierComplaints own;
+
   final ComplaintPageAsked? asked;
 
   /// The last one. One that was refused or withdrawn left the complaint open.
@@ -203,6 +211,7 @@ class ComplaintPage {
     "customer",
     "captain",
     "before",
+    "own",
     "asked",
     "refund",
     "takenBack",
@@ -235,6 +244,7 @@ class ComplaintPage {
     "customer": this.customer.toJson(),
     "captain": this.captain.toJson(),
     "before": this.before,
+    "own": this.own.toJson(),
     "asked": this.asked?.toJson(),
     "refund": this.refund?.toJson(),
     "takenBack": this.takenBack?.toJson(),

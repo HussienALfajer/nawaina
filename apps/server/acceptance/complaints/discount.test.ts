@@ -1,5 +1,6 @@
 // S-026, AC-2 and AC-3: what a discount does to the next ride. Sentences 18, 19 and 21 of what the owner approved.
 import { randomUUID } from 'node:crypto';
+import { office } from '@nawaina/test-environment/captains';
 import {
   type Commission,
   offered,
@@ -17,7 +18,7 @@ import {
   refunded,
   takeBack,
 } from '@nawaina/test-environment/complaints';
-import { accountOf, report, statementOf } from '@nawaina/test-environment/corrections';
+import { accountOf, decisionsOf, report, statementOf } from '@nawaina/test-environment/corrections';
 import { ask } from '@nawaina/test-environment/phones';
 import {
   accept,
@@ -33,6 +34,7 @@ import {
   type Json,
   letTimePass,
   newCustomer,
+  order,
   orderNow,
   quoteFor,
   rideIn,
@@ -333,6 +335,39 @@ test('AC-5 a refund whose discount is fixed on a running ride is not taken back,
   await setAtWork(nawaina, both.captain, false);
 });
 
+test('AC-5 INV-2 whoever read 110 in cash never owes 160: without the discount the order is refused, and a new price says it', async () => {
+  const { nawaina, support, balanceOf } = world;
+  const both = await world.both();
+  const { complaintId, captain } = await world.discount(both.customer, 50_00);
+  const at = await balanceOf(captain);
+  await world.price(160_00);
+  const told = good(await quoteFor(nawaina, both.customer));
+  expect(await of(told)).toMatchObject({ used: 50_00, cash: 110_00 });
+  good(await takeBack(nawaina, support, complaintId));
+  expect(await balanceOf(captain)).toBe(at + 50_00);
+  for (let time = 1; time <= 2; time += 1) {
+    expect((await order(nawaina, both.customer, told.id)).body.code).toBe('quote_expired');
+  }
+  const now = good(await ask(nawaina, 'GET', 'rides/current', { token: both.customer.token }));
+  // The ride of before, and none that was ordered by mistake.
+  expect(now).toMatchObject({ ride: { state: 'completed' }, discount: 0 });
+  const dearer = good(await quoteFor(nawaina, both.customer));
+  expect([dearer.price, await of(dearer)]).toEqual([160_00, null]);
+  const ride = good(await order(nawaina, both.customer, dearer.id));
+  expect(await of(ride)).toBeNull();
+  good(await cancel(nawaina, both.customer, String(ride.id)));
+
+  // More than was told is no reason to refuse: it only gets cheaper.
+  const lucky = await world.both();
+  await world.price(160_00);
+  const before = good(await quoteFor(nawaina, lucky.customer));
+  expect(await of(before)).toBeNull();
+  await world.discount(lucky.customer, 50_00);
+  const cheaper = good(await order(nawaina, lucky.customer, before.id));
+  expect(await of(cheaper)).toMatchObject({ used: 50_00, cash: 110_00 });
+  good(await cancel(nawaina, lucky.customer, String(cheaper.id)));
+});
+
 test('AC-5 an order and the taking back at the same moment: the ride has it or the captain, never both', async () => {
   const { nawaina, support } = world;
   for (let round = 1; round <= 8; round += 1) {
@@ -340,17 +375,25 @@ test('AC-5 an order and the taking back at the same moment: the ride has it or t
     const { complaintId } = await world.discount(both.customer, 50_00);
     await world.price(160_00);
     await works(nawaina, both.captain, HERE);
-    const [ride, back] = await Promise.all([
-      orderNow(nawaina, both.customer),
+    const told = good(await quoteFor(nawaina, both.customer));
+    expect(await of(told)).toMatchObject({ used: 50_00 });
+    const [answer, back] = await Promise.all([
+      order(nawaina, both.customer, told.id),
       takeBack(nawaina, support, complaintId),
     ]);
+    // One of the two, and whoever ordered owes what the price said.
+    expect([answer.status, back.status].filter((status) => status < 300)).toHaveLength(1);
+    const isBack = back.status < 300;
+    expect((isBack ? answer : back).body.code).toBe(isBack ? 'quote_expired' : 'discount_in_use');
+    const ride = isBack ? await orderNow(nawaina, both.customer) : (answer.body as Json & { id: string });
     const shown = await of(good(await rideOf(nawaina, both.customer, ride.id)));
-    expect([shown?.used ?? 0, back.status < 300]).toEqual(back.status < 300 ? [0, true] : [50_00, false]);
+    expect(shown?.used ?? 0).toBe(isBack ? 0 : 50_00);
     good(await accept(nawaina, both.captain, (await ring(nawaina, both.captain)).id));
     good(await act(nawaina, both.captain, ride.id, 'arrive'));
     const { code } = good(await rideOf(nawaina, both.customer, ride.id));
     good(await act(nawaina, both.captain, ride.id, 'start', { code }));
-    good(await act(nawaina, both.captain, ride.id, 'finish', { place: THERE, received: 110_00 }));
+    const received = isBack ? 160_00 : 110_00;
+    good(await act(nawaina, both.captain, ride.id, 'finish', { place: THERE, received }));
     expect(await discountOf(nawaina, both.customer)).toBe(0);
     await setAtWork(nawaina, both.captain, false);
   }
@@ -386,6 +429,15 @@ test('AC-2 MON-19 paid less than the cash that was due can be reported, and what
   const { rideId } = await world.ride(160_00, 110_00, both);
   expect((await report(nawaina, both.captain, rideId, 110_00)).status).toBeGreaterThanOrEqual(400);
   good(await report(nawaina, both.captain, rideId, 100_00));
+  // Whoever decides asks the customer about 10, and not about 60.
+  const { reports } = await decisionsOf(nawaina, world.owner);
+  expect(reports.find(({ ride }) => ride.id === rideId)).toMatchObject({
+    amount: 100_00,
+    ride: { price: 160_00, discount: 50_00, cashDue: 110_00 },
+  });
+  expect(good(await office(nawaina, world.owner, 'GET', `rides/${rideId}`))).toMatchObject({
+    ...{ price: 160_00, discount: 50_00, received: 110_00 },
+  });
 });
 
 test('AC-5 CAP-25 what a captain gets for a discount can be paid out at the office, because it was cash', async () => {

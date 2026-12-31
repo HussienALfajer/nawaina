@@ -96,6 +96,13 @@ const ComplaintPage = z
       .meta({ id: 'ComplaintRide' }),
     ...{ customer: CasePerson, captain: CasePerson },
     before: z.int().describe('Earlier complaints about the same person.'),
+    own: z
+      .object({
+        complaints: z.int(),
+        refunds: z.int().describe('How many of them gave money back, which nobody took back since.'),
+      })
+      .meta({ id: 'EarlierComplaints' })
+      .describe('What whoever complains wrote before, about anybody.'),
     asked: z
       .object({
         at: Moment,
@@ -549,6 +556,13 @@ async function complaintPage(db: Kysely<DB>, id: string, person: Person): Promis
           and case x.side when 'customer' then b.captain_id = x.captain_id else b.customer_id = x.customer_id end)`.as(
           'before',
         ),
+        sql<{ complaints: number; refunds: number }>`(select json_build_object('complaints', count(*),
+            'refunds', count(*) filter (where b.decision = 'refund' and not exists (select from corrections c
+              where c.complaint_id = b.id and c.kind = 'refund_back' and c.state = 'posted')))
+          from complaints b where b.side = x.side and b.number < x.number
+          and case x.side when 'customer' then b.customer_id = x.customer_id else b.captain_id = x.captain_id end)`.as(
+          'own',
+        ),
         sql<string>`left_alone('captain_balance', x.captain_id, ${person.id})`.as('alone'),
         ...([stateOf.as('shown'), isLate.as('is_late')] as const),
         sql<boolean>`coalesce(x.answer is null and x.answer_until <= clock_timestamp(), false)`.as('is_over'),
@@ -606,7 +620,7 @@ async function complaintPage(db: Kysely<DB>, id: string, person: Person): Promis
     },
     customer: { name: `${row.customer_first} ${row.customer_last}`, firstName: row.customer_first },
     captain: { name: `${row.captain_first} ${row.captain_last}`, firstName: row.captain_first },
-    before: row.before,
+    ...{ before: row.before, own: row.own },
     asked:
       row.asked_at && row.answer_until
         ? {

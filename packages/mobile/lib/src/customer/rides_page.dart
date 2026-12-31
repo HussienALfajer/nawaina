@@ -327,6 +327,9 @@ class RideOfBefore extends StatelessWidget {
                 if (ride.discount case final its?) NameAndValue(texts.discountFromTeam, minus(its.used)),
               ],
               if (received != null) NameAndValue(texts.captainReceived, amount(received)),
+              // What the captain wrote stays (F012), and what we found stands under it.
+              if (complaint?.confirmed case final confirmed? when complaint?.takenBack == null)
+                NameAndValue(texts.weConfirmed, amount(confirmed)),
             ],
           ),
         ),

@@ -60,8 +60,11 @@ class CaseKeeper {
   /// Decided, and not read here yet.
   List<Complaint> get closed => [
     for (final one in kept.now?.closed ?? const <Complaint>[])
-      if (!_read.contains(one.id)) one,
+      if (!_read.contains(_newsOf(one))) one,
   ];
+
+  /// A refund that is taken back is news again, also for whoever has read the decision.
+  static String _newsOf(Complaint one) => one.takenBack == null ? one.id : '${one.id} taken back';
 
   CasesWarning? get warning => switch (kept.now?.warning) {
     final one? when !_read.contains(one.id) => one,
@@ -125,7 +128,10 @@ class CaseKeeper {
   /// Whether something can still be said about this ride (RIDE-38).
   bool canHelp(RideSummary ride) => ride.helpUntil?.isAfter(_who.now) ?? false;
 
-  static int _progress(Complaint one) => one.state.toJson() == 'closed'
+  /// A refund that was taken back comes after the decision that gave it.
+  static int _progress(Complaint one) => one.takenBack != null
+      ? 4
+      : one.state.toJson() == 'closed'
       ? 3
       : one.asked == null
       ? 0
@@ -146,7 +152,9 @@ class CaseKeeper {
     if (news == null && discount == null) return false;
     final before = kept.now;
     // What the server names again after it was silent about it is another decision.
-    _read.removeWhere((id) => news?.warning?.id != id && !(news?.closed.any((one) => one.id == id) ?? true));
+    _read.removeWhere(
+      (id) => news?.warning?.id != id && !(news?.closed.any((one) => _newsOf(one) == id) ?? true),
+    );
     final isNews = discount != kept.discount || jsonEncode(before?.toJson()) != jsonEncode(news?.toJson());
     if (!isNews) return false;
     kept
@@ -277,11 +285,15 @@ class CaseKeeper {
 
   /// The decision was read, so the first page says no more about it.
   Future<void> read(String id) async {
-    if (!closed.any((one) => one.id == id) || !_sending.add('read $id')) return;
-    final answer = _heard(await _api.readComplaint(id, key: (_keys['read $id'] ??= Intention()).keyFor(id)));
+    final news = closed.where((one) => one.id == id).map(_newsOf).firstOrNull;
+    if (news == null || !_sending.add('read $id')) return;
+    // Another key for other news, or the server answers with what it said to the first.
+    final answer = _heard(
+      await _api.readComplaint(id, key: (_keys['read $id'] ??= Intention()).keyFor(news)),
+    );
     _sending.remove('read $id');
     if (answer case Got(:final value) when !_isOver) {
-      _read.add(id);
+      _read.addAll([news, _newsOf(value)]);
       _learn(value);
     }
   }

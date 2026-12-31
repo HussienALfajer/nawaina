@@ -483,6 +483,7 @@ export 'panel_case/models/complaint_row.dart';
 export 'panel_case/models/complaint_row_side.dart';
 export 'panel_case/models/complaint_row_state.dart';
 export 'panel_case/models/complaints.dart';
+export 'panel_case/models/earlier_complaints.dart';
 export 'panel_case/models/lost_item_page.dart';
 export 'panel_case/models/lost_item_page_state.dart';
 export 'panel_case/models/lost_item_person.dart';

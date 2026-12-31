@@ -89,7 +89,7 @@ export type LostItem = z.infer<typeof LostItem>;
 export const Cases = z
   .object({
     asked: z.array(Complaint).describe('What this person is asked about a ride.'),
-    closed: z.array(Complaint).describe('Decided, and not read here yet.'),
+    closed: z.array(Complaint).describe('Decided, or its refund taken back, and not read here since.'),
     warning: z
       .object({
         id: z.uuid(),
@@ -191,10 +191,15 @@ export const discountOf = (side: Side) => sql<Discount | null>`(
     from ride_discounts t cross join (select price_of(r.id) as price) p where t.ride_id = r.id) d
   where d.now > 0)`;
 
-/** What a ride for this price would take of the discount: all of it, or on a running ride what was fixed with its order. */
+/** What a ride for this price takes of the discount: what was told with it, or on a running ride what was fixed with its order. */
 export async function discountOn(
   db: Kysely<DB>,
-  { customerId, rideId, price }: { customerId: string; rideId: string | null; price: number },
+  {
+    customerId,
+    rideId,
+    price,
+    told,
+  }: { customerId: string; rideId: string | null; price: number; told: number | null },
 ): Promise<Discount | null> {
   const { rows } = await sql<{ all: string; most: string }>`
     select discount_of(${customerId})::text as all, (case when ${rideId}::uuid is null then discount_of(${customerId})
@@ -202,8 +207,8 @@ export async function discountOn(
     db,
   );
   const [{ all, most }] = rows as [{ all: string; most: string }];
-  const used = Math.min(Number(most), price);
-  return used > 0 ? { used, cash: price - used, left: Number(all) - used } : null;
+  const used = told ?? Math.min(Number(most), price);
+  return used > 0 ? { used, cash: price - used, left: Math.max(0, Number(all) - used) } : null;
 }
 
 const ofPerson = (side: Side, personId: string) => sql`${sql.ref(`x.${side}_id`)} = ${personId}`;
@@ -218,7 +223,7 @@ export async function casesFor(db: Kysely<DB>, side: Side, personId: string): Pr
       coalesce((select json_agg(${complaintAs(side)} order by x.closed_at desc)
         from complaints x join rides y on y.id = x.ride_id
         where ${ofPerson(side, personId)} and x.closed_at is not null
-          and ${isTold(side)} and ${sql.ref(`x.${side}_read_at`)} is null), '[]') as closed,
+          and ${isTold(side)} and has_news(x.id, ${sql.ref(`x.${side}_read_at`)})), '[]') as closed,
       ${
         side === 'captain'
           ? sql`(select json_build_object('id', w.id, 'words', w.words, 'by', split_part(s.name, ' ', 1),

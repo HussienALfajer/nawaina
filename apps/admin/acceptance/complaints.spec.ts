@@ -13,6 +13,7 @@ import {
   lose,
   refund,
 } from '@nawaina/test-environment/complaints';
+import { report } from '@nawaina/test-environment/corrections';
 import { inLedger } from '@nawaina/test-environment/money';
 import {
   type Captain,
@@ -191,9 +192,14 @@ test('AC-9 AC-11 a captain gets a written answer, and a warning goes out as it w
   await expect(main(page)).toContainText('سألناه اليوم');
   await expect(button(page, 'أرسل تنبيهًا إلى الكابتن')).toHaveCount(0);
   await button(page, 'أجب الكابتن').click();
+  await expect(dialog(page)).toContainText('يقرؤها الكابتن كما هي');
+  await expect(dialog(page)).not.toContainText('الاثنان');
   await dialog(page).getByRole('textbox').fill('تكلمنا معه، ونعتذر منك.');
   await button(page, 'أرسل الجواب وأغلقها').click();
   await expect(main(page)).toContainText('كتبه ريم المجرّبة.');
+  // The customer hears nothing of it, and the page does not say otherwise.
+  await expect(main(page)).toContainText('وصل الجواب إلى سامر');
+  await expect(main(page)).not.toContainText('الاثنين');
   expect((await complaintOf(nawaina, one.captain, ofCaptain.id)).reason).toBe('تكلمنا معه، ونعتذر منك.');
 
   await go(page, `/complaints/${ofCustomer.id}`);
@@ -224,6 +230,34 @@ test('AC-7 after 48 hours it stands marked on the list and on its page', async (
   await expect(row(page, number)).toContainText('تأخرنا: 3 ساعات');
   await go(page, `/complaints/${id}`);
   await expect(main(page).getByText(/مرّ موعدنا مع خالد/)).toBeVisible();
+});
+
+test('AC-6 MON-19 on a ride with a discount everybody counts from the cash that was due', async ({
+  page,
+  nawaina,
+  boss,
+  inside,
+  ride,
+}) => {
+  const first = await ride();
+  const claimed = await complained(nawaina, first.customer, first.rideId, { paid: 200_00 });
+  good(await refund(nawaina, boss, claimed.id, 200_00));
+  const { captain, customer } = { captain: await newCaptain(nawaina), customer: first.customer };
+  const { rideId } = await drive(nawaina, { captain, customer }, { received: 100_00 });
+  good(await report(nawaina, captain, rideId, 90_00));
+  const { id } = await complained(nawaina, customer, rideId, { paid: 150_00 });
+  await inside('owner', `/complaints/${id}`, 'سليم المجرّب');
+  // Another captain, and still the second time.
+  await expect(main(page)).toContainText(/شكاوى خالد قبلها\s*1، وأعدنا مبلغًا في 1 منها/);
+  await button(page, 'أعد المبلغ إلى خالد').click();
+  await expect(dialog(page).getByText('أخذ الكابتن نقدًا أكثر مما كان على الزبون.')).toBeVisible();
+  await expect(dialog(page).getByText('أخذ الكابتن أكثر من السعر المقفل.')).toHaveCount(0);
+  await go(page, `/rides/${rideId}`);
+  await expect(main(page)).toContainText(/على الزبون نقدًا\s*100\sل\.س/);
+  await go(page, '/money?show=decisions');
+  const card = page.getByRole('article').filter({ hasText: 'دفع الزبون، كما كتب الكابتن' });
+  await expect(card).toContainText(/كان عليه نقدًا\s*100\sل\.س/);
+  await expect(card).toContainText(/خصم الزبون/);
 });
 
 test('AC-10 what the captain says on the phone is written down, and the return too', async ({

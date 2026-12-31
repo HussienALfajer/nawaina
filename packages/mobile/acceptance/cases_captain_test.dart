@@ -110,6 +110,21 @@ void main() {
       expect(shows('المبلغ الذي أكدناه'), findsNothing);
     });
 
+    testWidgets('AC-5 what came back stands there with its reason, and nothing of the mistake', (
+      tester,
+    ) async {
+      final world = CaptainCases();
+      final one = aboutHim(world);
+      world
+        ..askAbout(one)
+        ..decide(one, _reason, refund: 40_00, confirmed: 200_00)
+        ..become(one, {'takenBack': 'كان الخطأ منا'});
+      await openBooks(tester, world: world);
+      await press(tester, 'أعدنا 40 ل.س إلى رصيدك');
+      expect(screen(tester), contains('كان الخطأ منا'));
+      expect(shows('المبلغ الذي أكدناه'), findsNothing);
+    });
+
     testWidgets('AC-7 the time to answer is over', (tester) async {
       final world = CaptainCases();
       final one = aboutHim(world);
@@ -213,7 +228,7 @@ void main() {
       await settle(tester, 9000);
       await press(tester, 'لم أجده');
       expect(world.bodyOfSent('POST lost-items/ID/answer'), {'found': false});
-      expect(screen(tester), contains('أخبرنا خالد'));
+      expect(screen(tester), contains('وصل جوابك إلى خالد: لم تجده'));
     });
   });
 

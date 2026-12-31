@@ -382,7 +382,13 @@ begin
 end
 $$;
 
--- With the first price of the ride, so that no order can forget it. Nobody else may write here.
+-- What a price told its customer to come off. Null on one of a running ride, and from a server that did not tell it yet.
+alter table ride_quotes add column discount bigint
+  constraint ride_quotes_discount check (discount between 0 and price and discount % 1000 = 0);
+grant insert (discount) on ride_quotes to nawaina_server;
+
+-- With the first price of the ride, so that no order can forget it. Nobody else may write here. Whoever agreed to less
+-- cash than is due by now looks at a new price first (INV-2).
 create function fix_the_discount() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
@@ -391,6 +397,9 @@ declare
 begin
   perform from public.customers where id = customer for no key update;
   amount := least(public.discount_of(customer), new.price);
+  if amount < (select discount from public.ride_quotes where id = new.quote_id) then
+    raise exception 'quote_expired' using errcode = 'NW001', detail = 'Less discount is left than this price told';
+  end if;
   if amount > 0 then
     insert into public.ride_discounts (ride_id, customer_id, fixed) values (new.ride_id, customer, amount);
   end if;
@@ -570,7 +579,7 @@ create table complaints (
   reason text check (reason ~ '\S' and char_length(reason) <= 300),
   decided_by uuid references staff,
   closed_at timestamptz,
-  -- When each of them opened the decision.
+  -- When each of them last opened something new: the decision, or that its refund was taken back.
   customer_read_at timestamptz,
   captain_read_at timestamptz,
   constraint complaints_one_per_side unique (ride_id, side),
@@ -632,13 +641,14 @@ begin
     raise exception 'transition_refused' using errcode = 'NW001', detail = 'A complaint stays as it was written';
   end if;
   if old.closed_at is not null then
-    -- Only who has read it, once.
+    -- Only who has read it.
     if to_jsonb(new) - '{customer_read_at,captain_read_at}'::text[]
       is distinct from to_jsonb(old) - '{customer_read_at,captain_read_at}'::text[] then
       raise exception 'complaint_closed' using errcode = 'NW001', detail = 'This complaint was decided', hint = 'decided';
     end if;
-    new.customer_read_at := coalesce(old.customer_read_at, new.customer_read_at);
-    new.captain_read_at := coalesce(old.captain_read_at, new.captain_read_at);
+    -- Again after a refund was taken back, and never less than before.
+    new.customer_read_at := greatest(old.customer_read_at, new.customer_read_at);
+    new.captain_read_at := greatest(old.captain_read_at, new.captain_read_at);
     return new;
   end if;
   if old.asked_by is not null and (new.asked_by, new.asked_at, new.answer_until)
@@ -806,6 +816,13 @@ alter table corrections
   );
 create unique index corrections_one_refund on corrections (complaint_id, kind)
   where complaint_id is not null and state in ('waiting', 'posted');
+
+-- Whether somebody who read this complaint at that moment has still to hear how it ended.
+create function has_news(complaint uuid, read_at timestamptz) returns boolean
+language sql stable set search_path = '' as $$
+  select read_at is null or exists (select from public.corrections c
+    where c.complaint_id = complaint and c.kind = 'refund_back' and c.state = 'posted' and c.closed_at > read_at)
+$$;
 
 -- As in 0016, with a refund and its way back.
 create or replace function check_a_correction() returns trigger

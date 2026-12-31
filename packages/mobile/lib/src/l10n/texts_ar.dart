@@ -4630,6 +4630,9 @@ class TextsAr extends Texts {
   String get writeHowMuch => 'اكتب كم دفعت';
 
   @override
+  String get notMoreThanDue => 'المبلغ ليس أكثر من المطلوب';
+
+  @override
   String get yourDiscount => 'خصمك';
 
   @override
@@ -5002,7 +5005,7 @@ class TextsAr extends Texts {
 
   @override
   String weToldThem(String name) {
-    return 'أخبرنا $name. إن وجدته لاحقًا، اكتب لفريق نوينا.';
+    return 'وصل جوابك إلى $name: لم تجده. إن وجدته لاحقًا، اكتب لفريق نوينا.';
   }
 
   @override

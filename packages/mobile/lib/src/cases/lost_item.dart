@@ -236,8 +236,8 @@ class LostItemQuestion extends StatelessWidget {
                     spacing: LookSpace.hair,
                     children: [
                       TitledLine(
-                        icon: LookIcons.success,
-                        colour: colours.good,
+                        icon: state == 'not_found' ? LookIcons.information : LookIcons.success,
+                        colour: state == 'not_found' ? colours.ink : colours.good,
                         title: switch (state) {
                           'found' => texts.keepItSafe,
                           'returned' => texts.youReturnedIt(name),

@@ -237,7 +237,7 @@ function useNames() {
 }
 
 function TheRide({ complaint }: { complaint: Complaint }) {
-  const { side, ride, paid, before, now } = complaint;
+  const { side, ride, paid, before, own, customer, captain, now } = complaint;
   const { from, to, line, startedAt, endedAt, price, cashDue, discount, received } = ride;
   const names = useNames();
   // The page is read every few seconds, and the view must stay where somebody moved it.
@@ -280,6 +280,22 @@ function TheRide({ complaint }: { complaint: Complaint }) {
         {paid !== null && <Pair name={<Text id="customerSaysPaid" />}>{amount(paid)}</Pair>}
         <Pair name={<Text id={side === 'customer' ? 'beforeAboutCaptain' : 'beforeAboutCustomer'} />}>
           {before === 0 ? <Text id="noneBefore" /> : before}
+        </Pair>
+        <Pair
+          name={
+            <Text
+              id="beforeOfThis"
+              values={{ name: side === 'customer' ? customer.firstName : captain.firstName }}
+            />
+          }
+        >
+          {own.complaints === 0 ? (
+            <Text id="noneBefore" />
+          ) : own.refunds === 0 ? (
+            own.complaints
+          ) : (
+            <Text id="beforeWithRefunds" values={{ count: own.complaints, refunds: own.refunds }} />
+          )}
         </Pair>
       </div>
     </section>
@@ -397,12 +413,16 @@ function Decision(shared: Shared) {
 }
 
 function Closed({ complaint }: { complaint: Complaint }) {
-  const { refund, reason, closedBy, captain, customer } = complaint;
+  const { side, refund, reason, closedBy, captain, customer } = complaint;
   const isBack = refund?.state === 'posted';
   return (
     <>
       <Pill kind="good">
-        <Text id="bothWereTold" />
+        {side === 'customer' ? (
+          <Text id="bothWereTold" />
+        ) : (
+          <Text id="onlyOneWasTold" values={{ name: captain.firstName }} />
+        )}
       </Pill>
       {isBack && (
         <>
@@ -541,6 +561,11 @@ function Refund({ complaint, said, again, onEnded, say, onDone }: SheetProps & {
           forgetFailure();
         }}
       />
+      {typed && wrong && (
+        <p className="wrong" role="status">
+          {wrong}
+        </p>
+      )}
       <div>
         <Pair name={<Text id="wasDueInCash" />}>{amount(due)}</Pair>
         <Pair name={<Text id="weGiveBack" />}>{wrong ? '—' : amount(back)}</Pair>
@@ -559,7 +584,10 @@ function Refund({ complaint, said, again, onEnded, say, onDone }: SheetProps & {
         </Notice>
       )}
       <Reasons
-        choices={(['why_crowded', 'why_tookMore'] as const).map((one) => textOf(one))}
+        // With a discount the price itself was too much already.
+        choices={(['why_crowded', ride.discount > 0 ? 'why_tookMoreCash' : 'why_tookMore'] as const).map(
+          (one) => textOf(one),
+        )}
         own="reasonForBoth"
         most={MOST}
         reason={reason}
@@ -609,7 +637,7 @@ function InWords({ at, complaint, again, onEnded, say, onDone }: WordsProps) {
     <Question
       text={<Text id={what} values={{ name: isCustomer ? textOf('theCustomer') : textOf('captain') }} />}
       reasons={reasons}
-      own={isWarning ? 'wordsForCaptain' : 'reasonForBoth'}
+      own={isWarning || !isCustomer ? 'wordsForCaptain' : 'reasonForBoth'}
       most={isWarning ? MOST_IN_WARNING : MOST}
       go={go}
       isBusy={isBusy}

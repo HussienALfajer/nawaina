@@ -13,10 +13,13 @@ class TeamTalk extends Talk {
   bool isWaiting = false;
   int _unread = 0;
 
+  /// How long each message is kept there. The proposal of the spec until the server has said it.
+  int keptDays = 365;
+
   bool _isOpen = false;
   bool _isAway = false;
 
-  bool get hasNews => _unread > 0 && last > readTo;
+  bool get hasNews => _unread > 0 && have > readTo;
 
   @override
   Duration? get pause => _isAway
@@ -78,6 +81,7 @@ class TeamTalk extends Talk {
         final wasWaiting = isWaiting;
         isWaiting = value.isWaiting;
         _unread = value.unread;
+        keptDays = value.keptDays;
         if (wasWaiting != isWaiting) onChanged();
         return Got((
           messages: [

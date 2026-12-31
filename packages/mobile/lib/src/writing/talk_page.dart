@@ -15,7 +15,7 @@ import 'talk.dart';
 import 'write_field.dart';
 import 'writing.dart';
 
-/// What customer and captain of a ride write to each other, until it ends (RIDE-20).
+/// What customer and captain of a ride write to each other, until it ends (RIDE-35, RIDE-36).
 class RideTalkPage extends StatelessWidget {
   const RideTalkPage({
     required this.who,
@@ -59,10 +59,8 @@ class RideTalkPage extends StatelessWidget {
           : texts.chatClosedAt(Bubble.ltr(syrianTime(talk.closedAt!))),
       closed: talk.isOpen
           ? null
-          : [
-              Say(who.isCustomer ? texts.teamTellsCaptain : texts.teamTellsCustomer, isCentred: true),
-              Button(text: texts.writeToTeam, kind: ButtonKind.secondary, onPress: onTeam),
-            ],
+          : [Button(text: texts.writeToTeam, kind: ButtonKind.secondary, onPress: onTeam)],
+      closedNote: who.isCustomer ? texts.teamTellsCaptain : texts.teamTellsCustomer,
       onBack: onBack,
     );
   }
@@ -101,7 +99,7 @@ class _TeamTalkPageState extends State<TeamTalkPage> {
       talk: _team,
       title: texts.teamOfNawaina,
       name: texts.teamOfNawaina,
-      note: texts.teamNote,
+      note: texts.teamNote(texts.afterDays(_team.keptDays)),
       hasDays: true,
       quick: widget.who.isCustomer
           ? [texts.quickComplaint, texts.quickPrice, texts.quickApp]
@@ -124,6 +122,7 @@ class _TalkPage extends StatefulWidget {
     required this.onBack,
     this.text,
     this.closed,
+    this.closedNote,
     this.hasDays = false,
   });
   final WhoWrites who;
@@ -141,6 +140,9 @@ class _TalkPage extends StatefulWidget {
 
   /// In place of the field, where nothing can be written any more.
   final List<Widget>? closed;
+
+  /// Why somebody would press what stands there.
+  final String? closedNote;
   final bool hasDays;
   final VoidCallback onBack;
 
@@ -202,10 +204,13 @@ class _TalkPageState extends State<_TalkPage> {
     // The keyboard takes half of a small phone. Then what is written and what was said matter most, and that a message
     // waits is said below it.
     final isLarge = hasLargeText(context);
-    final isCrowded = isLowScreen(context) && (isOffline || isLarge || isTyping);
+    final isCrowded = isLowScreen(context) && (isOffline || isTyping);
     final now = who.now;
     // From the last one upwards, so that the end stays in sight whatever comes.
+    final closedNote = widget.closed == null ? null : widget.closedNote;
     final lines = <Widget>[
+      // Large letters need the room for what was said, and whether the last of it arrived.
+      if (closedNote != null && isLarge) Say(closedNote, isCentred: true),
       if (widget.last case final last?) _Line(last, key: ValueKey(last)),
       for (var at = said.length - 1; at >= 0; at -= 1) ...[
         Bubble(
@@ -228,7 +233,11 @@ class _TalkPageState extends State<_TalkPage> {
     ];
     final page = Column(
       children: [
-        PageTop(title: widget.title, text: isTyping && isLarge ? null : widget.text, onBack: widget.onBack),
+        PageTop(
+          title: widget.title,
+          text: isLarge && (isTyping || widget.closed != null) ? null : widget.text,
+          onBack: widget.onBack,
+        ),
         Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -263,8 +272,8 @@ class _TalkPageState extends State<_TalkPage> {
                   ].join(' '),
                 ),
               // It can close while somebody types, and for a moment both the keyboard and this want the room.
-              if (widget.closed case final closed?)
-                ...(isTyping || (isOffline && isLarge) ? closed.skip(closed.length - 1) : closed),
+              if (closedNote != null && !isTyping && !isLarge) Say(closedNote, isCentred: true),
+              ...?widget.closed,
               if (widget.closed == null)
                 WriteField(talk, quick: isCrowded ? const [] : widget.quick, onSent: _toEnd),
             ],

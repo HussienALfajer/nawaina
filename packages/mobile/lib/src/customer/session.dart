@@ -136,7 +136,12 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
 
   void _followTalk() {
     final ride = this.ride;
-    writing.ride.follow(ride?.id, ride?.chat, isOn: ride?.stage.isOn ?? false);
+    writing.ride.follow(
+      ride?.id,
+      ride?.chat,
+      isOn: ride?.stage.isOn ?? false,
+      name: ride?.captain?.firstName,
+    );
   }
 
   /// The person signed out of this phone.
@@ -511,7 +516,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrite
 
   // --- how it was
 
-  /// Once for each ride (RIDE-35). A second try whose first had arrived hears that it was given.
+  /// Once for each ride (RIDE-32). A second try whose first had arrived hears that it was given.
   Future<Answer<GivenRating>> rate(String rideId, int stars, Set<String> words, {required String key}) async {
     final answer = _heard(await api.rate(rideId, stars, words, key: key));
     if (_isOver) return answer;

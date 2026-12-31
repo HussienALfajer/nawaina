@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show OwnRating;
@@ -13,7 +14,7 @@ import '../rows.dart';
 import '../theme.dart';
 import 'session.dart';
 
-/// What all customers together say of this captain: never who, and never for which ride (RIDE-36, RIDE-40).
+/// What all customers together say of this captain: never who, and never for which ride (AC-11 of S-024).
 class OwnRatingPage extends StatefulWidget {
   const OwnRatingPage({required this.session, required this.onBack, super.key});
   final CaptainSession session;
@@ -75,7 +76,10 @@ class _OwnRatingPageState extends State<OwnRatingPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(texts.averageOfLast(its.covers), style: LookType.text.copyWith(color: ink)),
+              Text(
+                texts.averageOfLast(min(its.count, its.covers)),
+                style: LookType.text.copyWith(color: ink),
+              ),
               Text.rich(
                 TextSpan(
                   text: average.toStringAsFixed(1),

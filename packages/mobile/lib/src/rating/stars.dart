@@ -138,7 +138,7 @@ class _StarPainter extends CustomPainter {
   bool shouldRepaint(_StarPainter old) => old.fill != fill || old.line != line;
 }
 
-/// The average beside a name. Until there are enough ratings everybody reads the word for "new" (RIDE-36).
+/// The average beside a name. Until there are enough ratings everybody reads the word for "new" (AC-10 of S-024).
 class AverageMark extends StatelessWidget {
   const AverageMark(this.average, {super.key});
   final num? average;

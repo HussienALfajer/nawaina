@@ -52,7 +52,8 @@ class RateBox extends StatelessWidget {
       );
       final title = isGiven
           ? texts.thankYou
-          : stars == 0
+          // The words are about a ride. Of a customer the question goes on standing there, as drawn.
+          : stars == 0 || !isOfCaptain
           ? question
           : texts.starWord('s$stars');
       final said = Column(
@@ -245,7 +246,7 @@ class _Tag extends StatelessWidget {
   }
 }
 
-/// The same on the page of a ride of before, with its own button and the last day for it (RIDE-35).
+/// The same on the page of a ride of before, with its own button and the last day for it (RIDE-32).
 class RateCard extends StatefulWidget {
   const RateCard({
     required this.question,

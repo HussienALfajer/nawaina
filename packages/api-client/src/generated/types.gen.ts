@@ -2427,6 +2427,10 @@ export type TeamChat = {
      * Nobody has answered the last message.
      */
     isWaiting: boolean;
+    /**
+     * So many days after it was written a message is erased.
+     */
+    keptDays: number;
 };
 
 export type TeamMessage = {

@@ -15,6 +15,7 @@ import '../notice.dart';
 import '../safety/help.dart';
 import '../rating/stars.dart';
 import '../safety/share.dart';
+import '../writing/lost_notice.dart';
 import '../writing/news_card.dart';
 import '../writing/write_button.dart';
 import '../sheet.dart';
@@ -189,6 +190,7 @@ class SearchingPage extends StatelessWidget {
                     : texts.withdrew(session.kept.withdrew!),
               ),
             ),
+          if (LostNotice.isDue(session.writing.ride)) LostNotice(session.writing.ride),
           if (session.hadRideAlready)
             LineComes(
               child: Notice(kind: NoticeKind.information, text: texts.rideAlready),
@@ -378,6 +380,7 @@ class _RidePageState extends State<RidePage> {
                                 LineComes(
                                   child: Notice(kind: NoticeKind.information, text: texts.rideAlready),
                                 ),
+                              if (LostNotice.isDue(session.writing.ride)) LostNotice(session.writing.ride),
                               if (widget.said case final said?)
                                 LineComes(
                                   key: ValueKey(said),

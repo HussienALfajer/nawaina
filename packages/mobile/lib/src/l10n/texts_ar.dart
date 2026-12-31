@@ -4265,6 +4265,25 @@ class TextsAr extends Texts {
   String get messageLate => 'لم تصل. انتهت الرحلة.';
 
   @override
+  String messageLost(int count, String name, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لم تصل $count رسالة إلى $name، آخرها: «$text»',
+      many: 'لم تصل $count رسالة إلى $name، آخرها: «$text»',
+      few: 'لم تصل $count رسائل إلى $name، آخرها: «$text»',
+      two: 'لم تصل رسالتان إلى $name، آخرهما: «$text»',
+      one: 'لم تصل رسالتك إلى $name: «$text»',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String messageNotYet(String name, String text) {
+    return 'لم نتأكد بعد من وصول رسالتك إلى $name: «$text»';
+  }
+
+  @override
   String get messageFailed => 'لم تصل. أرسلها مرة ثانية';
 
   @override
@@ -4340,7 +4359,9 @@ class TextsAr extends Texts {
   }
 
   @override
-  String get teamNote => 'هنا كل ما كتبته لنا وكل ما أجبناك به. يبقى محفوظًا.';
+  String teamNote(String days) {
+    return 'هنا كل ما كتبته لنا وكل ما أجبناك به. تُمحى كل رسالة بعد $days.';
+  }
 
   @override
   String get teamHasIt => 'وصلتنا رسالتك. يرد عليك أحد الفريق هنا.';
@@ -4473,11 +4494,18 @@ class TextsAr extends Texts {
 
   @override
   String averageOfLast(int count) {
-    return 'معدل آخر $count تقييم';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'معدل آخر $count تقييم',
+      many: 'معدل آخر $count تقييمًا',
+      few: 'معدل آخر $count تقييمات',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get outOfFive => 'من 5';
+  String get outOfFive => 'من 5';
 
   @override
   String get whatCustomersSaid => 'ماذا قال الزبائن؟';

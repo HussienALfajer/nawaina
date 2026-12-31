@@ -252,22 +252,28 @@ export class PanelChatController {
       : undefined;
     const rideId = alarm?.ride_id;
     if (!rideId) throw noAlarm();
-    await once(this.#database, { key, staffId: person.id, asked: { alarmChat: id } }, async (trx) => {
-      const by = { staffId: person.id, channel: 'panel' } as const;
-      await writeLog(trx, { action: 'ride_chat_read', subject: rideId, new: { alarm: id }, ...by });
-      return {};
-    });
     // With the captain of the alarm. The ride may have another one by now.
     const conversation = await this.#database
       .selectFrom('conversations')
-      .select('id')
+      .select(['id', 'last_number'])
       .where('ride_id', '=', rideId)
       .where('captain_id', '=', alarm.captain_id)
       .executeTakeFirst();
+    // A repeat of this request shows no more than the look that stands in the log.
+    const { upTo } = await once(
+      this.#database,
+      { key, staffId: person.id, asked: { alarmChat: id } },
+      async (trx) => {
+        const by = { staffId: person.id, channel: 'panel' } as const;
+        await writeLog(trx, { action: 'ride_chat_read', subject: rideId, new: { alarm: id }, ...by });
+        return { upTo: conversation?.last_number ?? 0 };
+      },
+    );
     const messages: AlarmChat['messages'] = [];
-    for (let hasMore = conversation !== undefined, after = 0; conversation && hasMore; ) {
+    for (let hasMore = conversation !== undefined, after = 0; conversation && hasMore && after < upTo; ) {
       const next = await messagesAfter(this.#database, conversation.id, after);
       for (const { number, writer, text, made_at } of next.rows) {
+        if (number > upTo) break;
         messages.push({ number, by: writer as 'customer' | 'captain', text, sentAt: made_at.toISOString() });
         after = number;
       }

@@ -191,13 +191,13 @@ test('AC-10 four are «جديد», five are an average, and after that only thre
 
 test('AC-10 it covers the last 100', async () => {
   const { nawaina } = world;
-  const id = await wholeRide(nawaina, { customer, captain });
-  good(await rate(nawaina, customer, id, 1));
-  // 100 with five stars after that one, straight into the tables, because 100 rides take minutes.
+  // 20 with one star and then 100 with five, straight into the tables, because so many rides take minutes. All of them
+  // together would be 4.3.
   await nawaina.query(`set session_replication_role = replica;
     insert into ratings (ride_id, side, customer_id, captain_id, stars, tags, given_at)
-    select gen_random_uuid(), 'customer', '${customer.id}', '${captain.id}', 5, '{}', clock_timestamp() + n * interval '1 millisecond'
-    from generate_series(1, 100) n`);
+    select gen_random_uuid(), 'customer', '${customer.id}', '${captain.id}', case when n <= 20 then 1 else 5 end, '{}',
+      clock_timestamp() + n * interval '1 millisecond'
+    from generate_series(1, 120) n`);
   await night();
   expect((await mine()).average).toBe(5);
 });

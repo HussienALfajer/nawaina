@@ -51,7 +51,7 @@ mixin Writes {
   final _byKey = <String, (int, Object?)>{};
   final ratings = <Json>[];
   Json ownRating = {
-    ...{'average': 4.9, 'count': 87, 'covers': 100, 'shownFrom': 5, 'perChange': 5},
+    ...{'average': 4.9, 'count': 87, 'covers': 100, 'shownFrom': 5, 'perChange': 3},
     'tags': [
       {'tag': 'clean_car', 'count': 41},
       {'tag': 'polite', 'count': 33},
@@ -161,6 +161,7 @@ mixin Writes {
           {
             'messages': _after(team, after, isTeam: true),
             ...{'hasMore': after + perPage < team.length, 'last': team.length, 'isWaiting': isTeamWaiting},
+            'keptDays': 365,
             'unread': [
               for (final (at, one) in team.indexed)
                 if (!one.isMine && at + 1 > teamReadTo) one,
@@ -235,9 +236,6 @@ class CustomerWriting extends World with Writes {
   http.Client get rest => super.client;
   @override
   DateTime get moment => this.clock();
-  // ignore: unnecessary_overrides
-  @override
-  Json? get ride => super.ride;
   @override
   set ride(Json? now) => super.ride = dressed(now);
   @override
@@ -261,9 +259,6 @@ class CaptainWriting extends CaptainWorld with Writes {
   http.Client get rest => super.client;
   @override
   DateTime get moment => clock.now().add(ahead);
-  // ignore: unnecessary_overrides
-  @override
-  Json? get ride => super.ride;
   @override
   set ride(Json? now) => super.ride = dressed(now);
   @override

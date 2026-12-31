@@ -36,6 +36,26 @@ class NewsCard extends StatelessWidget {
     final title = count > 1 ? texts.nameAndCount(name, count) : name;
     final ground = isOnYellow ? colours.paper : colours.card;
     const corners = BorderRadius.all(LookCorner.card);
+    final who = Text(title, style: Driving.style(context, LookType.strong).copyWith(color: colours.ink));
+    final words = Text(
+      text.replaceAll('\n', ' '),
+      // All of a long one is in the conversation.
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
+      style: Driving.style(context, LookType.text).copyWith(color: colours.ink),
+    );
+    final answer = Container(
+      constraints: const BoxConstraints(minHeight: 38),
+      padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: 5),
+      decoration: BoxDecoration(
+        color: colours.brandPale,
+        borderRadius: const BorderRadius.all(LookCorner.full),
+      ),
+      child: Text(
+        texts.answerIt,
+        style: Driving.style(context, LookType.label).copyWith(color: colours.onBrand),
+      ),
+    );
     return TweenAnimationBuilder(
       // Another message is another card.
       key: ValueKey('$count $text'),
@@ -57,51 +77,39 @@ class NewsCard extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: LookSize.row),
             padding: const EdgeInsets.symmetric(horizontal: LookSpace.close, vertical: LookSpace.tight),
             decoration: BoxDecoration(color: ground, borderRadius: corners),
-            child: Row(
-              spacing: LookSpace.close,
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: LookColours.day.onBrand,
-                    borderRadius: const BorderRadius.all(LookCorner.tile),
-                  ),
-                  child: LookIcon(LookIcons.messages, colour: LookColours.day.brand),
-                ),
-                Expanded(
-                  child: Column(
+            child: hasLargeText(context)
+                ? Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: Driving.style(context, LookType.strong).copyWith(color: colours.ink),
+                      Row(
+                        spacing: LookSpace.close,
+                        children: [
+                          Expanded(child: who),
+                          answer,
+                        ],
                       ),
-                      Text(
-                        text.replaceAll('\n', ' '),
-                        // All of a long one is in the conversation.
-                        maxLines: hasLargeText(context) ? 5 : 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: Driving.style(context, LookType.text).copyWith(color: colours.ink),
+                      words,
+                    ],
+                  )
+                : Row(
+                    spacing: LookSpace.close,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: LookColours.day.onBrand,
+                          borderRadius: const BorderRadius.all(LookCorner.tile),
+                        ),
+                        child: LookIcon(LookIcons.messages, colour: LookColours.day.brand),
                       ),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [who, words]),
+                      ),
+                      answer,
                     ],
                   ),
-                ),
-                Container(
-                  constraints: const BoxConstraints(minHeight: 38),
-                  padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: colours.brandPale,
-                    borderRadius: const BorderRadius.all(LookCorner.full),
-                  ),
-                  child: Text(
-                    texts.answerIt,
-                    style: Driving.style(context, LookType.label).copyWith(color: colours.onBrand),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),

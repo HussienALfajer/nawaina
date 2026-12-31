@@ -208,7 +208,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
     notifyListeners();
   }
 
-  void _followTalk() => writing.ride.follow(_shown?.id, _shown?.chat, isOn: _shown?.stage.isOn ?? false);
+  void _followTalk() =>
+      writing.ride.follow(_shown?.id, _shown?.chat, isOn: _shown?.stage.isOn ?? false, name: _shown?.name);
 
   /// Notes whether the network answered, and what it answered.
   Answer<T> heard<T>(Answer<T> answer) => _heard(answer);
@@ -327,7 +328,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoWrites
 
   // --- how it was
 
-  /// Once for each ride (RIDE-35). A second try whose first had arrived hears that it was given.
+  /// Once for each ride (RIDE-32). A second try whose first had arrived hears that it was given.
   Future<Answer<GivenRating>> rate(String rideId, int stars, Set<String> words, {required String key}) async {
     final answer = _heardBeside(await api.rate(rideId, stars, words, key: key));
     if (_isOver) return answer;

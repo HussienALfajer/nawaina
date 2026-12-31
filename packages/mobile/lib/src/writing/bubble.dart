@@ -10,7 +10,7 @@ import '../theme.dart';
 import 'kept_writing.dart';
 import 'talk.dart';
 
-/// One message. Whatever stands in it is only text: no link opens and nothing is worked out (INV-9).
+/// One message. Whatever stands in it is only text: no link opens and nothing is worked out (AC-6 of S-024).
 class Bubble extends StatelessWidget {
   const Bubble(
     this.said, {

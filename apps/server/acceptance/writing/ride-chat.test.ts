@@ -235,6 +235,20 @@ test('AC-3 the team reads it only from an alarm on that ride, and each time stan
       Array(times).fill({ staff_id: support.id, subject: id, new: { alarm: alarm.id } }),
     );
   }
+  // The same request again is the same look, and shows nothing that was written after it.
+  const key = randomUUID();
+  const look = async () => {
+    const answer = await send(nawaina, 'POST', `admin/alarms/${alarm.id}/chat`, {
+      cookie: support.cookie,
+      key,
+    });
+    return ((await answer.json()) as Json).messages;
+  };
+  const first = await look();
+  expect(first).toHaveLength(2);
+  good(await write(nawaina, captain, id, 'أنا عند الباب'));
+  expect(await look()).toEqual(first);
+  expect(await lines('ride_chat_read')).toHaveLength(3);
   expect((await panelSays(nawaina, accountant, 'POST', `alarms/${alarm.id}/chat`)).status).toBe(403);
   expect((await send(nawaina, 'POST', `admin/alarms/${alarm.id}/chat`)).status).toBe(401);
   await page.close();

@@ -293,6 +293,10 @@ class _ArrivedPageState extends State<ArrivedPage> {
     final isShut = isRight || session.acting != null || _code.length == _length;
     final since = ride.since(RideStage.arrived);
     final isLarge = hasLargeText(context);
+    final news = session.writing.ride.news;
+    final help = HelpButton(session, onPress: widget.onHelp);
+    // A message pushes the title below what is seen. Then the button for an emergency stands beside the message.
+    final helpsAbove = isLarge && news != null;
     final title = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: LookSpace.tight,
@@ -303,7 +307,7 @@ class _ArrivedPageState extends State<ArrivedPage> {
             children: [PageTitle(texts.askForCode(ride.name)), Say(texts.notBeforeHeSits)],
           ),
         ),
-        HelpButton(session, onPress: widget.onHelp),
+        if (!helpsAbove) help,
       ],
     );
     return Arriving(
@@ -336,8 +340,17 @@ class _ArrivedPageState extends State<ArrivedPage> {
         ],
         children: [
           if (!isLarge) one(title),
-          if (session.writing.ride.news case final news?)
-            NewsCard(name: ride.name, count: news.count, text: news.text, onOpen: widget.onTalk),
+          if (news != null)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: LookSpace.tight,
+              children: [
+                Expanded(
+                  child: NewsCard(name: ride.name, count: news.count, text: news.text, onOpen: widget.onTalk),
+                ),
+                if (helpsAbove) help,
+              ],
+            ),
           if (triesLeft != null)
             LineComes(
               key: ValueKey('wrong ${session.wrongCodes}'),

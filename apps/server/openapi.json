@@ -17187,6 +17187,12 @@
           "isWaiting": {
             "type": "boolean",
             "description": "Nobody has answered the last message."
+          },
+          "keptDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So many days after it was written a message is erased."
           }
         },
         "required": [
@@ -17194,7 +17200,8 @@
           "hasMore",
           "last",
           "unread",
-          "isWaiting"
+          "isWaiting",
+          "keptDays"
         ]
       },
       "TeamMessage": {

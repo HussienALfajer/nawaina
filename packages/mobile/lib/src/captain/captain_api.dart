@@ -25,7 +25,7 @@ class CaptainApi extends PersonApi {
     },
   );
 
-  /// What the customers said, all together (RIDE-36).
+  /// What the customers said, all together (AC-11 of S-024).
   Future<Answer<OwnRating>> ownRating() => ask(
     (givenUp) => api.server.rating.getCaptainRating(abortTrigger: givenUp, options: options),
     (result) => switch (result) {

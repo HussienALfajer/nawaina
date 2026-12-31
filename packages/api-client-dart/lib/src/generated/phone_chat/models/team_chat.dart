@@ -15,6 +15,9 @@ class TeamChat {
 
     /// Nobody has answered the last message.
     required this.isWaiting,
+
+    /// So many days after it was written a message is erased.
+    required this.keptDays,
     this.additionalProperties = const {},
   });
 
@@ -26,6 +29,7 @@ class TeamChat {
     last: _readJsonInteger(json["last"]),
     unread: _readJsonInteger(json["unread"]),
     isWaiting: json["isWaiting"] as bool,
+    keptDays: _readJsonInteger(json["keptDays"]),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -45,12 +49,16 @@ class TeamChat {
   /// Nobody has answered the last message.
   final bool isWaiting;
 
+  /// So many days after it was written a message is erased.
+  final int keptDays;
+
   static const _knownKeys = <String>{
     "messages",
     "hasMore",
     "last",
     "unread",
     "isWaiting",
+    "keptDays",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -63,6 +71,7 @@ class TeamChat {
     "last": this.last,
     "unread": this.unread,
     "isWaiting": this.isWaiting,
+    "keptDays": this.keptDays,
   };
 }
 

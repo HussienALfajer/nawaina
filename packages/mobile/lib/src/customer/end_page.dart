@@ -16,6 +16,7 @@ import '../rating/rate_box.dart';
 import '../rating/rating.dart';
 import '../rows.dart';
 import '../ticket.dart';
+import '../writing/lost_notice.dart';
 import 'cars.dart';
 import 'phone.dart';
 import 'pieces.dart';
@@ -71,6 +72,7 @@ class _EndPageState extends State<EndPage> {
   }
 
   List<Widget> _question(Texts texts, {ButtonKind yes = ButtonKind.secondary}) => [
+    if (LostNotice.isDue(widget.session.writing.ride)) LostNotice(widget.session.writing.ride),
     if (widget.ride.asksWhetherInHisCar)
       InHisCar(
         widget.session,

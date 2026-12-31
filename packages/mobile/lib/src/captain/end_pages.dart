@@ -20,6 +20,7 @@ import '../rating/rate_box.dart';
 import '../rating/rating.dart';
 import '../theme.dart';
 import '../ticket.dart';
+import '../writing/lost_notice.dart';
 import 'money/calculation.dart';
 import 'money/words.dart';
 import 'pieces.dart';
@@ -155,6 +156,8 @@ class _FinishedPageState extends State<FinishedPage> {
                 ),
               ],
             ),
+            if (LostNotice.isDue(session.writing.ride, alsoWaiting: true))
+              LostNotice(session.writing.ride, waitsFor: ride.name),
             if (wordOf(texts, session.said) case final said?)
               LineComes(
                 key: ValueKey(said),
@@ -338,6 +341,8 @@ class EndedPage extends StatelessWidget {
           title: title,
           text: text,
         ),
+        if (LostNotice.isDue(session.writing.ride, alsoWaiting: true))
+          LostNotice(session.writing.ride, waitsFor: ride.name),
         if (wordOf(texts, session.said) case final said?)
           LineComes(
             key: ValueKey(said),

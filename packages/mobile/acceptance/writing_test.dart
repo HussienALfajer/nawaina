@@ -182,6 +182,115 @@ void main() {
       expect(screen(tester), isNot(contains('أنا أحمد')));
     });
 
+    testWidgets('AC-2 what waited when the captain left is said not to have arrived', (tester) async {
+      final world = await onRide(tester);
+      await press(tester, _write);
+      world.isCut = true;
+      await writes(tester, 'انتظرني عند الصيدلية');
+      await back(tester);
+      world
+        ..change({'state': 'searching', 'captain': null, 'code': null})
+        ..isCut = false;
+      await wait(tester, 9000);
+      expect(screen(tester), contains('لم تصل رسالتك إلى أحمد: «انتظرني عند الصيدلية»'));
+      expect(world.chat, isEmpty);
+    });
+
+    testWidgets('AC-2 the same with the conversation in front, and all of them are counted', (tester) async {
+      final world = await onRide(tester);
+      await press(tester, _write);
+      world.isCut = true;
+      for (final text in ['أنا قادم', 'انتظرني', 'عند الصيدلية']) {
+        await writes(tester, text);
+      }
+      world
+        ..change({'state': 'searching', 'captain': null, 'code': null})
+        ..isCut = false;
+      await wait(tester, 9000);
+      expect(screen(tester), contains('لم تصل 3 رسائل إلى أحمد، آخرها: «عند الصيدلية»'));
+    });
+
+    testWidgets('AC-2 one that did arrive is not called lost, although its answer came after the end', (
+      tester,
+    ) async {
+      final world = await onRide(tester);
+      await press(tester, _write);
+      world.takes['POST rides/ID/messages'] = const Duration(seconds: 8);
+      await writes(tester, 'أين أنت؟');
+      expect(world.chat, hasLength(1));
+      world.change({'state': 'searching', 'captain': null, 'code': null});
+      await wait(tester, 4000);
+      expect(screen(tester), allOf(contains('اعتذر أحمد'), isNot(contains('لم تصل'))));
+      await wait(tester, 20000);
+      expect(screen(tester), isNot(contains('لم تصل')));
+    });
+
+    testWidgets('AC-2 a late one is said on the page of the end, when its conversation is not in front', (
+      tester,
+    ) async {
+      final world = await onRide(tester, isRiding: true);
+      world.says('هل أنت مرتاح؟');
+      await soon(tester);
+      await press(tester, 'رد');
+      world.isCut = true;
+      await writes(tester, 'قف هنا لحظة');
+      await back(tester);
+      world
+        ..finish()
+        ..isCut = false;
+      await wait(tester, 9000);
+      expect(screen(tester), contains('لم تصل رسالتك إلى أحمد: «قف هنا لحظة»'));
+    });
+
+    testWidgets(
+      'AC-2 the captain who finishes without internet hears of what waits before the page is gone',
+      (tester) async {
+        final world = CaptainWriting();
+        final app = await onTheWay(tester, world: world);
+        await app.phone.standAt(meeting);
+        await press(tester, 'وصلت');
+        await wait(tester, 1000);
+        await typeCode(tester, world.code);
+        world.says('هل نصل قريبًا؟');
+        await soon(tester);
+        await press(tester, 'رد');
+        world.isCut = true;
+        await writes(tester, 'بعد دقيقتين');
+        await back(tester);
+        await app.phone.standAt(hospital);
+        await press(tester, 'وصلنا');
+        await wait(tester, 900);
+        await press(tester, 'استلمت 160 ل.س');
+        await wait(tester, 2000);
+        expect(screen(tester), contains('لم نتأكد بعد من وصول رسالتك إلى خالد: «بعد دقيقتين»'));
+        await press(tester, 'أكمل العمل');
+        world
+          ..requests.clear()
+          ..isCut = false;
+        await wait(tester, 9000);
+        // Asked once more. The end of the ride came first, so it is refused, and that is the end of it.
+        final asked = world.requests.where((one) => one.method == 'POST' && one.body.contains('بعد دقيقتين'));
+        expect(asked, hasLength(1));
+        expect(world.mine, isEmpty);
+      },
+    );
+
+    testWidgets('AC-2 what was only typed for one captain never stands there for the next', (tester) async {
+      final world = await onRide(tester);
+      await press(tester, _write);
+      world.isCut = true;
+      await tester.enterText(find.byType(EditableText).last, 'سر بيني وبين أحمد');
+      await wait(tester, 4000);
+      world
+        ..change({'state': 'searching', 'captain': null, 'code': null})
+        ..accept()
+        ..isCut = false;
+      await wait(tester, 9000);
+      expect(screen(tester), isNot(contains('سر بيني')));
+      await press(tester, _write);
+      expect(tester.widget<EditableText>(find.byType(EditableText).last).controller.text, isEmpty);
+    });
+
     testWidgets('AC-6 a link and code are only text', (tester) async {
       final world = await onRide(tester);
       const link = 'https://example.com/a?b=1 <b>مجانًا</b> +963944000999';
@@ -243,6 +352,32 @@ void main() {
         }
       }
       expect(numbers, hasLength(12));
+    });
+
+    testWidgets('AC-7 what is written while the phone asks is not forgotten', (tester) async {
+      final world = await onRide(tester);
+      await press(tester, _write);
+      world
+        ..takes['GET rides/ID/messages'] = const Duration(seconds: 5)
+        ..says('رسالة 1');
+      await wait(tester, 3600);
+      // The answer with the first one is still on its way.
+      world.says('رسالة 2');
+      await wait(tester, 15000);
+      expect(shows('رسالة 1'), findsOneWidget, reason: screen(tester));
+      expect(shows('رسالة 2'), findsOneWidget, reason: screen(tester));
+    });
+
+    testWidgets('AC-7 one that came just before an own one is seen', (tester) async {
+      final world = await onRide(tester);
+      await press(tester, _write);
+      world.says('أنا عند الباب');
+      await writes(tester, 'أين أنت؟ لا أراك');
+      expect(world.chat, hasLength(2));
+      await wait(tester, 6000);
+      expect(shows('أنا عند الباب'), findsOneWidget, reason: screen(tester));
+      final [first, second] = heights(tester, ['أنا عند الباب', 'أين أنت؟ لا أراك']);
+      expect(first, lessThan(second));
     });
 
     for (final (what, long) in [
@@ -552,6 +687,19 @@ void main() {
       (Brightness.dark, 2.0),
     ]) {
       final look = '${setting.name}, text × $textSize';
+
+      testWidgets('of a message that was lost, $look', (tester) async {
+        final world = await onRide(tester, setting: setting, textSize: textSize, still: true);
+        await press(tester, _write);
+        world.isCut = true;
+        await writes(tester, 'انتظرني عند الصيدلية من فضلك، أنزل بعد دقيقتين');
+        await back(tester);
+        world
+          ..change({'state': 'searching', 'captain': null, 'code': null})
+          ..isCut = false;
+        await wait(tester, 9000);
+        await complete(tester, 'a lost message');
+      });
 
       testWidgets('of the customer, $look', (tester) async {
         final world = await onRide(tester, setting: setting, textSize: textSize, still: true);

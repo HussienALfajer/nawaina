@@ -56,6 +56,7 @@ const TeamChat = z
     last: z.int(),
     unread: z.int().describe('Answers that were not read.'),
     isWaiting: z.boolean().describe('Nobody has answered the last message.'),
+    keptDays: z.int().describe('So many days after it was written a message is erased.'),
   })
   .meta({ id: 'TeamChat' });
 type TeamChat = z.infer<typeof TeamChat>;
@@ -175,8 +176,13 @@ export class PhoneChatController {
     @Query('after') after: string | undefined,
   ): Promise<TeamChat> {
     const who = await whoAsks(this.#sessions, token);
-    const conversation = await this.#withTeam(who).executeTakeFirst();
-    if (!conversation) return { messages: [], hasMore: false, last: 0, unread: 0, isWaiting: false };
+    const [conversation, { teamChatDays: keptDays }] = await Promise.all([
+      this.#withTeam(who).executeTakeFirst(),
+      numbersNow(this.#database, 'teamChatDays'),
+    ]);
+    if (!conversation) {
+      return { messages: [], hasMore: false, last: 0, unread: 0, isWaiting: false, keptDays };
+    }
     const [{ rows, hasMore }, { unread }] = await Promise.all([
       messagesAfter(this.#database, conversation.id, numberIn(after)),
       this.#database
@@ -190,6 +196,7 @@ export class PhoneChatController {
     return {
       messages: rows.map((row) => ({ ...shape(row), from: firstOf(row.name) })),
       ...{ hasMore, last: conversation.last_number, unread, isWaiting: conversation.waits_since !== null },
+      keptDays,
     };
   }
 

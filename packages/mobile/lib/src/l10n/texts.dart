@@ -7108,6 +7108,18 @@ abstract class Texts {
   /// **'لم تصل. انتهت الرحلة.'**
   String get messageLate;
 
+  /// No description provided for @messageLost.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, plural, =1{لم تصل رسالتك إلى {name}: «{text}»} =2{لم تصل رسالتان إلى {name}، آخرهما: «{text}»} few{لم تصل {count} رسائل إلى {name}، آخرها: «{text}»} many{لم تصل {count} رسالة إلى {name}، آخرها: «{text}»} other{لم تصل {count} رسالة إلى {name}، آخرها: «{text}»}}'**
+  String messageLost(int count, String name, String text);
+
+  /// No description provided for @messageNotYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نتأكد بعد من وصول رسالتك إلى {name}: «{text}»'**
+  String messageNotYet(String name, String text);
+
   /// No description provided for @messageFailed.
   ///
   /// In ar, this message translates to:
@@ -7237,8 +7249,8 @@ abstract class Texts {
   /// No description provided for @teamNote.
   ///
   /// In ar, this message translates to:
-  /// **'هنا كل ما كتبته لنا وكل ما أجبناك به. يبقى محفوظًا.'**
-  String get teamNote;
+  /// **'هنا كل ما كتبته لنا وكل ما أجبناك به. تُمحى كل رسالة بعد {days}.'**
+  String teamNote(String days);
 
   /// No description provided for @teamHasIt.
   ///
@@ -7411,13 +7423,13 @@ abstract class Texts {
   /// No description provided for @averageOfLast.
   ///
   /// In ar, this message translates to:
-  /// **'معدل آخر {count} تقييم'**
+  /// **'{count, plural, few{معدل آخر {count} تقييمات} many{معدل آخر {count} تقييمًا} other{معدل آخر {count} تقييم}}'**
   String averageOfLast(int count);
 
   /// No description provided for @outOfFive.
   ///
   /// In ar, this message translates to:
-  /// **'من 5'**
+  /// **'من 5'**
   String get outOfFive;
 
   /// No description provided for @whatCustomersSaid.

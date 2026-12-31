@@ -151,6 +151,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
 
   /// The conversation of the ride lies over its page, also when the ride ends meanwhile: then it says so itself.
   bool _talks = false;
+  String? _talksIn;
 
   /// Asks for the new destination on the map, while a ride is on.
   bool _asksOnMap = false;
@@ -237,7 +238,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       _asksOnMap = false;
       _saidOnRide = null;
     }
-    if (ride?.chat == null) _talks = false;
+    // The next captain gets an empty one, also when this phone never heard that the last one left.
+    if (ride?.chat?.id != _talksIn) _talks = false;
     _rideBefore = ride?.id;
     _wasSent = isSent;
     if (_session.refusal case final refusal?) {
@@ -514,7 +516,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _session.alarm.forget();
   }
 
-  void _openTalk() => setState(() => _talks = true);
+  void _openTalk() => setState(() {
+    _talks = true;
+    _talksIn = _session.ride?.chat?.id;
+  });
   void _closeTalk() => setState(() {
     FocusManager.instance.primaryFocus?.unfocus();
     _talks = false;

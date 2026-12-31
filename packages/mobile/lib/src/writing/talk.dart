@@ -76,6 +76,10 @@ abstract class Talk {
   /// Everything up to this number is here.
   int _have = 0;
 
+  /// The last number before which nothing is missing. What was written here may already stand after a gap.
+  @protected
+  int get have => _have;
+
   /// The server has answered at least once.
   bool isKnown = false;
 
@@ -108,8 +112,6 @@ abstract class Talk {
 
   @protected
   Iterable<Said> get unread => _said.values.where((one) => !one.isMine && one.number! > readTo);
-  @protected
-  int get last => _said.lastKey() ?? 0;
 
   bool get _waits => unsent.any((one) => one.state == UnsentState.waits);
 
@@ -157,8 +159,8 @@ abstract class Talk {
 
   /// Everything that is there stands on the screen of somebody who looks at it.
   void read() {
-    if (last <= readTo) return;
-    readTo = last;
+    if (have <= readTo) return;
+    readTo = have;
     unawaited(kept.keep());
     onChanged();
     unawaited(goOn());
@@ -247,19 +249,21 @@ abstract class Talk {
 
   Future<bool> _fetchAll() async {
     while (!_isOver && isThere) {
-      final (after, since) = (_have, _changes);
+      final (after, since, wasBehind) = (_have, _changes, isBehind);
+      // Whatever is said to be new from here on may be missing in this answer.
+      isBehind = false;
       final answer = heard(await fetch(after));
       if (_isOver || since != _changes) return false;
       if (answer is! Got<Page>) {
         // Who has nothing there will not have it in three seconds either.
-        if (answer is Failed<Page> && !isPassing(answer)) isBehind = false;
+        if (answer is Failed<Page> && isPassing(answer)) isBehind = isBehind || wasBehind;
         onChanged();
         return false;
       }
       final (:messages, :hasMore) = answer.value;
       final isNew = !isKnown || messages.isNotEmpty;
       isKnown = true;
-      isBehind = hasMore;
+      isBehind = isBehind || hasMore;
       _have = max(_have, messages.lastOrNull?.number ?? 0);
       _take(messages);
       if (isNew) onChanged();

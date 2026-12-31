@@ -80,7 +80,7 @@ The tests of money that a discount could touch are looked at when S-024 has merg
   - `discount.test.ts`, AC-2: what the customer has left is searched for in the discount that the captain reads, on the offer and on the ride. The word `left` also stands in the commission, as what is left of the caps.
   - `discount.test.ts`, CAP-25: a payout is in whole notes of 10, so the most is 130.00 and not 134.00.
   - `discount.test.ts`, the app of a customer: the price is set back to 160 before its last offer.
-- `50d975e` makes AC-9 of `complaint.test.ts` stricter: the customer never reads what the captain was answered. Sentence 22 can also be read the other way, so the owner is asked.
+- `50d975e` makes AC-9 of `complaint.test.ts` stricter: the customer never reads what the captain was answered. The owner decided it so afterwards (D-085).
 - Changed after the reviews, `discount.test.ts`, AC-5 «at the same moment»: an order that loses against a refund being taken back is refused now. Before, it was made without the discount that its price had told. Stricter. No approved sentence names this case; it rests on INV-2, and the owner is told.
 - `cases_meets_test.dart` says what comes over the pages of this slice and where news about a complaint is seen first.
 
@@ -99,7 +99,7 @@ The tests of money that a discount could touch are looked at when S-024 has merg
 - The home page of the customer app has a line when the team asks and when it has decided. The captain has one too when a complaint was closed without action.
 - Panel: a refund can be taken back on the page of its complaint; the chat of the ride opens only with a press, which is logged; there is no «افتح ملف الزبون» before M1.5.
 - An answer that came too late or never reads «لم يصلنا جوابه في الوقت», without a number of hours, because the time is a setting.
-- What the team answered to a captain is not shown to the customer.
+- What the team answered to a captain is not shown to the customer (D-085).
 - «لم يدفع الزبون كاملًا؟» (S-022) stays beside the new page of problems.
 
 **Known limits.**

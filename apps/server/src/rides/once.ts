@@ -16,6 +16,8 @@ export type Outcome = {
   captainId?: string | null;
   /** S-023: which alarm. */
   alarmId?: string;
+  /** S-026: which complaint or forgotten thing. */
+  caseId?: string;
   /** A refusal that has cost something, such as a wrong try. All others are looked at again. */
   refused?: { status: number; code: RefusalCode; title: string; details: ProblemDetails };
   /** An order that the customer gave up before it arrived. */

@@ -2,6 +2,7 @@
 
 import '../../about/models/ride_place.dart';
 import '../../home/models/city_place.dart';
+import 'quote_discount.dart';
 import 'quote_vehicle_type.dart';
 
 class Quote {
@@ -13,6 +14,9 @@ class Quote {
 
     /// In minor units.
     required this.price,
+
+    /// Null without one. The commission is always that of the whole price.
+    this.discount,
     required this.metres,
     required this.minutes,
 
@@ -30,6 +34,11 @@ class Quote {
     from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
     to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
     price: _readJsonInteger(json["price"]),
+    discount: json.containsKey("discount")
+        ? json["discount"] == null
+              ? null
+              : QuoteDiscount.fromJson(json["discount"] as Map<String, Object?>)
+        : null,
     metres: _readJsonInteger(json["metres"]),
     minutes: _readJsonInteger(json["minutes"]),
     line: (json["line"] as List<Object?>)
@@ -53,6 +62,9 @@ class Quote {
   /// In minor units.
   final int price;
 
+  /// Null without one. The commission is always that of the whole price.
+  final QuoteDiscount? discount;
+
   final int metres;
 
   final int minutes;
@@ -69,6 +81,7 @@ class Quote {
     "from",
     "to",
     "price",
+    "discount",
     "metres",
     "minutes",
     "line",
@@ -85,6 +98,7 @@ class Quote {
     "from": this.from.toJson(),
     "to": this.to.toJson(),
     "price": this.price,
+    if (this.discount != null) "discount": this.discount?.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,
     "line": this.line.map((item) => item.toJson()).toList(),

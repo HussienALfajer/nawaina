@@ -1,7 +1,7 @@
 import pg from 'pg';
 import { ProblemError, type RefusalCode } from '../http/problem.ts';
 
-/** The functions of the database refuse with this SQLSTATE and one of our codes as the message. */
+/** The functions of the database refuse with this SQLSTATE, one of our codes as the message and its reason as the hint. */
 const REFUSED = 'NW001';
 
 const STATUS: Record<RefusalCode, number> = {
@@ -61,6 +61,9 @@ const STATUS: Record<RefusalCode, number> = {
   duty_taken: 409,
   chat_closed: 409,
   rating_closed: 409,
+  complaint_closed: 409,
+  complaint_exists: 409,
+  discount_in_use: 409,
 };
 
 /**
@@ -71,7 +74,12 @@ export function asProblem(error: unknown): unknown {
   if (!(error instanceof pg.DatabaseError)) return error;
   if (error.code === REFUSED) {
     const code = error.message as RefusalCode;
-    return new ProblemError(STATUS[code], code, error.detail ?? code);
+    return new ProblemError(
+      STATUS[code],
+      code,
+      error.detail ?? code,
+      error.hint ? { reason: error.hint } : {},
+    );
   }
   // Only code that forgot to lock the seats comes here. Its caller still hears the truth.
   if (error.constraint === 'seat_claims_one_owner') {
@@ -89,12 +97,19 @@ export function asProblem(error: unknown): unknown {
   }
   if (
     error.constraint === 'corrections_one_per_handover' ||
-    error.constraint === 'corrections_one_per_ride'
+    error.constraint === 'corrections_one_per_ride' ||
+    error.constraint === 'corrections_one_refund'
   ) {
     return new ProblemError(409, 'transition_refused', 'Somebody takes this back already');
   }
   if (error.constraint === 'agents_number_key') {
     return new ProblemError(409, 'number_taken', 'Another agent has this number');
+  }
+  if (error.constraint === 'complaints_one_per_side') {
+    return new ProblemError(409, 'complaint_exists', 'One complaint of each side for one ride');
+  }
+  if (error.constraint === 'lost_items_one_open') {
+    return new ProblemError(409, 'transition_refused', 'This captain is asked already');
   }
   if (error.constraint === 'duty_hours_once') {
     return new ProblemError(409, 'duty_taken', 'This person is on duty at that time already');

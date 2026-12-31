@@ -251,6 +251,32 @@ export interface CommissionTerms {
   was_an_end: Generated<boolean>;
 }
 
+export interface Complaints {
+  answer: string | null;
+  answer_until: Timestamp | null;
+  answered_at: Timestamp | null;
+  asked_at: Timestamp | null;
+  asked_by: string | null;
+  captain_id: string;
+  captain_read_at: Timestamp | null;
+  closed_at: Timestamp | null;
+  confirmed: Int8 | null;
+  customer_id: string;
+  customer_read_at: Timestamp | null;
+  decided_by: string | null;
+  decision: string | null;
+  due_at: Generated<Timestamp>;
+  id: Generated<string>;
+  kind: string;
+  made_at: Generated<Timestamp>;
+  number: Generated<Int8>;
+  reason: string | null;
+  ride_id: string;
+  said: Int8 | null;
+  side: string;
+  words: string | null;
+}
+
 export interface Consents {
   application_id: string | null;
   customer_id: string | null;
@@ -286,6 +312,8 @@ export interface Corrections {
   captain_id: string | null;
   closed_at: Timestamp | null;
   closed_by: string | null;
+  complaint_id: string | null;
+  confirmed: Int8 | null;
   handover_id: string | null;
   id: Generated<string>;
   kind: string;
@@ -417,6 +445,21 @@ export interface LedgerLines {
   number: Generated<Int8>;
 }
 
+export interface LostItems {
+  answered_at: Timestamp | null;
+  answered_by: string | null;
+  asked_at: Generated<Timestamp>;
+  call_at: Generated<Timestamp>;
+  captain_id: string;
+  customer_id: string;
+  id: Generated<string>;
+  is_found: boolean | null;
+  returned_at: Timestamp | null;
+  returned_by: string | null;
+  ride_id: string;
+  words: string;
+}
+
 export interface Messages {
   conversation_id: string;
   key: string;
@@ -493,6 +536,14 @@ export interface RideCommissions {
   room_day: Int8;
   room_month: Int8;
   terms_id: Int8;
+}
+
+export interface RideDiscounts {
+  customer_id: string;
+  fixed: Int8;
+  key: Generated<string>;
+  ride_id: string;
+  used: Int8 | null;
 }
 
 export interface RideEvents {
@@ -817,6 +868,16 @@ export interface Tariffs {
   starts_at: Generated<Timestamp>;
 }
 
+export interface Warnings {
+  captain_id: string;
+  complaint_id: string;
+  id: Generated<string>;
+  read_at: Timestamp | null;
+  sent_at: Generated<Timestamp>;
+  sent_by: string;
+  words: string;
+}
+
 export interface DB {
   admin_requests: AdminRequests;
   agent_lookups: AgentLookups;
@@ -833,6 +894,7 @@ export interface DB {
   cash_handovers: CashHandovers;
   city_areas: CityAreas;
   commission_terms: CommissionTerms;
+  complaints: Complaints;
   consents: Consents;
   conversations: Conversations;
   corrections: Corrections;
@@ -850,6 +912,7 @@ export interface DB {
   ledger_checks: LedgerChecks;
   ledger_entries: LedgerEntries;
   ledger_lines: LedgerLines;
+  lost_items: LostItems;
   messages: Messages;
   non_payment_reports: NonPaymentReports;
   phone_requests: PhoneRequests;
@@ -858,6 +921,7 @@ export interface DB {
   rating_averages: RatingAverages;
   ratings: Ratings;
   ride_commissions: RideCommissions;
+  ride_discounts: RideDiscounts;
   ride_events: RideEvents;
   ride_offers: RideOffers;
   ride_prices: RidePrices;
@@ -883,4 +947,5 @@ export interface DB {
   tariff_periods: TariffPeriods;
   tariff_rates: TariffRates;
   tariffs: Tariffs;
+  warnings: Warnings;
 }

@@ -265,6 +265,9 @@ test('AC-9 a captain complains, the customer is asked and answers, and the capta
   good(await closeComplaint(nawaina, support, id, reason));
   expect(await complaintOf(nawaina, captain, id)).toMatchObject({ isMine: true, state: 'closed', reason });
   expect((await listedCase(nawaina, captain, 'captain', rideId)).complaint).toMatchObject({ id, reason });
+  // It was written to the captain alone.
+  expect((await casesOf(nawaina, customer, 'customer')).closed).toEqual([]);
+  expect(await complaintOf(nawaina, customer, id)).toMatchObject({ state: 'closed', reason: null });
   expect(await balanceOf(captain)).toBe(before);
   expect((await statementOf(nawaina, captain)).lines).toHaveLength(1);
 });

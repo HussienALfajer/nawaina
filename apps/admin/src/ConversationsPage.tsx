@@ -289,7 +289,7 @@ function Answer({ page: { id, firstName, messages }, again, onEnded }: AnswerPro
   return (
     <div className="answering">
       <fieldset className="chips" aria-label={textOf('readyAnswers')}>
-        {(['readyHello', 'readyLooking'] as const).map((ready) => {
+        {(['readyHello', 'readyLooking', 'readyRefunded'] as const).map((ready) => {
           const words = textOf(ready, { name: firstName });
           return (
             <button key={ready} type="button" disabled={!online || isBusy} onClick={() => say(words, false)}>

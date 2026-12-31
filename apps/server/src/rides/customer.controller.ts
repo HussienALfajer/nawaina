@@ -21,7 +21,7 @@ import {
   listRides,
   NamedPlace,
   Quote,
-  quoteShape,
+  quoteFor,
   Ride,
   RideList,
   rideForCustomer,
@@ -103,7 +103,7 @@ export class CustomerRideController {
   ): Promise<Quote> {
     const customerId = await personIn(this.#sessions, token, 'customer');
     const id = await this.#rides.quote({ customerId, key }, asked);
-    return quoteShape(await readQuote(this.#database, id, customerId));
+    return quoteFor(this.#database, await readQuote(this.#database, id, customerId), customerId);
   }
 
   /** In the body and not in the address, because a place says where somebody is. */
@@ -127,7 +127,7 @@ export class CustomerRideController {
   @ApiResponse({ status: 200, description: 'The same price, whatever changed since', standardSchema: Quote })
   async oneQuote(@Bearer() token: string | undefined, @Param('id') id: string): Promise<Quote> {
     const customerId = await personAtRide(this.#sessions, token, 'customer');
-    return quoteShape(await readQuote(this.#database, idIn(id), customerId));
+    return quoteFor(this.#database, await readQuote(this.#database, idIn(id), customerId), customerId);
   }
 
   @Post('rides')
@@ -259,7 +259,7 @@ export class CustomerRideController {
   ): Promise<Quote> {
     const customerId = await personAtRide(this.#sessions, token, 'customer');
     const quoteId = await this.#rides.destination({ customerId, key }, idIn(id), to);
-    return quoteShape(await readQuote(this.#database, quoteId, customerId));
+    return quoteFor(this.#database, await readQuote(this.#database, quoteId, customerId), customerId);
   }
 
   @Post('rides/:id/answers')

@@ -12,10 +12,10 @@ import { Problem, ProblemError } from '../http/problem.ts';
 import { Id, OneRide } from '../rides/customer.controller.ts';
 import { noAlarm } from '../safety/alarms.ts';
 import { SIDES } from '../safety/news.ts';
-import { writeLog } from '../staff/audit-log.ts';
 import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
-import { MessageText, messagesAfter, PAGE, writeMessage } from './chats.ts';
+import { MessageText, PAGE, writeMessage } from './chats.ts';
+import { RideChatForTeam, readRideChat } from './ride-chat.ts';
 
 const Moment = z.iso.datetime();
 /** Besides everybody who waits: those who were answered last. */
@@ -74,16 +74,6 @@ const Answer = z
   })
   .meta({ id: 'ConversationAnswer' });
 type Answer = z.infer<typeof Answer>;
-const AlarmChat = z
-  .object({
-    messages: z.array(
-      z
-        .object({ number: z.int(), by: z.enum(SIDES), text: z.string(), sentAt: Moment })
-        .meta({ id: 'AlarmMessage' }),
-    ),
-  })
-  .meta({ id: 'AlarmChat' });
-type AlarmChat = z.infer<typeof AlarmChat>;
 
 const OneQuery = z.object({ byItself: ByItself });
 const PageQuery = OneQuery.extend({ before: z.coerce.number().int().min(1).optional() });
@@ -236,13 +226,17 @@ export class PanelChatController {
   @StaffOnly('followAlarms')
   @OneRide()
   @ApiOperation({ operationId: 'readAlarmChat', description: 'Writes a line in the log, each time.' })
-  @ApiResponse({ status: 200, description: 'What the two wrote to each other', standardSchema: AlarmChat })
+  @ApiResponse({
+    status: 200,
+    description: 'What the two wrote to each other',
+    standardSchema: RideChatForTeam,
+  })
   @Failure()
   async alarmChat(
     @IdempotencyKey() key: string,
     @Staff() person: Person,
     @Param('id') id: string,
-  ): Promise<AlarmChat> {
+  ): Promise<RideChatForTeam> {
     const alarm = Id.safeParse(id).success
       ? await this.#database
           .selectFrom('alarms')
@@ -252,34 +246,11 @@ export class PanelChatController {
       : undefined;
     const rideId = alarm?.ride_id;
     if (!rideId) throw noAlarm();
-    // With the captain of the alarm. The ride may have another one by now.
-    const conversation = await this.#database
-      .selectFrom('conversations')
-      .select(['id', 'last_number'])
-      .where('ride_id', '=', rideId)
-      .where('captain_id', '=', alarm.captain_id)
-      .executeTakeFirst();
-    // A repeat of this request shows no more than the look that stands in the log.
-    const { upTo } = await once(
+    return readRideChat(
       this.#database,
-      { key, staffId: person.id, asked: { alarmChat: id } },
-      async (trx) => {
-        const by = { staffId: person.id, channel: 'panel' } as const;
-        await writeLog(trx, { action: 'ride_chat_read', subject: rideId, new: { alarm: id }, ...by });
-        return { upTo: conversation?.last_number ?? 0 };
-      },
+      { key, person },
+      { rideId, captainId: alarm.captain_id as string, why: { alarm: id } },
     );
-    const messages: AlarmChat['messages'] = [];
-    for (let hasMore = conversation !== undefined, after = 0; conversation && hasMore && after < upTo; ) {
-      const next = await messagesAfter(this.#database, conversation.id, after);
-      for (const { number, writer, text, made_at } of next.rows) {
-        if (number > upTo) break;
-        messages.push({ number, by: writer as 'customer' | 'captain', text, sentAt: made_at.toISOString() });
-        after = number;
-      }
-      hasMore = next.hasMore;
-    }
-    return { messages };
   }
 
   async #find(id: string) {

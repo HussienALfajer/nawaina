@@ -21,7 +21,7 @@ class AgentLine {
     /// A newer line took it back.
     this.isTakenBack,
 
-    /// With a correction, as somebody of the team wrote it.
+    /// With a correction or a refund, as somebody of the team wrote it.
     this.reason,
 
     /// Of a top-up, a settlement or a payout.
@@ -103,7 +103,7 @@ class AgentLine {
   /// A newer line took it back.
   final bool? isTakenBack;
 
-  /// With a correction, as somebody of the team wrote it.
+  /// With a correction or a refund, as somebody of the team wrote it.
   final String? reason;
 
   /// Of a top-up, a settlement or a payout.

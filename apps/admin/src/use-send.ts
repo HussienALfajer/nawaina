@@ -3,7 +3,7 @@ import { useBusy, useIntention } from '@nawaina/web';
 import { useState } from 'react';
 import { ask, type Failure, hasFailed } from './request.tsx';
 
-type Options = { headers: { 'Idempotency-Key': string }; signal: AbortSignal };
+export type Options = { headers: { 'Idempotency-Key': string }; signal: AbortSignal };
 type Send<Data> = (options: Options) => ReturnType<Parameters<typeof ask<Data>>[0]>;
 
 /** One change after the other, each with a key of its own (INV-11). What failed is said, and may be sent again. */

@@ -1,6 +1,5 @@
 import {
   type AlarmPage as Alarm,
-  type AlarmChat,
   closeAlarm,
   followAlarm,
   type Problem,
@@ -24,6 +23,7 @@ import { CityMap, type Mark, type NamedPoint, type Point } from '@nawaina/web/ma
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { goTo } from './address.ts';
 import { useAlarms } from './alarms.tsx';
+import { Between } from './Between.tsx';
 import type { OnePageProps } from './pages.ts';
 import {
   Avatar,
@@ -268,7 +268,14 @@ function One({ alarm, again, onEnded, children }: OneProps) {
         </div>
       </div>
       {state === 'ringing' && alarm.everybodyWhy && <Everybody alarm={alarm} />}
-      {ride && <Between key={alarm.id} alarm={alarm} onEnded={onEnded} />}
+      {ride && (
+        <Between
+          key={alarm.id}
+          names={{ customer: firstOf(customer?.name ?? ''), captain: firstOf(captain?.name ?? '') }}
+          read={(options) => readAlarmChat({ path: { id: alarm.id }, ...options })}
+          onEnded={onEnded}
+        />
+      )}
       <Sheet isOpen={isAsked} title={<Text id="howDidItEnd" />} onClose={() => setAsked(false)}>
         {isAsked && (
           <Question
@@ -283,61 +290,6 @@ function One({ alarm, again, onEnded, children }: OneProps) {
       </Sheet>
       {toast}
     </>
-  );
-}
-
-/** What the two wrote to each other. Only a press opens it, because each time is written into the log (AC-3 of S-024). */
-function Between({ alarm, onEnded }: { alarm: Alarm; onEnded: () => void }) {
-  const { id, customer, captain } = alarm;
-  const { send, isBusy, failure } = useSend(onEnded);
-  const online = useOnline();
-  const [opened, setOpened] = useState<{ chat: AlarmChat; times: number }>();
-  const times = opened?.times ?? 0;
-  const open = async () => {
-    // Every press is a look of its own.
-    const chat = await send({ chat: id, times }, (options) => readAlarmChat({ path: { id }, ...options }));
-    if (chat) setOpened({ chat, times: times + 1 });
-  };
-  const messages = opened?.chat.messages ?? [];
-  return (
-    <section className="ride-section" aria-labelledby="between-them">
-      <h2 id="between-them">
-        <Text id="chatBetween" />
-      </h2>
-      <div className="card roomy between">
-        {messages.length > 0 && (
-          <div className="talk">
-            {messages.map(({ number, by, text, sentAt }) => (
-              <p key={number} className="bubble" data-by={by === 'customer' ? 'team' : 'person'}>
-                <b>{firstOf((by === 'customer' ? customer : captain)?.name ?? '')}</b>
-                <span dir="auto">{text}</span>
-                <time>{syrianTime(new Date(sentAt))}</time>
-              </p>
-            ))}
-          </div>
-        )}
-        {opened && messages.length === 0 && (
-          <p>
-            <Text id="wroteNothing" />
-          </p>
-        )}
-        {failure && <Notice kind="error">{failureText(failure)}</Notice>}
-        <div className="between-foot">
-          <button
-            type="button"
-            className="small-button plain"
-            disabled={!online || isBusy}
-            aria-busy={isBusy}
-            onClick={open}
-          >
-            <Text id={opened ? 'readChatAgain' : 'openChat'} />
-          </button>
-          <small className="quiet">
-            <Text id="chatIsLogged" />
-          </small>
-        </div>
-      </div>
-    </section>
   );
 }
 

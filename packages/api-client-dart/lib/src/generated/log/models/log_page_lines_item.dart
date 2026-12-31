@@ -32,7 +32,7 @@ class LogPageLinesItem {
     /// With permission_changed: whose permission it is.
     this.role,
 
-    /// With permission_changed, face_matched and car_checked.
+    /// With permission_changed, face_matched, car_checked and lost_item_answered.
     this.isOn,
 
     /// C-104 or J-31. The name of the same person is in subject, until it is erased.
@@ -48,8 +48,11 @@ class LogPageLinesItem {
     this.startsAt,
     this.reason,
 
-    /// With number_shown, and a commission given back: N-1041.
+    /// With number_shown, a commission given back, a complaint and a forgotten thing: N-1041.
     this.ride,
+
+    /// S-207. With everything that was done about one.
+    this.complaint,
 
     /// With number_shown and alarm_number_shown: customer or captain.
     this.whose,
@@ -57,7 +60,7 @@ class LogPageLinesItem {
     /// With a settlement, a payout or a correction: in minor units.
     this.amount,
 
-    /// With a correction: amount, topUp, settlement, payout or commission, as in Correction.
+    /// With a correction: amount, topUp, settlement, payout, commission, refund or refundBack, as in Correction.
     this.corrected,
 
     /// With agent_changed: phone, shop, address, hours, share, office. More are added later.
@@ -109,6 +112,9 @@ class LogPageLinesItem {
           : null,
       reason: json.containsKey("reason") ? json["reason"] as String : null,
       ride: json.containsKey("ride") ? json["ride"] as String : null,
+      complaint: json.containsKey("complaint")
+          ? json["complaint"] as String
+          : null,
       whose: json.containsKey("whose") ? json["whose"] as String : null,
       amount: json.containsKey("amount")
           ? _readJsonInteger(json["amount"])
@@ -175,7 +181,7 @@ class LogPageLinesItem {
   /// With permission_changed: whose permission it is.
   final String? role;
 
-  /// With permission_changed, face_matched and car_checked.
+  /// With permission_changed, face_matched, car_checked and lost_item_answered.
   final bool? isOn;
 
   /// C-104 or J-31. The name of the same person is in subject, until it is erased.
@@ -192,8 +198,11 @@ class LogPageLinesItem {
 
   final String? reason;
 
-  /// With number_shown, and a commission given back: N-1041.
+  /// With number_shown, a commission given back, a complaint and a forgotten thing: N-1041.
   final String? ride;
+
+  /// S-207. With everything that was done about one.
+  final String? complaint;
 
   /// With number_shown and alarm_number_shown: customer or captain.
   final String? whose;
@@ -201,7 +210,7 @@ class LogPageLinesItem {
   /// With a settlement, a payout or a correction: in minor units.
   final int? amount;
 
-  /// With a correction: amount, topUp, settlement, payout or commission, as in Correction.
+  /// With a correction: amount, topUp, settlement, payout, commission, refund or refundBack, as in Correction.
   final String? corrected;
 
   /// With agent_changed: phone, shop, address, hours, share, office. More are added later.
@@ -235,6 +244,7 @@ class LogPageLinesItem {
     "startsAt",
     "reason",
     "ride",
+    "complaint",
     "whose",
     "amount",
     "corrected",
@@ -270,6 +280,7 @@ class LogPageLinesItem {
       "startsAt": this.startsAt?.toUtc().toIso8601String(),
     if (this.reason != null) "reason": this.reason,
     if (this.ride != null) "ride": this.ride,
+    if (this.complaint != null) "complaint": this.complaint,
     if (this.whose != null) "whose": this.whose,
     if (this.amount != null) "amount": this.amount,
     if (this.corrected != null) "corrected": this.corrected,

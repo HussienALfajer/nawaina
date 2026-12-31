@@ -19,6 +19,9 @@ class EarningsPart {
 
     /// In minor units.
     required this.commission,
+
+    /// In minor units.
+    this.discount,
     required this.isFree,
     required this.rides,
 
@@ -47,6 +50,9 @@ class EarningsPart {
           : DateTime.parse(json["at"] as String).toUtc(),
       received: _readJsonInteger(json["received"]),
       commission: _readJsonInteger(json["commission"]),
+      discount: json.containsKey("discount")
+          ? _readJsonInteger(json["discount"])
+          : null,
       isFree: json["isFree"] as bool,
       rides: _readJsonInteger(json["rides"]),
       ride: json.containsKey("ride")
@@ -81,6 +87,9 @@ class EarningsPart {
   /// In minor units.
   final int commission;
 
+  /// In minor units.
+  final int? discount;
+
   final bool isFree;
 
   final int rides;
@@ -96,6 +105,7 @@ class EarningsPart {
     "at",
     "received",
     "commission",
+    "discount",
     "isFree",
     "rides",
     "ride",
@@ -113,6 +123,7 @@ class EarningsPart {
     "at": this.at?.toUtc().toIso8601String(),
     "received": this.received,
     "commission": this.commission,
+    if (this.discount != null) "discount": this.discount,
     "isFree": this.isFree,
     "rides": this.rides,
     if (this.ride != null) "ride": this.ride?.toJson(),

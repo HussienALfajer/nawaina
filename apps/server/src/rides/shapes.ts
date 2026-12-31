@@ -3,6 +3,18 @@
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
 import { CityPlace } from '../city/place.ts';
+import {
+  Cases,
+  Complaint,
+  casesFor,
+  complaintBy,
+  Discount,
+  discountOf,
+  discountOn,
+  helpUntil,
+  LostItem,
+  lostItemFor,
+} from '../complaints/cases.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { requiredSetting } from '../environment.ts';
 import { captainMoneyOf } from '../money/captain-money.ts';
@@ -26,6 +38,20 @@ export const Words = (most: number) =>
     .min(1)
     .max(most)
     .regex(/^[^\p{Cc}\p{Cs}\u200e\u200f\u202a-\u202e\u2066-\u2069]*$/u, 'Letters only');
+/** The same over several lines, also links and code, because every screen shows it as plain text. Counted as people count. */
+export const Paragraph = (most: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(most * 2)
+    .refine((text) => [...text].length <= most, `At most ${most} characters`)
+    .refine((text) => /^(?:[^\p{Cc}\p{Cs}]|\n)*$/u.test(text), 'Only what can be read');
+const Discounted = {
+  discount: Discount.nullish().describe(
+    'Null without one. The commission is always that of the whole price.',
+  ),
+};
 export const NamedPlace = CityPlace.extend({
   name: Words(80).nullish().describe('What the customer chose, when it has a name.'),
 }).meta({ id: 'NamedPlace' });
@@ -38,6 +64,7 @@ export const Quote = z
     from: RidePlace,
     to: RidePlace,
     price: Money,
+    ...Discounted,
     metres: z.int(),
     minutes: z.int(),
     line: z.array(CityPlace).describe('The way, for the map.'),
@@ -100,6 +127,7 @@ const Both = {
   price: Money.describe(
     'What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.',
   ),
+  ...Discounted,
   metres: z.int(),
   minutes: z.int(),
   createdAt: Moment,
@@ -233,6 +261,7 @@ export const Offer = z
     to: RidePlace,
     note: z.string().nullable(),
     price: Money,
+    ...Discounted,
     payment: Payment,
     metres: z.int(),
     minutes: z.int(),
@@ -268,6 +297,7 @@ export const Work = z
     money: CaptainMoney.optional().describe(
       'The balance, and cash that waits for a yes. Older servers send none.',
     ),
+    cases: Cases.optional().describe('What waits for this captain. Older servers send none.'),
   })
   .meta({ id: 'Work' });
 export type Work = z.infer<typeof Work>;
@@ -275,6 +305,8 @@ export const CurrentRide = z
   .object({
     now: Moment,
     ride: Ride.nullable().describe('The present one, or the last one for ten minutes after its end.'),
+    discount: Money.optional().describe('What is taken off the next rides. Older servers send none.'),
+    cases: Cases.optional().describe('What waits for this customer. Older servers send none.'),
   })
   .meta({ id: 'CurrentRide' });
 export type CurrentRide = z.infer<typeof CurrentRide>;
@@ -304,6 +336,12 @@ export const RideSummary = z
       .describe('For the captain alone, when the ride was completed.'),
     ...Reported,
     ...Rated,
+    ...Discounted,
+    helpUntil: Moment.nullish().describe(
+      'Until then this person can complain about it, and a customer ask for a forgotten thing.',
+    ),
+    complaint: Complaint.nullish().describe('The one that this person wrote.'),
+    lostItem: LostItem.nullish().describe('The last one of this ride.'),
   })
   .meta({ id: 'RideSummary' });
 export type RideSummary = z.infer<typeof RideSummary>;
@@ -320,7 +358,12 @@ const named = (place: Point, name: string | null) => ({ ...place, name });
 export const lineIn = (geojson: { coordinates: [number, number][] }) =>
   geojson.coordinates.map(([longitude, latitude]) => ({ longitude, latitude }));
 
-export const quoteShape = (row: QuoteRow): Quote => ({
+/** With what the discount of this customer takes off, as it stands now. */
+export async function quoteFor(db: Kysely<DB>, row: QuoteRow, customerId: string): Promise<Quote> {
+  const about = { customerId, rideId: row.ride_id, price: Number(row.price) };
+  return { ...quoteShape(row), discount: await discountOn(db, about) };
+}
+const quoteShape = (row: QuoteRow): Quote => ({
   id: row.id,
   vehicleType: row.vehicle_type as Quote['vehicleType'],
   from: named(row.from, row.from_name),
@@ -451,6 +494,7 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
         chatFor(side).as('chat'),
         ratingBy(side).as('my_rating'),
         rateUntil(side).as('rate_until'),
+        discountOf(side).as('discount'),
       ] as const),
       averageOf('r.captain_id').as('captain_rating'),
       averageOf('r.customer_id').as('customer_rating'),
@@ -470,7 +514,7 @@ function both(row: Row) {
     from: named(row.from, row.from_name),
     to: named(row.to, row.to_name),
     note: row.note,
-    price,
+    ...{ price, discount: row.discount },
     metres: row.metres_inside + row.metres_outside,
     minutes: minutesOf(row.seconds),
     createdAt: row.created_at.toISOString(),
@@ -593,7 +637,14 @@ export async function currentRide(
   const row = await latest(db, 'r.customer_id', customerId);
   const now =
     row?.now ?? (await sql<{ now: Date }>`select clock_timestamp() as now`.execute(db)).rows[0]?.now;
-  return { now: (now ?? new Date()).toISOString(), ride: row ? forCustomer(row, secrets) : null };
+  const { rows } = await sql<{ discount: string }>`
+    select discount_of(${customerId})::text as discount`.execute(db);
+  return {
+    now: (now ?? new Date()).toISOString(),
+    ride: row ? forCustomer(row, secrets) : null,
+    discount: Number(rows[0]?.discount ?? 0),
+    cases: await casesFor(db, 'customer', customerId),
+  };
 }
 
 export async function listRides(
@@ -625,6 +676,12 @@ export async function listRides(
       reportUntil.as('report_until'),
       ratingBy(side).as('my_rating'),
       rateUntil(side).as('rate_until'),
+      ...([
+        discountOf(side).as('discount'),
+        helpUntil.as('help_until'),
+        complaintBy(side).as('complaint'),
+        lostItemFor(side).as('lost_item'),
+      ] as const),
     ])
     .where(whose, '=', id)
     .$if(only !== undefined, (query) => query.where('r.id', '=', only as string))
@@ -665,6 +722,8 @@ export async function listRides(
           }
         : { commission: null }),
       ...{ myRating: row.my_rating, rateUntil: row.rate_until?.toISOString() ?? null },
+      ...{ discount: row.discount, complaint: row.complaint, lostItem: row.lost_item },
+      helpUntil: row.help_until?.toISOString() ?? null,
     })),
   };
 }
@@ -714,6 +773,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           (select price from ride_prices where ride_id = r.id order by id desc limit 1),
           t.terms_id, o.room_day, o.room_month)
         from ride_quotes t where t.id = r.quote_id and o.day is not null)`.as('commission'),
+      discountOf('captain').as('discount'),
     ])
     .where('o.captain_id', '=', captainId)
     .orderBy('o.sent_at', 'desc')
@@ -735,6 +795,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
   // After the ride: when it ended in between, the news come with the next answer and not beside a ride that is on.
   const account = await accountOf(db, captainId);
   const money = await captainMoneyOf(db, captainId);
+  const cases = await casesFor(db, 'captain', captainId);
   const isOnRide = ride !== undefined && !hasEnded(ride.state);
   return {
     ...{ ...account, ...(isOnRide && { suspension: null }) },
@@ -761,7 +822,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
             ...{ firstName: offer.first_name, rides: offer.customer_rides },
             rating: offer.customer_rating,
           },
-          commission: offer.commission,
+          ...{ commission: offer.commission, discount: offer.discount },
         }
       : null,
     lastOffer:
@@ -770,6 +831,6 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
         ? { id: offer.id, answer: ANSWER[offer.answer ?? 'missed'] ?? (offer.answer as 'taken') }
         : null,
     ride: ride ? forCaptain(ride) : null,
-    money,
+    ...{ money, cases },
   };
 }

@@ -4,7 +4,8 @@ enum AgentLineTakesBackValue {
   topUp("topUp"),
   settlement("settlement"),
   payout("payout"),
-  commission("commission");
+  commission("commission"),
+  refund("refund");
 
   const AgentLineTakesBackValue(this.value);
   final String value;
@@ -20,6 +21,7 @@ sealed class AgentLineTakesBack {
   static const commission = AgentLineTakesBackKnown(
     AgentLineTakesBackValue.commission,
   );
+  static const refund = AgentLineTakesBackKnown(AgentLineTakesBackValue.refund);
   factory AgentLineTakesBack.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "AgentLineTakesBack");

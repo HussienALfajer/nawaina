@@ -174,7 +174,7 @@ export type StaffPerson = {
     /**
      * The panel hides what is not in here. The server refuses it.
      */
-    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople'>;
+    permissions: Array<'readLog' | 'changeSettings' | 'changePrices' | 'changeAreas' | 'changeTeam' | 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople' | 'decideComplaints'>;
 };
 
 export type StaffLink = {
@@ -250,7 +250,7 @@ export type LogPage = {
          */
         role?: string;
         /**
-         * With permission_changed, face_matched and car_checked.
+         * With permission_changed, face_matched, car_checked and lost_item_answered.
          */
         isOn?: boolean;
         /**
@@ -271,9 +271,13 @@ export type LogPage = {
         startsAt?: string;
         reason?: string;
         /**
-         * With number_shown, and a commission given back: N-1041.
+         * With number_shown, a commission given back, a complaint and a forgotten thing: N-1041.
          */
         ride?: string;
+        /**
+         * S-207. With everything that was done about one.
+         */
+        complaint?: string;
         /**
          * With number_shown and alarm_number_shown: customer or captain.
          */
@@ -283,7 +287,7 @@ export type LogPage = {
          */
         amount?: number;
         /**
-         * With a correction: amount, topUp, settlement, payout or commission, as in Correction.
+         * With a correction: amount, topUp, settlement, payout, commission, refund or refundBack, as in Correction.
          */
         corrected?: string;
         /**
@@ -365,7 +369,7 @@ export type PermissionTable = {
 
 export type PermissionSwitch = {
     role: 'support' | 'phoneAgent' | 'captainReviewer' | 'accountant';
-    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople';
+    permission: 'readRides' | 'readCaptains' | 'reviewCaptains' | 'changePlaces' | 'readMoney' | 'changeMoney' | 'correctBalances' | 'followAlarms' | 'answerPeople' | 'decideComplaints';
     isOn: boolean;
     /**
      * Send back the one that you saw.
@@ -865,6 +869,10 @@ export type Quote = {
      * In minor units.
      */
     price: number;
+    /**
+     * Null without one. The commission is always that of the whole price.
+     */
+    discount?: RideDiscount | null;
     metres: number;
     minutes: number;
     /**
@@ -875,6 +883,25 @@ export type Quote = {
      * An order with it is refused from then on.
      */
     endsAt: string;
+};
+
+export type RideDiscount = {
+    /**
+     * What it takes off the price.
+     */
+    used: number;
+    /**
+     * What the captain gets in cash.
+     */
+    cash: number;
+    /**
+     * For the customer alone: what stays for the ride after it.
+     */
+    left?: number;
+    /**
+     * For the captain alone, for a price that falls without internet: `used` is never more than this.
+     */
+    fixed?: number;
 };
 
 export type Street = {
@@ -908,6 +935,10 @@ export type Ride = {
      * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
      */
     price: number;
+    /**
+     * Null without one. The commission is always that of the whole price.
+     */
+    discount?: RideDiscount | null;
     metres: number;
     minutes: number;
     createdAt: string;
@@ -1091,6 +1122,22 @@ export type RideSummary = {
      * Until then it can be rated. Null when it cannot, or was.
      */
     rateUntil?: string | null;
+    /**
+     * Null without one. The commission is always that of the whole price.
+     */
+    discount?: RideDiscount | null;
+    /**
+     * Until then this person can complain about it, and a customer ask for a forgotten thing.
+     */
+    helpUntil?: string | null;
+    /**
+     * The one that this person wrote.
+     */
+    complaint?: Complaint | null;
+    /**
+     * The last one of this ride.
+     */
+    lostItem?: LostItem | null;
 };
 
 export type SummaryCommission = {
@@ -1148,12 +1195,163 @@ export type NonPaymentReport = {
     words: string | null;
 };
 
+export type Complaint = {
+    id: string;
+    /**
+     * For people, such as S-207.
+     */
+    number: string;
+    /**
+     * Whether whoever asks wrote it. The other side reads neither words nor a name.
+     */
+    isMine: boolean;
+    kind: ComplaintKind;
+    /**
+     * What the customer says to have paid.
+     */
+    paid: number | null;
+    words: string | null;
+    state: 'open' | 'closed';
+    madeAt: string;
+    /**
+     * Until then we answer.
+     */
+    answerBy: string;
+    /**
+     * That has passed, and nobody has answered.
+     */
+    isLate: boolean;
+    /**
+     * The other side, once it was asked.
+     */
+    asked: AskedSide | null;
+    closedAt: string | null;
+    /**
+     * As somebody of the team wrote it. The answer to a captain is for the captain alone.
+     */
+    reason: string | null;
+    /**
+     * What became a discount of the customer.
+     */
+    refund: number | null;
+    /**
+     * What the team confirms as paid.
+     */
+    confirmed: number | null;
+    /**
+     * Why this refund was taken back afterwards, if it was.
+     */
+    takenBack: string | null;
+    ride: CaseRide;
+};
+
+export type ComplaintKind = 'paid_more' | 'captain_rude' | 'driving' | 'other' | 'customer_behaviour' | 'car_damage';
+
+export type AskedSide = {
+    at: string;
+    until: string;
+    isAnswered: boolean;
+    /**
+     * No answer came in time. It is decided without one.
+     */
+    isOver: boolean;
+    /**
+     * For whoever wrote it alone.
+     */
+    answer: string | null;
+};
+
+export type CaseRide = {
+    id: string;
+    number: string;
+    from: CasePlace;
+    to: CasePlace;
+    startedAt: string | null;
+    endedAt: string | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * The price less the discount. Nothing, when the ride ended in another way than completed.
+     */
+    cashDue: number;
+};
+
+export type CasePlace = {
+    longitude: number;
+    latitude: number;
+    name: string | null;
+};
+
+export type LostItem = {
+    id: string;
+    words: string;
+    /**
+     * `late`: no answer in time, so the team calls the captain.
+     */
+    state: 'asked' | 'late' | 'found' | 'not_found' | 'returned';
+    askedAt: string;
+    /**
+     * Without an answer the team calls the captain from then on.
+     */
+    callAt: string;
+    answeredAt: string | null;
+    returnedAt: string | null;
+    /**
+     * The first name of the other side.
+     */
+    name: string;
+    ride: CaseRide;
+};
+
 export type CurrentRide = {
     now: string;
     /**
      * The present one, or the last one for ten minutes after its end.
      */
     ride: Ride | null;
+    /**
+     * What is taken off the next rides. Older servers send none.
+     */
+    discount?: number;
+    /**
+     * What waits for this customer. Older servers send none.
+     */
+    cases?: Cases;
+};
+
+export type Cases = {
+    /**
+     * What this person is asked about a ride.
+     */
+    asked: Array<Complaint>;
+    /**
+     * Decided, and not read here yet.
+     */
+    closed: Array<Complaint>;
+    /**
+     * For a captain: the oldest one that was not read.
+     */
+    warning: TeamWarning | null;
+    /**
+     * Those that wait for an answer or for their owner, and what ended within a day.
+     */
+    lostItems: Array<LostItem>;
+};
+
+export type TeamWarning = {
+    id: string;
+    words: string;
+    /**
+     * The first name of whoever sent it.
+     */
+    by: string;
+    at: string;
+    /**
+     * The number of the ride, such as N-1041.
+     */
+    ride: string;
 };
 
 export type GivenUpOrder = {
@@ -1225,6 +1423,10 @@ export type Work = {
      * The balance, and cash that waits for a yes. Older servers send none.
      */
     money?: CaptainMoney;
+    /**
+     * What waits for this captain. Older servers send none.
+     */
+    cases?: Cases;
 };
 
 export type AsksIfHere = {
@@ -1246,6 +1448,10 @@ export type Offer = {
      * In minor units.
      */
     price: number;
+    /**
+     * Null without one. The commission is always that of the whole price.
+     */
+    discount?: RideDiscount | null;
     payment: 'cash';
     metres: number;
     minutes: number;
@@ -1330,6 +1536,10 @@ export type CaptainRide = {
      * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
      */
     price: number;
+    /**
+     * Null without one. The commission is always that of the whole price.
+     */
+    discount?: RideDiscount | null;
     metres: number;
     minutes: number;
     createdAt: string;
@@ -2568,6 +2778,286 @@ export type AlarmMessage = {
     sentAt: string;
 };
 
+export type NewComplaint = {
+    kind: ComplaintKind;
+    /**
+     * With `paid_more` alone: what was paid in all.
+     */
+    paid?: number;
+    /**
+     * Needed with every kind but `paid_more`.
+     */
+    words?: string;
+};
+
+export type OwnWords = {
+    /**
+     * 1 to 500 characters. Shown as plain text everywhere.
+     */
+    words: string;
+};
+
+export type NewLostItem = {
+    words: string;
+};
+
+export type FoundLostItem = {
+    found: boolean;
+};
+
+export type Complaints = {
+    now: string;
+    /**
+     * Complaints without an answer, and forgotten things that the team has to look at.
+     */
+    waiting: number;
+    /**
+     * Without an answer first, the ones that are due soonest on top.
+     */
+    complaints: Array<ComplaintRow>;
+    /**
+     * Without an end first, those to call about on top.
+     */
+    lostItems: Array<LostItemRow>;
+};
+
+export type ComplaintRow = {
+    id: string;
+    number: string;
+    /**
+     * Who complains.
+     */
+    side: 'customer' | 'captain';
+    kind: ComplaintKind;
+    /**
+     * The first name of whoever complains.
+     */
+    name: string;
+    ride: string;
+    /**
+     * `waiting`: a refund above the limit of one person waits for a second one.
+     */
+    state: 'open' | 'waiting' | 'closed';
+    madeAt: string;
+    answerBy: string;
+    isLate: boolean;
+    closedAt: string | null;
+};
+
+export type LostItemRow = {
+    id: string;
+    words: string;
+    /**
+     * `late`: no answer in time, so the team calls the captain.
+     */
+    state: 'asked' | 'late' | 'found' | 'not_found' | 'returned';
+    customer: string;
+    captain: string;
+    ride: string;
+    askedAt: string;
+    callAt: string;
+};
+
+export type ComplaintPage = {
+    now: string;
+    id: string;
+    number: string;
+    /**
+     * Who complains.
+     */
+    side: 'customer' | 'captain';
+    kind: ComplaintKind;
+    /**
+     * `waiting`: a refund above the limit of one person waits for a second one.
+     */
+    state: 'open' | 'waiting' | 'closed';
+    madeAt: string;
+    answerBy: string;
+    isLate: boolean;
+    closedAt: string | null;
+    words: string | null;
+    /**
+     * What the customer says to have paid.
+     */
+    paid: number | null;
+    ride: ComplaintRide;
+    customer: CasePerson;
+    captain: CasePerson;
+    /**
+     * Earlier complaints about the same person.
+     */
+    before: number;
+    asked: AskedAboutComplaint | null;
+    /**
+     * The last one. One that was refused or withdrawn left the complaint open.
+     */
+    refund: ComplaintRefund | null;
+    takenBack: RefundTakenBack | null;
+    reason: string | null;
+    closedBy: string | null;
+    /**
+     * The oldest first.
+     */
+    warnings: Array<SentWarning>;
+    /**
+     * What this person may still move alone today on the account of this captain.
+     */
+    alone: number;
+    /**
+     * The same at the start of a Syrian day.
+     */
+    limit: number;
+    mayApprove: boolean;
+};
+
+export type ComplaintRide = {
+    id: string;
+    number: string;
+    state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
+    from: RidePlace;
+    to: RidePlace;
+    startedAt: string | null;
+    endedAt: string | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * The price less the discount, or nothing for a ride that was not completed.
+     */
+    cashDue: number;
+    /**
+     * What the ride used of a discount.
+     */
+    discount: number;
+    /**
+     * What the captain entered.
+     */
+    received: number | null;
+    line: Array<CityPlace>;
+};
+
+export type CasePerson = {
+    name: string;
+    firstName: string;
+};
+
+export type AskedAboutComplaint = {
+    at: string;
+    until: string;
+    isOver: boolean;
+    answer: string | null;
+    answeredAt: string | null;
+};
+
+export type ComplaintRefund = {
+    /**
+     * Of the correction.
+     */
+    id: string;
+    state: 'waiting' | 'posted' | 'refused' | 'withdrawn';
+    /**
+     * In minor units.
+     */
+    confirmed: number;
+    /**
+     * In minor units.
+     */
+    amount: number;
+    reason: string;
+    by: RefundBy;
+    /**
+     * Who said yes or no after them.
+     */
+    second: string | null;
+};
+
+export type RefundBy = {
+    name: string;
+    isMe: boolean;
+};
+
+export type RefundTakenBack = {
+    state: 'waiting' | 'posted';
+    reason: string;
+    by: string;
+};
+
+export type SentWarning = {
+    words: string;
+    by: string;
+    at: string;
+    readAt: string | null;
+};
+
+export type NewRefund = {
+    /**
+     * What was really paid.
+     */
+    paid: number;
+    /**
+     * Both sides read it as it is written.
+     */
+    reason: string;
+};
+
+export type RefundResult = {
+    state: 'posted' | 'waiting';
+    correctionId: string;
+};
+
+export type ClosedComplaint = {
+    /**
+     * Both sides read it as it is written.
+     */
+    reason: string;
+};
+
+export type NewWarning = {
+    /**
+     * The captain reads them as they are.
+     */
+    words: string;
+};
+
+export type LostItemPage = {
+    now: string;
+    id: string;
+    words: string;
+    /**
+     * `late`: no answer in time, so the team calls the captain.
+     */
+    state: 'asked' | 'late' | 'found' | 'not_found' | 'returned';
+    askedAt: string;
+    callAt: string;
+    ride: LostItemRide;
+    customer: LostItemPerson;
+    captain: LostItemPerson;
+    answeredAt: string | null;
+    /**
+     * Who wrote down what the captain said on the phone.
+     */
+    answeredBy: string | null;
+    returnedAt: string | null;
+    returnedBy: string | null;
+};
+
+export type LostItemRide = {
+    id: string;
+    number: string;
+    endedAt: string | null;
+};
+
+export type LostItemPerson = {
+    name: string;
+    firstName: string;
+    hiddenNumber: string;
+};
+
+export type WrittenFound = {
+    found: boolean;
+};
+
 export type ApplicationList = {
     applications: Array<ApplicationRow>;
     /**
@@ -3394,7 +3884,7 @@ export type AgentStatement = {
 
 export type AgentLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout';
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount';
     /**
      * The whole cash of a top-up or a settlement, below zero when that top-up was taken back. For anything else, by how much more the agent owes.
      */
@@ -3407,13 +3897,13 @@ export type AgentLine = {
     /**
      * With a correction: what it takes back whole. Null when somebody wrote an amount.
      */
-    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | null;
+    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | 'refund' | null;
     /**
      * A newer line took it back.
      */
     isTakenBack?: boolean;
     /**
-     * With a correction, as somebody of the team wrote it.
+     * With a correction or a refund, as somebody of the team wrote it.
      */
     reason?: string | null;
     /**
@@ -3511,7 +4001,7 @@ export type Balance = {
 
 export type BalanceLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout';
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount';
     /**
      * In minor units.
      */
@@ -3524,13 +4014,13 @@ export type BalanceLine = {
     /**
      * With a correction: what it takes back whole. Null when somebody wrote an amount.
      */
-    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | null;
+    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | 'refund' | null;
     /**
      * A newer line took it back.
      */
     isTakenBack?: boolean;
     /**
-     * With a correction, as somebody of the team wrote it.
+     * With a correction or a refund, as somebody of the team wrote it.
      */
     reason?: string | null;
     /**
@@ -3545,6 +4035,10 @@ export type BalanceLine = {
      * What a commission comes from.
      */
     ride?: LineRide | null;
+    /**
+     * With `refund` and `discount`: the ride, and the complaint that gave money back.
+     */
+    about?: LineAbout | null;
     /**
      * The first name of whoever corrected it or gave the cash back.
      */
@@ -3591,6 +4085,19 @@ export type LineRide = {
      * In minor units.
      */
     price: number;
+};
+
+export type LineAbout = {
+    /**
+     * Its number, such as N-1041.
+     */
+    ride: string;
+    rideId: string;
+    /**
+     * Its number, such as S-207.
+     */
+    complaint: string | null;
+    complaintId: string | null;
 };
 
 export type CommissionTerms = {
@@ -3681,6 +4188,10 @@ export type Earnings = {
      */
     received: number;
     /**
+     * What came to the balance for discounts of customers. It is counted in `kept`.
+     */
+    discount?: number;
+    /**
      * What the ledger took, less what was given back.
      */
     commission: number;
@@ -3719,6 +4230,10 @@ export type EarningsPart = {
      * In minor units.
      */
     commission: number;
+    /**
+     * In minor units.
+     */
+    discount?: number;
     isFree: boolean;
     rides: number;
     /**
@@ -3948,9 +4463,9 @@ export type AgentFile = {
 export type Correction = {
     id: string;
     /**
-     * `amount`: by hand. Everything else is what is taken back.
+     * `amount`: by hand. `refund`: what a complaint gives back to a customer, and `refundBack` takes that back. Everything else is what is taken back.
      */
-    kind: 'amount' | 'topUp' | 'settlement' | 'payout' | 'commission';
+    kind: 'amount' | 'topUp' | 'settlement' | 'payout' | 'commission' | 'refund' | 'refundBack';
     /**
      * Above zero the captain gets it, or the agent owes it again.
      */
@@ -3961,10 +4476,11 @@ export type Correction = {
     captain: CorrectionCaptain | null;
     agent: CorrectionAgent | null;
     /**
-     * Whose commission is given back.
+     * Whose commission is given back, or about which somebody complained.
      */
     ride: CorrectionRide | null;
     handoverId: string | null;
+    complaint: CorrectionComplaint | null;
 };
 
 export type CorrectionBy = {
@@ -3983,6 +4499,11 @@ export type CorrectionAgent = {
 };
 
 export type CorrectionRide = {
+    id: string;
+    number: string;
+};
+
+export type CorrectionComplaint = {
     id: string;
     number: string;
 };
@@ -4209,7 +4730,7 @@ export type CaptainAccount = {
 
 export type AccountLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout';
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount';
     /**
      * In minor units.
      */
@@ -4222,13 +4743,13 @@ export type AccountLine = {
     /**
      * With a correction: what it takes back whole. Null when somebody wrote an amount.
      */
-    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | null;
+    takesBack?: 'topUp' | 'settlement' | 'payout' | 'commission' | 'refund' | null;
     /**
      * A newer line took it back.
      */
     isTakenBack?: boolean;
     /**
-     * With a correction, as somebody of the team wrote it.
+     * With a correction or a refund, as somebody of the team wrote it.
      */
     reason?: string | null;
     /**
@@ -4243,6 +4764,10 @@ export type AccountLine = {
      * What a commission comes from.
      */
     ride?: LineRide | null;
+    /**
+     * With `refund` and `discount`: the ride, and the complaint that gave money back.
+     */
+    about?: LineAbout | null;
     /**
      * The first name of whoever corrected it or gave the cash back.
      */
@@ -4367,6 +4892,10 @@ export type NewCorrection = {
      * A ride with a mark, whose commission is given back.
      */
     rideId?: string;
+    /**
+     * A complaint whose refund was wrong and is taken back.
+     */
+    complaintId?: string;
     /**
      * The captain and the agent read it.
      */
@@ -7530,6 +8059,589 @@ export type ReadAlarmChatResponses = {
 };
 
 export type ReadAlarmChatResponse = ReadAlarmChatResponses[keyof ReadAlarmChatResponses];
+
+export type ComplainData = {
+    body: NewComplaint;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/complaint';
+};
+
+export type ComplainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ComplainError = ComplainErrors[keyof ComplainErrors];
+
+export type ComplainResponses = {
+    /**
+     * It waits for the team
+     */
+    201: Complaint;
+};
+
+export type ComplainResponse = ComplainResponses[keyof ComplainResponses];
+
+export type GetComplaintData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/complaints/{id}';
+};
+
+export type GetComplaintErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetComplaintError = GetComplaintErrors[keyof GetComplaintErrors];
+
+export type GetComplaintResponses = {
+    /**
+     * How it stands
+     */
+    200: Complaint;
+};
+
+export type GetComplaintResponse = GetComplaintResponses[keyof GetComplaintResponses];
+
+export type AnswerComplaintData = {
+    body: OwnWords;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/complaints/{id}/answer';
+};
+
+export type AnswerComplaintErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerComplaintError = AnswerComplaintErrors[keyof AnswerComplaintErrors];
+
+export type AnswerComplaintResponses = {
+    /**
+     * The team reads it
+     */
+    200: Complaint;
+};
+
+export type AnswerComplaintResponse = AnswerComplaintResponses[keyof AnswerComplaintResponses];
+
+export type ReadComplaintData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/complaints/{id}/read';
+};
+
+export type ReadComplaintErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadComplaintError = ReadComplaintErrors[keyof ReadComplaintErrors];
+
+export type ReadComplaintResponses = {
+    /**
+     * The same complaint
+     */
+    200: Complaint;
+};
+
+export type ReadComplaintResponse = ReadComplaintResponses[keyof ReadComplaintResponses];
+
+export type ReadWarningData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/warnings/{id}/read';
+};
+
+export type ReadWarningErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadWarningError = ReadWarningErrors[keyof ReadWarningErrors];
+
+export type ReadWarningResponses = {
+    /**
+     * It does not come again
+     */
+    204: void;
+};
+
+export type ReadWarningResponse = ReadWarningResponses[keyof ReadWarningResponses];
+
+export type AskForLostItemData = {
+    body: NewLostItem;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/rides/{id}/lost-item';
+};
+
+export type AskForLostItemErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AskForLostItemError = AskForLostItemErrors[keyof AskForLostItemErrors];
+
+export type AskForLostItemResponses = {
+    /**
+     * The captain is asked
+     */
+    201: LostItem;
+};
+
+export type AskForLostItemResponse = AskForLostItemResponses[keyof AskForLostItemResponses];
+
+export type AnswerLostItemData = {
+    body: FoundLostItem;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/lost-items/{id}/answer';
+};
+
+export type AnswerLostItemErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerLostItemError = AnswerLostItemErrors[keyof AnswerLostItemErrors];
+
+export type AnswerLostItemResponses = {
+    /**
+     * The customer reads it
+     */
+    200: LostItem;
+};
+
+export type AnswerLostItemResponse = AnswerLostItemResponses[keyof AnswerLostItemResponses];
+
+export type ReadComplaintsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/complaints';
+};
+
+export type ReadComplaintsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadComplaintsError = ReadComplaintsErrors[keyof ReadComplaintsErrors];
+
+export type ReadComplaintsResponses = {
+    /**
+     * The page «الشكاوى»
+     */
+    200: Complaints;
+};
+
+export type ReadComplaintsResponse = ReadComplaintsResponses[keyof ReadComplaintsResponses];
+
+export type ReadComplaintPageData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/complaints/{id}';
+};
+
+export type ReadComplaintPageErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadComplaintPageError = ReadComplaintPageErrors[keyof ReadComplaintPageErrors];
+
+export type ReadComplaintPageResponses = {
+    /**
+     * One complaint
+     */
+    200: ComplaintPage;
+};
+
+export type ReadComplaintPageResponse = ReadComplaintPageResponses[keyof ReadComplaintPageResponses];
+
+export type ReadComplaintChatData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/complaints/{id}/chat';
+};
+
+export type ReadComplaintChatErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadComplaintChatError = ReadComplaintChatErrors[keyof ReadComplaintChatErrors];
+
+export type ReadComplaintChatResponses = {
+    /**
+     * What the two wrote to each other
+     */
+    200: AlarmChat;
+};
+
+export type ReadComplaintChatResponse = ReadComplaintChatResponses[keyof ReadComplaintChatResponses];
+
+export type AskOtherSideData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/complaints/{id}/ask';
+};
+
+export type AskOtherSideErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AskOtherSideError = AskOtherSideErrors[keyof AskOtherSideErrors];
+
+export type AskOtherSideResponses = {
+    /**
+     * Done, and the phones know
+     */
+    204: void;
+};
+
+export type AskOtherSideResponse = AskOtherSideResponses[keyof AskOtherSideResponses];
+
+export type RefundComplaintData = {
+    body: NewRefund;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/complaints/{id}/refund';
+};
+
+export type RefundComplaintErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type RefundComplaintError = RefundComplaintErrors[keyof RefundComplaintErrors];
+
+export type RefundComplaintResponses = {
+    /**
+     * Posted, or waiting for a second person
+     */
+    200: RefundResult;
+};
+
+export type RefundComplaintResponse = RefundComplaintResponses[keyof RefundComplaintResponses];
+
+export type CloseComplaintData = {
+    body: ClosedComplaint;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/complaints/{id}/close';
+};
+
+export type CloseComplaintErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CloseComplaintError = CloseComplaintErrors[keyof CloseComplaintErrors];
+
+export type CloseComplaintResponses = {
+    /**
+     * Done, and the phones know
+     */
+    204: void;
+};
+
+export type CloseComplaintResponse = CloseComplaintResponses[keyof CloseComplaintResponses];
+
+export type WarnCaptainData = {
+    body: NewWarning;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/complaints/{id}/warning';
+};
+
+export type WarnCaptainErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WarnCaptainError = WarnCaptainErrors[keyof WarnCaptainErrors];
+
+export type WarnCaptainResponses = {
+    /**
+     * Done, and the phones know
+     */
+    204: void;
+};
+
+export type WarnCaptainResponse = WarnCaptainResponses[keyof WarnCaptainResponses];
+
+export type ReadLostItemData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/lost-items/{id}';
+};
+
+export type ReadLostItemErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadLostItemError = ReadLostItemErrors[keyof ReadLostItemErrors];
+
+export type ReadLostItemResponses = {
+    /**
+     * One forgotten thing
+     */
+    200: LostItemPage;
+};
+
+export type ReadLostItemResponse = ReadLostItemResponses[keyof ReadLostItemResponses];
+
+export type WriteLostItemAnswerData = {
+    body: WrittenFound;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/lost-items/{id}/answer';
+};
+
+export type WriteLostItemAnswerErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WriteLostItemAnswerError = WriteLostItemAnswerErrors[keyof WriteLostItemAnswerErrors];
+
+export type WriteLostItemAnswerResponses = {
+    /**
+     * Done, and the phones know
+     */
+    204: void;
+};
+
+export type WriteLostItemAnswerResponse = WriteLostItemAnswerResponses[keyof WriteLostItemAnswerResponses];
+
+export type WriteLostItemReturnData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/lost-items/{id}/return';
+};
+
+export type WriteLostItemReturnErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WriteLostItemReturnError = WriteLostItemReturnErrors[keyof WriteLostItemReturnErrors];
+
+export type WriteLostItemReturnResponses = {
+    /**
+     * Done, and the phones know
+     */
+    204: void;
+};
+
+export type WriteLostItemReturnResponse = WriteLostItemReturnResponses[keyof WriteLostItemReturnResponses];
+
+export type ShowLostItemNumberData = {
+    body: WhoseNumber;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/lost-items/{id}/numbers';
+};
+
+export type ShowLostItemNumberErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ShowLostItemNumberError = ShowLostItemNumberErrors[keyof ShowLostItemNumberErrors];
+
+export type ShowLostItemNumberResponses = {
+    /**
+     * The whole number
+     */
+    200: ShownNumber;
+};
+
+export type ShowLostItemNumberResponse = ShowLostItemNumberResponses[keyof ShowLostItemNumberResponses];
 
 export type ReadApplicationsData = {
     body?: never;

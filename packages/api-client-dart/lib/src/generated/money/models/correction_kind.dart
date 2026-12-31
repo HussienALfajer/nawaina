@@ -5,7 +5,9 @@ enum CorrectionKindValue {
   topUp("topUp"),
   settlement("settlement"),
   payout("payout"),
-  commission("commission");
+  commission("commission"),
+  refund("refund"),
+  refundBack("refundBack");
 
   const CorrectionKindValue(this.value);
   final String value;
@@ -18,6 +20,8 @@ sealed class CorrectionKind {
   static const settlement = CorrectionKindKnown(CorrectionKindValue.settlement);
   static const payout = CorrectionKindKnown(CorrectionKindValue.payout);
   static const commission = CorrectionKindKnown(CorrectionKindValue.commission);
+  static const refund = CorrectionKindKnown(CorrectionKindValue.refund);
+  static const refundBack = CorrectionKindKnown(CorrectionKindValue.refundBack);
   factory CorrectionKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "CorrectionKind");

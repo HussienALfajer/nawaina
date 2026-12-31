@@ -165,26 +165,29 @@ const shownValue = (setting: string | undefined, value: number | undefined, text
 };
 
 /** Some actions have more than one sentence. */
-function sentenceOf({ action, reason, whose, isOn }: Line): string {
+function sentenceOf({ action, reason, whose, isOn, complaint }: Line): string {
   if (action === 'setting_changed' && !reason) return 'setting_changed_here';
   if (action === 'number_shown' && whose === 'captain') return 'number_shown_captain';
   if (action === 'alarm_number_shown' && whose === 'captain') return 'alarm_number_shown_captain';
   if (action === 'permission_changed') return isOn ? 'permission_on' : 'permission_off';
+  if (action === 'ride_chat_read' && complaint) return 'complaint_chat_read';
+  if (action === 'lost_item_answered' && isOn === false) return 'lost_item_not_found';
   if (action === 'face_matched' && isOn === false) return 'face_unmatched';
   if (action === 'car_checked' && isOn === false) return 'car_unchecked';
   return action;
 }
 
 /** What was put right: an amount by hand, or what was taken back. */
-function Corrected({ kind, of, ride }: { kind: string; of: number; ride: string | undefined }) {
+type CorrectedProps = { kind: string; of: number; ride: string | undefined; complaint: string | undefined };
+function Corrected({ kind, of, ride, complaint }: CorrectedProps) {
   const id = kind === 'amount' ? (of > 0 ? 'corrected_added' : 'corrected_taken') : `takesBack_${kind}`;
-  return isText(id) ? <Text id={id} values={{ ride }} /> : kind;
+  return isText(id) ? <Text id={id} values={{ ride, complaint }} /> : kind;
 }
 
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
   const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
-  const { changed, share, terms, corrected } = line;
+  const { changed, share, terms, corrected, complaint } = line;
   const shareWas = (value: number | null) =>
     value === null ? <Text id="sameForAll" /> : <Rate of={value} />;
   const sentence = sentenceOf(line);
@@ -212,9 +215,12 @@ function What({ line }: { line: Line }) {
               ) : (
                 amount(of)
               )),
-            corrected: corrected && <Corrected kind={corrected} of={of ?? 0} ride={ride} />,
+            corrected: corrected && (
+              <Corrected kind={corrected} of={of ?? 0} ride={ride} complaint={complaint} />
+            ),
             area: named(area),
             ride,
+            complaint,
             startsAt: startsAt && momentOf(startsAt),
             parts: changed
               ?.map((part) => `part_${part}`)

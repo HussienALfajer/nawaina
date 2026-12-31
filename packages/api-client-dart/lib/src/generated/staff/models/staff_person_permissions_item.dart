@@ -14,7 +14,8 @@ enum StaffPersonPermissionsItemValue {
   changeMoney("changeMoney"),
   correctBalances("correctBalances"),
   followAlarms("followAlarms"),
-  answerPeople("answerPeople");
+  answerPeople("answerPeople"),
+  decideComplaints("decideComplaints");
 
   const StaffPersonPermissionsItemValue(this.value);
   final String value;
@@ -63,6 +64,9 @@ sealed class StaffPersonPermissionsItem {
   );
   static const answerPeople = StaffPersonPermissionsItemKnown(
     StaffPersonPermissionsItemValue.answerPeople,
+  );
+  static const decideComplaints = StaffPersonPermissionsItemKnown(
+    StaffPersonPermissionsItemValue.decideComplaints,
   );
   factory StaffPersonPermissionsItem.fromJson(Object? json) {
     if (!(json is String)) {

@@ -5368,6 +5368,1029 @@
         ]
       }
     },
+    "/v1/rides/{id}/complaint": {
+      "post": {
+        "description": "One of each side. `complaint_exists`, `complaint_closed` with the reason `late`, `no_captain` or `under_way`, and `amount_not_allowed` with `not_above_due` or `whole_tens`.",
+        "operationId": "complain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewComplaint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It waits for the team",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Complaint"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneCase"
+        ]
+      }
+    },
+    "/v1/complaints/{id}": {
+      "get": {
+        "description": "For the other side only once it was asked or the complaint was decided.",
+        "operationId": "getComplaint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How it stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Complaint"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneCase"
+        ]
+      }
+    },
+    "/v1/complaints/{id}/answer": {
+      "post": {
+        "description": "Once, by the side that was asked. `complaint_closed` with `answered`, `late` or `decided`.",
+        "operationId": "answerComplaint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnWords"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The team reads it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Complaint"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneCase"
+        ]
+      }
+    },
+    "/v1/complaints/{id}/read": {
+      "post": {
+        "description": "The decision was seen, so the first page says no more about it.",
+        "operationId": "readComplaint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The same complaint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Complaint"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneCase"
+        ]
+      }
+    },
+    "/v1/warnings/{id}/read": {
+      "post": {
+        "description": "«قرأته». Until then it stands on the first page.",
+        "operationId": "readWarning",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It does not come again"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneCase"
+        ]
+      }
+    },
+    "/v1/rides/{id}/lost-item": {
+      "post": {
+        "description": "Reaches the captain at once. One at a time, and on the same rides as a complaint, with the same refusals.",
+        "operationId": "askForLostItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLostItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The captain is asked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LostItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneCase"
+        ]
+      }
+    },
+    "/v1/lost-items/{id}/answer": {
+      "post": {
+        "description": "Once, by the captain of the ride.",
+        "operationId": "answerLostItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoundLostItem"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The customer reads it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LostItem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhoneCase"
+        ]
+      }
+    },
+    "/v1/admin/complaints": {
+      "get": {
+        "operationId": "readComplaints",
+        "parameters": [
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page «الشكاوى»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Complaints"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/complaints/{id}": {
+      "get": {
+        "operationId": "readComplaintPage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One complaint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/complaints/{id}/chat": {
+      "post": {
+        "description": "Writes a line in the log, each time.",
+        "operationId": "readComplaintChat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the two wrote to each other",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmChat"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/complaints/{id}/ask": {
+      "post": {
+        "description": "Once. The other side has a day to answer.",
+        "operationId": "askOtherSide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/complaints/{id}/refund": {
+      "post": {
+        "description": "From the balance of the captain to the discount of the customer, and closes the complaint. `amount_not_allowed` with `more_than_said`, `not_above_due` or `whole_tens`.",
+        "operationId": "refundComplaint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRefund"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Posted, or waiting for a second person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/complaints/{id}/close": {
+      "post": {
+        "description": "Without any money. Both sides read the reason.",
+        "operationId": "closeComplaint",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClosedComplaint"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/complaints/{id}/warning": {
+      "post": {
+        "description": "To the captain about whom a customer complained. It stops nothing and closes nothing.",
+        "operationId": "warnCaptain",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWarning"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/lost-items/{id}": {
+      "get": {
+        "operationId": "readLostItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One forgotten thing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LostItemPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/lost-items/{id}/answer": {
+      "post": {
+        "description": "What the captain said on the phone.",
+        "operationId": "writeLostItemAnswer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WrittenFound"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/lost-items/{id}/return": {
+      "post": {
+        "operationId": "writeLostItemReturn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
+    "/v1/admin/lost-items/{id}/numbers": {
+      "post": {
+        "description": "Writes a line in the log.",
+        "operationId": "showLostItemNumber",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhoseNumber"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The whole number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShownNumber"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelCase"
+        ]
+      }
+    },
     "/v1/admin/applications": {
       "get": {
         "operationId": "readApplications",
@@ -10627,7 +11650,8 @@
                 "changeMoney",
                 "correctBalances",
                 "followAlarms",
-                "answerPeople"
+                "answerPeople",
+                "decideComplaints"
               ]
             },
             "description": "The panel hides what is not in here. The server refuses it."
@@ -10817,7 +11841,7 @@
                   "type": "string"
                 },
                 "isOn": {
-                  "description": "With permission_changed, face_matched and car_checked.",
+                  "description": "With permission_changed, face_matched, car_checked and lost_item_answered.",
                   "type": "boolean"
                 },
                 "about": {
@@ -10842,7 +11866,11 @@
                   "type": "string"
                 },
                 "ride": {
-                  "description": "With number_shown, and a commission given back: N-1041.",
+                  "description": "With number_shown, a commission given back, a complaint and a forgotten thing: N-1041.",
+                  "type": "string"
+                },
+                "complaint": {
+                  "description": "S-207. With everything that was done about one.",
                   "type": "string"
                 },
                 "whose": {
@@ -10856,7 +11884,7 @@
                   "maximum": 9007199254740991
                 },
                 "corrected": {
-                  "description": "With a correction: amount, topUp, settlement, payout or commission, as in Correction.",
+                  "description": "With a correction: amount, topUp, settlement, payout, commission, refund or refundBack, as in Correction.",
                   "type": "string"
                 },
                 "changed": {
@@ -11127,7 +12155,8 @@
               "changeMoney",
               "correctBalances",
               "followAlarms",
-              "answerPeople"
+              "answerPeople",
+              "decideComplaints"
             ]
           },
           "isOn": {
@@ -12712,6 +13741,16 @@
             "maximum": 9007199254740991,
             "description": "In minor units."
           },
+          "discount": {
+            "type": "object",
+            "description": "Null without one. The commission is always that of the whole price.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideDiscount"
+              }
+            ]
+          },
           "metres": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -12746,6 +13785,39 @@
           "minutes",
           "line",
           "endsAt"
+        ]
+      },
+      "RideDiscount": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What it takes off the price."
+          },
+          "cash": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the captain gets in cash."
+          },
+          "left": {
+            "description": "For the customer alone: what stays for the ride after it.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "fixed": {
+            "description": "For the captain alone, for a price that falls without internet: `used` is never more than this.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "used",
+          "cash"
         ]
       },
       "Street": {
@@ -12834,6 +13906,16 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
+          },
+          "discount": {
+            "type": "object",
+            "description": "Null without one. The commission is always that of the whole price.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideDiscount"
+              }
+            ]
           },
           "metres": {
             "type": "integer",
@@ -13370,6 +14452,43 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "discount": {
+            "type": "object",
+            "description": "Null without one. The commission is always that of the whole price.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideDiscount"
+              }
+            ]
+          },
+          "helpUntil": {
+            "description": "Until then this person can complain about it, and a customer ask for a forgotten thing.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "complaint": {
+            "type": "object",
+            "description": "The one that this person wrote.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Complaint"
+              }
+            ]
+          },
+          "lostItem": {
+            "type": "object",
+            "description": "The last one of this ride.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LostItem"
+              }
+            ]
           }
         },
         "required": [
@@ -13492,6 +14611,309 @@
           "words"
         ]
       },
+      "Complaint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string",
+            "description": "For people, such as S-207."
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "Whether whoever asks wrote it. The other side reads neither words nor a name."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ComplaintKind"
+          },
+          "paid": {
+            "nullable": true,
+            "description": "What the customer says to have paid.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "words": {
+            "nullable": true,
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Until then we answer."
+          },
+          "isLate": {
+            "type": "boolean",
+            "description": "That has passed, and nobody has answered."
+          },
+          "asked": {
+            "type": "object",
+            "nullable": true,
+            "description": "The other side, once it was asked.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AskedSide"
+              }
+            ]
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "As somebody of the team wrote it. The answer to a captain is for the captain alone.",
+            "type": "string"
+          },
+          "refund": {
+            "nullable": true,
+            "description": "What became a discount of the customer.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "confirmed": {
+            "nullable": true,
+            "description": "What the team confirms as paid.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "takenBack": {
+            "nullable": true,
+            "description": "Why this refund was taken back afterwards, if it was.",
+            "type": "string"
+          },
+          "ride": {
+            "$ref": "#/components/schemas/CaseRide"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "isMine",
+          "kind",
+          "paid",
+          "words",
+          "state",
+          "madeAt",
+          "answerBy",
+          "isLate",
+          "asked",
+          "closedAt",
+          "reason",
+          "refund",
+          "confirmed",
+          "takenBack",
+          "ride"
+        ]
+      },
+      "ComplaintKind": {
+        "type": "string",
+        "enum": [
+          "paid_more",
+          "captain_rude",
+          "driving",
+          "other",
+          "customer_behaviour",
+          "car_damage"
+        ]
+      },
+      "AskedSide": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isAnswered": {
+            "type": "boolean"
+          },
+          "isOver": {
+            "type": "boolean",
+            "description": "No answer came in time. It is decided without one."
+          },
+          "answer": {
+            "nullable": true,
+            "description": "For whoever wrote it alone.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "until",
+          "isAnswered",
+          "isOver",
+          "answer"
+        ]
+      },
+      "CaseRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/CasePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/CasePlace"
+          },
+          "startedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "cashDue": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The price less the discount. Nothing, when the ride ended in another way than completed."
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "from",
+          "to",
+          "startedAt",
+          "endedAt",
+          "price",
+          "cashDue"
+        ]
+      },
+      "CasePlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude",
+          "name"
+        ]
+      },
+      "LostItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "words": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "late",
+              "found",
+              "not_found",
+              "returned"
+            ],
+            "description": "`late`: no answer in time, so the team calls the captain."
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "callAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Without an answer the team calls the captain from then on."
+          },
+          "answeredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "returnedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "name": {
+            "type": "string",
+            "description": "The first name of the other side."
+          },
+          "ride": {
+            "$ref": "#/components/schemas/CaseRide"
+          }
+        },
+        "required": [
+          "id",
+          "words",
+          "state",
+          "askedAt",
+          "callAt",
+          "answeredAt",
+          "returnedAt",
+          "name",
+          "ride"
+        ]
+      },
       "CurrentRide": {
         "type": "object",
         "properties": {
@@ -13509,10 +14931,99 @@
                 "$ref": "#/components/schemas/Ride"
               }
             ]
+          },
+          "discount": {
+            "description": "What is taken off the next rides. Older servers send none.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "cases": {
+            "description": "What waits for this customer. Older servers send none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cases"
+              }
+            ]
           }
         },
         "required": [
           "now",
+          "ride"
+        ]
+      },
+      "Cases": {
+        "type": "object",
+        "properties": {
+          "asked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Complaint"
+            },
+            "description": "What this person is asked about a ride."
+          },
+          "closed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Complaint"
+            },
+            "description": "Decided, and not read here yet."
+          },
+          "warning": {
+            "type": "object",
+            "nullable": true,
+            "description": "For a captain: the oldest one that was not read.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeamWarning"
+              }
+            ]
+          },
+          "lostItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LostItem"
+            },
+            "description": "Those that wait for an answer or for their owner, and what ended within a day."
+          }
+        },
+        "required": [
+          "asked",
+          "closed",
+          "warning",
+          "lostItems"
+        ]
+      },
+      "TeamWarning": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "words": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "The first name of whoever sent it."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "ride": {
+            "type": "string",
+            "description": "The number of the ride, such as N-1041."
+          }
+        },
+        "required": [
+          "id",
+          "words",
+          "by",
+          "at",
           "ride"
         ]
       },
@@ -13681,6 +15192,14 @@
                 "$ref": "#/components/schemas/CaptainMoney"
               }
             ]
+          },
+          "cases": {
+            "description": "What waits for this captain. Older servers send none.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cases"
+              }
+            ]
           }
         },
         "required": [
@@ -13750,6 +15269,16 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "In minor units."
+          },
+          "discount": {
+            "type": "object",
+            "description": "Null without one. The commission is always that of the whole price.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideDiscount"
+              }
+            ]
           },
           "payment": {
             "type": "string",
@@ -13982,6 +15511,16 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
+          },
+          "discount": {
+            "type": "object",
+            "description": "Null without one. The commission is always that of the whole price.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideDiscount"
+              }
+            ]
           },
           "metres": {
             "type": "integer",
@@ -17593,6 +19132,861 @@
           "sentAt"
         ]
       },
+      "NewComplaint": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ComplaintKind"
+          },
+          "paid": {
+            "description": "With `paid_more` alone: what was paid in all.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "words": {
+            "description": "Needed with every kind but `paid_more`.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "OwnWords": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "1 to 500 characters. Shown as plain text everywhere."
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "NewLostItem": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "FoundLostItem": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "found"
+        ]
+      },
+      "Complaints": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Complaints without an answer, and forgotten things that the team has to look at."
+          },
+          "complaints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplaintRow"
+            },
+            "description": "Without an answer first, the ones that are due soonest on top."
+          },
+          "lostItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LostItemRow"
+            },
+            "description": "Without an end first, those to call about on top."
+          }
+        },
+        "required": [
+          "now",
+          "waiting",
+          "complaints",
+          "lostItems"
+        ]
+      },
+      "ComplaintRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ],
+            "description": "Who complains."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ComplaintKind"
+          },
+          "name": {
+            "type": "string",
+            "description": "The first name of whoever complains."
+          },
+          "ride": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "waiting",
+              "closed"
+            ],
+            "description": "`waiting`: a refund above the limit of one person waits for a second one."
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "side",
+          "kind",
+          "name",
+          "ride",
+          "state",
+          "madeAt",
+          "answerBy",
+          "isLate",
+          "closedAt"
+        ]
+      },
+      "LostItemRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "words": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "late",
+              "found",
+              "not_found",
+              "returned"
+            ],
+            "description": "`late`: no answer in time, so the team calls the captain."
+          },
+          "customer": {
+            "type": "string"
+          },
+          "captain": {
+            "type": "string"
+          },
+          "ride": {
+            "type": "string"
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "callAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "words",
+          "state",
+          "customer",
+          "captain",
+          "ride",
+          "askedAt",
+          "callAt"
+        ]
+      },
+      "ComplaintPage": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ],
+            "description": "Who complains."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ComplaintKind"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "waiting",
+              "closed"
+            ],
+            "description": "`waiting`: a refund above the limit of one person waits for a second one."
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "words": {
+            "nullable": true,
+            "type": "string"
+          },
+          "paid": {
+            "nullable": true,
+            "description": "What the customer says to have paid.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "ride": {
+            "$ref": "#/components/schemas/ComplaintRide"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/CasePerson"
+          },
+          "captain": {
+            "$ref": "#/components/schemas/CasePerson"
+          },
+          "before": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Earlier complaints about the same person."
+          },
+          "asked": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AskedAboutComplaint"
+              }
+            ]
+          },
+          "refund": {
+            "type": "object",
+            "nullable": true,
+            "description": "The last one. One that was refused or withdrawn left the complaint open.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintRefund"
+              }
+            ]
+          },
+          "takenBack": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RefundTakenBack"
+              }
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "closedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentWarning"
+            },
+            "description": "The oldest first."
+          },
+          "alone": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What this person may still move alone today on the account of this captain."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The same at the start of a Syrian day."
+          },
+          "mayApprove": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "now",
+          "id",
+          "number",
+          "side",
+          "kind",
+          "state",
+          "madeAt",
+          "answerBy",
+          "isLate",
+          "closedAt",
+          "words",
+          "paid",
+          "ride",
+          "customer",
+          "captain",
+          "before",
+          "asked",
+          "refund",
+          "takenBack",
+          "reason",
+          "closedBy",
+          "warnings",
+          "alone",
+          "limit",
+          "mayApprove"
+        ]
+      },
+      "ComplaintRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "searching",
+              "accepted",
+              "arrived",
+              "in_progress",
+              "completed",
+              "no_car",
+              "no_show",
+              "cancelled"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "startedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "cashDue": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The price less the discount, or nothing for a ride that was not completed."
+          },
+          "discount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the ride used of a discount."
+          },
+          "received": {
+            "nullable": true,
+            "description": "What the captain entered.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "line": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "state",
+          "from",
+          "to",
+          "startedAt",
+          "endedAt",
+          "price",
+          "cashDue",
+          "discount",
+          "received",
+          "line"
+        ]
+      },
+      "CasePerson": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "firstName"
+        ]
+      },
+      "AskedAboutComplaint": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isOver": {
+            "type": "boolean"
+          },
+          "answer": {
+            "nullable": true,
+            "type": "string"
+          },
+          "answeredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "at",
+          "until",
+          "isOver",
+          "answer",
+          "answeredAt"
+        ]
+      },
+      "ComplaintRefund": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Of the correction."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "posted",
+              "refused",
+              "withdrawn"
+            ]
+          },
+          "confirmed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "$ref": "#/components/schemas/RefundBy"
+          },
+          "second": {
+            "nullable": true,
+            "description": "Who said yes or no after them.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "confirmed",
+          "amount",
+          "reason",
+          "by",
+          "second"
+        ]
+      },
+      "RefundBy": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "isMe": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "isMe"
+        ]
+      },
+      "RefundTakenBack": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "posted"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "by"
+        ]
+      },
+      "SentWarning": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "readAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "words",
+          "by",
+          "at",
+          "readAt"
+        ]
+      },
+      "NewRefund": {
+        "type": "object",
+        "properties": {
+          "paid": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000000,
+            "description": "What was really paid."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "Both sides read it as it is written."
+          }
+        },
+        "required": [
+          "paid",
+          "reason"
+        ]
+      },
+      "RefundResult": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "posted",
+              "waiting"
+            ]
+          },
+          "correctionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "state",
+          "correctionId"
+        ]
+      },
+      "ClosedComplaint": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "Both sides read it as it is written."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "NewWarning": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "The captain reads them as they are."
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "LostItemPage": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "words": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "late",
+              "found",
+              "not_found",
+              "returned"
+            ],
+            "description": "`late`: no answer in time, so the team calls the captain."
+          },
+          "askedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "callAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "ride": {
+            "$ref": "#/components/schemas/LostItemRide"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/LostItemPerson"
+          },
+          "captain": {
+            "$ref": "#/components/schemas/LostItemPerson"
+          },
+          "answeredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answeredBy": {
+            "nullable": true,
+            "description": "Who wrote down what the captain said on the phone.",
+            "type": "string"
+          },
+          "returnedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "returnedBy": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "now",
+          "id",
+          "words",
+          "state",
+          "askedAt",
+          "callAt",
+          "ride",
+          "customer",
+          "captain",
+          "answeredAt",
+          "answeredBy",
+          "returnedAt",
+          "returnedBy"
+        ]
+      },
+      "LostItemRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "endedAt"
+        ]
+      },
+      "LostItemPerson": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "hiddenNumber": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "firstName",
+          "hiddenNumber"
+        ]
+      },
+      "WrittenFound": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "found"
+        ]
+      },
       "ApplicationList": {
         "type": "object",
         "properties": {
@@ -20098,7 +22492,9 @@
               "settlement",
               "commission",
               "correction",
-              "payout"
+              "payout",
+              "refund",
+              "discount"
             ]
           },
           "amount": {
@@ -20127,6 +22523,7 @@
               "settlement",
               "payout",
               "commission",
+              "refund",
               null
             ]
           },
@@ -20135,7 +22532,7 @@
             "type": "boolean"
           },
           "reason": {
-            "description": "With a correction, as somebody of the team wrote it.",
+            "description": "With a correction or a refund, as somebody of the team wrote it.",
             "nullable": true,
             "type": "string"
           },
@@ -20357,7 +22754,9 @@
               "settlement",
               "commission",
               "correction",
-              "payout"
+              "payout",
+              "refund",
+              "discount"
             ]
           },
           "amount": {
@@ -20386,6 +22785,7 @@
               "settlement",
               "payout",
               "commission",
+              "refund",
               null
             ]
           },
@@ -20394,7 +22794,7 @@
             "type": "boolean"
           },
           "reason": {
-            "description": "With a correction, as somebody of the team wrote it.",
+            "description": "With a correction or a refund, as somebody of the team wrote it.",
             "nullable": true,
             "type": "string"
           },
@@ -20417,6 +22817,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/LineRide"
+              }
+            ]
+          },
+          "about": {
+            "type": "object",
+            "description": "With `refund` and `discount`: the ride, and the complaint that gave money back.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineAbout"
               }
             ]
           },
@@ -20520,6 +22930,37 @@
           "id",
           "to",
           "price"
+        ]
+      },
+      "LineAbout": {
+        "type": "object",
+        "properties": {
+          "ride": {
+            "type": "string",
+            "description": "Its number, such as N-1041."
+          },
+          "rideId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "complaint": {
+            "nullable": true,
+            "description": "Its number, such as S-207.",
+            "type": "string"
+          },
+          "complaintId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "ride",
+          "rideId",
+          "complaint",
+          "complaintId"
         ]
       },
       "CommissionTerms": {
@@ -20710,6 +23151,12 @@
             "maximum": 9007199254740991,
             "description": "What the captain entered. Petrol is not counted."
           },
+          "discount": {
+            "description": "What came to the balance for discounts of customers. It is counted in `kept`.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "commission": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -20793,6 +23240,12 @@
             "description": "In minor units."
           },
           "commission": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "discount": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
@@ -21402,9 +23855,11 @@
               "topUp",
               "settlement",
               "payout",
-              "commission"
+              "commission",
+              "refund",
+              "refundBack"
             ],
-            "description": "`amount`: by hand. Everything else is what is taken back."
+            "description": "`amount`: by hand. `refund`: what a complaint gives back to a customer, and `refundBack` takes that back. Everything else is what is taken back."
           },
           "amount": {
             "type": "integer",
@@ -21444,7 +23899,7 @@
           "ride": {
             "type": "object",
             "nullable": true,
-            "description": "Whose commission is given back.",
+            "description": "Whose commission is given back, or about which somebody complained.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/CorrectionRide"
@@ -21456,6 +23911,15 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "complaint": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CorrectionComplaint"
+              }
+            ]
           }
         },
         "required": [
@@ -21468,7 +23932,8 @@
           "captain",
           "agent",
           "ride",
-          "handoverId"
+          "handoverId",
+          "complaint"
         ]
       },
       "CorrectionBy": {
@@ -21523,6 +23988,23 @@
         ]
       },
       "CorrectionRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "CorrectionComplaint": {
         "type": "object",
         "properties": {
           "id": {
@@ -22127,7 +24609,9 @@
               "settlement",
               "commission",
               "correction",
-              "payout"
+              "payout",
+              "refund",
+              "discount"
             ]
           },
           "amount": {
@@ -22156,6 +24640,7 @@
               "settlement",
               "payout",
               "commission",
+              "refund",
               null
             ]
           },
@@ -22164,7 +24649,7 @@
             "type": "boolean"
           },
           "reason": {
-            "description": "With a correction, as somebody of the team wrote it.",
+            "description": "With a correction or a refund, as somebody of the team wrote it.",
             "nullable": true,
             "type": "string"
           },
@@ -22187,6 +24672,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/LineRide"
+              }
+            ]
+          },
+          "about": {
+            "type": "object",
+            "description": "With `refund` and `discount`: the ride, and the complaint that gave money back.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LineAbout"
               }
             ]
           },
@@ -22468,6 +24963,12 @@
           },
           "rideId": {
             "description": "A ride with a mark, whose commission is given back.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "complaintId": {
+            "description": "A complaint whose refund was wrong and is taken back.",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"

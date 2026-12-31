@@ -1,9 +1,12 @@
 // What the staff see of the rides: the page «الرحلات» and one ride. Phone numbers are hidden here and not
 // only in the panel, and showing one writes a line in the log.
+
+import { createHash } from 'node:crypto';
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
+import { CallEnd } from '../calls/shape.ts';
 import { hidden } from '../captains/shapes.ts';
 import { CityPlace } from '../city/place.ts';
 import { Database } from '../database/database.ts';
@@ -16,7 +19,7 @@ import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
 import { idIn, OneRide } from './customer.controller.ts';
 import { DRIVEN, notFound, placeOf, STATES, type State } from './ride.ts';
-import { numberOf, RidePlace, VehicleType } from './shapes.ts';
+import { numberOf, Paragraph, RidePlace, VehicleType } from './shapes.ts';
 
 const Moment = z.iso.datetime();
 const Money = z.int().describe('In minor units.');
@@ -107,6 +110,7 @@ const AdminRide = z
       colour: z.string(),
       plate: z.string(),
       position: CityPlace.nullable().describe('While the ride is on.'),
+      positionAt: Moment.nullable(),
     })
       .meta({ id: 'AdminRideCaptain' })
       .nullable(),
@@ -160,12 +164,28 @@ const AdminRide = z
           .meta({ id: 'AdminRideRound' }),
       )
       .describe('Each time that captains were asked.'),
+    lastCall: z
+      .object({
+        by: z.enum(['customer', 'captain']),
+        at: Moment,
+        how: CallEnd.nullable().describe('Null while it runs.'),
+      })
+      .meta({ id: 'AdminRideCall' })
+      .nullable()
+      .describe('Between the customer and this captain, inside the app.'),
+    passedOn: z
+      .array(
+        z.object({ id: z.uuid(), by: z.string(), words: z.string(), at: Moment }).meta({ id: 'PassedOn' }),
+      )
+      .describe('What the team told one of them from the other, the first one first.'),
   })
   .meta({ id: 'AdminRide' });
 type AdminRide = z.infer<typeof AdminRide>;
 
 const Whose = z.object({ whose: z.enum(['customer', 'captain']) }).meta({ id: 'WhoseNumber' });
 type Whose = z.infer<typeof Whose>;
+const NewPassedOn = z.object({ words: Paragraph(300) }).meta({ id: 'NewPassedOn' });
+type NewPassedOn = z.infer<typeof NewPassedOn>;
 export const ShownNumber = z.object({ number: z.string() }).meta({ id: 'ShownNumber' });
 export type ShownNumber = z.infer<typeof ShownNumber>;
 
@@ -280,6 +300,12 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           placeOf('r.from_place').$notNull().as('from'),
           placeOf('r.to_place').$notNull().as('to'),
           placeOf('w.place').as('position'),
+          'w.place_at',
+          sql<{ by: 'customer' | 'captain'; at: string; how: CallEnd | null } | null>`(
+            select json_build_object('by', x.caller, 'at', x.started_at, 'how', x.how) from calls x
+            where x.ride_id = r.id and x.captain_id = r.captain_id order by x.started_at desc limit 1)`.as(
+            'last_call',
+          ),
           sql<AdminRide['commission']>`(
             select json_build_object('amount', m.amount, 'state', case
               when is_commission_returned(r.id) then 'returned'
@@ -357,6 +383,13 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
         .orderBy('t.happened_at')
         .orderBy('t.id')
         .execute();
+      const passedOn = await db
+        .selectFrom('passed_on as o')
+        .innerJoin('staff as s', 's.id', 'o.staff_id')
+        .select(['o.id', 'o.words', 'o.made_at', 's.name'])
+        .where('o.ride_id', '=', id)
+        .orderBy('o.made_at')
+        .execute();
       const isOn = (DRIVEN as string[]).includes(ride.state);
       const part = (rate: string, metres: number) => ({
         metres,
@@ -393,6 +426,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
               colour: ride.colour ?? '',
               plate: ride.plate ?? '',
               position: isOn ? ride.position : null,
+              positionAt: isOn ? (ride.place_at?.toISOString() ?? null) : null,
             }
           : null,
         line: quote.line.coordinates.map(([longitude, latitude]) => ({ longitude, latitude })),
@@ -435,6 +469,11 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           at: at.toISOString(),
           captains,
           acceptedAfter: accepted_after,
+        })),
+        lastCall: ride.last_call && { ...ride.last_call, at: new Date(ride.last_call.at).toISOString() },
+        passedOn: passedOn.map(({ id, name, words, made_at }) => ({
+          ...{ id, by: name, words },
+          at: made_at.toISOString(),
         })),
       };
     });
@@ -512,5 +551,35 @@ export class RideAdminController {
       },
     );
     return { number };
+  }
+  /** Also a moment after the end: whoever wrote while it ended does not lose the words. */
+  @Post(':id/passed-on')
+  @HttpCode(204)
+  @StaffOnly('readRides')
+  @OneRide()
+  @ApiOperation({
+    operationId: 'writePassedOn',
+    description: 'What the team told one of the two from the other.',
+  })
+  @ApiResponse({ status: 204, description: 'It stays with the ride' })
+  @Failure()
+  async passedOn(
+    @IdempotencyKey() key: string,
+    @Staff() person: Person,
+    @Param('id') id: string,
+    @Body({ schema: NewPassedOn }) { words }: NewPassedOn,
+  ): Promise<void> {
+    const ride = await this.#database
+      .selectFrom('rides')
+      .select('captain_id')
+      .where('id', '=', idIn(id))
+      .executeTakeFirst();
+    if (!ride?.captain_id) throw notFound();
+    // The words go with the account of either of them, so the request keeps only their hash.
+    const asked = { passedOn: id, words: createHash('sha256').update(words).digest('hex') };
+    await once(this.#database, { key, staffId: person.id, asked }, async (trx) => {
+      await trx.insertInto('passed_on').values({ ride_id: id, staff_id: person.id, words }).execute();
+      return {};
+    });
   }
 }

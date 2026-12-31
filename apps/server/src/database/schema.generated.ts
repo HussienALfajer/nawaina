@@ -158,6 +158,28 @@ export interface AuditLog {
   subject: string | null;
 }
 
+export interface Calls {
+  answered_at: Timestamp | null;
+  caller: string;
+  captain_id: string;
+  customer_id: string;
+  ended_at: Timestamp | null;
+  how: string | null;
+  id: Generated<string>;
+  rang_at: Timestamp | null;
+  ride_id: string;
+  started_at: Generated<Timestamp>;
+}
+
+export interface CallSignals {
+  call_id: string;
+  kind: string;
+  number: Generated<Int8>;
+  round: number;
+  side: string;
+  text: string;
+}
+
 export interface Captains {
   colour: string;
   created_at: Generated<Timestamp>;
@@ -495,6 +517,14 @@ export interface NonPaymentReports {
   ride_id: string;
   state: Generated<string>;
   words: string | null;
+}
+
+export interface PassedOn {
+  id: Generated<string>;
+  made_at: Generated<Timestamp>;
+  ride_id: string;
+  staff_id: string;
+  words: string;
 }
 
 export interface PhoneMarks {
@@ -955,6 +985,8 @@ export interface DB {
   appeals: Appeals;
   applications: Applications;
   audit_log: AuditLog;
+  call_signals: CallSignals;
+  calls: Calls;
   captain_work: CaptainWork;
   captains: Captains;
   car_changes: CarChanges;
@@ -983,6 +1015,7 @@ export interface DB {
   lost_items: LostItems;
   messages: Messages;
   non_payment_reports: NonPaymentReports;
+  passed_on: PassedOn;
   phone_marks: PhoneMarks;
   phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;

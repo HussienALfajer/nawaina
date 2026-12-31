@@ -314,6 +314,7 @@ async function openTheDoor(database: Kysely<DB>, madeBy: string): Promise<void> 
   for (const [name, value] of [
     ['joiningOpen', true],
     ['topUpsOpen', true],
+    ['callsOpen', true],
     ['officeHours', 'من 9:00 إلى 17:00'],
   ] as const) {
     const { count } = await database

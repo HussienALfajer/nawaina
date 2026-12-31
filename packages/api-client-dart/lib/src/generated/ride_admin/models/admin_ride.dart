@@ -7,6 +7,7 @@ import 'admin_ride_commission2.dart';
 import 'admin_ride_customer.dart';
 import 'admin_ride_ended_by.dart';
 import 'admin_ride_event.dart';
+import 'admin_ride_last_call.dart';
 import 'admin_ride_price.dart';
 import 'admin_ride_report2.dart';
 import 'admin_ride_round.dart';
@@ -14,6 +15,7 @@ import 'admin_ride_state.dart';
 import 'admin_ride_stop_reason.dart';
 import 'admin_ride_tariff.dart';
 import 'admin_ride_vehicle_type.dart';
+import 'passed_on.dart';
 
 class AdminRide {
   const AdminRide({
@@ -65,6 +67,12 @@ class AdminRide {
 
     /// Each time that captains were asked.
     required this.rounds,
+
+    /// Between the customer and this captain, inside the app.
+    required this.lastCall,
+
+    /// What the team told one of them from the other, the first one first.
+    required this.passedOn,
     this.additionalProperties = const {},
   });
 
@@ -89,6 +97,9 @@ class AdminRide {
     }
     if (!json.containsKey("captain")) {
       throw ArgumentError("Missing required property: captain");
+    }
+    if (!json.containsKey("lastCall")) {
+      throw ArgumentError("Missing required property: lastCall");
     }
     return AdminRide(
       id: json["id"] as String,
@@ -144,6 +155,14 @@ class AdminRide {
           .toList(),
       rounds: (json["rounds"] as List<Object?>)
           .map((item) => AdminRideRound.fromJson(item as Map<String, Object?>))
+          .toList(),
+      lastCall: json["lastCall"] == null
+          ? null
+          : AdminRideLastCall.fromJson(
+              json["lastCall"] as Map<String, Object?>,
+            ),
+      passedOn: (json["passedOn"] as List<Object?>)
+          .map((item) => PassedOn.fromJson(item as Map<String, Object?>))
           .toList(),
       additionalProperties: {
         for (final entry in json.entries)
@@ -215,6 +234,12 @@ class AdminRide {
   /// Each time that captains were asked.
   final List<AdminRideRound> rounds;
 
+  /// Between the customer and this captain, inside the app.
+  final AdminRideLastCall? lastCall;
+
+  /// What the team told one of them from the other, the first one first.
+  final List<PassedOn> passedOn;
+
   static const _knownKeys = <String>{
     "id",
     "number",
@@ -242,6 +267,8 @@ class AdminRide {
     "prices",
     "events",
     "rounds",
+    "lastCall",
+    "passedOn",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -275,6 +302,8 @@ class AdminRide {
     "prices": this.prices.map((item) => item.toJson()).toList(),
     "events": this.events.map((item) => item.toJson()).toList(),
     "rounds": this.rounds.map((item) => item.toJson()).toList(),
+    "lastCall": this.lastCall?.toJson(),
+    "passedOn": this.passedOn.map((item) => item.toJson()).toList(),
   };
 }
 

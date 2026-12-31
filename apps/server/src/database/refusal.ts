@@ -67,6 +67,8 @@ const STATUS: Record<RefusalCode, number> = {
   discount_in_use: 409,
   signal_closed: 409,
   account_suspended: 403,
+  call_running: 409,
+  calls_closed: 409,
 };
 
 /**

@@ -106,8 +106,9 @@ const STOPPED: AdminRide = {
   customer: { name: 'هدى المجرّبة', hiddenNumber: '+963 ••• ••• 123' },
   captain: {
     ...{ name: 'أحمد المجرّب', hiddenNumber: '+963 ••• ••• 456', vehicleType: 'taxi', model: 'كيا ريو' },
-    ...{ colour: 'أصفر', plate: 'حلب 123456', position: null },
+    ...{ colour: 'أصفر', plate: 'حلب 123456', position: null, positionAt: null },
   },
+  ...{ lastCall: null, passedOn: [] },
   line: [HERE, THERE],
   track: [HERE],
   tariff: {

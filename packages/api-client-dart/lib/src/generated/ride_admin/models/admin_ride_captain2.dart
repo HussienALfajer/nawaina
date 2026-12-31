@@ -16,12 +16,16 @@ class AdminRideCaptain2 {
 
     /// While the ride is on.
     required this.position,
+    required this.positionAt,
     this.additionalProperties = const {},
   });
 
   factory AdminRideCaptain2.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("position")) {
       throw ArgumentError("Missing required property: position");
+    }
+    if (!json.containsKey("positionAt")) {
+      throw ArgumentError("Missing required property: positionAt");
     }
     return AdminRideCaptain2(
       name: json["name"] as String,
@@ -35,6 +39,9 @@ class AdminRideCaptain2 {
           : AdminRideCaptain2Position.fromJson(
               json["position"] as Map<String, Object?>,
             ),
+      positionAt: json["positionAt"] == null
+          ? null
+          : DateTime.parse(json["positionAt"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -58,6 +65,8 @@ class AdminRideCaptain2 {
   /// While the ride is on.
   final AdminRideCaptain2Position? position;
 
+  final DateTime? positionAt;
+
   static const _knownKeys = <String>{
     "name",
     "hiddenNumber",
@@ -66,6 +75,7 @@ class AdminRideCaptain2 {
     "colour",
     "plate",
     "position",
+    "positionAt",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -80,5 +90,6 @@ class AdminRideCaptain2 {
     "colour": this.colour,
     "plate": this.plate,
     "position": this.position?.toJson(),
+    "positionAt": this.positionAt?.toUtc().toIso8601String(),
   };
 }

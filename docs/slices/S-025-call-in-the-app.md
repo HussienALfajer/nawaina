@@ -56,6 +56,10 @@ The phone is used in this slice alone (D-083). The lines of the slices before it
 - **Offer the relay over UDP alone first.** With UDP and TCP offered together the browser took TCP nearly every time: nothing was lost, but the voice came 2.4 to 4.2 s late on the weak network. The page adds TCP with a new start of the connection when there is none after 8 s. The app has to do the same.
 - **The relay needs one open port.** Both sides meet inside it, so its own ports stay closed to the outside, and it refuses every other address, which is what AC-10 asks. A limit of 4 reservations per person looked too low, because a phone reserves once per network and way; the page used 16.
 
+- **The acceptance tests** were committed before the code: `21ad4d7`.
+- `CallEnd` has no name of its own in the API: the generator of the Dart client cannot read a named list of words that may be null.
+- `pnpm start` runs the relay too, with a new secret each time. For an emulator give `RELAY_PORT` and `RELAY_URL=turn:10.0.2.2:<port>`.
+
 ### The plan (T0)
 
 - **Data.** `calls` holds ride, both people, who called, and five times: began, rang, answered, ended, and how. One open call per ride is a unique index; an ended one never changes again, by trigger. `call_signals` holds what the two phones say to each other to connect, and the trigger that ends a call deletes it. `passed_on` holds what the team passed on. All ends are decided in the database: a conversation that closes ends its call in the same transaction, and the server looks every second for one that rang too long, so a restart loses nothing.

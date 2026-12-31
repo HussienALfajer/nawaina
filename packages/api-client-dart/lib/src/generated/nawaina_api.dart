@@ -10,6 +10,7 @@ import 'exports.dart'
         AlarmPanelClient,
         ApplicationClient,
         AreaClient,
+        CallsClient,
         CaptainClient,
         CaptainMoneyClient,
         CaptainRideClient,
@@ -81,6 +82,11 @@ final class NawainaApi {
     prepareRequest: prepareRequest,
   );
   late final clients.AreaClient area = clients.AreaClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.CallsClient calls = clients.CallsClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

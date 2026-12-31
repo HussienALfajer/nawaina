@@ -82,7 +82,9 @@ export type RefusalCode =
   | 'complaint_exists'
   | 'discount_in_use'
   | 'signal_closed'
-  | 'account_suspended';
+  | 'account_suspended'
+  | 'call_running'
+  | 'calls_closed';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId'>;

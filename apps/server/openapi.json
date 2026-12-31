@@ -3757,6 +3757,62 @@
         ]
       }
     },
+    "/v1/admin/rides/{id}/passed-on": {
+      "post": {
+        "description": "What the team told one of the two from the other.",
+        "operationId": "writePassedOn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPassedOn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It stays with the ride"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "RideAdmin"
+        ]
+      }
+    },
     "/v1/rides/{id}/share": {
       "post": {
         "description": "The same address until somebody stops it.",
@@ -5535,6 +5591,355 @@
         "summary": "",
         "tags": [
           "PanelChat"
+        ]
+      }
+    },
+    "/v1/rides/{id}/calls": {
+      "post": {
+        "description": "It rings on the other phone when the app is open there.",
+        "operationId": "callInRide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCall"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It is under way",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideCall"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/rings": {
+      "post": {
+        "description": "From the phone that is called. Without it nobody was reached.",
+        "operationId": "callRings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The caller hears it"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/answer": {
+      "post": {
+        "operationId": "answerCall",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Both can speak",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideCall"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/refuse": {
+      "post": {
+        "description": "The caller reads that nobody answered.",
+        "operationId": "refuseCall",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It rings no more"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/end": {
+      "post": {
+        "description": "Of both phones the first word counts.",
+        "operationId": "endCall",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndedCall"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It has ended"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Calls"
+        ]
+      }
+    },
+    "/v1/calls/{id}/signals": {
+      "post": {
+        "description": "What the other phone needs to connect. Addresses of this phone are left out here.",
+        "operationId": "signalInCall",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCallSignal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The other phone gets what it may know of it"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "Calls"
         ]
       }
     },
@@ -14921,6 +15326,21 @@
               }
             ]
           },
+          "canCall": {
+            "description": "Whether these two can call each other inside the app now.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "call": {
+            "type": "object",
+            "description": "The one that runs, or the last one of these two on this ride.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCall"
+              }
+            ]
+          },
           "myRating": {
             "type": "object",
             "description": "What whoever asks gave this ride. Never what they got.",
@@ -15122,6 +15542,160 @@
           "unread",
           "text"
         ]
+      },
+      "RideCall": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "Whether this phone called."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "rangAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answeredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "how": {
+            "nullable": true,
+            "description": "How it ended. A caller never reads `refused`, but `no_answer`.",
+            "type": "string",
+            "enum": [
+              "done",
+              "no_answer",
+              "refused",
+              "not_reachable",
+              "withdrawn",
+              "lost",
+              "phone_call",
+              "ride_over",
+              null
+            ]
+          },
+          "ringsUntil": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "reconnectSeconds": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So long a call waits for a network that is gone."
+          },
+          "relay": {
+            "type": "object",
+            "nullable": true,
+            "description": "Null once it has ended.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CallRelay"
+              }
+            ]
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallSignal"
+            },
+            "description": "What the other phone says to connect. A phone keeps the highest number that it has heard."
+          }
+        },
+        "required": [
+          "id",
+          "isMine",
+          "startedAt",
+          "rangAt",
+          "answeredAt",
+          "endedAt",
+          "how",
+          "ringsUntil",
+          "reconnectSeconds",
+          "relay",
+          "signals"
+        ]
+      },
+      "CallRelay": {
+        "type": "object",
+        "properties": {
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "To be tried one after the other. Together a phone takes the slower one."
+          },
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "urls",
+          "username",
+          "password"
+        ]
+      },
+      "CallSignal": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CallSignalKind"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "round",
+          "kind",
+          "text"
+        ]
+      },
+      "CallSignalKind": {
+        "type": "string",
+        "enum": [
+          "offer",
+          "answer",
+          "candidate",
+          "again"
+        ],
+        "description": "`again`: the other phone asks for a new offer."
       },
       "GivenRating": {
         "type": "object",
@@ -16553,6 +17127,21 @@
               }
             ]
           },
+          "canCall": {
+            "description": "Whether these two can call each other inside the app now.",
+            "nullable": true,
+            "type": "boolean"
+          },
+          "call": {
+            "type": "object",
+            "description": "The one that runs, or the last one of these two on this ride.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCall"
+              }
+            ]
+          },
           "myRating": {
             "type": "object",
             "description": "What whoever asks gave this ride. Never what they got.",
@@ -17670,6 +18259,23 @@
               "$ref": "#/components/schemas/AdminRideRound"
             },
             "description": "Each time that captains were asked."
+          },
+          "lastCall": {
+            "type": "object",
+            "nullable": true,
+            "description": "Between the customer and this captain, inside the app.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRideCall"
+              }
+            ]
+          },
+          "passedOn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PassedOn"
+            },
+            "description": "What the team told one of them from the other, the first one first."
           }
         },
         "required": [
@@ -17698,7 +18304,9 @@
           "tariff",
           "prices",
           "events",
-          "rounds"
+          "rounds",
+          "lastCall",
+          "passedOn"
         ]
       },
       "AdminRideCommission": {
@@ -17805,6 +18413,12 @@
                 "$ref": "#/components/schemas/CityPlace"
               }
             ]
+          },
+          "positionAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           }
         },
         "required": [
@@ -17814,7 +18428,8 @@
           "model",
           "colour",
           "plate",
-          "position"
+          "position",
+          "positionAt"
         ]
       },
       "AdminRideTariff": {
@@ -18032,6 +18647,71 @@
           "acceptedAfter"
         ]
       },
+      "AdminRideCall": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "captain"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "how": {
+            "nullable": true,
+            "description": "Null while it runs.",
+            "type": "string",
+            "enum": [
+              "done",
+              "no_answer",
+              "refused",
+              "not_reachable",
+              "withdrawn",
+              "lost",
+              "phone_call",
+              "ride_over",
+              null
+            ]
+          }
+        },
+        "required": [
+          "by",
+          "at",
+          "how"
+        ]
+      },
+      "PassedOn": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "by": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "by",
+          "words",
+          "at"
+        ]
+      },
       "WhoseNumber": {
         "type": "object",
         "properties": {
@@ -18056,6 +18736,19 @@
         },
         "required": [
           "number"
+        ]
+      },
+      "NewPassedOn": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          }
+        },
+        "required": [
+          "words"
         ]
       },
       "SharedLink": {
@@ -20117,6 +20810,60 @@
           "by",
           "text",
           "sentAt"
+        ]
+      },
+      "NewCall": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "So that it rings at the captain it was meant for."
+          }
+        },
+        "required": [
+          "conversationId"
+        ]
+      },
+      "EndedCall": {
+        "type": "object",
+        "properties": {
+          "how": {
+            "type": "string",
+            "enum": [
+              "done",
+              "lost",
+              "phone_call"
+            ],
+            "description": "`lost`: the network did not come back. `phone_call`: an ordinary call came."
+          }
+        },
+        "required": [
+          "how"
+        ]
+      },
+      "NewCallSignal": {
+        "type": "object",
+        "properties": {
+          "round": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "Each new start of the connection is another one. The caller counts them."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CallSignalKind"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        },
+        "required": [
+          "round",
+          "kind",
+          "text"
         ]
       },
       "NewComplaint": {

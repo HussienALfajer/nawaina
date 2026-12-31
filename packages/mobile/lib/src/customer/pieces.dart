@@ -8,8 +8,8 @@ import '../amount.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
-import '../pressable.dart';
 import '../press_motion.dart';
+import '../pressable.dart';
 import '../theme.dart';
 import '../while_seen.dart';
 import 'cars.dart';
@@ -490,6 +490,62 @@ class LineRow extends StatelessWidget {
               ),
             ),
             end ?? const Onward(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A question that waits for whoever holds the phone. It is yellow, because it comes before everything else.
+class YellowTile extends StatelessWidget {
+  const YellowTile({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.onPress,
+    super.key,
+  });
+  final LookShape icon;
+  final String title;
+  final String text;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = LookColours.day.onBrand;
+    const corners = BorderRadius.all(LookCorner.card);
+    return Pressable(
+      label: [title, text].join(Texts.of(context).comma),
+      onPress: onPress,
+      isWide: true,
+      corners: corners,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: LookSize.row),
+        padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.close),
+        decoration: BoxDecoration(color: LookColours.day.brandPale, borderRadius: corners),
+        child: Row(
+          spacing: LookSpace.close,
+          children: [
+            // Large letters need its room.
+            if (!hasLargeText(context))
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: ink, borderRadius: const BorderRadius.all(LookCorner.tile)),
+                child: LookIcon(icon, colour: LookColours.day.brand),
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: LookType.strong.copyWith(color: ink)),
+                  Text(text, style: LookType.small.copyWith(color: ink)),
+                ],
+              ),
+            ),
+            LookIcon(LookIcons.onward, colour: ink, size: 20, line: 2.5),
           ],
         ),
       ),

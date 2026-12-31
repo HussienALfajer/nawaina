@@ -7,6 +7,9 @@ import '../amount.dart';
 import '../api.dart' show ltr;
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/cash_due.dart';
+import '../cases/complain_page.dart';
+import '../cases/on_home.dart';
 import '../choices.dart';
 import '../customer/cars.dart';
 import '../customer/city_map.dart';
@@ -21,6 +24,7 @@ import '../l10n/texts.dart';
 import '../look_choice.dart';
 import '../notice.dart';
 import '../number.dart';
+import '../pressable.dart';
 import '../rating/rate_box.dart';
 import '../rows.dart';
 import '../sheet.dart';
@@ -28,7 +32,6 @@ import '../signed_in.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
 import '../writing/team_row.dart';
-import '../pressable.dart';
 import 'joining/paper_now.dart';
 import 'money/pieces.dart';
 import 'money/words.dart';
@@ -116,7 +119,7 @@ class CaptainRidesPage extends StatelessWidget {
                           place: session.typeOf(endOf(ride)),
                           title: placeText(texts, endOf(ride)),
                           text: _said(texts, ride),
-                          end: _isPaid(ride) ? amount(ride.received ?? ride.price) : null,
+                          end: _isPaid(ride) ? amount(ride.received ?? cashDueOf(ride)) : null,
                           state: _reported(context, ride),
                           onPress: () => onRide(ride),
                         ),
@@ -189,9 +192,22 @@ class _Day extends StatelessWidget {
 
 /// One ride of before.
 class RideOfCaptain extends StatelessWidget {
-  const RideOfCaptain({required this.session, required this.ride, required this.onBack, super.key});
+  const RideOfCaptain({
+    required this.session,
+    required this.ride,
+    required this.onComplain,
+    required this.onCase,
+    required this.onTeam,
+    required this.onBack,
+    super.key,
+  });
   final CaptainSession session;
   final RideSummary ride;
+
+  /// Leads to the page of one kind of complaint, and to the one that was written.
+  final ValueChanged<String> onComplain;
+  final ValueChanged<String> onCase;
+  final VoidCallback onTeam;
   final VoidCallback onBack;
 
   @override
@@ -201,6 +217,11 @@ class RideOfCaptain extends StatelessWidget {
     final received = ride.received;
     final its = Commission.of(ride.commission?.toJson());
     final report = session.reports.of(ride.toJson());
+    final (due, added) = (cashDueOf(ride), ride.discount?.used ?? 0);
+    final canReport = due > 0 && session.reports.canReport(ride.toJson());
+    final complaint = session.cases.ofRide(ride);
+    void paidLess() =>
+        unawaited(showPaidLess(context, session, rideId: ride.id, price: due, isWhole: due == ride.price));
     return PaperPage(
       top: PageTop(title: texts.rideOf(_timeOf(ride)), onBack: onBack),
       children: [
@@ -228,10 +249,11 @@ class RideOfCaptain extends StatelessWidget {
               if (_isPaid(ride) && received != null) NameAndValue(texts.received, amount(received)),
               if (_isPaid(ride) && received != ride.price)
                 NameAndValue(texts.lockedPrice, amount(ride.price)),
+              if (_isPaid(ride) && added > 0) NameAndValue(texts.addedToBalance, amount(added)),
               if (_isPaid(ride) && received != null)
                 if (its != null) ...[
                   NameAndValue(texts.ourCommission, commissionAfter(texts, its, report)),
-                  NameAndValue(texts.stayedYours, signed(received - cutOf(its, report))),
+                  NameAndValue(texts.stayedYours, signed(received + added - cutOf(its, report))),
                 ],
               if (ride.customer case final customer?) NameAndValue(texts.theCustomer, customer),
               NameAndValue(
@@ -244,12 +266,8 @@ class RideOfCaptain extends StatelessWidget {
         ),
         if (report != null)
           ReportCard(session: session, report: report, its: its)
-        else if (session.reports.canReport(ride.toJson()))
-          Button(
-            text: texts.customerPaidLess,
-            kind: ButtonKind.secondary,
-            onPress: () => unawaited(showPaidLess(context, session, rideId: ride.id, price: ride.price)),
-          ),
+        else if (canReport)
+          Button(text: texts.customerPaidLess, kind: ButtonKind.secondary, onPress: paidLess),
         RateCard(
           question: texts.howWas(ride.customer ?? texts.theCustomer),
           thanks: texts.ratingSeenByCaptains,
@@ -260,6 +278,37 @@ class RideOfCaptain extends StatelessWidget {
           isOffline: session.isOffline,
           send: (stars, words, {required key}) => session.rate(ride.id, stars, words, key: key),
         ),
+        if (complaint != null)
+          LineComes(
+            key: ValueKey('complaint ${complaint.id}'),
+            child: Group(children: [ComplaintLine(session, complaint, onPress: () => onCase(complaint.id))]),
+          ),
+        if (session.cases.canHelp(ride))
+          Group(
+            children: [
+              if (_isPaid(ride))
+                LineRow(
+                  icon: LookIcons.search,
+                  title: texts.foundSomething,
+                  text: texts.weBringItBack,
+                  onPress: onTeam,
+                ),
+              if (complaint == null)
+                LineRow(
+                  icon: LookIcons.attention,
+                  title: texts.problemWithRide,
+                  text: texts.problemOfCaptain,
+                  onPress: () => unawaited(
+                    showKinds(
+                      context,
+                      isCustomer: false,
+                      onKind: onComplain,
+                      onNotPaid: canReport ? paidLess : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
       ],
     );
   }

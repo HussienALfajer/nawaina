@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show AboutCaptain, Home, Landmark, RideSummary;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../cases/kept_cases.dart';
 import '../customer/map_scene.dart';
 import '../personal_shelf.dart';
 import '../safety/kept_alarm.dart';
@@ -29,6 +30,8 @@ class KeptCaptain implements Kept {
 
   /// What was written here and has not arrived.
   late final writing = KeptWriting(_shelf);
+
+  late final cases = KeptCases(_shelf);
 
   /// Of somebody who is no captain yet: their application, and the pictures that have not arrived.
   late final joining = KeptJoining(_shelf);
@@ -150,6 +153,7 @@ class KeptCaptain implements Kept {
     read(KeptMoney.name, mine[KeptMoney.name], kept.money.read);
     read(KeptAlarm.name, mine[KeptAlarm.name], kept.alarm.read);
     read(KeptWriting.name, mine[KeptWriting.name], kept.writing.take);
+    read(KeptCases.name, mine[KeptCases.name], kept.cases.take);
     read(_about, mine[_about], (json) => kept.about = AboutCaptain.fromJson(json as Map<String, dynamic>));
     read(_account, mine[_account], (json) => kept.account = Account(json as Map<String, dynamic>));
     read(_home, open.getString(_home), (json) => kept.home = Home.fromJson(json as Map<String, dynamic>));

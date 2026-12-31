@@ -8,6 +8,7 @@ import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/pieces.dart';
 import '../choices.dart';
 import '../field.dart';
 import '../generated/look.dart';
@@ -155,7 +156,7 @@ class _OrderPageState extends State<OrderPage> {
     }
     // Both or none: a price beside a gap would look like the only car.
     final isWhole = offers.length == CarType.values.length;
-    final isOther = _offers.entries.any((old) => offers[old.key]?.price != old.value.price);
+    final isOther = _offers.entries.any((old) => offers[old.key]?.cash != old.value.cash);
     setState(() {
       _isAsking = false;
       _failure = isWhole ? null : failure;
@@ -306,6 +307,18 @@ class _OrderPageState extends State<OrderPage> {
                 chosen: draft.type,
                 isNew: !_isAsking,
                 onChoose: (type) => widget.onChange(draft.but(type: type)),
+              ),
+            ),
+          if (offer?.discount case final its? when its.used > 0)
+            LineComes(
+              child: DiscountCard(
+                key: const ValueKey('discount'),
+                title: offer!.cash == 0
+                    ? texts.payNothing
+                    : texts.payInsteadOf(amount(offer.cash), amount(offer.price)),
+                text: (its.left ?? 0) > 0
+                    ? texts.discountLeaves(amount(its.left!))
+                    : texts.discountOfYours(amount(its.used)),
               ),
             ),
           one(
@@ -488,7 +501,13 @@ class _Cars extends StatelessWidget {
           for (final type in CarType.values)
             if (offers[type] case final offer?)
               Pressable(
-                label: [carWord(texts, type), amount(offer.price)].join(texts.comma),
+                label: [
+                  carWord(texts, type),
+                  if (offer.cash == offer.price)
+                    amount(offer.price)
+                  else
+                    texts.payInsteadOf(amount(offer.cash), amount(offer.price)),
+                ].join(texts.comma),
                 isChecked: type == chosen,
                 isWide: true,
                 corners: corners,
@@ -517,7 +536,7 @@ class _Cars extends StatelessWidget {
                               type == CarType.taxi ? texts.taxiWhat : texts.privateWhat,
                               style: LookType.office.copyWith(color: colours.soft),
                             ),
-                            if (isLarge) _price(offer.price, colours, isChosen: type == chosen),
+                            if (isLarge) _price(offer, colours, isChosen: type == chosen),
                           ],
                         ),
                       ),
@@ -526,7 +545,7 @@ class _Cars extends StatelessWidget {
                           scale: type == chosen ? 1.18 : .82,
                           duration: isStill ? Duration.zero : LookMotion.pressEnds,
                           curve: spring,
-                          child: _price(offer.price, colours, isChosen: type == chosen, isEndBelow: true),
+                          child: _price(offer, colours, isChosen: type == chosen, isEndBelow: true),
                         ),
                     ],
                   ),
@@ -537,12 +556,29 @@ class _Cars extends StatelessWidget {
     );
   }
 
-  static Widget _price(int price, LookColours colours, {required bool isChosen, bool isEndBelow = false}) =>
-      Rolling(
-        price,
-        style: LookType.cardTitle.copyWith(color: isChosen ? colours.ink : colours.soft, height: 1.2),
-        end: currency,
-        isEndBelow: isEndBelow,
-        endStyle: LookType.small.copyWith(color: colours.soft),
-      );
+  static Widget _price(
+    HeldPrice offer,
+    LookColours colours, {
+    required bool isChosen,
+    bool isEndBelow = false,
+  }) {
+    final cash = Rolling(
+      offer.cash,
+      style: LookType.cardTitle.copyWith(color: isChosen ? colours.ink : colours.soft, height: 1.2),
+      end: currency,
+      isEndBelow: isEndBelow,
+      endStyle: LookType.small.copyWith(color: colours.soft),
+    );
+    if (offer.cash == offer.price) return cash;
+    return Column(
+      crossAxisAlignment: isEndBelow ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        Text(
+          digits(offer.price),
+          style: LookType.small.copyWith(color: colours.soft, decoration: TextDecoration.lineThrough),
+        ),
+        cash,
+      ],
+    );
+  }
 }

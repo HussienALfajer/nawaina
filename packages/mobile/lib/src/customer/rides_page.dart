@@ -7,8 +7,13 @@ import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
-import '../l10n/texts.dart';
+import '../cases/cash_due.dart';
+import '../cases/complain_page.dart';
+import '../cases/lost_item.dart';
+import '../cases/on_home.dart';
+import '../cases/pieces.dart';
 import '../generated/look.dart';
+import '../l10n/texts.dart';
 import '../notice.dart';
 import '../rating/rate_box.dart';
 import '../rows.dart';
@@ -248,7 +253,7 @@ class _RideRow extends StatelessWidget {
               : ride.stopReason != null
               ? texts.stoppedRide(when)
               : when,
-          end: _isPaid(ride) ? amount(ride.price) : null,
+          end: _isPaid(ride) ? amount(cashDueOf(ride)) : null,
           onPress: onPress,
         ),
       ),
@@ -262,6 +267,10 @@ class RideOfBefore extends StatelessWidget {
     required this.session,
     required this.ride,
     required this.onAgain,
+    required this.onComplain,
+    required this.onCase,
+    required this.onLost,
+    required this.onTeam,
     required this.onBack,
     super.key,
   });
@@ -269,6 +278,12 @@ class RideOfBefore extends StatelessWidget {
   final CustomerSession session;
   final RideSummary ride;
   final VoidCallback onAgain;
+
+  /// Leads to the page of one kind of complaint, and to the one that was written.
+  final ValueChanged<String> onComplain;
+  final ValueChanged<String> onCase;
+  final VoidCallback onLost;
+  final VoidCallback onTeam;
   final VoidCallback onBack;
 
   @override
@@ -277,6 +292,9 @@ class RideOfBefore extends StatelessWidget {
     final phone = session.kept.home?.supportPhone;
     final received = ride.received;
     final isPaid = _isPaid(ride);
+    final cases = session.cases;
+    final (complaint, lost, canHelp) = (cases.ofRide(ride), cases.lostOf(ride), cases.canHelp(ride));
+    final isStillLost = lost != null && !const {'not_found', 'returned'}.contains(lost.state.toJson());
     return PaperPage(
       top: PageTop(title: texts.rideOf(_when(texts, ride, session.now)), onBack: onBack),
       foot: [Button(text: texts.orderAgain, onPress: onAgain)],
@@ -298,11 +316,24 @@ class RideOfBefore extends StatelessWidget {
                   texts.why,
                   why.toJson() == 'customer_wants_out' ? texts.youWantedOut : texts.carBroke,
                 ),
-              if (isPaid) NameAndValue(texts.price, amount(ride.price)),
+              if (isPaid) ...[
+                NameAndValue(texts.price, amount(ride.price)),
+                if (ride.discount case final its?) NameAndValue(texts.discountFromTeam, minus(its.used)),
+              ],
               if (received != null) NameAndValue(texts.captainReceived, amount(received)),
             ],
           ),
         ),
+        if (complaint != null)
+          LineComes(
+            key: ValueKey('complaint ${complaint.id}'),
+            child: Group(children: [ComplaintLine(session, complaint, onPress: () => onCase(complaint.id))]),
+          ),
+        if (lost != null) ...[
+          LostItemCard(lost),
+          if (lost.state.toJson() == 'not_found')
+            Button(text: texts.writeToUs, kind: ButtonKind.secondary, onPress: onTeam),
+        ],
         RateCard(
           question: ride.captain == null
               ? texts.howWas(texts.theCaptain)
@@ -315,13 +346,32 @@ class RideOfBefore extends StatelessWidget {
           isOffline: session.isOffline,
           send: (stars, words, {required key}) => session.rate(ride.id, stars, words, key: key),
         ),
-        if (received != null && received != ride.price)
+        if (received != null && received != cashDueOf(ride))
           Notice(
             kind: NoticeKind.warning,
             text: texts.otherAmount,
             action: phone == null
                 ? null
                 : (text: texts.otherAmountCall, onPress: () => unawaited(dial(phone))),
+          ),
+        if (canHelp && (complaint == null || !isStillLost))
+          Group(
+            children: [
+              if (!isStillLost)
+                LineRow(
+                  icon: LookIcons.search,
+                  title: texts.forgotInCar,
+                  text: texts.askCaptainNow,
+                  onPress: onLost,
+                ),
+              if (complaint == null)
+                LineRow(
+                  icon: LookIcons.attention,
+                  title: texts.problemWithRide,
+                  text: texts.problemOfCustomer,
+                  onPress: () => unawaited(showKinds(context, isCustomer: true, onKind: onComplain)),
+                ),
+            ],
           ),
       ],
     );

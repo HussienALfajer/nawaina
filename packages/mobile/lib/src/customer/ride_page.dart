@@ -4,23 +4,23 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/cash_due.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
-import '../safety/help.dart';
 import '../rating/stars.dart';
+import '../safety/help.dart';
 import '../safety/share.dart';
-import '../writing/lost_notice.dart';
-import '../writing/news_card.dart';
-import '../writing/write_button.dart';
 import '../sheet.dart';
 import '../theme.dart';
 import '../ticket.dart';
+import '../writing/lost_notice.dart';
+import '../writing/news_card.dart';
+import '../writing/write_button.dart';
 import 'city_map.dart';
 import 'map_scene.dart';
 import 'pieces.dart';
@@ -521,7 +521,7 @@ class _RidePageState extends State<RidePage> {
                                 ),
                               if (ride.note case final note? when !isRiding && !isHere)
                                 NameAndValue(texts.noteForCaptain, note),
-                              NameAndValue(texts.lockedPrice, texts.inCash(amount(ride.price))),
+                              ...billOf(texts, ride.price, ride.discount),
                             ],
                           ),
                         ),

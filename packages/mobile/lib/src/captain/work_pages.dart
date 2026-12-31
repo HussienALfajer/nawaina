@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show RideDiscount;
 
 import '../amount.dart';
 import '../api.dart';
 import '../app.dart' show MobileApp;
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/on_home.dart';
 import '../customer/cars.dart';
 import '../customer/city_map.dart';
 import '../customer/map_scene.dart';
@@ -24,12 +26,12 @@ import '../rating/stars.dart';
 import '../safety/help.dart';
 import '../sign_in/city.dart';
 import '../theme.dart';
-import 'pieces.dart';
 import 'joining/papers.dart' show PaperKind;
 import 'money/balance_page.dart';
 import 'money/pieces.dart';
 import 'money/stays.dart';
 import 'money/words.dart';
+import 'pieces.dart';
 import 'session.dart';
 import 'work.dart';
 import 'working/pieces.dart';
@@ -45,9 +47,14 @@ class OffPage extends StatefulWidget {
     required this.onBalance,
     required this.onPhotograph,
     required this.onHelp,
+    required this.onCase,
     super.key,
   });
   final CaptainSession session;
+
+  /// To a complaint that waits for the captain, or that was decided.
+  final ValueChanged<String> onCase;
+
   final Duration after;
   final VoidCallback onRides;
   final VoidCallback onCar;
@@ -134,6 +141,7 @@ class _OffPageState extends State<OffPage> {
               key: ValueKey(text),
               child: Notice(kind: kind, text: text),
             ),
+          ...casesOnHome(context, session, onCase: widget.onCase),
           if (session.purse.aside != null) WaitingLine(session),
           if (session.office.papers.any((one) => one.isSaid))
             PaperNotices(office: session.office, onPhotograph: widget.onPhotograph),
@@ -247,11 +255,15 @@ class IdlePage extends StatelessWidget {
     required this.session,
     required this.onRides,
     required this.onBalance,
+    required this.onCase,
     required this.onPhotograph,
     required this.onHelp,
     super.key,
   });
   final CaptainSession session;
+
+  /// To a complaint that waits for the captain, or that was decided.
+  final ValueChanged<String> onCase;
   final VoidCallback onHelp;
   final VoidCallback onBalance;
   final VoidCallback onRides;
@@ -267,11 +279,12 @@ class IdlePage extends StatelessWidget {
     final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
     final hasPaper = session.office.papers.any((one) => one.isSaid);
+    final cases = casesOnHome(context, session, onCase: onCase);
     final asks = session.purse.aside != null;
     final standing = session.purse.standing;
     final isStopped = standing?.isPaused ?? false;
     final isPoor = standing?.isPoor ?? false;
-    final hasNotice = said != null || !works || hasPaper || asks || isPoor;
+    final hasNotice = said != null || !works || hasPaper || asks || isPoor || cases.isNotEmpty;
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => MapPage(
@@ -327,6 +340,7 @@ class IdlePage extends StatelessWidget {
           ),
         ],
         children: [
+          ...cases,
           if (asks) WaitingLine(session),
           if (said != null)
             LineComes(
@@ -441,6 +455,52 @@ class _Status extends StatelessWidget {
   );
 }
 
+/// Of a price that a discount takes something off: what comes into the hand, and what the team adds to the balance.
+class CashAndBalance extends StatelessWidget {
+  const CashAndBalance(this.its, {super.key});
+  final RideDiscount its;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final isLarge = hasLargeText(context);
+    Widget part(String name, int sum) => MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name, style: LookType.driving.copyWith(color: colours.ink, height: 1.35)),
+          Text(amount(sum), style: LookType.cardTitle.copyWith(color: colours.ink)),
+        ],
+      ),
+    );
+    final (cash, balance) = (part(texts.youTakeCash, its.cash), part(texts.weAddToBalance, its.used));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: LookSpace.close),
+      decoration: BoxDecoration(
+        color: colours.goodGround,
+        borderRadius: const BorderRadius.all(LookCorner.choice),
+      ),
+      child: isLarge
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: LookSpace.tight,
+              children: [cash, balance],
+            )
+          : Row(
+              spacing: LookSpace.close,
+              children: [
+                Expanded(child: cash),
+                ExcludeSemantics(
+                  child: Text('+', style: LookType.cardTitle.copyWith(color: colours.ink)),
+                ),
+                Expanded(child: balance),
+              ],
+            ),
+    );
+  }
+}
+
 /// An order that three captains are asked for: where, how far, how much, and two answers.
 class OfferPage extends StatelessWidget {
   const OfferPage({required this.session, required this.offer, super.key});
@@ -508,7 +568,8 @@ class OfferPage extends StatelessWidget {
                           style: (isLow ? LookType.orderPriceLow : LookType.orderPrice).copyWith(
                             color: colours.ink,
                           ),
-                          end: texts.inCashShort(currency),
+                          // With a discount the two parts of it stand below.
+                          end: offer.cash == offer.price ? texts.inCashShort(currency) : currency,
                           endStyle: LookType.strong.copyWith(color: colours.ink),
                         ),
                       ),
@@ -521,6 +582,7 @@ class OfferPage extends StatelessWidget {
               ],
             ),
           ),
+          if (offer.discount case final its? when its.used > 0) one(CashAndBalance(its)),
           // Large letters need the room: where it goes comes before its picture.
           if (!isLarge)
             one(

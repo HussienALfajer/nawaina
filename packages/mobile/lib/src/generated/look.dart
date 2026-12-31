@@ -1287,6 +1287,19 @@ abstract final class LookIcons {
     ..moveTo(17.3, 6.7)
     ..lineTo(18.7, 5.3));
 
+  static final discount = LookShape(line: Path()
+    ..moveTo(3.5, 11)
+    ..lineTo(3.5, 6)
+    ..arcToPoint(const Offset(6, 3.5), radius: const Radius.elliptical(2.5, 2.5), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(11, 3.5)
+    ..lineTo(20, 12.5)
+    ..arcToPoint(const Offset(20, 15.3), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..lineTo(15.3, 20)
+    ..arcToPoint(const Offset(12.5, 20), radius: const Radius.elliptical(2, 2), rotation: 0, largeArc: false, clockwise: true)
+    ..close()
+    ..moveTo(8, 8)
+    ..lineTo(8.0001, 8));
+
   static final document = LookShape(line: Path()
     ..moveTo(11, 22)
     ..lineTo(13, 22)

@@ -199,6 +199,98 @@ abstract class PersonApi {
         },
       );
 
+  // --- complaints and forgotten things
+
+  Future<Answer<Complaint>> complain(String rideId, NewComplaint body, {required String key}) => ask(
+    (givenUp) => api.server.phoneCase.complain(
+      id: rideId,
+      idempotencyKey: key,
+      body: body,
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      Complain201(:final value) => Got(value),
+      ComplainDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<Complaint>> complaint(String id) => ask(
+    (givenUp) => api.server.phoneCase.getComplaint(id: id, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetComplaint200(:final value) => Got(value),
+      GetComplaintDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<Complaint>> answerComplaint(String id, String words, {required String key}) => ask(
+    (givenUp) => api.server.phoneCase.answerComplaint(
+      id: id,
+      idempotencyKey: key,
+      body: OwnWords(words: words),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      AnswerComplaint200(:final value) => Got(value),
+      AnswerComplaintDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<Complaint>> readComplaint(String id, {required String key}) => ask(
+    (givenUp) => api.server.phoneCase.readComplaint(
+      id: id,
+      idempotencyKey: key,
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ReadComplaint200(:final value) => Got(value),
+      ReadComplaintDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<void>> readWarning(String id, {required String key}) => ask(
+    (givenUp) => api.server.phoneCase.readWarning(
+      id: id,
+      idempotencyKey: key,
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ReadWarning204() => const Got(null),
+      ReadWarningDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<LostItem>> askForLostItem(String rideId, String words, {required String key}) => ask(
+    (givenUp) => api.server.phoneCase.askForLostItem(
+      id: rideId,
+      idempotencyKey: key,
+      body: NewLostItem(words: words),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      AskForLostItem201(:final value) => Got(value),
+      AskForLostItemDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<LostItem>> answerLostItem(String id, {required bool found, required String key}) => ask(
+    (givenUp) => api.server.phoneCase.answerLostItem(
+      id: id,
+      idempotencyKey: key,
+      body: FoundLostItem(found: found),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      AnswerLostItem200(:final value) => Got(value),
+      AnswerLostItemDefault(:final value) => Refused(value),
+    },
+  );
+
   /// The open connection, one state after the other. It ends when the network does, and says nothing for longer
   /// than 15 s only then. Throws where it cannot be opened.
   @protected

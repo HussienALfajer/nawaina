@@ -7467,6 +7467,1026 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'يظهر بعد {count, plural, =1{تقييم واحد} =2{تقييمين} few{{count} تقييمات} many{{count} تقييمًا} other{{count} تقييم}}'**
   String averageShownAfter(int count);
+
+  /// No description provided for @complaintTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكوى {number}'**
+  String complaintTitle(String number);
+
+  /// No description provided for @kindPaidMore.
+  ///
+  /// In ar, this message translates to:
+  /// **'دفعت أكثر من السعر'**
+  String get kindPaidMore;
+
+  /// No description provided for @kindCaptainRude.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكابتن لم يكن لائقًا'**
+  String get kindCaptainRude;
+
+  /// No description provided for @kindDriving.
+  ///
+  /// In ar, this message translates to:
+  /// **'الطريق أو القيادة'**
+  String get kindDriving;
+
+  /// No description provided for @kindOther.
+  ///
+  /// In ar, this message translates to:
+  /// **'شيء آخر'**
+  String get kindOther;
+
+  /// No description provided for @kindNotPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يدفع كاملًا'**
+  String get kindNotPaid;
+
+  /// No description provided for @kindBehaviour.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعامل الزبون'**
+  String get kindBehaviour;
+
+  /// No description provided for @kindDamage.
+  ///
+  /// In ar, this message translates to:
+  /// **'ضرر في السيارة'**
+  String get kindDamage;
+
+  /// No description provided for @notPaidWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعود إليك العمولة بعد أن نتأكد'**
+  String get notPaidWhat;
+
+  /// No description provided for @whatProblem.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما المشكلة؟'**
+  String get whatProblem;
+
+  /// No description provided for @problemWithRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'عندي مشكلة في هذه الرحلة'**
+  String get problemWithRide;
+
+  /// No description provided for @problemOfCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر أو الكابتن أو الطريق'**
+  String get problemOfCustomer;
+
+  /// No description provided for @problemOfCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ أو الزبون أو السيارة'**
+  String get problemOfCaptain;
+
+  /// No description provided for @writeWhatHappened.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب ماذا حدث'**
+  String get writeWhatHappened;
+
+  /// No description provided for @howMuchPaidTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'كم دفعت لـ{name}؟'**
+  String howMuchPaidTo(String name);
+
+  /// No description provided for @writeHowMuch.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب كم دفعت'**
+  String get writeHowMuch;
+
+  /// No description provided for @yourDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمك'**
+  String get yourDiscount;
+
+  /// No description provided for @cashDueWas.
+  ///
+  /// In ar, this message translates to:
+  /// **'كان عليك نقدًا'**
+  String get cashDueWas;
+
+  /// No description provided for @nothingWasDue.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يكن عليك شيء'**
+  String get nothingWasDue;
+
+  /// No description provided for @youPaidMore.
+  ///
+  /// In ar, this message translates to:
+  /// **'دفعت زيادة'**
+  String get youPaidMore;
+
+  /// No description provided for @notAboveDue.
+  ///
+  /// In ar, this message translates to:
+  /// **'كان عليك {amount} نقدًا، وما كتبته ليس أكثر منها. إن كانت المشكلة في شيء آخر، ارجع واختره.'**
+  String notAboveDue(String amount);
+
+  /// No description provided for @endsWithZero.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب مبلغًا ينتهي بصفر.'**
+  String get endsWithZero;
+
+  /// No description provided for @whatDidHeSay.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا قال لك؟ (اختياري)'**
+  String get whatDidHeSay;
+
+  /// No description provided for @whoReadsComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'يقرؤها فريق نوينا، ويسأل الكابتن عن رأيه. لا يظهر له اسمك، لكنه يعرف الرحلة.'**
+  String get whoReadsComplaint;
+
+  /// No description provided for @whoReadsProblem.
+  ///
+  /// In ar, this message translates to:
+  /// **'يقرؤها فريق نوينا. ربما نسأل الزبون عن رأيه، بلا رقمك.'**
+  String get whoReadsProblem;
+
+  /// No description provided for @sendComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل الشكوى'**
+  String get sendComplaint;
+
+  /// No description provided for @sendProblem.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل'**
+  String get sendProblem;
+
+  /// No description provided for @complaintTooLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى وقت الشكوى عن هذه الرحلة. اكتب لفريق نوينا، ونساعدك.'**
+  String get complaintTooLate;
+
+  /// No description provided for @complaintNotNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تستطيع أن تشتكي من هذه الرحلة. اكتب لفريق نوينا، ونساعدك.'**
+  String get complaintNotNow;
+
+  /// No description provided for @yourComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكواك {number}'**
+  String yourComplaint(String number);
+
+  /// No description provided for @complaintAnswered.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل جوابنا، اقرأه'**
+  String get complaintAnswered;
+
+  /// No description provided for @complaintIsLooked.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجعها، ونجيبك قبل {when}'**
+  String complaintIsLooked(String when);
+
+  /// No description provided for @complaintIsLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأخرنا عليك، وهي الآن عند المالك'**
+  String get complaintIsLate;
+
+  /// No description provided for @problemArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت مشكلتك، رقمها {number}'**
+  String problemArrived(String number);
+
+  /// No description provided for @problemAnswerBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجيبك هنا قبل {when}.'**
+  String problemAnswerBy(String when);
+
+  /// No description provided for @discountMade.
+  ///
+  /// In ar, this message translates to:
+  /// **'صار لك خصم {amount}'**
+  String discountMade(String amount);
+
+  /// No description provided for @discountMadeWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'تدفع أقل بهذا المبلغ في رحلتك القادمة. نطبّقه وحدنا، ولا ينتهي.'**
+  String get discountMadeWhat;
+
+  /// No description provided for @weClosedIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغلقنا الشكوى'**
+  String get weClosedIt;
+
+  /// No description provided for @discountUndone.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغينا خصم {amount}'**
+  String discountUndone(String amount);
+
+  /// No description provided for @weAreLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تأخرنا عليك'**
+  String get weAreLate;
+
+  /// No description provided for @weAreLateWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'وعدناك بجواب قبل {when} ولم نفِ. شكواك الآن عند المالك.'**
+  String weAreLateWhat(String when);
+
+  /// No description provided for @weLookAtIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع شكواك'**
+  String get weLookAtIt;
+
+  /// No description provided for @weAnswerBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'نجيبك قبل {when}.'**
+  String weAnswerBy(String when);
+
+  /// No description provided for @stepArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت شكواك'**
+  String get stepArrived;
+
+  /// No description provided for @stepAsked.
+  ///
+  /// In ar, this message translates to:
+  /// **'سألنا الكابتن'**
+  String get stepAsked;
+
+  /// No description provided for @stepAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'جوابنا'**
+  String get stepAnswer;
+
+  /// No description provided for @paidSoMuch.
+  ///
+  /// In ar, this message translates to:
+  /// **'دفعت {amount}'**
+  String paidSoMuch(String amount);
+
+  /// No description provided for @notHappenedYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يحدث بعد'**
+  String get notHappenedYet;
+
+  /// No description provided for @theyAnswered.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجاب، وقرأنا جوابه'**
+  String get theyAnswered;
+
+  /// No description provided for @noAnswerInTime.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يصلنا جوابه في الوقت'**
+  String get noAnswerInTime;
+
+  /// No description provided for @notAsked.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نحتج إلى سؤاله'**
+  String get notAsked;
+
+  /// No description provided for @waitForAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'ننتظر جوابه حتى {when}'**
+  String waitForAnswer(String when);
+
+  /// No description provided for @weApologise.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعتذر منك.'**
+  String get weApologise;
+
+  /// No description provided for @addSomething.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف شيئًا'**
+  String get addSomething;
+
+  /// No description provided for @disagree.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا أوافق على الجواب'**
+  String get disagree;
+
+  /// No description provided for @disagreeShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا أوافق'**
+  String get disagreeShort;
+
+  /// No description provided for @orderWithDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'اطلب رحلة بالخصم'**
+  String get orderWithDiscount;
+
+  /// No description provided for @askAboutRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسألك عن رحلة'**
+  String get askAboutRide;
+
+  /// No description provided for @askAboutRideNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسألك عن رحلة {number}'**
+  String askAboutRideNumber(String number);
+
+  /// No description provided for @answerBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'أجب قبل {when}'**
+  String answerBefore(String when);
+
+  /// No description provided for @captainWroteUs.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتب لنا الكابتن: {kind}'**
+  String captainWroteUs(String kind);
+
+  /// No description provided for @customerSaidPaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'قال الزبون إنه دفع {amount}'**
+  String customerSaidPaid(String amount);
+
+  /// No description provided for @hearYouFirst.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا حدث؟ نسمع منك قبل أن نقرر أي شيء.'**
+  String get hearYouFirst;
+
+  /// No description provided for @inYourWords.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب بكلماتك'**
+  String get inYourWords;
+
+  /// No description provided for @orInYourWords.
+  ///
+  /// In ar, this message translates to:
+  /// **'أو اكتب بكلماتك'**
+  String get orInYourWords;
+
+  /// No description provided for @gotOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت {amount} فقط'**
+  String gotOnly(String amount);
+
+  /// No description provided for @gotNothing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم أستلم شيئًا'**
+  String get gotNothing;
+
+  /// No description provided for @askedForMore.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، طلبت زيادة'**
+  String get askedForMore;
+
+  /// No description provided for @chooseOrWrite.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر جوابًا أو اكتبه'**
+  String get chooseOrWrite;
+
+  /// No description provided for @sendMyAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'أرسل جوابي'**
+  String get sendMyAnswer;
+
+  /// No description provided for @timeToAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'أمامك حتى {when}. بعدها نقرر بما عندنا.'**
+  String timeToAnswer(String when);
+
+  /// No description provided for @answerArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل جوابك'**
+  String get answerArrived;
+
+  /// No description provided for @answerOfCustomerWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكرًا لك. نكتب لك إن احتجنا إلى شيء آخر.'**
+  String get answerOfCustomerWhat;
+
+  /// No description provided for @answerOfCaptainWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نقرأ ما قلتماه، ثم نخبرك بالقرار هنا.'**
+  String get answerOfCaptainWhat;
+
+  /// No description provided for @answerTooLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهى وقت الجواب، ونقرر بما عندنا. إن كان عندك شيء مهم، اكتب لفريق نوينا.'**
+  String get answerTooLate;
+
+  /// No description provided for @decidedBefore.
+  ///
+  /// In ar, this message translates to:
+  /// **'قررنا في هذه الشكوى قبل أن يصل جوابك. إن كان عندك شيء مهم، اكتب لفريق نوينا.'**
+  String get decidedBefore;
+
+  /// No description provided for @deductedFromYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمنا {amount} من رصيدك'**
+  String deductedFromYou(String amount);
+
+  /// No description provided for @deductedNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمنا {amount} من رصيدك، وأعدناها إلى زبون.'**
+  String deductedNotice(String amount);
+
+  /// No description provided for @readReason.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأ السبب'**
+  String get readReason;
+
+  /// No description provided for @closedNothing.
+  ///
+  /// In ar, this message translates to:
+  /// **'أُغلقت بلا أي إجراء'**
+  String get closedNothing;
+
+  /// No description provided for @closedNothingNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'أغلقنا شكوى عن رحلة {number} بلا أي إجراء.'**
+  String closedNothingNotice(String number);
+
+  /// No description provided for @problemAnswered.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل جوابنا عن مشكلتك {number}.'**
+  String problemAnswered(String number);
+
+  /// No description provided for @returnedAsDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدنا الزيادة إلى الزبون خصمًا في رحلته القادمة.'**
+  String get returnedAsDiscount;
+
+  /// No description provided for @nothingChanged.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتغير شيء في رصيدك ولا في حسابك.'**
+  String get nothingChanged;
+
+  /// No description provided for @backToYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدنا {amount} إلى رصيدك'**
+  String backToYou(String amount);
+
+  /// No description provided for @hadToPayCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'كان عليه نقدًا'**
+  String get hadToPayCash;
+
+  /// No description provided for @customerSaidHePaid.
+  ///
+  /// In ar, this message translates to:
+  /// **'قال الزبون إنه دفع'**
+  String get customerSaidHePaid;
+
+  /// No description provided for @weConfirmed.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبلغ الذي أكدناه'**
+  String get weConfirmed;
+
+  /// No description provided for @yourAnswer.
+  ///
+  /// In ar, this message translates to:
+  /// **'جوابك'**
+  String get yourAnswer;
+
+  /// No description provided for @warningFromTeam.
+  ///
+  /// In ar, this message translates to:
+  /// **'تنبيه من فريق نوينا'**
+  String get warningFromTeam;
+
+  /// No description provided for @readBeforeNext.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقرأه قبل رحلتك القادمة'**
+  String get readBeforeNext;
+
+  /// No description provided for @warningBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'من {name}، {when}، عن رحلة {number}.'**
+  String warningBy(String name, String when, String number);
+
+  /// No description provided for @iReadIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'قرأته'**
+  String get iReadIt;
+
+  /// No description provided for @forgotInCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسيت شيئًا في السيارة'**
+  String get forgotInCar;
+
+  /// No description provided for @askCaptainNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسأل الكابتن الآن'**
+  String get askCaptainNow;
+
+  /// No description provided for @forgotTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسيت شيئًا'**
+  String get forgotTitle;
+
+  /// No description provided for @whatForgot.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا نسيت؟'**
+  String get whatForgot;
+
+  /// No description provided for @forgotExample.
+  ///
+  /// In ar, this message translates to:
+  /// **'حقيبة سوداء، في المقعد الخلفي'**
+  String get forgotExample;
+
+  /// No description provided for @questionReaches.
+  ///
+  /// In ar, this message translates to:
+  /// **'يصل سؤالك إلى {name} فورًا، بلا رقمك.'**
+  String questionReaches(String name);
+
+  /// No description provided for @writeWhatForgot.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب ماذا نسيت'**
+  String get writeWhatForgot;
+
+  /// No description provided for @askTheCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل الكابتن'**
+  String get askTheCaptain;
+
+  /// No description provided for @lostAsked.
+  ///
+  /// In ar, this message translates to:
+  /// **'سألنا {name} عمّا نسيته'**
+  String lostAsked(String name);
+
+  /// No description provided for @lostAskedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نخبرك هنا حين يجيب. إن لم يجب قبل {when}، يتصل به فريقنا.'**
+  String lostAskedWhat(String when);
+
+  /// No description provided for @lostFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجد {name} ما نسيته'**
+  String lostFound(String name);
+
+  /// No description provided for @lostFoundWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'هو محفوظ عنده. يتصل بك فريق نوينا لترتيب التسليم.'**
+  String get lostFoundWhat;
+
+  /// No description provided for @lostNotFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يجد {name} ما نسيته'**
+  String lostNotFound(String name);
+
+  /// No description provided for @lostNotFoundWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحث في السيارة ولم يجد شيئًا. إن تذكرت مكانًا آخر، اكتب لنا.'**
+  String get lostNotFoundWhat;
+
+  /// No description provided for @lostLate.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يجب {name} بعد'**
+  String lostLate(String name);
+
+  /// No description provided for @lostLateWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتصل به فريقنا الآن، ثم نخبرك.'**
+  String get lostLateWhat;
+
+  /// No description provided for @lostReturned.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت ما نسيته'**
+  String get lostReturned;
+
+  /// No description provided for @lostReturnedWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعدنا بأنه عاد إليك.'**
+  String get lostReturnedWhat;
+
+  /// No description provided for @writeToUs.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب لنا'**
+  String get writeToUs;
+
+  /// No description provided for @quoted.
+  ///
+  /// In ar, this message translates to:
+  /// **'«{words}»'**
+  String quoted(String words);
+
+  /// No description provided for @forgotInYourCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسي {name} شيئًا في سيارتك'**
+  String forgotInYourCar(String name);
+
+  /// No description provided for @forgotRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة {when} إلى {place}.'**
+  String forgotRide(String when, String place);
+
+  /// No description provided for @foundIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجدته'**
+  String get foundIt;
+
+  /// No description provided for @notFoundIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم أجده'**
+  String get notFoundIt;
+
+  /// No description provided for @keepItSafe.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكرًا لك. احتفظ به، ويتصل بك فريق نوينا لترتيب التسليم.'**
+  String get keepItSafe;
+
+  /// No description provided for @weToldThem.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخبرنا {name}. إن وجدته لاحقًا، اكتب لفريق نوينا.'**
+  String weToldThem(String name);
+
+  /// No description provided for @youReturnedIt.
+  ///
+  /// In ar, this message translates to:
+  /// **'سلّمته إلى {name}. شكرًا لك.'**
+  String youReturnedIt(String name);
+
+  /// No description provided for @foundSomething.
+  ///
+  /// In ar, this message translates to:
+  /// **'وجدت غرضًا في السيارة'**
+  String get foundSomething;
+
+  /// No description provided for @weBringItBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'نوصله إلى صاحبه'**
+  String get weBringItBack;
+
+  /// No description provided for @payInsteadOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'تدفع {cash} بدل {price}'**
+  String payInsteadOf(String cash, String price);
+
+  /// No description provided for @payNothing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تدفع شيئًا'**
+  String get payNothing;
+
+  /// No description provided for @discountOfYours.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمك {amount} من فريق نوينا.'**
+  String discountOfYours(String amount);
+
+  /// No description provided for @discountLeaves.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمك يكفي هذه الرحلة، ويبقى لك {left} لما بعدها.'**
+  String discountLeaves(String left);
+
+  /// No description provided for @discountCovers.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمك يكفي هذه الرحلة.'**
+  String get discountCovers;
+
+  /// No description provided for @discountFromTeam.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمك من فريق نوينا'**
+  String get discountFromTeam;
+
+  /// No description provided for @youPayCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'تدفع نقدًا'**
+  String get youPayCash;
+
+  /// No description provided for @discountStillLeft.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي لك خصم {amount} للرحلة القادمة.'**
+  String discountStillLeft(String amount);
+
+  /// No description provided for @discountAllUsed.
+  ///
+  /// In ar, this message translates to:
+  /// **'استعملت خصمك كله.'**
+  String get discountAllUsed;
+
+  /// No description provided for @yourDiscountIs.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصمك {amount}'**
+  String yourDiscountIs(String amount);
+
+  /// No description provided for @yourDiscountWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نطبّقه وحدنا على رحلتك القادمة. لا يصير نقدًا ولا ينتقل إلى غيرك.'**
+  String get yourDiscountWhat;
+
+  /// No description provided for @youTakeCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'تستلم نقدًا'**
+  String get youTakeCash;
+
+  /// No description provided for @weAddToBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'نضيف إلى رصيدك'**
+  String get weAddToBalance;
+
+  /// No description provided for @takeNoCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا تأخذ نقدًا من {name}'**
+  String takeNoCash(String name);
+
+  /// No description provided for @discountToBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصم الزبون، إلى رصيدك'**
+  String get discountToBalance;
+
+  /// No description provided for @commissionOfWhole.
+  ///
+  /// In ar, this message translates to:
+  /// **'عمولتنا من السعر كله'**
+  String get commissionOfWhole;
+
+  /// No description provided for @doneWithoutCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'انتهت، لا نقد فيها'**
+  String get doneWithoutCash;
+
+  /// No description provided for @addedToBalance.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضفنا إلى رصيدك'**
+  String get addedToBalance;
+
+  /// No description provided for @lineOfDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصم زبون أضفناه لك'**
+  String get lineOfDiscount;
+
+  /// No description provided for @lineOfRefund.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدناه إلى زبون'**
+  String get lineOfRefund;
+
+  /// No description provided for @lineOfRefundBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعدناه إليك'**
+  String get lineOfRefundBack;
+
+  /// No description provided for @lineAboutRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'رحلة {number}'**
+  String lineAboutRide(String number);
+
+  /// No description provided for @lineAboutComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكوى {number}، رحلة {ride}'**
+  String lineAboutComplaint(String number, String ride);
+
+  /// No description provided for @openTheComplaint.
+  ///
+  /// In ar, this message translates to:
+  /// **'افتح الشكوى'**
+  String get openTheComplaint;
+
+  /// No description provided for @discountsOfCustomers.
+  ///
+  /// In ar, this message translates to:
+  /// **'خصومات زبائن أضفناها لك'**
+  String get discountsOfCustomers;
+
+  /// No description provided for @cashShouldBe.
+  ///
+  /// In ar, this message translates to:
+  /// **'المطلوب نقدًا {amount}'**
+  String cashShouldBe(String amount);
+
+  /// No description provided for @otherThanCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتب الكابتن مبلغًا غير الذي كان عليك نقدًا.'**
+  String get otherThanCash;
+
+  /// No description provided for @withoutCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'مع {name}، لا تأخذ نقدًا'**
+  String withoutCash(String name);
+
+  /// No description provided for @tomorrow.
+  ///
+  /// In ar, this message translates to:
+  /// **'غد'**
+  String get tomorrow;
+
+  /// No description provided for @whatHappenedThere.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا حدث؟'**
+  String get whatHappenedThere;
+
+  /// No description provided for @howMuchPaidCaptain.
+  ///
+  /// In ar, this message translates to:
+  /// **'كم دفعت للكابتن؟'**
+  String get howMuchPaidCaptain;
+
+  /// No description provided for @receivedInCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلمت نقدًا'**
+  String get receivedInCash;
+
+  /// No description provided for @wordsStayHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'ما كتبته محفوظ على هذا الهاتف. أرسله حين تعود الشبكة.'**
+  String get wordsStayHere;
+
+  /// No description provided for @stepAskedCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'سألنا الزبون'**
+  String get stepAskedCustomer;
+
+  /// No description provided for @caseNotHere.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم تصل هذه الصفحة إلى هاتفك بعد.'**
+  String get caseNotHere;
+
+  /// No description provided for @problemOfYours.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشكلتك {number}'**
+  String problemOfYours(String number);
+
+  /// No description provided for @stepProblemArrived.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصلت مشكلتك'**
+  String get stepProblemArrived;
+
+  /// No description provided for @weLookAtProblem.
+  ///
+  /// In ar, this message translates to:
+  /// **'نراجع مشكلتك'**
+  String get weLookAtProblem;
+
+  /// No description provided for @untilHour.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى'**
+  String get untilHour;
+
+  /// No description provided for @customerWroteUs.
+  ///
+  /// In ar, this message translates to:
+  /// **'كتب لنا الزبون: {kind}'**
+  String customerWroteUs(String kind);
+
+  /// No description provided for @nothingWasDueSoWrite.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يكن عليك أن تدفع شيئًا. اكتب المبلغ الذي دفعته، أو ارجع واختر مشكلة أخرى.'**
+  String get nothingWasDueSoWrite;
+
+  /// No description provided for @shownAsKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا آخر ما وصل إلى هاتفك.'**
+  String get shownAsKept;
+
+  /// No description provided for @keepChat.
+  ///
+  /// In ar, this message translates to:
+  /// **'محادثة الرحلة'**
+  String get keepChat;
+
+  /// No description provided for @keepChatFor.
+  ///
+  /// In ar, this message translates to:
+  /// **'نمحوها بعد 30 يومًا. وإن كانت عنها شكوى، فبعد 90 يومًا من إغلاقها'**
+  String get keepChatFor;
+
+  /// No description provided for @priceLessDiscount.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر {price}، وخصمك منه {discount}'**
+  String priceLessDiscount(String price, String discount);
+
+  /// No description provided for @complaintWord.
+  ///
+  /// In ar, this message translates to:
+  /// **'الشكوى'**
+  String get complaintWord;
+
+  /// No description provided for @restOfCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'بقي {amount} من المطلوب نقدًا.'**
+  String restOfCash(String amount);
+
+  /// No description provided for @complaintAnsweredNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'وصل جوابنا عن شكواك {number}.'**
+  String complaintAnsweredNotice(String number);
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

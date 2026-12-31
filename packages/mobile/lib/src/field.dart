@@ -179,6 +179,7 @@ class LongField extends StatefulWidget {
     required this.controller,
     required this.example,
     this.longest = 1000,
+    this.least = 5,
     this.isLocked = false,
     super.key,
   });
@@ -188,6 +189,9 @@ class LongField extends StatefulWidget {
 
   /// As many letters as the server takes.
   final int longest;
+
+  /// So many lines it is high while nothing is written.
+  final int least;
 
   /// What is written is on its way.
   final bool isLocked;
@@ -227,7 +231,7 @@ class _LongFieldState extends State<LongField> {
               controller: widget.controller,
               focusNode: _focus,
               readOnly: widget.isLocked,
-              minLines: 5,
+              minLines: widget.least,
               maxLines: 8,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,

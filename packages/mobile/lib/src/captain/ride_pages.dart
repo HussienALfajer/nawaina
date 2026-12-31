@@ -6,6 +6,7 @@ import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
+import '../cases/pieces.dart';
 import '../code_boxes.dart';
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
@@ -22,6 +23,7 @@ import '../rows.dart';
 import '../safety/help.dart';
 import '../sheet.dart';
 import '../theme.dart';
+import '../ticket.dart';
 import '../writing/news_card.dart';
 import '../writing/write_button.dart';
 import 'money/stays.dart';
@@ -500,7 +502,9 @@ class RidingPage extends StatelessWidget {
                             style: LookType.captain.copyWith(color: colours.ink),
                           ),
                           Text(
-                            texts.withAndPrice(ride.name, amount(ride.price)),
+                            ride.cash == 0
+                                ? texts.withoutCash(ride.name)
+                                : texts.withAndPrice(ride.name, amount(ride.cash)),
                             style: LookType.driving.copyWith(color: colours.soft),
                           ),
                         ],
@@ -550,6 +554,11 @@ class _NewDestination extends StatelessWidget {
                   Text(texts.nameChangedDestination(ride.name), style: LookType.driving.copyWith(color: ink)),
                   Text(placeText(texts, ride.to), style: LookType.captain.copyWith(color: ink)),
                   Text(texts.newPrice(amount(ride.price)), style: LookType.strong.copyWith(color: ink)),
+                  if (ride.discount case final its? when its.used > 0)
+                    Text(
+                      ride.cash == 0 ? texts.withoutCash(ride.name) : texts.cashShouldBe(amount(ride.cash)),
+                      style: LookType.strong.copyWith(color: ink),
+                    ),
                   if (ride.commission case final its?)
                     WhatStays(price: ride.price, its: its, standing: session.purse.standing, colour: ink),
                 ],
@@ -586,7 +595,7 @@ class CashPage extends StatelessWidget {
     final written = await showSheet<int>(
       context,
       title: Texts.of(context).howMuch,
-      children: (context) => [_OtherAmount(price: ride.price)],
+      children: (context) => [_OtherAmount(price: ride.cash)],
     );
     if (written != null && context.mounted) await session.finish(written);
   }
@@ -605,16 +614,17 @@ class CashPage extends StatelessWidget {
         builder: (context, one) => PaperPage(
           foot: [
             Button(
-              text: texts.iReceived(amount(ride.price)),
+              text: ride.cash == 0 ? texts.doneWithoutCash : texts.iReceived(amount(ride.cash)),
               kind: ButtonKind.onBrand,
               busy: isBusy,
-              onPress: () => unawaited(session.finish(ride.price)),
+              onPress: () => unawaited(session.finish(ride.cash)),
             ),
-            Button(
-              text: texts.iReceivedOther,
-              kind: ButtonKind.secondary,
-              onPress: isBusy ? () {} : () => unawaited(_other(context)),
-            ),
+            if (ride.cash > 0)
+              Button(
+                text: texts.iReceivedOther,
+                kind: ButtonKind.secondary,
+                onPress: isBusy ? () {} : () => unawaited(_other(context)),
+              ),
             if (canGoBack && !isLarge) back,
           ],
           children: [
@@ -627,7 +637,7 @@ class CashPage extends StatelessWidget {
                     child: Semantics(
                       header: true,
                       child: Text(
-                        texts.receiveFrom(ride.name),
+                        ride.cash == 0 ? texts.takeNoCash(ride.name) : texts.receiveFrom(ride.name),
                         style: LookType.pageTitle.copyWith(color: ink),
                       ),
                     ),
@@ -649,19 +659,30 @@ class CashPage extends StatelessWidget {
             one(
               Padding(
                 padding: EdgeInsets.symmetric(
-                  vertical: isLowScreen(context) ? LookSpace.near : LookSpace.far,
+                  vertical: isLowScreen(context) || ride.cash != ride.price ? LookSpace.near : LookSpace.far,
                 ),
                 child: Column(
                   children: [
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Rolling(ride.price, style: LookType.cash.copyWith(color: ink)),
+                      child: Rolling(ride.cash, style: LookType.cash.copyWith(color: ink)),
                     ),
                     Text(texts.poundsCash, style: LookType.captain.copyWith(color: ink)),
                   ],
                 ),
               ),
             ),
+            if (ride.discount case final its? when its.used > 0)
+              one(
+                BlankTicket(
+                  children: [
+                    NameAndValue(texts.lockedPrice, amount(ride.price)),
+                    NameAndValue(texts.discountToBalance, plus(its.used)),
+                    if (ride.commission case final cut? when cut.amount > 0)
+                      NameAndValue(texts.commissionOfWhole, minus(cut.amount)),
+                  ],
+                ),
+              ),
             // The amount has to be seen whole beside the buttons that say it was received.
             if (canGoBack && isLarge) back,
           ],

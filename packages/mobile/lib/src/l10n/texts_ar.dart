@@ -5272,7 +5272,7 @@ class TextsAr extends Texts {
       two: 'يومين',
       one: 'يوم واحد',
     );
-    return 'كانت آخر رحلة لك $day، وقد يكتب لنا زبون عنها خلال $_temp0. تستطيع الحذف بعد $until.';
+    return 'كانت آخر رحلة لك $day، وقد يكتب لنا زبون عنها خلال $_temp0. تستطيع الحذف ابتداءً من $until.';
   }
 
   @override
@@ -5280,7 +5280,7 @@ class TextsAr extends Texts {
 
   @override
   String somethingToFinishUntil(String until) {
-    return 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد $until.';
+    return 'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف ابتداءً من $until.';
   }
 
   @override
@@ -5316,7 +5316,7 @@ class TextsAr extends Texts {
 
   @override
   String thenAfter(String when) {
-    return 'وتستطيع الحذف بعد $when، إن أُغلقت.';
+    return 'وتستطيع الحذف ابتداءً من $when، إن أُغلقت.';
   }
 
   @override

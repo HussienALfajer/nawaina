@@ -149,7 +149,8 @@ class _FloatingBarState extends State<FloatingBar> with SingleTickerProviderStat
         child: ExcludeFocus(
           excluding: !widget.isShown,
           child: AnimatedSlide(
-            offset: Offset(0, widget.isShown ? 0 : 1.6),
+            // Also from behind the three buttons of a phone, through which it could be seen.
+            offset: Offset(0, widget.isShown ? 0 : 1.6 + MediaQuery.viewPaddingOf(context).bottom / _height),
             duration: isStill ? Duration.zero : LookMotion.tabBarGoes,
             curve: const Cubic(.2, .9, .25, 1),
             child: bar,

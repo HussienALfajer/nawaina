@@ -6,6 +6,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'call_phone.dart';
 import 'line_health.dart';
+import 'microphone.dart';
 
 /// The phone in the hand of the person. What Android and iOS do themselves is in `packages/mobile/android` and `ios`.
 class RealPhone implements CallPhone {
@@ -66,6 +67,7 @@ class RealPhone implements CallPhone {
 class _RealLine implements CallLine {
   _RealLine(this._setUp, this._listener) {
     if (_setUp.isCaller) _begin();
+    _then(_mayConnect);
     _then(_connect);
     _beat = Timer.periodic(const Duration(seconds: 1), (_) => _onBeat());
   }
@@ -84,6 +86,7 @@ class _RealLine implements CallLine {
   bool _hasBegun = false;
   bool _isMuted = false;
   bool _speaks = false;
+  final _spokenOrOver = Completer<void>();
 
   /// The voice of this phone goes over the line.
   bool _isHeard = false;
@@ -152,6 +155,14 @@ class _RealLine implements CallLine {
     'audioJitterBufferFastAccelerate': true,
   };
 
+  /// The library gets the microphone ready when the line connects. Where that is refused it stays silent for good, also
+  /// after the person allowed it. So who has not allowed it yet connects with «رد», and what the other phone says
+  /// waits in the steps until then.
+  Future<void> _mayConnect() async {
+    if (await RealPhone._do<bool>('mayHear') ?? true) return;
+    await _spokenOrOver.future;
+  }
+
   Future<void> _connect() async {
     final peer = await createPeerConnection(_settings);
     if (_isClosed) return peer.dispose();
@@ -178,7 +189,10 @@ class _RealLine implements CallLine {
     if (_setUp.isCaller) {
       final sound = await peer.addTransceiver(
         kind: RTCRtpMediaType.RTCRtpMediaTypeAudio,
-        init: RTCRtpTransceiverInit(direction: TransceiverDirection.SendRecv),
+        init: RTCRtpTransceiverInit(
+          direction: TransceiverDirection.SendRecv,
+          sendEncodings: [RTCRtpEncoding(active: false)],
+        ),
       );
       _sender = sound.sender;
       await _offer();
@@ -225,10 +239,15 @@ class _RealLine implements CallLine {
       final sound = (await peer.getTransceivers()).first;
       await sound.setDirection(TransceiverDirection.SendRecv);
       _sender = sound.sender;
-      if (_voice != null) await _sender!.replaceTrack(_voice!.getAudioTracks().first);
+      if (_voice != null) {
+        await _sender!.replaceTrack(_voice!.getAudioTracks().first);
+        await _quieten();
+      }
     }
     final answer = await peer.createAnswer();
     await peer.setLocalDescription(answer);
+    // Not earlier: before this the library says yes and does nothing. Not later: the answer makes the phones connect.
+    if (!_isHeard) await _send(isOpen: false);
     _listener.onSay(round, 'answer', answer.sdp!);
     await _isDescribed(round);
   }
@@ -246,6 +265,7 @@ class _RealLine implements CallLine {
   void speak() {
     if (_speaks || _isClosed) return;
     _speaks = true;
+    _spokenOrOver.complete();
     _health.begin();
     _begin();
     _then(_openMicrophone);
@@ -254,14 +274,32 @@ class _RealLine implements CallLine {
   /// Another app may still hold it for a moment. The beat asks again until it is open, or the call would be silent.
   Future<void> _openMicrophone() async {
     if (_isHeard) return;
+    if (defaultTargetPlatform == TargetPlatform.android) await RealPhone._do<void>('hush');
     final voice = _voice ??= await navigator.mediaDevices.getUserMedia({
-      'audio': {'echoCancellation': true, 'noiseSuppression': true, 'autoGainControl': true},
+      'audio': microphoneSettings(),
       'video': false,
     });
-    await _quieten();
     // Without one the answer to the offer puts it there.
     await _sender?.replaceTrack(voice.getAudioTracks().first);
+    // On the iPhone a new voice on the line, and its first sound, can take away what was muted while it rang.
+    await _quieten();
+    await _send(isOpen: true);
+    if (_isMuted) await _quieten();
     _isHeard = true;
+  }
+
+  /// A line that may send opens the microphone by itself as soon as it connects, also without a voice put on it, and
+  /// the other phone hears the room while it still rings here. So it is closed until somebody speaks (S-025).
+  Future<void> _send({required bool isOpen}) async {
+    final sender = _sender;
+    if (sender == null) return;
+    final how = sender.parameters;
+    final voices = how.encodings ??= [];
+    if (voices.isEmpty) voices.add(RTCRtpEncoding());
+    for (final one in voices) {
+      one.active = isOpen;
+    }
+    if (!await sender.setParameters(how)) throw StateError('The line did not do it.');
   }
 
   @override
@@ -352,6 +390,7 @@ class _RealLine implements CallLine {
   void close() {
     if (_isClosed) return;
     _isClosed = true;
+    if (!_spokenOrOver.isCompleted) _spokenOrOver.complete();
     _beat.cancel();
     if (RealPhone.shared._line == this) RealPhone.shared._line = null;
     if (_hasBegun) unawaited(RealPhone._do<void>('end'));

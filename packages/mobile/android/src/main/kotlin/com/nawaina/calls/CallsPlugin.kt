@@ -67,6 +67,7 @@ class CallsPlugin :
         fun isSo(name: String) = call.argument<Boolean>(name) ?: false
         when (call.method) {
             "askForMicrophone" -> return askForMicrophone(result)
+            "mayHear" -> return result.success(mayHear())
             "openSettings" -> openSettings()
             "ring" -> {
                 ringer.ring(words("title"), words("text"), isInFront)
@@ -78,6 +79,7 @@ class CallsPlugin :
                 if (!isTalking) letScreenGo()
             }
             "begin" -> begin(words("title"), words("text"), isSo("isLoud"))
+            "hush" -> Hush.putIn()
             "setLoud" -> sounds.choose(isSo("isLoud"))
             "ringBack" -> sounds.ringBack(isSo("isRinging"))
             "end" -> end()

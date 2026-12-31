@@ -1741,7 +1741,7 @@
   "amountWaits": "عندك مبلغ ينتظر التأكيد. أجب عنه أولًا.",
   "openTheAmount": "افتح المبلغ",
   "amountUnderReview": "نراجع الآن مبلغًا يخصّ حسابك. جرّب بعد أن يصلك جوابنا.",
-  "lastRideRecent": "كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال {days, plural, =1{يوم واحد} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}. تستطيع الحذف بعد {until}.",
+  "lastRideRecent": "كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال {days, plural, =1{يوم واحد} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}. تستطيع الحذف ابتداءً من {until}.",
   "@lastRideRecent": {
     "placeholders": {
       "day": { "type": "String" },
@@ -1750,7 +1750,7 @@
     }
   },
   "somethingToFinish": "ننهي الآن أمرًا يخصّ رحلتك الأخيرة. جرّب بعد قليل.",
-  "somethingToFinishUntil": "ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد {until}.",
+  "somethingToFinishUntil": "ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف ابتداءً من {until}.",
   "@somethingToFinishUntil": { "placeholders": { "until": { "type": "String" } } },
   "ownComplaintOpen": "شكواك {number} مفتوحة، ونحتاج إليك حتى نجيب.",
   "@ownComplaintOpen": { "placeholders": { "number": { "type": "String" } } },
@@ -1764,7 +1764,7 @@
   "@weDecideBefore": { "placeholders": { "when": { "type": "String" } } },
   "weDecideAfterYou": "ننتظر جوابك، ثم نقرر.",
   "weAnswerSoon": "نجيب عنها في أقرب وقت.",
-  "thenAfter": "وتستطيع الحذف بعد {when}، إن أُغلقت.",
+  "thenAfter": "وتستطيع الحذف ابتداءً من {when}، إن أُغلقت.",
   "@thenAfter": { "placeholders": { "when": { "type": "String" } } },
   "answerTheComplaint": "أجب عنها",
   "deleteWhat": "نحذف اسمك ورقمك وصورتك وأماكنك نهائيًا، ولا نستطيع إعادتها. نحتفظ بوصولات الرحلات بلا اسمك، لأن الكابتن يحتاجها.",

@@ -8617,7 +8617,7 @@ abstract class Texts {
   /// No description provided for @lastRideRecent.
   ///
   /// In ar, this message translates to:
-  /// **'كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال {days, plural, =1{يوم واحد} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}. تستطيع الحذف بعد {until}.'**
+  /// **'كانت آخر رحلة لك {day}، وقد يكتب لنا زبون عنها خلال {days, plural, =1{يوم واحد} =2{يومين} few{{days} أيام} many{{days} يومًا} other{{days} يوم}}. تستطيع الحذف ابتداءً من {until}.'**
   String lastRideRecent(String day, int days, String until);
 
   /// No description provided for @somethingToFinish.
@@ -8629,7 +8629,7 @@ abstract class Texts {
   /// No description provided for @somethingToFinishUntil.
   ///
   /// In ar, this message translates to:
-  /// **'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف بعد {until}.'**
+  /// **'ننهي الآن أمرًا يخصّ رحلتك الأخيرة. تستطيع الحذف ابتداءً من {until}.'**
   String somethingToFinishUntil(String until);
 
   /// No description provided for @ownComplaintOpen.
@@ -8677,7 +8677,7 @@ abstract class Texts {
   /// No description provided for @thenAfter.
   ///
   /// In ar, this message translates to:
-  /// **'وتستطيع الحذف بعد {when}، إن أُغلقت.'**
+  /// **'وتستطيع الحذف ابتداءً من {when}، إن أُغلقت.'**
   String thenAfter(String when);
 
   /// No description provided for @answerTheComplaint.

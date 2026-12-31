@@ -36,6 +36,9 @@ public class CallsPlugin: NSObject, FlutterPlugin, CXCallObserverDelegate {
     case "askForMicrophone":
       session.requestRecordPermission { isAllowed in DispatchQueue.main.async { result(isAllowed) } }
       return
+    case "mayHear":
+      result(session.recordPermission == .granted)
+      return
     case "openSettings":
       if let page = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(page) }
     case "ring": ring()

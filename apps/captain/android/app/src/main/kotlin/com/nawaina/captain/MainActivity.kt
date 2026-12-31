@@ -24,7 +24,9 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 // Only writes the number. The person presses the call themselves.
                 "dial" -> try {
-                    startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.arguments as String, null)))
+                    val dialler = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.arguments as String, null))
+                    // Beside the app and not on top of it, or whoever comes back over the icon stands in the dialler.
+                    startActivity(dialler.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     result.success(null)
                 } catch (_: ActivityNotFoundException) {
                     result.error("no_phone", null, null)

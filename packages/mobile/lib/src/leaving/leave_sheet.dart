@@ -288,6 +288,8 @@ List<Widget> _question(
     if (its.discount > 0) Notice(kind: NoticeKind.warning, text: texts.discountIsLost(amount(its.discount))),
     if (its.gifts > 0) Notice(kind: NoticeKind.warning, text: texts.giftsAreLost(amount(its.gifts))),
     if (its.rest > 0) Notice(kind: NoticeKind.warning, text: texts.restIsLost(amount(its.rest))),
+    if (its.penalties case final lost? when lost > 0)
+      Notice(kind: NoticeKind.warning, text: texts.penaltiesAreLost(amount(lost))),
     if (its.debt > 0) Notice(kind: NoticeKind.warning, text: texts.debtStays(amount(its.debt))),
     if (its.isSuspended)
       Notice(

@@ -22,8 +22,8 @@ class Deletion {
     /// Of a captain: it stays in our books, without a name.
     required this.debt,
 
-    /// Of a captain: what customers still owe. It is lost with the account.
-    required this.penalties,
+    /// Of a captain: what customers still owe. It is lost with the account. Older servers send none.
+    this.penalties,
 
     /// The number then stays suspended for a year.
     required this.isSuspended,
@@ -43,7 +43,9 @@ class Deletion {
       rest: _readJsonInteger(json["rest"]),
       gifts: _readJsonInteger(json["gifts"]),
       debt: _readJsonInteger(json["debt"]),
-      penalties: _readJsonInteger(json["penalties"]),
+      penalties: json.containsKey("penalties")
+          ? _readJsonInteger(json["penalties"])
+          : null,
       isSuspended: json["isSuspended"] as bool,
       additionalProperties: {
         for (final entry in json.entries)
@@ -70,8 +72,8 @@ class Deletion {
   /// Of a captain: it stays in our books, without a name.
   final int debt;
 
-  /// Of a captain: what customers still owe. It is lost with the account.
-  final int penalties;
+  /// Of a captain: what customers still owe. It is lost with the account. Older servers send none.
+  final int? penalties;
 
   /// The number then stays suspended for a year.
   final bool isSuspended;
@@ -98,7 +100,7 @@ class Deletion {
     "rest": this.rest,
     "gifts": this.gifts,
     "debt": this.debt,
-    "penalties": this.penalties,
+    if (this.penalties != null) "penalties": this.penalties,
     "isSuspended": this.isSuspended,
   };
 }

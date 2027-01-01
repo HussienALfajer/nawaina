@@ -911,9 +911,9 @@ export type Deletion = {
      */
     debt: number;
     /**
-     * Of a captain: what customers still owe. It is lost with the account.
+     * Of a captain: what customers still owe. It is lost with the account. Older servers send none.
      */
-    penalties: number;
+    penalties?: number;
     /**
      * The number then stays suspended for a year.
      */

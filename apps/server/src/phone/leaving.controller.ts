@@ -47,7 +47,9 @@ const Deletion = z
     ),
     gifts: Money.describe('Of a captain: what is lost with the account.'),
     debt: Money.describe('Of a captain: it stays in our books, without a name.'),
-    penalties: Money.describe('Of a captain: what customers still owe. It is lost with the account.'),
+    penalties: Money.optional().describe(
+      'Of a captain: what customers still owe. It is lost with the account. Older servers send none.',
+    ),
     isSuspended: z.boolean().describe('The number then stays suspended for a year.'),
   })
   .meta({ id: 'Deletion' });

@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:nawaina_api_client/nawaina_api_client.dart' show RidePenalty;
+
 import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
@@ -13,6 +15,8 @@ import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../notice.dart';
 import '../once.dart';
+import '../penalties/bill.dart';
+import '../penalties/end_page.dart';
 import '../press_motion.dart';
 import '../rating/rate_box.dart';
 import '../rating/rating.dart';
@@ -35,6 +39,7 @@ class EndPage extends StatefulWidget {
     required this.onDone,
     required this.onAgain,
     required this.onOrder,
+    required this.onPenalty,
     super.key,
   });
 
@@ -47,6 +52,9 @@ class EndPage extends StatefulWidget {
 
   /// The page of the price, from where the customer is now or from the same place.
   final void Function({CarType? type, bool isFromHere}) onOrder;
+
+  /// To what the customer owes now, where they can object.
+  final ValueChanged<RidePenalty> onPenalty;
 
   @override
   State<EndPage> createState() => _EndPageState();
@@ -119,6 +127,12 @@ class _EndPageState extends State<EndPage> {
         : Button(text: texts.callUs, kind: ButtonKind.call, onPress: () => dial(phone));
     final attention = Nothing.icon(context, LookIcons.attention);
     return switch (ride.stage) {
+      RideStage.noShow || RideStage.cancelled when ride.ending != null => CustomerEnded(
+        ride: ride,
+        onDone: widget.onDone,
+        onObject: widget.onPenalty,
+        notices: _question(texts),
+      ),
       RideStage.completed when ride.stop != null => _stopped(context, texts, call),
       RideStage.completed => _done(context, texts, phone),
       RideStage.noCar => _over(
@@ -263,8 +277,8 @@ class _EndPageState extends State<EndPage> {
             children: [
               NameAndValue(texts.rideNumber, ride.number, isLtr: true),
               NameAndValue(texts.why, isTheirWish ? texts.youWantedOut : texts.carBroke),
-              NameAndValue(texts.drivenPrice, amount(ride.price)),
-              if (ride.discount case final its?) NameAndValue(texts.discountFromTeam, minus(its.used)),
+              NameAndValue(texts.drivenPrice, amount(ride.bill.price)),
+              ..._besidePrice(texts, ride.bill).map((line) => NameAndValue(line.$1, line.$2)),
               if (receipt != null) NameAndValue(texts.captainReceived, amount(receipt.received)),
             ],
           ),
@@ -274,6 +288,13 @@ class _EndPageState extends State<EndPage> {
       ],
     );
   }
+
+  /// What changes the cash beside the price, as on every page before.
+  static List<(String, String)> _besidePrice(Texts texts, Bill bill) => [
+    if (bill.waiting > 0) (texts.waitingWord, plus(bill.waiting)),
+    if (bill.discount > 0) (texts.discountFromTeam, minus(bill.discount)),
+    if (bill.penalties > 0) (texts.penaltyForCaptains(max(1, bill.count)), plus(bill.penalties)),
+  ];
 
   Widget _otherAmount(Texts texts) {
     final phone = widget.session.kept.home?.supportPhone;
@@ -289,8 +310,8 @@ class _EndPageState extends State<EndPage> {
     final received = ride.receipt?.received ?? ride.cash;
     final lines = [
       (texts.to, placeText(texts, ride.to)),
-      (texts.price, amount(ride.price)),
-      if (ride.discount case final its?) (texts.discountFromTeam, minus(its.used)),
+      (texts.price, amount(ride.bill.price)),
+      ..._besidePrice(texts, ride.bill),
       (texts.captainReceived, amount(received)),
       (texts.rideNumber, ltr(ride.number)),
     ];
@@ -335,6 +356,12 @@ class _EndPageState extends State<EndPage> {
           ),
           ..._question(texts, yes: ButtonKind.onBrand),
           if (received != ride.cash) _otherAmount(texts),
+          if (ride.bill.penalties > 0 && received >= ride.cash)
+            Text(
+              texts.penaltyReaches(amount(ride.bill.penalties)),
+              textAlign: TextAlign.center,
+              style: LookType.strong.copyWith(color: LookColours.day.onBrand),
+            ),
           if (ride.discount case final its?)
             Text(
               leftWords(texts, its),

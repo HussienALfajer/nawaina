@@ -207,10 +207,11 @@ class CustomerApi extends PersonApi {
     },
   );
 
-  Future<Answer<CustomerRide>> cancel(String id, {required String key}) => ask(
+  Future<Answer<CustomerRide>> cancel(String id, {required int shown, required String key}) => ask(
     (givenUp) => api.server.customerRide.cancelRide(
       id: id,
       idempotencyKey: key,
+      body: RideCancellation(shownPenalty: shown),
       abortTrigger: givenUp,
       options: options,
     ),

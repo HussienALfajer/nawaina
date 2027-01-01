@@ -24,10 +24,13 @@ import '../look_choice.dart';
 import '../noon.dart';
 import '../number.dart';
 import '../safety/help.dart';
+import '../penalties/owed_page.dart';
+import '../penalties/penalty_page.dart';
 import '../signed_in.dart';
 import '../theme.dart';
 import '../writing/talk_page.dart';
 import 'account_page.dart';
+import 'cancel_sheet.dart';
 import 'cars.dart';
 import 'customer_api.dart';
 import 'destination_sheet.dart';
@@ -103,6 +106,20 @@ class _Complain extends _Page {
 class _Case extends _Page {
   _Case(this.caseId) : super('sub:case:$caseId');
   final String caseId;
+}
+
+/// What is owed to captains who were let down: all of it, or the page that comes before the next order.
+class _Owed extends _Page {
+  const _Owed() : super('sub:owed');
+}
+
+class _Talk extends _Page {
+  const _Talk() : super('sub:talk');
+}
+
+class _Penalty extends _Page {
+  _Penalty(this.penaltyId) : super('sub:owed:$penaltyId');
+  final String penaltyId;
 }
 
 class _Lost extends _Page {
@@ -282,6 +299,12 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         // The first page says why.
         _session.takeRefusal();
         _toFirst();
+      } else if (code == 'penalties_open') {
+        // Also when the page of the price was left meanwhile.
+        _session.takeRefusal();
+        _toFirst();
+        _isBack = false;
+        _stack.add(const _Talk());
       } else if (!_hasOrder) {
         // The page of the price was left when nobody answered. Now it has to say why.
         final sent = _session.refused!;
@@ -715,6 +738,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             hasBanner: hasBanner,
             onHelp: () => unawaited(_help()),
             onCase: (id) => _open(_Case(id)),
+            onPenalty: (id) => _open(_Penalty(id)),
+            onPenalties: _openOwed,
             onTeam: () => _open(const _Team()),
             onRides: () => _choose(CustomerTab.rides),
             onDelete: () => unawaited(_delete()),
@@ -734,6 +759,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             onGo: _go,
             onAccount: () => _choose(CustomerTab.account),
             onCase: (id) => _open(_Case(id)),
+            onPenalty: (id) => _open(_Penalty(id)),
+            onPenalties: _openOwed,
             onHelp: () => unawaited(_help()),
           ),
           true,
@@ -778,6 +805,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       final _Page page => (page.id, _over(page, texts), false),
     };
   }
+
+  void _openOwed() => _open(_session.cases.penalties.mustTalk ? const _Talk() : const _Owed());
 
   void _openRide(RideSummary ride) {
     if (ride.id == _session.ride?.id && _session.ride!.stage.isOn) {
@@ -825,6 +854,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       onChange: (draft) => setState(() => _draft = draft),
       onFrom: () => _open(_Pin(PinFor.meeting)),
       onTo: () => _open(const _Search()),
+      onTalk: () => _instead(const _Talk()),
       onBack: _back,
     ),
     _Before(:final ride) => RideOfBefore(
@@ -833,6 +863,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       onAgain: () => _orderAgain(startOf(ride), endOf(ride), CarType.of(ride.vehicleType.toJson())),
       onComplain: (kind) => _open(_Complain(ride, kind)),
       onCase: (id) => _open(_Case(id)),
+      onPenalty: (id) => _open(_Penalty(id)),
       onLost: () => _open(_Lost(ride)),
       onTeam: () => _open(const _Team()),
       onBack: _back,
@@ -850,6 +881,21 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       id: caseId,
       onTeam: () => _open(const _Team()),
       onOrder: () => _choose(CustomerTab.home),
+      onBack: _back,
+    ),
+    _Owed() => OwedPage(who: _session, onOne: (id) => _open(_Penalty(id)), onBack: _back),
+    _Talk() => TalkFirstPage(
+      who: _session,
+      phone: _session.teamPhone,
+      onOne: (id) => _open(_Penalty(id)),
+      onTeam: () => _open(const _Team()),
+      onBack: _back,
+    ),
+    _Penalty(:final penaltyId) => PenaltyPage(
+      who: _session,
+      id: penaltyId,
+      onTeam: () => _open(const _Team()),
+      onDone: () => _choose(CustomerTab.home),
       onBack: _back,
     ),
     _Lost(:final ride) => LostItemPage(who: _session, ride: ride, onSent: _back, onBack: _back),
@@ -945,6 +991,11 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         onDone: _closeEnd,
         onAgain: () => _tryAgain(ride),
         onOrder: ({type, isFromHere = true}) => _orderAfterEnd(ride, type: type, isFromHere: isFromHere),
+        onPenalty: (penalty) {
+          _session.cases.penalties.meet(penalty);
+          _closeEnd();
+          _open(_Penalty(penalty.id));
+        },
       ),
       false,
     ),

@@ -1,6 +1,6 @@
 # S-028: Nobody waits for nothing, and nobody pays for what they did not read
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.5
 - **Features:** F013, F042
 - **Rules:** RIDE-3, RIDE-22, RIDE-25, RIDE-28, RIDE-30, RIDE-31, RIDE-37, RIDE-41, RIDE-42, MON-3, MON-5, MON-10 to MON-13, MON-21, CAP-25, INV-2 to INV-4, INV-8, INV-11
@@ -48,3 +48,15 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 - An added stop (RIDE-3).
 
 ## Notes
+
+### Plan
+
+**Data.** Migration 0022. The price carries its own terms: an order's quote keeps the free minutes, the price of a minute, the most that is charged, the penalty and the open penalties it told. `ride_penalties` has one row per ride, `penalty_objections` one per penalty, `order_allowances` one open row per customer, each with a trigger that allows only the steps of the rules. The waiting is a row of `ride_prices`, unique per ride. A penalty that is paid by another captain's ride needs exactly one ledger entry `penalty_moved`, checked from both sides when the transaction ends.
+
+**Order of the work.** Tests of the server, migration, server, texts and generated files; then tests and screens of the customer, the captain and the panel; the approved changes of merged tests last.
+
+**Risks.** Money: a penalty paid twice or to nobody (unique keys, deferred checks, the random test AC-11), a customer who pays more than was said (the order is refused when more is open than its price told), a deadlock between a ride that ends and an objection (one order of locks: ride, captain, customer, penalties by age, ledger accounts). Privacy: the words of an objection reach only the customer and support, and go with the account.
+
+**Going back.** Every number is a setting: 0 minutes of waiting to charge cannot be set, yet a price of 1 and a limit of 10 take nearly all of it away at once. The migration only adds; rides and quotes from before have no terms and behave as before.
+
+**Two ways that were compared.** The waiting could be a column that the end of the ride computes. Then the customer would read it only at the end, and the server could not show that the price never rose by anything else. As a row of the price at the start, both read it before they drive, and the existing rules of the price guard it. The penalty could be a debt in the ledger from the moment it arises. But Nawaina never holds customers' money (INV-3), and most of these will never be paid: as a record outside the ledger it costs nobody anything until another captain has the cash in hand.

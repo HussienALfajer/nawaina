@@ -21,7 +21,7 @@ import 'paper.dart';
 import 'penalty_page.dart';
 import 'words.dart';
 
-/// «تعويضات عليك»: every one of them, why, and the way to object.
+/// What a customer owes captains: every one of them, why, and the way to object.
 class OwedPage extends StatelessWidget {
   const OwedPage({required this.who, required this.onOne, required this.onBack, super.key});
   final WhoHasCases who;

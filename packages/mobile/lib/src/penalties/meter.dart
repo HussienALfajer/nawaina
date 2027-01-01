@@ -17,7 +17,7 @@ import 'bill.dart';
     ? (amount: terms.minutePrice * 2, isForTwo: true)
     : (amount: terms.minutePrice, isForTwo: false);
 
-/// «5 دقائق مجانًا، ثم 10 ل.س كل دقيقتين…» as a whole sentence of the rules.
+/// The free minutes, what each step costs and the most, as a whole sentence of the rules.
 String waitingRule(Texts texts, RideTerms terms) {
   final (amount: step, :isForTwo) = _pace(terms);
   final (free, most) = (texts.minutes(terms.freeMinutes), amount(terms.mostWaiting));

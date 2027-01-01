@@ -282,12 +282,11 @@ const NOTE = 10_00;
 function WhatCustomerReads({ of }: { of: (name: NumberName) => number }) {
   const [free, wait] = [of('freeCancelMinutes'), of('noShowMinutes')];
   const [price, most] = [of('waitingMinutePrice'), of('waitingMostMinutes')];
-  const step =
-    price % NOTE === 0
-      ? textOf('step_eachMinute', { amount: amount(price) })
-      : NOTE % price === 0
-        ? textOf('step_eachMinutes', { amount: amount(NOTE), time: counted('minute', NOTE / price) })
-        : textOf('step_rounded', { amount: amount(price) });
+  // As the apps say it: a price that is no whole note, but half of one, is said for two minutes.
+  const isForTwo = price % NOTE !== 0 && (2 * price) % NOTE === 0;
+  const step = isForTwo
+    ? textOf('step_eachMinutes', { amount: amount(2 * price), time: counted('minute', 2) })
+    : textOf('step_eachMinute', { amount: amount(price) });
   return (
     <>
       <p>

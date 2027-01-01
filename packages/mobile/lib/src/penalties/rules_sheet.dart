@@ -10,7 +10,7 @@ import '../sheet.dart';
 import '../theme.dart';
 import 'meter.dart' show waitingRule;
 
-/// «متى يزيد السعر؟»: every way in which a customer pays more than the price, before they order (RIDE-3).
+/// When the price rises: every way in which a customer pays more than the price, before they order (RIDE-3).
 Future<void> showPriceRules(BuildContext context, RideTerms terms) {
   final texts = Texts.of(context);
   final penalty = amount(terms.penalty);

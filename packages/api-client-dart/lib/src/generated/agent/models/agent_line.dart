@@ -6,6 +6,8 @@ import 'agent_line_takes_back.dart';
 class AgentLine {
   const AgentLine({
     required this.id,
+
+    /// `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
     required this.kind,
 
     /// The whole cash of a top-up or a settlement, below zero when that top-up was taken back. For anything else, by how much more the agent owes.
@@ -87,6 +89,7 @@ class AgentLine {
 
   final String id;
 
+  /// `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
   final AgentLineKind kind;
 
   /// The whole cash of a top-up or a settlement, below zero when that top-up was taken back. For anything else, by how much more the agent owes.

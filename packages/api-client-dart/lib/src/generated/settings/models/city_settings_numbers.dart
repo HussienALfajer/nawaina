@@ -13,6 +13,11 @@ class CitySettingsNumbers {
     required this.signInCodeMinutes,
     required this.signInCodeTries,
     required this.messagesPerNumberPerDay,
+    required this.freeCancelMinutes,
+    required this.captainLateMinutes,
+    required this.waitingMinutePrice,
+    required this.waitingMostMinutes,
+    required this.penaltiesBeforeTalk,
     this.additionalProperties = const {},
   });
 
@@ -45,6 +50,21 @@ class CitySettingsNumbers {
         messagesPerNumberPerDay: SettingValue.fromJson(
           json["messagesPerNumberPerDay"] as Map<String, Object?>,
         ),
+        freeCancelMinutes: SettingValue.fromJson(
+          json["freeCancelMinutes"] as Map<String, Object?>,
+        ),
+        captainLateMinutes: SettingValue.fromJson(
+          json["captainLateMinutes"] as Map<String, Object?>,
+        ),
+        waitingMinutePrice: SettingValue.fromJson(
+          json["waitingMinutePrice"] as Map<String, Object?>,
+        ),
+        waitingMostMinutes: SettingValue.fromJson(
+          json["waitingMostMinutes"] as Map<String, Object?>,
+        ),
+        penaltiesBeforeTalk: SettingValue.fromJson(
+          json["penaltiesBeforeTalk"] as Map<String, Object?>,
+        ),
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -69,6 +89,16 @@ class CitySettingsNumbers {
 
   final SettingValue messagesPerNumberPerDay;
 
+  final SettingValue freeCancelMinutes;
+
+  final SettingValue captainLateMinutes;
+
+  final SettingValue waitingMinutePrice;
+
+  final SettingValue waitingMostMinutes;
+
+  final SettingValue penaltiesBeforeTalk;
+
   static const _knownKeys = <String>{
     "captainsPerRound",
     "offerSeconds",
@@ -79,6 +109,11 @@ class CitySettingsNumbers {
     "signInCodeMinutes",
     "signInCodeTries",
     "messagesPerNumberPerDay",
+    "freeCancelMinutes",
+    "captainLateMinutes",
+    "waitingMinutePrice",
+    "waitingMostMinutes",
+    "penaltiesBeforeTalk",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -95,5 +130,10 @@ class CitySettingsNumbers {
     "signInCodeMinutes": this.signInCodeMinutes.toJson(),
     "signInCodeTries": this.signInCodeTries.toJson(),
     "messagesPerNumberPerDay": this.messagesPerNumberPerDay.toJson(),
+    "freeCancelMinutes": this.freeCancelMinutes.toJson(),
+    "captainLateMinutes": this.captainLateMinutes.toJson(),
+    "waitingMinutePrice": this.waitingMinutePrice.toJson(),
+    "waitingMostMinutes": this.waitingMostMinutes.toJson(),
+    "penaltiesBeforeTalk": this.penaltiesBeforeTalk.toJson(),
   };
 }

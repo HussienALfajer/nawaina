@@ -7,7 +7,8 @@ enum AccountLineKindValue {
   correction("correction"),
   payout("payout"),
   refund("refund"),
-  discount("discount");
+  discount("discount"),
+  penalty("penalty");
 
   const AccountLineKindValue(this.value);
   final String value;
@@ -28,6 +29,7 @@ sealed class AccountLineKind {
   static const payout = AccountLineKindKnown(AccountLineKindValue.payout);
   static const refund = AccountLineKindKnown(AccountLineKindValue.refund);
   static const discount = AccountLineKindKnown(AccountLineKindValue.discount);
+  static const penalty = AccountLineKindKnown(AccountLineKindValue.penalty);
   factory AccountLineKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "AccountLineKind");

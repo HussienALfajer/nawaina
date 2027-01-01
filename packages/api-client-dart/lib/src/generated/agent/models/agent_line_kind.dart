@@ -7,7 +7,8 @@ enum AgentLineKindValue {
   correction("correction"),
   payout("payout"),
   refund("refund"),
-  discount("discount");
+  discount("discount"),
+  penalty("penalty");
 
   const AgentLineKindValue(this.value);
   final String value;
@@ -22,6 +23,7 @@ sealed class AgentLineKind {
   static const payout = AgentLineKindKnown(AgentLineKindValue.payout);
   static const refund = AgentLineKindKnown(AgentLineKindValue.refund);
   static const discount = AgentLineKindKnown(AgentLineKindValue.discount);
+  static const penalty = AgentLineKindKnown(AgentLineKindValue.penalty);
   factory AgentLineKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "AgentLineKind");

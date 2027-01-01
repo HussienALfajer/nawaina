@@ -14,7 +14,7 @@ class CaseRide {
     /// In minor units.
     required this.price,
 
-    /// The price less the discount. Nothing, when the ride ended in another way than completed.
+    /// The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.
     required this.cashDue,
     this.additionalProperties = const {},
   });
@@ -61,7 +61,7 @@ class CaseRide {
   /// In minor units.
   final int price;
 
-  /// The price less the discount. Nothing, when the ride ended in another way than completed.
+  /// The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.
   final int cashDue;
 
   static const _knownKeys = <String>{

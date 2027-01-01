@@ -1481,7 +1481,7 @@
         },
         "responses": {
           "200": {
-            "description": "They count for new orders",
+            "description": "They count for new orders, and what is dearer from midnight on",
             "content": {
               "application/json": {
                 "schema": {
@@ -2332,7 +2332,7 @@
     },
     "/v1/rides/give-up": {
       "post": {
-        "description": "For an order without an answer. It may be kept until there is a connection.",
+        "description": "For an order without an answer. It may be kept until there is a connection. A ride that would cost something by now stays.",
         "operationId": "giveUpOrder",
         "parameters": [
           {
@@ -2358,7 +2358,7 @@
         },
         "responses": {
           "200": {
-            "description": "No car comes for this order",
+            "description": "The ride as it is now, or none",
             "content": {
               "application/json": {
                 "schema": {
@@ -2492,6 +2492,7 @@
     },
     "/v1/rides/{id}/cancel": {
       "post": {
+        "description": "With `cancel_costs_more` nothing was cancelled: it costs more than the page said, and `costs` says how much.",
         "operationId": "cancelRide",
         "parameters": [
           {
@@ -2514,6 +2515,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideCancellation"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Cancelled",
@@ -6963,6 +6974,784 @@
         "summary": "",
         "tags": [
           "PanelCase"
+        ]
+      }
+    },
+    "/v1/me/penalties": {
+      "get": {
+        "operationId": "getMyPenalties",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The page «تعويضات عليك»",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwedPenalties"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhonePenalty"
+        ]
+      }
+    },
+    "/v1/penalties/{id}": {
+      "get": {
+        "description": "For both sides, also after its end.",
+        "operationId": "getPenalty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How it stands",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RidePenalty"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhonePenalty"
+        ]
+      }
+    },
+    "/v1/penalties/{id}/objection": {
+      "post": {
+        "description": "Once, by the customer. Until a person has decided it is in no price. `penalty_closed` with `objected`, `collecting` while a running ride holds it, `paid`, `waived` or `lapsed`.",
+        "operationId": "objectToPenalty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenaltyWords"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The team looks at it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RidePenalty"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhonePenalty"
+        ]
+      }
+    },
+    "/v1/penalties/{id}/answer": {
+      "post": {
+        "description": "Once, by the captain who was asked. `penalty_closed` with `answered`, `late` or `decided`.",
+        "operationId": "answerPenalty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenaltyWords"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The team reads it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RidePenalty"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhonePenalty"
+        ]
+      }
+    },
+    "/v1/penalties/{id}/read": {
+      "post": {
+        "description": "How it ended was seen, so the first page says no more about it.",
+        "operationId": "readPenalty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The same penalty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RidePenalty"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "PhonePenalty"
+        ]
+      }
+    },
+    "/v1/admin/penalties/{id}": {
+      "get": {
+        "operationId": "readObjection",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The objection to one penalty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObjectionPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/penalties/{id}/chat": {
+      "post": {
+        "description": "Writes a line in the log, each time.",
+        "operationId": "readObjectionChat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the two wrote to each other",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlarmChat"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/penalties/{id}/ask": {
+      "post": {
+        "description": "Once. The captain has a day to answer.",
+        "operationId": "askCaptainAboutPenalty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It is so now, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/penalties/{id}/decision": {
+      "post": {
+        "description": "Both sides read the reason. `keep`: it is owed again. `waive`: nobody pays it. `penalty_closed` with `decided`.",
+        "operationId": "decidePenalty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenaltyDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}/penalties/{penaltyId}/waive": {
+      "post": {
+        "description": "Without an objection. Both sides read the reason. `penalty_closed` with `objected`, `collecting`, `paid`, `waived` or `lapsed`.",
+        "operationId": "waivePenalty",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "penaltyId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PenaltyWaiver"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}/allowance": {
+      "post": {
+        "description": "«اسمح برحلة واحدة»: one completed ride, which collects all that is open. It ends with a new penalty, too.",
+        "operationId": "allowOneOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderAllowance"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/customers/{id}/allowance/end": {
+      "post": {
+        "description": "«تراجع». A ride that was ordered with it goes on.",
+        "operationId": "endAllowance",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It is so now, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/rides/{id}/cancelling": {
+      "get": {
+        "description": "What «ألغِ عن الزبون» costs the customer.",
+        "operationId": "readCancelling",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "minutesAgo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 15
+            }
+          },
+          {
+            "name": "byItself",
+            "required": false,
+            "in": "query",
+            "description": "The page asks by itself, which is no use of the session.",
+            "schema": {
+              "description": "The page asks by itself, which is no use of the session.",
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "For the minute of the call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellingForCustomer"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
+        ]
+      }
+    },
+    "/v1/admin/rides/{id}/cancel": {
+      "post": {
+        "description": "«ألغِ عن الزبون»: it costs what it cost when the customer called. `cancel_costs_more` when that is more than the page said.",
+        "operationId": "cancelForCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationForCustomer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "It is so now, and the phones know"
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "PanelPenalty"
         ]
       }
     },
@@ -12413,6 +13202,12 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "costs": {
+            "description": "With cancel_costs_more: what it costs now, in minor units.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -14475,6 +15270,21 @@
               },
               "messagesPerNumberPerDay": {
                 "$ref": "#/components/schemas/SettingValue"
+              },
+              "freeCancelMinutes": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "captainLateMinutes": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "waitingMinutePrice": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "waitingMostMinutes": {
+                "$ref": "#/components/schemas/SettingValue"
+              },
+              "penaltiesBeforeTalk": {
+                "$ref": "#/components/schemas/SettingValue"
               }
             },
             "required": [
@@ -14486,7 +15296,12 @@
               "startCodeTries",
               "signInCodeMinutes",
               "signInCodeTries",
-              "messagesPerNumberPerDay"
+              "messagesPerNumberPerDay",
+              "freeCancelMinutes",
+              "captainLateMinutes",
+              "waitingMinutePrice",
+              "waitingMostMinutes",
+              "penaltiesBeforeTalk"
             ]
           },
           "supportPhone": {
@@ -14566,6 +15381,25 @@
           "most"
         ]
       },
+      "NextSettingValue": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "value",
+          "startsAt"
+        ]
+      },
       "CitySettingsChange": {
         "type": "object",
         "properties": {
@@ -14616,6 +15450,31 @@
                 "type": "integer",
                 "minimum": 2,
                 "maximum": 20
+              },
+              "freeCancelMinutes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 15
+              },
+              "captainLateMinutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "waitingMinutePrice": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 10000
+              },
+              "waitingMostMinutes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 60
+              },
+              "penaltiesBeforeTalk": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
               }
             }
           },
@@ -14921,6 +15780,12 @@
             "maximum": 9007199254740991,
             "description": "Of a captain: it stays in our books, without a name."
           },
+          "penalties": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of a captain: what customers still owe. It is lost with the account."
+          },
           "isSuspended": {
             "type": "boolean",
             "description": "The number then stays suspended for a year."
@@ -14933,6 +15798,7 @@
           "rest",
           "gifts",
           "debt",
+          "penalties",
           "isSuspended"
         ]
       },
@@ -15099,6 +15965,33 @@
               }
             ]
           },
+          "cash": {
+            "type": "object",
+            "description": "What is paid, in its parts.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCash"
+              }
+            ]
+          },
+          "penaltyCount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many penalties the cash holds."
+          },
+          "terms": {
+            "type": "object",
+            "description": "Null for a price from before there were any.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideTerms"
+              }
+            ]
+          },
           "metres": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -15167,6 +16060,105 @@
           "used",
           "cash"
         ]
+      },
+      "RideCash": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of the ride, without the waiting."
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "While the captain waits: what it is at this moment."
+          },
+          "discount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What a discount takes off the price. Never off the rest."
+          },
+          "penalties": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the customer owes captains who were let down before."
+          },
+          "due": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "All of it together: what is paid in cash."
+          }
+        },
+        "required": [
+          "price",
+          "waiting",
+          "discount",
+          "penalties",
+          "due"
+        ]
+      },
+      "RideTerms": {
+        "type": "object",
+        "properties": {
+          "freeMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So long a captain waits for nothing, and then may leave."
+          },
+          "minutePrice": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Of each full minute after them. The sum is rounded down to whole tens."
+          },
+          "mostMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "No more minutes than these are paid."
+          },
+          "mostWaiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "The highest that the waiting can become."
+          },
+          "freeCancelMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Cancelling is free for so long after the acceptance."
+          },
+          "lateMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "And when the captain is later than promised by more than this."
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What a late cancellation costs, and not coming."
+          }
+        },
+        "required": [
+          "freeMinutes",
+          "minutePrice",
+          "mostMinutes",
+          "mostWaiting",
+          "freeCancelMinutes",
+          "lateMinutes",
+          "penalty"
+        ],
+        "description": "Fixed with the price of the order, for the whole ride (MON-5)."
       },
       "Street": {
         "type": "object",
@@ -15253,7 +16245,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
+            "description": "Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards."
           },
           "discount": {
             "type": "object",
@@ -15262,6 +16254,60 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/RideDiscount"
+              }
+            ]
+          },
+          "cash": {
+            "type": "object",
+            "description": "What is paid, in its parts.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCash"
+              }
+            ]
+          },
+          "penaltyCount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many penalties the cash holds."
+          },
+          "terms": {
+            "type": "object",
+            "description": "Null for a price from before there were any.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideTerms"
+              }
+            ]
+          },
+          "promisedAt": {
+            "description": "When the captain said that the car would come. Null without one.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "waiting": {
+            "type": "object",
+            "description": "From the arrival on.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideWaiting"
+              }
+            ]
+          },
+          "ending": {
+            "type": "object",
+            "description": "When a captain had accepted, and nobody drove.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideEnding"
               }
             ]
           },
@@ -15377,6 +16423,16 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "cancelling": {
+            "type": "object",
+            "description": "From the acceptance to the start. Without it cancelling is free, as long as it is possible.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCancelling"
+              }
+            ]
+          },
           "captain": {
             "type": "object",
             "nullable": true,
@@ -15429,6 +16485,278 @@
           "captain",
           "code",
           "question"
+        ]
+      },
+      "RideWaiting": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "nullable": true,
+            "description": "When we heard that the car stood there. Null when we could not be sure: then this wait costs nothing.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "freeUntil": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "At this moment, and for good after the start."
+          },
+          "most": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "since",
+          "freeUntil",
+          "amount",
+          "most"
+        ]
+      },
+      "RideEnding": {
+        "type": "object",
+        "properties": {
+          "why": {
+            "nullable": true,
+            "description": "Why nobody owes anything. Null with a penalty. Say nothing about an unknown one.",
+            "type": "string",
+            "enum": [
+              "just_accepted",
+              "late",
+              "not_nearer",
+              "unheard",
+              "place",
+              null
+            ]
+          },
+          "byTeam": {
+            "type": "boolean",
+            "description": "Our team cancelled for the customer."
+          },
+          "calls": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How often this captain called the customer in the app."
+          },
+          "penalty": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RidePenalty"
+              }
+            ]
+          }
+        },
+        "required": [
+          "why",
+          "byTeam",
+          "calls",
+          "penalty"
+        ]
+      },
+      "RidePenalty": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "no_show"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "objected",
+              "paid",
+              "waived",
+              "lapsed"
+            ]
+          },
+          "isCollecting": {
+            "type": "boolean",
+            "description": "A ride that is on collects it. Until its end nobody can object."
+          },
+          "isNews": {
+            "type": "boolean",
+            "description": "It was decided or has ended, and was not read here since."
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why it was waived, as the team wrote it.",
+            "type": "string"
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "name": {
+            "type": "string",
+            "description": "The first name of the other side."
+          },
+          "ride": {
+            "$ref": "#/components/schemas/PenaltyRide"
+          },
+          "objection": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PenaltyObjection"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "why",
+          "amount",
+          "state",
+          "isCollecting",
+          "isNews",
+          "reason",
+          "madeAt",
+          "name",
+          "ride",
+          "objection"
+        ]
+      },
+      "PenaltyRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number"
+        ]
+      },
+      "PenaltyObjection": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "For people, such as T-31."
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isLate": {
+            "type": "boolean",
+            "description": "That has passed, and nobody has answered."
+          },
+          "words": {
+            "nullable": true,
+            "description": "For whoever wrote them alone.",
+            "type": "string"
+          },
+          "decision": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "kept",
+              "waived",
+              null
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Both sides read it as the team wrote it.",
+            "type": "string"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "asked": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AskedCaptain"
+              }
+            ]
+          }
+        },
+        "required": [
+          "number",
+          "madeAt",
+          "answerBy",
+          "isLate",
+          "words",
+          "decision",
+          "reason",
+          "closedAt",
+          "asked"
+        ]
+      },
+      "AskedCaptain": {
+        "type": "object",
+        "properties": {
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isAnswered": {
+            "type": "boolean"
+          },
+          "isOver": {
+            "type": "boolean",
+            "description": "No answer came in time. It is decided without one."
+          },
+          "answer": {
+            "nullable": true,
+            "description": "For the captain alone.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "until",
+          "isAnswered",
+          "isOver",
+          "answer"
         ]
       },
       "RideStep": {
@@ -15736,6 +17064,53 @@
           "wrong_address"
         ]
       },
+      "RideCancelling": {
+        "type": "object",
+        "properties": {
+          "costs": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "At this moment. The phone sends what it showed."
+          },
+          "why": {
+            "nullable": true,
+            "description": "Why it is free. Null when it costs something. Show an unknown one as free.",
+            "type": "string",
+            "enum": [
+              "just_accepted",
+              "late",
+              "not_nearer",
+              null
+            ]
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What it costs when none of these is true."
+          },
+          "freeUntil": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "lateFrom": {
+            "nullable": true,
+            "description": "From then on it is free, when the car has not come. Null once it came.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "costs",
+          "why",
+          "penalty",
+          "freeUntil",
+          "lateFrom"
+        ]
+      },
       "RideCaptain": {
         "type": "object",
         "properties": {
@@ -15979,6 +17354,23 @@
                 "$ref": "#/components/schemas/RideDiscount"
               }
             ]
+          },
+          "cash": {
+            "type": "object",
+            "description": "What is paid, in its parts.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCash"
+              }
+            ]
+          },
+          "penaltyCount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many penalties the cash holds."
           },
           "helpUntil": {
             "description": "Until then this person can complain about it, and a customer ask for a forgotten thing.",
@@ -16328,7 +17720,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "The price less the discount. Nothing, when the ride ended in another way than completed."
+            "description": "The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed."
           }
         },
         "required": [
@@ -16462,6 +17854,23 @@
                 "$ref": "#/components/schemas/Cases"
               }
             ]
+          },
+          "owed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the next order collects, in cash."
+          },
+          "mustTalk": {
+            "type": "boolean",
+            "description": "«تكلّم معنا أولًا»: too many were not paid, and an order is refused with `penalties_open`."
+          },
+          "penalties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RidePenalty"
+            },
+            "description": "The oldest first, with those that were waived and not read."
           },
           "suspension": {
             "description": "Only while this customer cannot order.",
@@ -16602,6 +18011,18 @@
         "required": [
           "ride"
         ]
+      },
+      "RideCancellation": {
+        "description": "Older apps send none.",
+        "type": "object",
+        "properties": {
+          "shownPenalty": {
+            "description": "What the page said it costs, in minor units. Left out, it said that it is free.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          }
+        }
       },
       "NewDestination": {
         "type": "object",
@@ -16744,6 +18165,13 @@
                 "$ref": "#/components/schemas/Cases"
               }
             ]
+          },
+          "penalties": {
+            "description": "What customers owe this captain, and news about it. Older servers send none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RidePenalty"
+            }
           }
         },
         "required": [
@@ -16823,6 +18251,23 @@
                 "$ref": "#/components/schemas/RideDiscount"
               }
             ]
+          },
+          "cash": {
+            "type": "object",
+            "description": "What is paid, in its parts.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCash"
+              }
+            ]
+          },
+          "penaltyCount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many penalties the cash holds."
           },
           "payment": {
             "type": "string",
@@ -17054,7 +18499,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards."
+            "description": "Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards."
           },
           "discount": {
             "type": "object",
@@ -17063,6 +18508,60 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/RideDiscount"
+              }
+            ]
+          },
+          "cash": {
+            "type": "object",
+            "description": "What is paid, in its parts.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCash"
+              }
+            ]
+          },
+          "penaltyCount": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many penalties the cash holds."
+          },
+          "terms": {
+            "type": "object",
+            "description": "Null for a price from before there were any.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideTerms"
+              }
+            ]
+          },
+          "promisedAt": {
+            "description": "When the captain said that the car would come. Null without one.",
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "waiting": {
+            "type": "object",
+            "description": "From the arrival on.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideWaiting"
+              }
+            ]
+          },
+          "ending": {
+            "type": "object",
+            "description": "When a captain had accepted, and nobody drove.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideEnding"
               }
             ]
           },
@@ -18154,6 +19653,24 @@
             "maximum": 9007199254740991,
             "description": "What the ride uses of a discount of its customer."
           },
+          "cash": {
+            "description": "What the customer pays, in its parts.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RideCash"
+              }
+            ]
+          },
+          "penalty": {
+            "type": "object",
+            "nullable": true,
+            "description": "What the customer owes the captain of this ride.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRidePenalty"
+              }
+            ]
+          },
           "received": {
             "nullable": true,
             "type": "integer",
@@ -18290,6 +19807,8 @@
           "note",
           "price",
           "discount",
+          "cash",
+          "penalty",
           "received",
           "commission",
           "report",
@@ -18307,6 +19826,41 @@
           "rounds",
           "lastCall",
           "passedOn"
+        ]
+      },
+      "AdminRidePenalty": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "objected",
+              "paid",
+              "waived",
+              "lapsed"
+            ]
+          },
+          "hasObjection": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "state",
+          "hasObjection"
         ]
       },
       "AdminRideCommission": {
@@ -18540,6 +20094,7 @@
             "enum": [
               "order",
               "destination",
+              "waiting",
               "stopped"
             ]
           },
@@ -20952,7 +22507,7 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "Complaints without an answer, and forgotten things that the team has to look at."
+            "description": "Complaints and objections without an answer, and forgotten things that the team has to look at."
           },
           "complaints": {
             "type": "array",
@@ -20967,13 +22522,21 @@
               "$ref": "#/components/schemas/LostItemRow"
             },
             "description": "Without an end first, those to call about on top."
+          },
+          "objections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObjectionRow"
+            },
+            "description": "To a penalty, in the order of the complaints."
           }
         },
         "required": [
           "now",
           "waiting",
           "complaints",
-          "lostItems"
+          "lostItems",
+          "objections"
         ]
       },
       "ComplaintRow": {
@@ -21099,6 +22662,72 @@
           "ride",
           "askedAt",
           "callAt"
+        ]
+      },
+      "ObjectionRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Of the penalty."
+          },
+          "number": {
+            "type": "string",
+            "description": "Such as T-31."
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "name": {
+            "type": "string",
+            "description": "The first name of the customer."
+          },
+          "ride": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ]
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "amount",
+          "name",
+          "ride",
+          "state",
+          "madeAt",
+          "answerBy",
+          "isLate",
+          "closedAt"
         ]
       },
       "ComplaintPage": {
@@ -21769,6 +23398,473 @@
           "found"
         ]
       },
+      "OwedPenalties": {
+        "type": "object",
+        "properties": {
+          "owed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the next order collects, in cash."
+          },
+          "mustTalk": {
+            "type": "boolean",
+            "description": "«تكلّم معنا أولًا»: too many were not paid, and an order is refused with `penalties_open`."
+          },
+          "penalties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RidePenalty"
+            },
+            "description": "The oldest first, with those that were waived and not read."
+          }
+        },
+        "required": [
+          "owed",
+          "mustTalk",
+          "penalties"
+        ]
+      },
+      "PenaltyWords": {
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "description": "1 to 500 characters. Shown as plain text everywhere."
+          }
+        },
+        "required": [
+          "words"
+        ]
+      },
+      "ObjectionPage": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Of the penalty."
+          },
+          "number": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "no_show"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "objected",
+              "paid",
+              "waived",
+              "lapsed"
+            ]
+          },
+          "madeAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isLate": {
+            "type": "boolean"
+          },
+          "words": {
+            "type": "string",
+            "description": "What the customer wrote."
+          },
+          "customer": {
+            "$ref": "#/components/schemas/ObjectionPerson"
+          },
+          "captain": {
+            "$ref": "#/components/schemas/ObjectionPerson"
+          },
+          "ride": {
+            "$ref": "#/components/schemas/ObjectionRide"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/ObjectionFacts"
+          },
+          "customerBefore": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How many penalties this customer objected to before."
+          },
+          "captainNoShows": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How often this captain found nobody before."
+          },
+          "captainRides": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "And how many rides they completed."
+          },
+          "asked": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AskedAboutPenalty"
+              }
+            ]
+          },
+          "decision": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "keep",
+              "waive",
+              null
+            ]
+          },
+          "reason": {
+            "nullable": true,
+            "type": "string"
+          },
+          "closedBy": {
+            "nullable": true,
+            "type": "string"
+          },
+          "closedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "now",
+          "id",
+          "number",
+          "why",
+          "amount",
+          "state",
+          "madeAt",
+          "answerBy",
+          "isLate",
+          "words",
+          "customer",
+          "captain",
+          "ride",
+          "facts",
+          "customerBefore",
+          "captainNoShows",
+          "captainRides",
+          "asked",
+          "decision",
+          "reason",
+          "closedBy",
+          "closedAt"
+        ]
+      },
+      "ObjectionPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "firstName"
+        ]
+      },
+      "ObjectionRide": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "string"
+          },
+          "from": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RidePlace"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "promisedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "When the captain said that the car would come."
+          },
+          "arrivedAt": {
+            "nullable": true,
+            "description": "When we heard that the car stood there.",
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "from",
+          "to",
+          "price",
+          "acceptedAt",
+          "promisedAt",
+          "arrivedAt",
+          "endedAt"
+        ]
+      },
+      "ObjectionFacts": {
+        "type": "object",
+        "properties": {
+          "metres": {
+            "nullable": true,
+            "description": "How far the car was from the pickup point at the end. Null when nobody knows.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "metresBefore": {
+            "nullable": true,
+            "description": "The same at the acceptance.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "car": {
+            "type": "object",
+            "nullable": true,
+            "description": "Where that was, while the track is kept.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "waitedSeconds": {
+            "nullable": true,
+            "description": "From the arrival to the end.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "freeMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So long the captain has to wait."
+          },
+          "freeCancelMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So long cancelling is free."
+          },
+          "calls": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How often the captain called the customer in the app."
+          },
+          "answeredCalls": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "metres",
+          "metresBefore",
+          "car",
+          "waitedSeconds",
+          "freeMinutes",
+          "freeCancelMinutes",
+          "calls",
+          "answeredCalls"
+        ]
+      },
+      "AskedAboutPenalty": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "isOver": {
+            "type": "boolean"
+          },
+          "answer": {
+            "nullable": true,
+            "type": "string"
+          },
+          "answeredAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "at",
+          "until",
+          "isOver",
+          "answer",
+          "answeredAt"
+        ]
+      },
+      "PenaltyDecision": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "waive"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "Both sides read it as it is written."
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ]
+      },
+      "PenaltyWaiver": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "Both sides read it as it is written."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "OrderAllowance": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "For the log and the file."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "CancellingForCustomer": {
+        "type": "object",
+        "properties": {
+          "isPossible": {
+            "type": "boolean",
+            "description": "Not after the start, and not after the end."
+          },
+          "costs": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the customer pays for the minute of the call."
+          }
+        },
+        "required": [
+          "isPossible",
+          "costs"
+        ]
+      },
+      "CancellationForCustomer": {
+        "type": "object",
+        "properties": {
+          "minutesAgo": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 15,
+            "description": "When the customer called."
+          },
+          "shownPenalty": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000,
+            "description": "What the page said it costs, in minor units."
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600,
+            "description": "For the log."
+          }
+        },
+        "required": [
+          "minutesAgo",
+          "shownPenalty",
+          "reason"
+        ]
+      },
       "Signals": {
         "type": "object",
         "properties": {
@@ -22223,6 +24319,33 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "owed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the next order collects for captains, in minor units."
+          },
+          "mustTalk": {
+            "type": "boolean",
+            "description": "Too many penalties were not paid, so an order is refused."
+          },
+          "allowance": {
+            "type": "object",
+            "nullable": true,
+            "description": "«اسمح برحلة واحدة»: until a ride is completed or a new penalty comes.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AllowedOrder"
+              }
+            ]
+          },
+          "penalties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerPenalty"
+            },
+            "description": "Those that wait first, and then the last ones that ended."
           }
         },
         "required": [
@@ -22235,7 +24358,11 @@
           "average",
           "discount",
           "suspension",
-          "conversationId"
+          "conversationId",
+          "owed",
+          "mustTalk",
+          "allowance",
+          "penalties"
         ]
       },
       "SuspensionOfCustomer": {
@@ -22267,6 +24394,91 @@
           "at",
           "by",
           "until"
+        ]
+      },
+      "AllowedOrder": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "by",
+          "at",
+          "reason"
+        ]
+      },
+      "CustomerPenalty": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "cancelled",
+              "no_show"
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "objected",
+              "paid",
+              "waived",
+              "lapsed"
+            ]
+          },
+          "isCollecting": {
+            "type": "boolean",
+            "description": "A ride that is on collects it, so nobody can waive it now."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "ride": {
+            "$ref": "#/components/schemas/PenaltyRide"
+          },
+          "captain": {
+            "type": "string",
+            "description": "The first name."
+          },
+          "reason": {
+            "nullable": true,
+            "description": "Why it was waived.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "why",
+          "amount",
+          "state",
+          "isCollecting",
+          "at",
+          "ride",
+          "captain",
+          "reason"
         ]
       },
       "SuspendingCustomer": {
@@ -24853,8 +27065,10 @@
               "correction",
               "payout",
               "refund",
-              "discount"
-            ]
+              "discount",
+              "penalty"
+            ],
+            "description": "`penalty`: below zero it went on to another captain, whose customer paid it here in cash."
           },
           "amount": {
             "type": "integer",
@@ -25115,8 +27329,10 @@
               "correction",
               "payout",
               "refund",
-              "discount"
-            ]
+              "discount",
+              "penalty"
+            ],
+            "description": "`penalty`: below zero it went on to another captain, whose customer paid it here in cash."
           },
           "amount": {
             "type": "integer",
@@ -25181,7 +27397,7 @@
           },
           "about": {
             "type": "object",
-            "description": "With `refund` and `discount`: the ride, and the complaint that gave money back.",
+            "description": "With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.",
             "nullable": true,
             "allOf": [
               {
@@ -26970,8 +29186,10 @@
               "correction",
               "payout",
               "refund",
-              "discount"
-            ]
+              "discount",
+              "penalty"
+            ],
+            "description": "`penalty`: below zero it went on to another captain, whose customer paid it here in cash."
           },
           "amount": {
             "type": "integer",
@@ -27036,7 +29254,7 @@
           },
           "about": {
             "type": "object",
-            "description": "With `refund` and `discount`: the ride, and the complaint that gave money back.",
+            "description": "With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.",
             "nullable": true,
             "allOf": [
               {

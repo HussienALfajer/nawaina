@@ -69,6 +69,9 @@ const STATUS: Record<RefusalCode, number> = {
   account_suspended: 403,
   call_running: 409,
   calls_closed: 409,
+  cancel_costs_more: 409,
+  penalties_open: 409,
+  penalty_closed: 409,
 };
 
 /**
@@ -121,6 +124,12 @@ export function asProblem(error: unknown): unknown {
   }
   if (error.constraint === 'lost_items_one_open') {
     return new ProblemError(409, 'transition_refused', 'This captain is asked already');
+  }
+  if (error.constraint === 'penalty_objections_pkey') {
+    return new ProblemError(409, 'penalty_closed', 'One objection for one penalty', { reason: 'objected' });
+  }
+  if (error.constraint === 'order_allowances_one_open') {
+    return new ProblemError(409, 'transition_refused', 'This customer may order already');
   }
   if (error.constraint === 'duty_hours_once') {
     return new ProblemError(409, 'duty_taken', 'This person is on duty at that time already');

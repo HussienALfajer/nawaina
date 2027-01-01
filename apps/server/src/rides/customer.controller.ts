@@ -39,6 +39,18 @@ const NewRide = z
 type NewRide = z.infer<typeof NewRide>;
 const NewDestination = z.object({ to: NamedPlace }).meta({ id: 'NewDestination' });
 type NewDestination = z.infer<typeof NewDestination>;
+const Cancellation = z
+  .object({
+    shownPenalty: z
+      .int()
+      .min(0)
+      .max(100_000_00)
+      .optional()
+      .describe('What the page said it costs, in minor units. Left out, it said that it is free.'),
+  })
+  .optional()
+  .meta({ id: 'RideCancellation', description: 'Older apps send none.' });
+type Cancellation = z.infer<typeof Cancellation>;
 const RideAnswer = z
   .object({
     question: z.enum(['new_destination', 'in_his_car', 'stop_reason']),
@@ -176,9 +188,10 @@ export class CustomerRideController {
   @ForPhones()
   @ApiOperation({
     operationId: 'giveUpOrder',
-    description: 'For an order without an answer. It may be kept until there is a connection.',
+    description:
+      'For an order without an answer. It may be kept until there is a connection. A ride that would cost something by now stays.',
   })
-  @ApiResponse({ status: 200, description: 'No car comes for this order', standardSchema: GivenUp })
+  @ApiResponse({ status: 200, description: 'The ride as it is now, or none', standardSchema: GivenUp })
   async giveUp(
     @IdempotencyKey() key: string,
     @Bearer() token: string | undefined,
@@ -231,15 +244,20 @@ export class CustomerRideController {
   @HttpCode(200)
   @ForPhones()
   @OneRide()
-  @ApiOperation({ operationId: 'cancelRide' })
+  @ApiOperation({
+    operationId: 'cancelRide',
+    description:
+      'With `cancel_costs_more` nothing was cancelled: it costs more than the page said, and `costs` says how much.',
+  })
   @ApiResponse({ status: 200, description: 'Cancelled', standardSchema: Ride })
   async cancel(
     @IdempotencyKey() key: string,
     @Bearer() token: string | undefined,
     @Param('id') id: string,
+    @Body({ schema: Cancellation }) asked: Cancellation,
   ): Promise<Ride> {
     const customerId = await personAtRide(this.#sessions, token, 'customer');
-    await this.#rides.cancel({ customerId, key }, idIn(id));
+    await this.#rides.cancel({ customerId, key }, idIn(id), asked?.shownPenalty);
     return this.#show(id, customerId);
   }
 

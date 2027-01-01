@@ -2,17 +2,22 @@
 
 import '../../about/models/ride_place.dart';
 import 'ride_call2.dart';
+import 'ride_cancelling2.dart';
 import 'ride_captain2.dart';
+import 'ride_cash2.dart';
 import 'ride_chat2.dart';
 import 'ride_discount2.dart';
 import 'ride_ended_by.dart';
+import 'ride_ending2.dart';
 import 'ride_my_rating.dart';
 import 'ride_question.dart';
 import 'ride_receipt2.dart';
 import 'ride_state.dart';
 import 'ride_step.dart';
 import 'ride_stop2.dart';
+import 'ride_terms2.dart';
 import 'ride_vehicle_type.dart';
+import 'ride_waiting2.dart';
 
 /// Null when the order had not arrived. It is refused if it does.
 class GivenUpRide {
@@ -30,11 +35,29 @@ class GivenUpRide {
     required this.to,
     required this.note,
 
-    /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+    /// Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards.
     required this.price,
 
     /// Null without one. The commission is always that of the whole price.
     this.discount,
+
+    /// What is paid, in its parts.
+    this.cash,
+
+    /// How many penalties the cash holds.
+    this.penaltyCount,
+
+    /// Null for a price from before there were any.
+    this.terms,
+
+    /// When the captain said that the car would come. Null without one.
+    this.promisedAt,
+
+    /// From the arrival on.
+    this.waiting,
+
+    /// When a captain had accepted, and nobody drove.
+    this.ending,
     required this.metres,
     required this.minutes,
     required this.createdAt,
@@ -70,6 +93,9 @@ class GivenUpRide {
 
     /// While a captain is looked for.
     required this.searchEndsAt,
+
+    /// From the acceptance to the start. Without it cancelling is free, as long as it is possible.
+    this.cancelling,
     required this.captain,
 
     /// The start code, from the acceptance to the start.
@@ -125,6 +151,36 @@ class GivenUpRide {
                     json["discount"] as Map<String, Object?>,
                   )
           : null,
+      cash: json.containsKey("cash")
+          ? json["cash"] == null
+                ? null
+                : RideCash2.fromJson(json["cash"] as Map<String, Object?>)
+          : null,
+      penaltyCount: json.containsKey("penaltyCount")
+          ? json["penaltyCount"] == null
+                ? null
+                : _readJsonInteger(json["penaltyCount"])
+          : null,
+      terms: json.containsKey("terms")
+          ? json["terms"] == null
+                ? null
+                : RideTerms2.fromJson(json["terms"] as Map<String, Object?>)
+          : null,
+      promisedAt: json.containsKey("promisedAt")
+          ? json["promisedAt"] == null
+                ? null
+                : DateTime.parse(json["promisedAt"] as String).toUtc()
+          : null,
+      waiting: json.containsKey("waiting")
+          ? json["waiting"] == null
+                ? null
+                : RideWaiting2.fromJson(json["waiting"] as Map<String, Object?>)
+          : null,
+      ending: json.containsKey("ending")
+          ? json["ending"] == null
+                ? null
+                : RideEnding2.fromJson(json["ending"] as Map<String, Object?>)
+          : null,
       metres: _readJsonInteger(json["metres"]),
       minutes: _readJsonInteger(json["minutes"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
@@ -168,6 +224,13 @@ class GivenUpRide {
       searchEndsAt: json["searchEndsAt"] == null
           ? null
           : DateTime.parse(json["searchEndsAt"] as String).toUtc(),
+      cancelling: json.containsKey("cancelling")
+          ? json["cancelling"] == null
+                ? null
+                : RideCancelling2.fromJson(
+                    json["cancelling"] as Map<String, Object?>,
+                  )
+          : null,
       captain: json["captain"] == null
           ? null
           : RideCaptain2.fromJson(json["captain"] as Map<String, Object?>),
@@ -203,11 +266,29 @@ class GivenUpRide {
 
   final String? note;
 
-  /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+  /// Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards.
   final int price;
 
   /// Null without one. The commission is always that of the whole price.
   final RideDiscount2? discount;
+
+  /// What is paid, in its parts.
+  final RideCash2? cash;
+
+  /// How many penalties the cash holds.
+  final int? penaltyCount;
+
+  /// Null for a price from before there were any.
+  final RideTerms2? terms;
+
+  /// When the captain said that the car would come. Null without one.
+  final DateTime? promisedAt;
+
+  /// From the arrival on.
+  final RideWaiting2? waiting;
+
+  /// When a captain had accepted, and nobody drove.
+  final RideEnding2? ending;
 
   final int metres;
 
@@ -249,6 +330,9 @@ class GivenUpRide {
   /// While a captain is looked for.
   final DateTime? searchEndsAt;
 
+  /// From the acceptance to the start. Without it cancelling is free, as long as it is possible.
+  final RideCancelling2? cancelling;
+
   final RideCaptain2? captain;
 
   /// The start code, from the acceptance to the start.
@@ -271,6 +355,12 @@ class GivenUpRide {
     "note",
     "price",
     "discount",
+    "cash",
+    "penaltyCount",
+    "terms",
+    "promisedAt",
+    "waiting",
+    "ending",
     "metres",
     "minutes",
     "createdAt",
@@ -286,6 +376,7 @@ class GivenUpRide {
     "now",
     "quoteId",
     "searchEndsAt",
+    "cancelling",
     "captain",
     "code",
     "question",
@@ -307,6 +398,13 @@ class GivenUpRide {
     "note": this.note,
     "price": this.price,
     if (this.discount != null) "discount": this.discount?.toJson(),
+    if (this.cash != null) "cash": this.cash?.toJson(),
+    if (this.penaltyCount != null) "penaltyCount": this.penaltyCount,
+    if (this.terms != null) "terms": this.terms?.toJson(),
+    if (this.promisedAt != null)
+      "promisedAt": this.promisedAt?.toUtc().toIso8601String(),
+    if (this.waiting != null) "waiting": this.waiting?.toJson(),
+    if (this.ending != null) "ending": this.ending?.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,
     "createdAt": this.createdAt.toUtc().toIso8601String(),
@@ -323,6 +421,7 @@ class GivenUpRide {
     "now": this.now.toUtc().toIso8601String(),
     "quoteId": this.quoteId,
     "searchEndsAt": this.searchEndsAt?.toUtc().toIso8601String(),
+    if (this.cancelling != null) "cancelling": this.cancelling?.toJson(),
     "captain": this.captain?.toJson(),
     "code": this.code,
     "question": this.question?.toJson(),

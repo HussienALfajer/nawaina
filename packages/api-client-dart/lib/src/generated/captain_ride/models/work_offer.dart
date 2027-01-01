@@ -3,6 +3,7 @@
 import '../../about/models/ride_place.dart';
 import '../../home/models/city_place.dart';
 import 'ride_customer.dart';
+import 'work_offer_cash.dart';
 import 'work_offer_commission.dart';
 import 'work_offer_discount.dart';
 import 'work_offer_payment.dart';
@@ -25,6 +26,12 @@ class WorkOffer {
 
     /// Null without one. The commission is always that of the whole price.
     this.discount,
+
+    /// What is paid, in its parts.
+    this.cash,
+
+    /// How many penalties the cash holds.
+    this.penaltyCount,
     required this.payment,
     required this.metres,
     required this.minutes,
@@ -59,6 +66,16 @@ class WorkOffer {
                 : WorkOfferDiscount.fromJson(
                     json["discount"] as Map<String, Object?>,
                   )
+          : null,
+      cash: json.containsKey("cash")
+          ? json["cash"] == null
+                ? null
+                : WorkOfferCash.fromJson(json["cash"] as Map<String, Object?>)
+          : null,
+      penaltyCount: json.containsKey("penaltyCount")
+          ? json["penaltyCount"] == null
+                ? null
+                : _readJsonInteger(json["penaltyCount"])
           : null,
       payment: WorkOfferPayment.fromJson(json["payment"]),
       metres: _readJsonInteger(json["metres"]),
@@ -104,6 +121,12 @@ class WorkOffer {
   /// Null without one. The commission is always that of the whole price.
   final WorkOfferDiscount? discount;
 
+  /// What is paid, in its parts.
+  final WorkOfferCash? cash;
+
+  /// How many penalties the cash holds.
+  final int? penaltyCount;
+
   final WorkOfferPayment payment;
 
   final int metres;
@@ -132,6 +155,8 @@ class WorkOffer {
     "note",
     "price",
     "discount",
+    "cash",
+    "penaltyCount",
     "payment",
     "metres",
     "minutes",
@@ -156,6 +181,8 @@ class WorkOffer {
     "note": this.note,
     "price": this.price,
     if (this.discount != null) "discount": this.discount?.toJson(),
+    if (this.cash != null) "cash": this.cash?.toJson(),
+    if (this.penaltyCount != null) "penaltyCount": this.penaltyCount,
     "payment": this.payment.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,

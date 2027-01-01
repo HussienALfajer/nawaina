@@ -29,7 +29,27 @@ export type LogLine =
   | ({ action: 'alarm_number_shown'; subject: string; new: { whose: string; person: string } } & By)
   | ({ action: 'alarm_closed'; subject: string } & By)
   /** The subject is the ride. What stood there never comes here. */
-  | ({ action: 'ride_chat_read'; subject: string; new: { alarm: string } | { complaint: string } } & By)
+  | ({
+      action: 'ride_chat_read';
+      subject: string;
+      new: { alarm: string } | { complaint: string } | { penalty: string };
+    } & By)
+  /** The subject is the ride. Why, too, because here somebody looks up who gave up what belonged to a captain. */
+  | ({ action: 'penalty_asked'; subject: string; new: { penalty: string } } & By)
+  | ({
+      action: 'penalty_kept' | 'penalty_waived';
+      subject: string;
+      new: { penalty: string; reason: string };
+    } & By)
+  /** For a customer who called so many minutes before. */
+  | ({
+      action: 'ride_cancelled';
+      subject: string;
+      new: { minutesAgo: number; costs: number; reason: string };
+    } & By)
+  /** The subject is the customer. */
+  | ({ action: 'order_allowed'; subject: string; new: { reason: string } } & By)
+  | ({ action: 'order_allowance_ended'; subject: string } & By)
   /** The subject is the ride. What was written stands with the complaint. */
   | ({
       action: 'complaint_asked' | 'complaint_closed' | 'captain_warned';

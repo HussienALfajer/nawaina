@@ -19,9 +19,18 @@ export type Account = OwnedAccount | NawainaAccount;
 export type EntryKind =
   | ('top_up' | 'commission' | 'settlement' | 'manual_adjustment' | 'reversal' | 'agent_share' | 'payout')
   // The last one is posted by the database alone, when a customer deletes the account (0020).
-  | ('discount_granted' | 'discount_used' | 'discount_lapsed');
+  | ('discount_granted' | 'discount_used' | 'discount_lapsed')
+  | 'penalty_moved';
 export type Source = {
-  type: 'ride' | 'seat_booking' | 'top_up' | 'settlement' | 'support_case' | 'payout' | 'deletion';
+  type:
+    | 'ride'
+    | 'seat_booking'
+    | 'top_up'
+    | 'settlement'
+    | 'support_case'
+    | 'payout'
+    | 'deletion'
+    | 'penalty';
   id: string;
 };
 
@@ -90,6 +99,14 @@ export type DiscountUse = {
   rideId: string;
   captainId: string;
   customerId: string;
+  amount: number;
+  occurredAt?: Date;
+};
+/** A customer paid one captain what they owed another (MON-21). */
+export type PenaltyMove = {
+  penaltyId: string;
+  fromCaptainId: string;
+  toCaptainId: string;
   amount: number;
   occurredAt?: Date;
 };
@@ -341,6 +358,31 @@ export async function postDiscountUse(
       { account: { kind: 'captain_balance', ownerId: captainId }, amount: -amount },
     ],
   });
+}
+
+/**
+ * Another captain has the cash in hand that this one is owed. Without commission, and only ever once: the penalty is
+ * the key (MON-21).
+ */
+export async function postPenaltyMove(
+  trx: Transaction<DB>,
+  { penaltyId, fromCaptainId, toCaptainId, amount, occurredAt }: PenaltyMove,
+): Promise<string> {
+  mustBeAmount('A penalty', amount);
+  return post(
+    trx,
+    { key: penaltyId },
+    {
+      kind: 'penalty_moved',
+      source: { type: 'penalty', id: penaltyId },
+      maker: { type: 'system' },
+      occurredAt,
+      lines: [
+        { account: { kind: 'captain_balance', ownerId: fromCaptainId }, amount },
+        { account: { kind: 'captain_balance', ownerId: toCaptainId }, amount: -amount },
+      ],
+    },
+  );
 }
 
 /** Takes back one entry in full (MON-12). By a person it needs an approver above the limit of MON-15. */

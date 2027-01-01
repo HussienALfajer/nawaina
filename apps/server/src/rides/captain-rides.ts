@@ -5,7 +5,8 @@ import { sql } from 'kysely';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
 import { ProblemError } from '../http/problem.ts';
-import { postCommissionOf, postDiscountOf } from '../money/commission.ts';
+import { holdBalancesOf, postCommissionOf, postDiscountOf, postPenaltiesOf } from '../money/commission.ts';
+import { leaveWithoutThem } from '../penalties/costs.ts';
 import { type City, type Point, type Route, routeBetween } from '../routes/routes.ts';
 import { numbersNow } from '../settings/settings.ts';
 import { Secrets } from '../staff/secrets.ts';
@@ -207,6 +208,8 @@ export class CaptainRides {
         .execute();
       await move(trx, ride, 'accepted', {
         ...{ kind: 'accepted', by: 'captain', captainId, happenedAt: now },
+        // How near the car must come before a cancellation costs something (D-096).
+        details: { metres: await metresToPickup(trx, ride.id, captainId) },
         set: {
           captain_id: captainId,
           ...{ start_code: this.#newCode(ride), code_tries: 0, code_waits_until: null },
@@ -295,9 +298,11 @@ export class CaptainRides {
     switch (action.do) {
       case 'arrive': {
         needs('accepted');
-        const marks = await closeEnough(trx, ride, 'from_place', when);
+        const { marks, isSure } = await closeEnough(trx, ride, 'from_place', when);
         const set = { start_code: ride.start_code, marks, arrival_seconds: null };
-        const details = { isTimeBelieved: when.isLate || (await wasSilentSince(trx, ride, when.happenedAt)) };
+        const isTimeBelieved = when.isLate || (await wasSilentSince(trx, ride, when.happenedAt));
+        // Only such an arrival starts the charge, and only the time at which we heard of it.
+        const details = { isTimeBelieved, isSure };
         await move(trx, ride, 'arrived', { ...line, kind: 'arrived', details, set });
         break;
       }
@@ -306,12 +311,11 @@ export class CaptainRides {
         return this.#start(trx, ride, action.code, when);
       case 'no-show': {
         needs('arrived');
-        const { noShowMinutes } = await numbersNow(trx, 'noShowMinutes');
+        const noShowMinutes = await freeMinutesOf(trx, ride);
         const isEarly =
           secondsBetween(await waitingSince(trx, ride.id), when.happenedAt) < noShowMinutes * 60;
         if (isEarly && !when.isLate) throw refused('It is too early to say that nobody came');
-        const set = { marks: isEarly ? withMark(ride, 'late_too_early') : ride.marks };
-        await move(trx, ride, 'no_show', { ...line, kind: 'no_show', set });
+        await leaveWithoutThem(trx, ride, when, isEarly ? withMark(ride, 'late_too_early') : ride.marks);
         break;
       }
       case 'stop':
@@ -321,14 +325,16 @@ export class CaptainRides {
       case 'finish': {
         needs('in_progress');
         // Whoever stopped on the way takes the money where the car stands.
-        const marks = ride.stop_reason ? ride.marks : await closeEnough(trx, ride, 'to_place', when);
+        const marks = ride.stop_reason ? ride.marks : (await closeEnough(trx, ride, 'to_place', when)).marks;
         const { received } = action;
         // A customer who was not asked in time may still say that they were not in the car.
         const set = { received, marks, arrival_seconds: null, question: ride.question };
         await move(trx, ride, 'completed', { ...line, kind: 'finished', details: { received }, set });
-        // RIDE-25: with it or not at all.
+        // RIDE-25: with all of it or not at all.
+        await holdBalancesOf(trx, ride.id);
         await postCommissionOf(trx, ride.id, when.happenedAt);
         await postDiscountOf(trx, ride.id, when.happenedAt);
+        await postPenaltiesOf(trx, ride.id, when.happenedAt);
       }
     }
     return { rideId: ride.id };
@@ -338,6 +344,7 @@ export class CaptainRides {
   async #start(trx: Trx, ride: Ride, typed: string, when: When): Promise<Outcome> {
     const line = { by: 'captain' as const, ...when };
     const begin = async (marks: string[], question: 'in_his_car' | null) => {
+      await chargeTheWaiting(trx, ride.id, when.happenedAt);
       const { seconds, driven_seconds } = await trx
         .selectFrom('ride_quotes as q')
         .innerJoin('ride_prices as p', 'p.quote_id', 'q.id')
@@ -563,19 +570,53 @@ async function wasSilentSince(trx: Trx, ride: Ride, arrivedAt: Date): Promise<bo
   return !rows[0]?.was_heard;
 }
 
+/** In a straight line, from where the captain is when they accept. */
+async function metresToPickup(trx: Trx, rideId: string, captainId: string): Promise<number | null> {
+  const { rows } = await sql<{ metres: number | null }>`
+    select st_distance(w.place, r.from_place)::float8 as metres
+    from rides r left join captain_work w on w.captain_id = ${captainId} where r.id = ${rideId}`.execute(trx);
+  return rows[0]?.metres ?? null;
+}
+
+/** What the price of the order promised. One from before S-028 promised nothing, and the setting of now counts. */
+async function freeMinutesOf(trx: Trx, ride: Ride): Promise<number> {
+  const { noShowMinutes } = await numbersNow(trx, 'noShowMinutes');
+  const quote = await trx
+    .selectFrom('ride_quotes')
+    .select('free_minutes')
+    .where('id', '=', ride.quote_id)
+    .executeTakeFirstOrThrow();
+  return quote.free_minutes ?? noShowMinutes;
+}
+
+/** RIDE-22: with the start the wait is over, and what it cost becomes a part of the price. */
+async function chargeTheWaiting(trx: Trx, rideId: string, startedAt: Date): Promise<void> {
+  const { rows } = await sql<{ seconds: number | null; amount: string }>`
+    select * from waiting_at(${rideId}, ${startedAt})`.execute(trx);
+  const [seconds, waiting] = [rows[0]?.seconds ?? null, Number(rows[0]?.amount ?? 0)];
+  if (waiting === 0) return;
+  const price = (await priceNow(trx, rideId)).price + waiting;
+  await trx
+    .insertInto('ride_prices')
+    .values({ ride_id: rideId, why: 'waiting', price, waiting, seconds })
+    .execute();
+}
+
 /** 150 m. A phone that does not know its own place well enough is believed, and the ride is marked. */
 async function closeEnough(trx: Trx, ride: Ride, to: 'from_place' | 'to_place', when: When) {
   const { nearMetres } = await numbersNow(trx, 'nearMetres');
   const { place, accuracy, isLate } = when;
-  if (!place || accuracy === null || accuracy > nearMetres) return withMark(ride, 'place_unsure');
+  if (!place || accuracy === null || accuracy > nearMetres) {
+    return { marks: withMark(ride, 'place_unsure'), isSure: false };
+  }
   const { is_near: isNear } = await trx
     .selectFrom('rides')
     .select(sql<boolean>`st_dwithin(${sql.ref(to)}, ${pointIn(place)}, ${nearMetres})`.as('is_near'))
     .where('id', '=', ride.id)
     .executeTakeFirstOrThrow();
-  if (isNear) return ride.marks;
+  if (isNear) return { marks: ride.marks, isSure: true };
   if (!isLate) throw new ProblemError(409, 'too_far', 'The car is not at this place');
-  return withMark(ride, 'late_too_far');
+  return { marks: withMark(ride, 'late_too_far'), isSure: false };
 }
 
 async function stop(
@@ -589,7 +630,8 @@ async function stop(
   const isBroken = reason === 'car_broken';
   // The car may still break down while the customer gets out. The other way around makes no sense.
   if (ride.stop_reason && !isBroken) throw refused('This ride was stopped already');
-  const { price: locked } = await priceNow(trx, ride.id);
+  // The waiting stays, whatever the way costs.
+  const { fare: locked, waiting } = await priceNow(trx, ride.id);
   if (isBroken) {
     await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price: 0 }).execute();
     const set = { stop_reason: reason, arrival_seconds: null };
@@ -597,17 +639,19 @@ async function stop(
     return;
   }
   const { along } = await currentQuote(trx, ride.id);
-  let price = Math.min(locked, worked ?? (when.place ? nearestPrice(along, when.place, locked) : locked));
+  let fare = Math.min(locked, worked ?? (when.place ? nearestPrice(along, when.place, locked) : locked));
   let { marks } = ride;
   // Without internet the customer paid what the phone showed. INV-2: never more than the locked price, and never less
   // than the least that the phone was given to show.
   if (when.isLate && typeof shownPrice === 'number') {
     // A price is whole tens of pounds, also when the phone says something else.
     const least = Math.min(locked, ...along.map((point) => point.price));
-    price = Math.min(locked, Math.max(least, Math.floor(shownPrice / WHOLE_TENS) * WHOLE_TENS));
-    if (!along.some((point) => point.price === shownPrice)) marks = withMark(ride, 'shown_price_unknown');
+    const shown = shownPrice - waiting;
+    fare = Math.min(locked, Math.max(least, Math.floor(shown / WHOLE_TENS) * WHOLE_TENS));
+    if (!along.some((point) => point.price === shown)) marks = withMark(ride, 'shown_price_unknown');
   }
-  await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price }).execute();
+  const price = fare + waiting;
+  await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price, waiting }).execute();
   await change(trx, ride.id, { stop_reason: reason, marks, arrival_seconds: null });
   await writeEvent(trx, ride.id, {
     ...{ ...line, kind: 'stopped', captainId: ride.captain_id },

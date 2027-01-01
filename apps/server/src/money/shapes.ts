@@ -103,7 +103,9 @@ export const CaptainMoney = z
   .meta({ id: 'CaptainMoney' });
 export type CaptainMoney = z.infer<typeof CaptainMoney>;
 
-const LineKind = z.enum(['topUp', 'settlement', 'commission', 'correction', 'payout', 'refund', 'discount']);
+const LineKind = z
+  .enum(['topUp', 'settlement', 'commission', 'correction', 'payout', 'refund', 'discount', 'penalty'])
+  .describe('`penalty`: below zero it went on to another captain, whose customer paid it here in cash.');
 const line = {
   id: z.string(),
   kind: LineKind,
@@ -134,7 +136,7 @@ export const BalanceLine = z
       })
       .meta({ id: 'LineAbout' })
       .nullish()
-      .describe('With `refund` and `discount`: the ride, and the complaint that gave money back.'),
+      .describe('With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.'),
     by: z.string().nullish().describe('The first name of whoever corrected it or gave the cash back.'),
     approvedBy: z.string().nullish().describe('The first name of the second person, where one was needed.'),
   })

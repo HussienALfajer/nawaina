@@ -15,6 +15,7 @@ import {
   act,
   answerOf,
   around,
+  cancel,
   FURTHER,
   good,
   HERE,
@@ -77,6 +78,8 @@ test('AC-4 RIDE-22 the amount rises by 10 at 7:00 and 9:00, and stays at 70 from
     expect(ride.cash).toMatchObject({ price: 160_00, waiting: amount, due: 160_00 + amount });
   }
   good(await act(nawaina, two.captain, id, 'withdraw'));
+  // It looks for another captain by now, and would find the one of the next test.
+  good(await cancel(nawaina, two.customer, id));
   await done(two);
 });
 
@@ -144,6 +147,7 @@ test('AC-5 offline from before the arrival until after the start: no waiting, an
     ...{ state: 'no_show', ending: { why: 'unheard', penalty: null } },
   });
   expect(await owedBy(nawaina, other.customer)).toMatchObject({ owed: 0, penalties: [] });
+  await done(other);
 });
 
 test('AC-5 a start that the phone places in the future ends the wait now', async () => {

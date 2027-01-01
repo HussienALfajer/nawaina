@@ -2,7 +2,7 @@
 import { nextInSyria } from '@nawaina/test-environment/city';
 import { acceptedFrom, rideFor, startedAfter } from '@nawaina/test-environment/penalties';
 import { ask } from '@nawaina/test-environment/phones';
-import { good, order, quoteFor, setAtWork } from '@nawaina/test-environment/rides';
+import { changeSetting, good, order, quoteFor, setAtWork } from '@nawaina/test-environment/rides';
 import { letTheWorldAge } from '@nawaina/test-environment/signals';
 import { send } from '@nawaina/test-environment/staff';
 import { afterAll, beforeAll, expect, test } from 'vitest';
@@ -81,8 +81,8 @@ test('AC-17 MON-5 a price made before keeps the old numbers, a new one has the n
     ...{ freeCancelMinutes: 2, lateMinutes: 5, penalty: 50_00 },
   });
   // The hand of the clock: these count from now on.
-  await nawaina.query(`insert into setting_changes (name, value, reason) values
-    ('waitingMinutePrice', '1000', 'a test'), ('noShowMinutes', '3', 'a test')`);
+  await changeSetting(nawaina, 'waitingMinutePrice', 10_00);
+  await changeSetting(nawaina, 'noShowMinutes', 3);
   const fresh = await both();
   expect(good(await quoteFor(nawaina, fresh.customer)).terms).toMatchObject({
     ...{ freeMinutes: 3, minutePrice: 10_00, mostWaiting: 150_00 },

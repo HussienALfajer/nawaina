@@ -1,7 +1,9 @@
 // What a ride costs before anybody orders it, and what a new destination makes of it (RIDE-3, RIDE-5).
 import { type Kysely, sql } from 'kysely';
+import type { z } from 'zod';
 import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
+import type { RideTerms } from '../penalties/shapes.ts';
 import { fare, type Rates, type Way } from '../prices/fare.ts';
 import {
   measured,
@@ -135,10 +137,10 @@ export async function workOutDestination(
   };
 }
 
-/** RIDE-37: the tariff over the best way so far, at least the minimum, never above the locked price. */
+/** RIDE-37: the tariff over the best way so far, at least the minimum, never above the locked price. Without the waiting. */
 export async function priceOfAStop(city: City, rideId: string, from: Point, here: Point): Promise<number> {
   const { rates, ids, along } = await currentQuote(city.db, rideId);
-  const { price: locked } = await priceNow(city.db, rideId);
+  const { fare: locked } = await priceNow(city.db, rideId);
   try {
     const driven = await measured(city, await routeBetween(city, from, here), ids.cityBorderId);
     return Math.min(locked, fare(rates, driven));
@@ -199,12 +201,13 @@ export async function readQuote(db: Kysely<DB>, id: string, customerId: string) 
     .selectFrom('ride_quotes as q')
     .select(['q.id', 'q.vehicle_type', 'q.price', 'q.ends_at', 'q.from_name', 'q.to_name', 'q.ride_id'])
     .select(['q.after_price_id', 'q.after_start', 'q.declined_at', 'q.driven_inside', 'q.driven_outside'])
-    .select(['q.metres_inside', 'q.metres_outside', 'q.seconds', 'q.driven_seconds', 'q.discount'])
+    .select(['q.metres_inside', 'q.metres_outside', 'q.seconds', 'q.driven_seconds', 'q.discount', 'q.owed'])
     .select([
       placeOf('q.from_place').$notNull().as('from'),
       placeOf('q.to_place').$notNull().as('to'),
       sql<{ coordinates: [number, number][] }>`st_asgeojson(q.line)::json`.as('line'),
       sql<boolean>`q.ends_at > clock_timestamp()`.as('is_open'),
+      sql<z.infer<typeof RideTerms> | null>`terms_of(q.id)`.as('terms'),
     ])
     .where('q.id', '=', id)
     .where('q.customer_id', '=', customerId)

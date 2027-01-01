@@ -2,7 +2,9 @@
 
 import '../../about/models/ride_place.dart';
 import '../../home/models/city_place.dart';
+import 'quote_cash.dart';
 import 'quote_discount.dart';
+import 'quote_terms.dart';
 import 'quote_vehicle_type.dart';
 
 class Quote {
@@ -17,6 +19,15 @@ class Quote {
 
     /// Null without one. The commission is always that of the whole price.
     this.discount,
+
+    /// What is paid, in its parts.
+    this.cash,
+
+    /// How many penalties the cash holds.
+    this.penaltyCount,
+
+    /// Null for a price from before there were any.
+    this.terms,
     required this.metres,
     required this.minutes,
 
@@ -38,6 +49,21 @@ class Quote {
         ? json["discount"] == null
               ? null
               : QuoteDiscount.fromJson(json["discount"] as Map<String, Object?>)
+        : null,
+    cash: json.containsKey("cash")
+        ? json["cash"] == null
+              ? null
+              : QuoteCash.fromJson(json["cash"] as Map<String, Object?>)
+        : null,
+    penaltyCount: json.containsKey("penaltyCount")
+        ? json["penaltyCount"] == null
+              ? null
+              : _readJsonInteger(json["penaltyCount"])
+        : null,
+    terms: json.containsKey("terms")
+        ? json["terms"] == null
+              ? null
+              : QuoteTerms.fromJson(json["terms"] as Map<String, Object?>)
         : null,
     metres: _readJsonInteger(json["metres"]),
     minutes: _readJsonInteger(json["minutes"]),
@@ -65,6 +91,15 @@ class Quote {
   /// Null without one. The commission is always that of the whole price.
   final QuoteDiscount? discount;
 
+  /// What is paid, in its parts.
+  final QuoteCash? cash;
+
+  /// How many penalties the cash holds.
+  final int? penaltyCount;
+
+  /// Null for a price from before there were any.
+  final QuoteTerms? terms;
+
   final int metres;
 
   final int minutes;
@@ -82,6 +117,9 @@ class Quote {
     "to",
     "price",
     "discount",
+    "cash",
+    "penaltyCount",
+    "terms",
     "metres",
     "minutes",
     "line",
@@ -99,6 +137,9 @@ class Quote {
     "to": this.to.toJson(),
     "price": this.price,
     if (this.discount != null) "discount": this.discount?.toJson(),
+    if (this.cash != null) "cash": this.cash?.toJson(),
+    if (this.penaltyCount != null) "penaltyCount": this.penaltyCount,
+    if (this.terms != null) "terms": this.terms?.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,
     "line": this.line.map((item) => item.toJson()).toList(),

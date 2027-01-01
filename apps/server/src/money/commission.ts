@@ -3,13 +3,9 @@
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 import type { DB } from '../database/schema.generated.ts';
-import { postCommission, postDiscountUse, toAmount } from '../ledger/ledger.ts';
+import { postCommission, postDiscountUse, postPenaltyMove, toAmount } from '../ledger/ledger.ts';
 import { LineRide, Moment, Money } from './shapes.ts';
 
-/**
- * The entry of a ride that has just been completed, in the same transaction. The ride is the key, so the ledger itself
- * takes no second one. A deferred trigger compares it with what the ride says.
- */
 /** What this ride takes off the discount of its customer goes to the captain, who got so much less in cash (RIDE-25). */
 export async function postDiscountOf(trx: Transaction<DB>, rideId: string, occurredAt: Date): Promise<void> {
   const row = await trx
@@ -24,6 +20,35 @@ export async function postDiscountOf(trx: Transaction<DB>, rideId: string, occur
   await postDiscountUse(trx, { key: row.key }, { rideId, ...people, amount, occurredAt });
 }
 
+/**
+ * Each penalty that this ride has just paid goes from the captain who took the cash to the one who was let down. When
+ * both are the same, the cash is theirs already. Which ones are paid was decided by the database with the last step.
+ */
+export async function postPenaltiesOf(trx: Transaction<DB>, rideId: string, occurredAt: Date): Promise<void> {
+  const rows = await trx
+    .selectFrom('ride_penalties as p')
+    .innerJoin('rides as r', 'r.id', 'p.collected_by')
+    .select(['p.id', 'p.amount', 'p.captain_id as to', 'r.captain_id as from'])
+    .where('p.collected_by', '=', rideId)
+    .where('p.state', '=', 'paid')
+    .whereRef('p.captain_id', '<>', 'r.captain_id')
+    .orderBy('p.made_at')
+    .orderBy('p.id')
+    .execute();
+  for (const { id, amount, from, to } of rows) {
+    const people = { fromCaptainId: from as string, toCaptainId: to };
+    await postPenaltyMove(trx, { penaltyId: id, ...people, amount: toAmount(amount), occurredAt });
+  }
+}
+
+/** The balances that this end changes, in the order of every other entry, before the first of them is posted. */
+export const holdBalancesOf = (trx: Transaction<DB>, rideId: string) =>
+  sql`select hold_the_balances_of(${rideId})`.execute(trx);
+
+/**
+ * The entry of a ride that has just been completed, in the same transaction. The ride is the key, so the ledger itself
+ * takes no second one. A deferred trigger compares it with what the ride says.
+ */
 export async function postCommissionOf(
   trx: Transaction<DB>,
   rideId: string,
@@ -129,8 +154,10 @@ export async function earningsOf(
     with mine as (
       select r.id, r.to_name, r.state_since,
         -- What the captain reported counts until somebody of the team says no.
-        coalesce((select n.amount from non_payment_reports n where n.ride_id = r.id and n.state <> 'refused'), r.received)
-          as received,
+        -- What belongs to another captain is not theirs.
+        coalesce((select n.amount from non_payment_reports n where n.ride_id = r.id and n.state <> 'refused'),
+          r.received - (select coalesce(sum(p.amount), 0) from ride_penalties p
+            where p.collected_by = r.id and p.captain_id <> r.captain_id)) as received,
         -- A ride from before the commission belongs to the day on which it was ordered.
         coalesce(c.day, (r.created_at at time zone 'Asia/Damascus')::date) as day,
         coalesce(t.is_waived, true) as is_free,

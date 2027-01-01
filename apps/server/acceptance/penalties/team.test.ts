@@ -6,6 +6,7 @@ import {
   allow,
   cancelFor,
   cancelledLate,
+  decidePenalty,
   disallow,
   driven,
   object,
@@ -86,9 +87,12 @@ test('AC-13 D-093 with three unpaid an order is refused, and a price is still an
       [quote.id],
     ),
   ).rejects.toThrow('penalties_open');
-  // The team waives one, and the order goes through.
+  // The team waives one, which has an objection by now, and the order goes through.
   const [first] = penalties;
-  good(await waive(nawaina, support, customer, String(first?.id)));
+  expect(await waive(nawaina, support, customer, String(first?.id))).toMatchObject({
+    ...{ status: 409, body: { code: 'penalty_closed', reason: 'objected' } },
+  });
+  good(await decidePenalty(nawaina, support, String(first?.id), 'waive', 'أول مرة'));
   expect(await owedBy(nawaina, customer)).toMatchObject({ mustTalk: false });
   const ride = good(await orderOf(customer));
   good(await cancel(nawaina, customer, String(ride.id)));
@@ -212,8 +216,9 @@ test('AC-14 «ألغِ عن الزبون»: the log has who, why and when, and t
 test('AC-14 a cancellation for a call ten minutes ago costs what it cost then', async () => {
   const { nawaina, support, both } = world;
   const two = await both();
-  const id = await atTheDoor(two);
-  // Accepted eleven minutes ago: one minute after that the customer called.
+  const id = await acceptedFrom(nawaina, two);
+  good(await act(nawaina, two.captain, id, 'arrive'));
+  // Accepted eleven minutes ago, and the car came at once: one minute after that the customer called.
   await letTimePass(nawaina, id, 11 * MINUTE);
   expect((await rideFor(nawaina, two.customer, id)).cancelling).toMatchObject({ costs: 50_00 });
   for (const minutesAgo of [-1, 16, 2.5]) {

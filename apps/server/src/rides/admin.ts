@@ -14,6 +14,7 @@ import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { once } from '../http/once.ts';
 import { Problem } from '../http/problem.ts';
+import { Cash, cashOf } from '../penalties/shapes.ts';
 import { writeLog } from '../staff/audit-log.ts';
 import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
@@ -82,6 +83,17 @@ const AdminRide = z
     note: z.string().nullable(),
     price: Money,
     discount: Money.describe('What the ride uses of a discount of its customer.'),
+    cash: Cash.describe('What the customer pays, in its parts.'),
+    penalty: z
+      .object({
+        id: z.uuid(),
+        amount: Money,
+        state: z.enum(['open', 'objected', 'paid', 'waived', 'lapsed']),
+        hasObjection: z.boolean(),
+      })
+      .meta({ id: 'AdminRidePenalty' })
+      .nullable()
+      .describe('What the customer owes the captain of this ride.'),
     received: Money.nullable(),
     commission: z
       .object({
@@ -133,7 +145,7 @@ const AdminRide = z
     prices: z
       .array(
         z
-          .object({ why: z.enum(['order', 'destination', 'stopped']), price: Money, at: Moment })
+          .object({ why: z.enum(['order', 'destination', 'waiting', 'stopped']), price: Money, at: Moment })
           .meta({ id: 'AdminRidePrice' }),
       )
       .describe('The first is the order. The last one counts.'),
@@ -320,8 +332,14 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
               'needsSecond', m.amount > left_alone('captain_balance', r.captain_id, ${person.id}))
             from ride_commissions m join commission_terms t on t.id = m.terms_id
             where m.ride_id = r.id and m.amount > 0 and not t.is_waived)`.as('commission'),
-          sql<string>`coalesce((select coalesce(d.used, least(d.fixed, price_of(r.id))) from ride_discounts d
+          sql<string>`coalesce((select coalesce(d.used, least(d.fixed, fare_now(r.id))) from ride_discounts d
             where d.ride_id = r.id), 0)`.as('discount'),
+          cashOf.as('cash'),
+          sql<
+            AdminRide['penalty']
+          >`(select json_build_object('id', p.id, 'amount', p.amount, 'state', p.state,
+              'hasObjection', exists (select from penalty_objections o where o.penalty_id = p.id))
+            from ride_penalties p where p.ride_id = r.id)`.as('penalty'),
           sql<AdminRide['report']>`(select json_build_object('state', n.state, 'amount', n.amount)
             from non_payment_reports n where n.ride_id = r.id)`.as('report'),
         ])
@@ -413,6 +431,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
         note: ride.note,
         price: Number(prices.at(-1)?.price),
         discount: Number(ride.discount),
+        ...{ cash: ride.cash, penalty: ride.penalty },
         received: ride.received === null ? null : Number(ride.received),
         ...{ commission: ride.commission, report: ride.report },
         endedBy: ride.ended_by as AdminRide['endedBy'],

@@ -20,6 +20,25 @@ import type { DB } from '../database/schema.generated.ts';
 import { requiredSetting } from '../environment.ts';
 import { captainMoneyOf } from '../money/captain-money.ts';
 import { CaptainMoney, RideCommission } from '../money/shapes.ts';
+import {
+  Cancelling,
+  Cash,
+  cancellingOf,
+  cashOf,
+  Ending,
+  endingOf,
+  Owed,
+  owedBy,
+  Penalty,
+  PenaltyCount,
+  penaltiesFor,
+  penaltyCountOf,
+  promisedOf,
+  RideTerms,
+  termsOf,
+  Waiting,
+  waitingOf,
+} from '../penalties/shapes.ts';
 import { VEHICLE_TYPES } from '../prices/price.ts';
 import type { Point, Turn } from '../routes/routes.ts';
 import type { Secrets } from '../staff/secrets.ts';
@@ -53,6 +72,12 @@ const Discounted = {
     'Null without one. The commission is always that of the whole price.',
   ),
 };
+/** Older servers send none of it. */
+const InCash = {
+  cash: Cash.nullish().describe('What is paid, in its parts.'),
+  penaltyCount: PenaltyCount.nullish(),
+};
+const Promised = { terms: RideTerms.nullish().describe('Null for a price from before there were any.') };
 export const NamedPlace = CityPlace.extend({
   name: Words(80).nullish().describe('What the customer chose, when it has a name.'),
 }).meta({ id: 'NamedPlace' });
@@ -66,6 +91,8 @@ export const Quote = z
     to: RidePlace,
     price: Money,
     ...Discounted,
+    ...InCash,
+    ...Promised,
     metres: z.int(),
     minutes: z.int(),
     line: z.array(CityPlace).describe('The way, for the map.'),
@@ -126,9 +153,14 @@ const Both = {
   to: RidePlace,
   note: z.string().nullable(),
   price: Money.describe(
-    'What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.',
+    'Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards.',
   ),
   ...Discounted,
+  ...InCash,
+  ...Promised,
+  promisedAt: Moment.nullish().describe('When the captain said that the car would come. Null without one.'),
+  waiting: Waiting.nullish().describe('From the arrival on.'),
+  ending: Ending.nullish().describe('When a captain had accepted, and nobody drove.'),
   metres: z.int(),
   minutes: z.int(),
   createdAt: Moment,
@@ -149,6 +181,9 @@ export const Ride = z
     now: Moment.describe('The clock of the server, for the rings and the minutes.'),
     quoteId: z.uuid().describe('Whose way the ride follows now.'),
     searchEndsAt: Moment.nullable().describe('While a captain is looked for.'),
+    cancelling: Cancelling.nullish().describe(
+      'From the acceptance to the start. Without it cancelling is free, as long as it is possible.',
+    ),
     captain: z
       .object({
         firstName: z.string(),
@@ -264,6 +299,7 @@ export const Offer = z
     note: z.string().nullable(),
     price: Money,
     ...Discounted,
+    ...InCash,
     payment: Payment,
     metres: z.int(),
     minutes: z.int(),
@@ -300,6 +336,10 @@ export const Work = z
       'The balance, and cash that waits for a yes. Older servers send none.',
     ),
     cases: Cases.optional().describe('What waits for this captain. Older servers send none.'),
+    penalties: z
+      .array(Penalty)
+      .optional()
+      .describe('What customers owe this captain, and news about it. Older servers send none.'),
   })
   .meta({ id: 'Work' });
 export type Work = z.infer<typeof Work>;
@@ -309,6 +349,7 @@ export const CurrentRide = z
     ride: Ride.nullable().describe('The present one, or the last one for ten minutes after its end.'),
     discount: Money.optional().describe('What is taken off the next rides. Older servers send none.'),
     cases: Cases.optional().describe('What waits for this customer. Older servers send none.'),
+    ...Owed.partial().shape,
     suspension: z
       .object({ reason: z.string().describe('As the team wrote it.'), at: Moment })
       .meta({ id: 'CustomerSuspension' })
@@ -344,6 +385,7 @@ export const RideSummary = z
     ...Reported,
     ...Rated,
     ...Discounted,
+    ...InCash,
     helpUntil: Moment.nullish().describe(
       'Until then this person can complain about it, and a customer ask for a forgotten thing.',
     ),
@@ -368,8 +410,24 @@ export const lineIn = (geojson: { coordinates: [number, number][] }) =>
 /** With what the discount of this customer takes off: as it was told first, because the price holds like that. */
 export async function quoteFor(db: Kysely<DB>, row: QuoteRow, customerId: string): Promise<Quote> {
   const told = row.discount === null ? null : Number(row.discount);
-  const about = { customerId, rideId: row.ride_id, price: Number(row.price), told };
-  return { ...quoteShape(row), discount: await discountOn(db, about) };
+  const price = Number(row.price);
+  const about = { customerId, rideId: row.ride_id, price, told };
+  const discount = await discountOn(db, about);
+  const { rows } = await sql<{ on_ride: Cash | null; count: number }>`
+    select cash_now(${row.ride_id}) as on_ride, (select count(*)::int from ride_penalties
+      where case when ${row.ride_id}::uuid is null then customer_id = ${customerId} and state = 'open'
+        else collected_by = ${row.ride_id} end) as count`.execute(db);
+  const { on_ride: onRide = null, count = 0 } = rows[0] ?? {};
+  // An order collects what its price told, and a running ride what was fixed with its order.
+  const penalties = onRide ? onRide.penalties : Number(row.owed ?? 0);
+  const [waiting, used] = [onRide?.waiting ?? 0, discount?.used ?? 0];
+  const due = price + waiting - used + penalties;
+  return {
+    ...quoteShape(row),
+    discount: discount && { ...discount, cash: due },
+    cash: { price, waiting, discount: used, penalties, due },
+    ...{ penaltyCount: penalties > 0 ? count : 0, terms: row.terms },
+  };
 }
 const quoteShape = (row: QuoteRow): Quote => ({
   id: row.id,
@@ -424,7 +482,7 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
       (eb) =>
         eb
           .selectFrom('ride_prices as p')
-          .select(['p.price'])
+          .select(['p.price', 'p.waiting'])
           .whereRef('p.ride_id', '=', 'r.id')
           .orderBy('p.id', 'desc')
           .limit(1)
@@ -450,6 +508,7 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
     .select(['r.from_name', 'r.to_name', 'r.state_since', 'r.search_ends_at', 'r.start_code', 'r.question'])
     .select(['r.stop_reason', 'r.is_stop_disputed', 'r.received', 'r.ended_by', 'r.arrival_seconds'])
     .select(['r.customer_id', 'r.captain_id', 'c.first_name as customer_name', 'p.price'])
+    .select('p.waiting as waited')
     .select([
       'q.id as quote_id',
       'q.metres_inside',
@@ -483,7 +542,8 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
       sql<number>`(select count(*)::int from rides d where d.customer_id = r.customer_id and d.state = 'completed')`.as(
         'customer_rides',
       ),
-      sql<number>`setting_at('noShowMinutes')::int`.as('no_show_minutes'),
+      sql<number>`coalesce((select free_minutes from ride_quotes where id = r.quote_id),
+        setting_at('noShowMinutes')::int)`.as('no_show_minutes'),
       WAITING_SINCE(sql.ref('r.id')).as('waiting_since'),
       sql<string | null>`(select kind from ride_events
         where ride_id = r.id and kind in ('in_his_car', 'not_in_his_car') limit 1)`.as('said_about_car'),
@@ -506,6 +566,14 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
         rateUntil(side).as('rate_until'),
         discountOf(side).as('discount'),
       ] as const),
+      ...([
+        cashOf.as('cash'),
+        penaltyCountOf.as('penalty_count'),
+        termsOf.as('terms'),
+        promisedOf.as('promised_at'),
+        waitingOf.as('waiting'),
+        endingOf(side).as('ending'),
+      ] as const),
       averageOf('r.captain_id').as('captain_rating'),
       averageOf('r.customer_id').as('customer_rating'),
     ]);
@@ -524,7 +592,9 @@ function both(row: Row, side: Side) {
     from: named(row.from, row.from_name),
     to: named(row.to, row.to_name),
     note: row.note,
-    ...{ price, discount: row.discount },
+    ...{ price, discount: row.discount, cash: row.cash, penaltyCount: row.penalty_count },
+    ...{ terms: row.terms, promisedAt: row.promised_at?.toISOString() ?? null },
+    ...{ waiting: row.waiting, ending: row.ending },
     metres: row.metres_inside + row.metres_outside,
     minutes: minutesOf(row.seconds),
     createdAt: row.created_at.toISOString(),
@@ -547,13 +617,15 @@ export const startCodeOf = (secrets: Secrets, { id, start_code }: Pick<Row, 'id'
 export const shareUrlOf = (secrets: Secrets, rideId: string, token: Buffer): string =>
   new URL(`/r/${secrets.decrypt(token, rideId, 'share')}`, requiredSetting('CUSTOMER_WEB_URL')).href;
 
-function forCustomer(row: Row, secrets: Secrets): Ride {
+type CustomerRow = Row & { cancelling: Ride['cancelling'] };
+function forCustomer(row: CustomerRow, secrets: Secrets): Ride {
   const isOn = (DRIVEN as string[]).includes(row.state);
   return {
     ...both(row, 'customer'),
     now: row.now.toISOString(),
     quoteId: row.quote_id,
     searchEndsAt: row.state === 'searching' ? row.search_ends_at.toISOString() : null,
+    cancelling: row.cancelling,
     captain:
       row.captain_id === null
         ? null
@@ -588,7 +660,11 @@ const forCaptain = (row: Row): CaptainRide => ({
   customer: { firstName: row.customer_name, rides: row.customer_rides, rating: row.customer_rating },
   line: lineIn(row.line),
   turns: row.turns as unknown as Turn[],
-  priceAlong: row.price_along as unknown as CaptainRide['priceAlong'],
+  // With the waiting, like every other price of this ride.
+  priceAlong: (row.price_along as unknown as NonNullable<CaptainRide['priceAlong']>).map((point) => ({
+    ...{ longitude: point.longitude, latitude: point.latitude },
+    price: point.price + Number(row.waited),
+  })),
   toPickup:
     row.state === 'accepted'
       ? {
@@ -611,6 +687,7 @@ const forCaptain = (row: Row): CaptainRide => ({
 
 export async function rideForCustomer(db: Kysely<DB>, secrets: Secrets, id: string, customerId: string) {
   const row = await rideRows(db, 'customer')
+    .select(cancellingOf.as('cancelling'))
     .where('r.id', '=', id)
     .where('r.customer_id', '=', customerId)
     .executeTakeFirst();
@@ -629,6 +706,7 @@ export async function rideForCaptain(db: Kysely<DB>, id: string, captainId: stri
 /** The latest ride of somebody, while it is on or has just ended. */
 const latest = (db: Kysely<DB>, whose: 'r.customer_id' | 'r.captain_id', id: string) =>
   rideRows(db, whose === 'r.customer_id' ? 'customer' : 'captain')
+    .select(cancellingOf.as('cancelling'))
     .where(whose, '=', id)
     .where(
       sql<boolean>`(r.ended_by is null or r.id in (
@@ -658,6 +736,7 @@ export async function currentRide(
     ride: row ? forCustomer(row, secrets) : null,
     discount: Number(discount),
     cases: await casesFor(db, 'customer', customerId),
+    ...(await owedBy(db, customerId)),
     ...(reason && at && { suspension: { reason, at: at.toISOString() } }),
   };
 }
@@ -693,6 +772,8 @@ export async function listRides(
       rateUntil(side).as('rate_until'),
       ...([
         discountOf(side).as('discount'),
+        cashOf.as('cash'),
+        penaltyCountOf.as('penalty_count'),
         helpUntil.as('help_until'),
         complaintBy(side).as('complaint'),
         lostItemFor(side).as('lost_item'),
@@ -738,6 +819,7 @@ export async function listRides(
         : { commission: null }),
       ...{ myRating: row.my_rating, rateUntil: row.rate_until?.toISOString() ?? null },
       ...{ discount: row.discount, complaint: row.complaint, lostItem: row.lost_item },
+      ...{ cash: row.cash, penaltyCount: row.penalty_count },
       helpUntil: row.help_until?.toISOString() ?? null,
     })),
   };
@@ -789,6 +871,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           t.terms_id, o.room_day, o.room_month)
         from ride_quotes t where t.id = r.quote_id and o.day is not null)`.as('commission'),
       discountOf('captain').as('discount'),
+      ...([cashOf.as('cash'), penaltyCountOf.as('penalty_count')] as const),
     ])
     .where('o.captain_id', '=', captainId)
     .orderBy('o.sent_at', 'desc')
@@ -811,6 +894,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
   const account = await accountOf(db, captainId);
   const money = await captainMoneyOf(db, captainId);
   const cases = await casesFor(db, 'captain', captainId);
+  const penalties = await penaltiesFor(db, 'captain', captainId);
   const isOnRide = ride !== undefined && !hasEnded(ride.state);
   return {
     ...{ ...account, ...(isOnRide && { suspension: null }) },
@@ -838,6 +922,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
             rating: offer.customer_rating,
           },
           ...{ commission: offer.commission, discount: offer.discount },
+          ...{ cash: offer.cash, penaltyCount: offer.penalty_count },
         }
       : null,
     lastOffer:
@@ -846,6 +931,6 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
         ? { id: offer.id, answer: ANSWER[offer.answer ?? 'missed'] ?? (offer.answer as 'taken') }
         : null,
     ride: ride ? forCaptain(ride) : null,
-    ...{ money, cases },
+    ...{ money, cases, penalties },
   };
 }

@@ -7,7 +7,8 @@ enum BalanceLineKindValue {
   correction("correction"),
   payout("payout"),
   refund("refund"),
-  discount("discount");
+  discount("discount"),
+  penalty("penalty");
 
   const BalanceLineKindValue(this.value);
   final String value;
@@ -28,6 +29,7 @@ sealed class BalanceLineKind {
   static const payout = BalanceLineKindKnown(BalanceLineKindValue.payout);
   static const refund = BalanceLineKindKnown(BalanceLineKindValue.refund);
   static const discount = BalanceLineKindKnown(BalanceLineKindValue.discount);
+  static const penalty = BalanceLineKindKnown(BalanceLineKindValue.penalty);
   factory BalanceLineKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "BalanceLineKind");

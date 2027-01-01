@@ -22,6 +22,9 @@ class Deletion {
     /// Of a captain: it stays in our books, without a name.
     required this.debt,
 
+    /// Of a captain: what customers still owe. It is lost with the account.
+    required this.penalties,
+
     /// The number then stays suspended for a year.
     required this.isSuspended,
     this.additionalProperties = const {},
@@ -40,6 +43,7 @@ class Deletion {
       rest: _readJsonInteger(json["rest"]),
       gifts: _readJsonInteger(json["gifts"]),
       debt: _readJsonInteger(json["debt"]),
+      penalties: _readJsonInteger(json["penalties"]),
       isSuspended: json["isSuspended"] as bool,
       additionalProperties: {
         for (final entry in json.entries)
@@ -66,6 +70,9 @@ class Deletion {
   /// Of a captain: it stays in our books, without a name.
   final int debt;
 
+  /// Of a captain: what customers still owe. It is lost with the account.
+  final int penalties;
+
   /// The number then stays suspended for a year.
   final bool isSuspended;
 
@@ -76,6 +83,7 @@ class Deletion {
     "rest",
     "gifts",
     "debt",
+    "penalties",
     "isSuspended",
   };
 
@@ -90,6 +98,7 @@ class Deletion {
     "rest": this.rest,
     "gifts": this.gifts,
     "debt": this.debt,
+    "penalties": this.penalties,
     "isSuspended": this.isSuspended,
   };
 }

@@ -519,12 +519,43 @@ export interface NonPaymentReports {
   words: string | null;
 }
 
+export interface OrderAllowances {
+  customer_id: string;
+  ended_at: Timestamp | null;
+  ended_by: string | null;
+  ended_why: string | null;
+  given_at: Generated<Timestamp>;
+  given_by: string;
+  id: Generated<string>;
+  reason: string;
+  used_by: string | null;
+}
+
 export interface PassedOn {
   captain_id: string;
   id: Generated<string>;
   made_at: Generated<Timestamp>;
   ride_id: string;
   staff_id: string;
+  words: string;
+}
+
+export interface PenaltyObjections {
+  answer: string | null;
+  answer_until: Timestamp | null;
+  answered_at: Timestamp | null;
+  asked_at: Timestamp | null;
+  asked_by: string | null;
+  captain_id: string;
+  closed_at: Timestamp | null;
+  customer_id: string;
+  decided_by: string | null;
+  decision: string | null;
+  due_at: Generated<Timestamp>;
+  made_at: Generated<Timestamp>;
+  number: Generated<Int8>;
+  penalty_id: string;
+  reason: string | null;
   words: string;
 }
 
@@ -634,12 +665,35 @@ export interface RideOffers {
   withdrew: Generated<boolean>;
 }
 
+export interface RidePenalties {
+  accepted_at: Timestamp;
+  amount: Int8;
+  arrived_at: Timestamp | null;
+  captain_id: string;
+  captain_read_at: Timestamp | null;
+  closed_at: Timestamp | null;
+  collected_by: string | null;
+  customer_id: string;
+  customer_read_at: Timestamp | null;
+  id: Generated<string>;
+  made_at: Generated<Timestamp>;
+  metres: number | null;
+  promised_at: Timestamp;
+  reason: string | null;
+  ride_id: string;
+  state: Generated<string>;
+  waived_by: string | null;
+  why: string;
+}
+
 export interface RidePrices {
   created_at: Generated<Timestamp>;
   id: Generated<Int8>;
   price: Int8;
   quote_id: string | null;
   ride_id: string;
+  seconds: number | null;
+  waiting: Generated<Int8>;
   why: string;
 }
 
@@ -655,6 +709,7 @@ export interface RideQuotes {
   driven_outside: Generated<number>;
   driven_seconds: Generated<number>;
   ends_at: Timestamp;
+  free_minutes: number | null;
   from_name: string | null;
   from_place: string;
   id: Generated<string>;
@@ -666,6 +721,8 @@ export interface RideQuotes {
   minimum: Int8;
   minute: Int8;
   opening: Int8;
+  owed: Int8 | null;
+  penalty: Int8 | null;
   period_id: string;
   price: Int8;
   price_along: Json;
@@ -678,6 +735,8 @@ export interface RideQuotes {
   to_place: string;
   turns: Json;
   vehicle_type: string;
+  waiting_minutes: number | null;
+  waiting_price: Int8 | null;
 }
 
 export interface Rides {
@@ -1016,7 +1075,9 @@ export interface DB {
   lost_items: LostItems;
   messages: Messages;
   non_payment_reports: NonPaymentReports;
+  order_allowances: OrderAllowances;
   passed_on: PassedOn;
+  penalty_objections: PenaltyObjections;
   phone_marks: PhoneMarks;
   phone_requests: PhoneRequests;
   phone_sessions: PhoneSessions;
@@ -1027,6 +1088,7 @@ export interface DB {
   ride_discounts: RideDiscounts;
   ride_events: RideEvents;
   ride_offers: RideOffers;
+  ride_penalties: RidePenalties;
   ride_prices: RidePrices;
   ride_quotes: RideQuotes;
   ride_track: RideTrack;

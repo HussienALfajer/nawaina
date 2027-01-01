@@ -59,14 +59,31 @@ const LostRow = z
     callAt: Moment,
   })
   .meta({ id: 'LostItemRow' });
+const ObjectionRow = z
+  .object({
+    id: z.uuid().describe('Of the penalty.'),
+    number: z.string().describe('Such as T-31.'),
+    amount: Money,
+    name: z.string().describe('The first name of the customer.'),
+    ride: z.string(),
+    state: z.enum(['open', 'closed']),
+    madeAt: Moment,
+    answerBy: Moment,
+    isLate: z.boolean(),
+    closedAt: Moment.nullable(),
+  })
+  .meta({ id: 'ObjectionRow' });
 const Complaints = z
   .object({
     now: Moment,
     waiting: z
       .int()
-      .describe('Complaints without an answer, and forgotten things that the team has to look at.'),
+      .describe(
+        'Complaints and objections without an answer, and forgotten things that the team has to look at.',
+      ),
     complaints: z.array(Row).describe('Without an answer first, the ones that are due soonest on top.'),
     lostItems: z.array(LostRow).describe('Without an end first, those to call about on top.'),
+    objections: z.array(ObjectionRow).describe('To a penalty, in the order of the complaints.'),
   })
   .meta({ id: 'Complaints' });
 type Complaints = z.infer<typeof Complaints>;
@@ -501,25 +518,45 @@ async function listCases(db: Kysely<DB>): Promise<Complaints> {
     .innerJoin('captains as k', 'k.id', 'x.captain_id')
     .select(['x.id', 'x.words', 'x.asked_at', 'x.call_at', 'r.number as ride', lostState.as('state')])
     .select(['c.first_name as customer', 'k.first_name as captain']);
+  const objections = db
+    .selectFrom('penalty_objections as x')
+    .innerJoin('ride_penalties as p', 'p.id', 'x.penalty_id')
+    .innerJoin('rides as r', 'r.id', 'p.ride_id')
+    .innerJoin('customers as c', 'c.id', 'x.customer_id')
+    .select(['p.id', 'x.number', 'p.amount', 'c.first_name', 'r.number as ride', 'x.made_at', 'x.due_at'])
+    .select([
+      // One that lapsed with an account has no decision.
+      sql<Date | null>`coalesce(x.closed_at, p.closed_at)`.as('closed_at'),
+      sql<boolean>`p.state = 'objected' and x.due_at <= clock_timestamp()`.as('is_late'),
+    ]);
   const hasEnded = sql<boolean>`(x.returned_at is not null or not coalesce(x.is_found, true))`;
-  const [open, closed, waiting, ended, { rows }] = await Promise.all([
+  const [open, closed, waiting, ended, looked, decided, { rows }] = await Promise.all([
     complaints.where('x.closed_at', 'is', null).orderBy('x.due_at').execute(),
     complaints.where('x.closed_at', 'is not', null).orderBy('x.closed_at', 'desc').limit(RECENT).execute(),
     items.where(sql<boolean>`not ${hasEnded}`).orderBy('x.call_at').execute(),
     items.where(hasEnded).orderBy('x.asked_at', 'desc').limit(RECENT).execute(),
+    objections.where('p.state', '=', 'objected').orderBy('x.due_at').execute(),
+    objections.where('p.state', '<>', 'objected').orderBy('x.made_at', 'desc').limit(RECENT).execute(),
     sql<{ now: Date }>`select clock_timestamp() as now`.execute(db),
   ]);
   // Somebody may have closed one between the two questions.
   const all = [...open, ...closed.filter(({ id }) => !open.some((row) => row.id === id))];
+  const said = [...looked, ...decided.filter(({ id }) => !looked.some((row) => row.id === id))];
   const things = [...waiting, ...ended.filter(({ id }) => !waiting.some((row) => row.id === id))];
   return {
     now: (rows[0]?.now ?? new Date()).toISOString(),
-    waiting: open.length + waiting.filter(({ state }) => state !== 'asked').length,
+    waiting: open.length + looked.length + waiting.filter(({ state }) => state !== 'asked').length,
     complaints: all.map((row) => ({
       ...{ id: row.id, number: `S-${row.number}`, side: row.side as 'customer', kind: row.kind as 'other' },
       ...{ name: row[row.side as 'customer'], ride: numberOf(row.ride), state: row.state },
       ...{ madeAt: row.made_at.toISOString(), answerBy: row.due_at.toISOString() },
       ...{ isLate: row.is_late, closedAt: iso(row.closed_at) },
+    })),
+    objections: said.map((row) => ({
+      ...{ id: row.id, number: `T-${row.number}`, amount: toAmount(row.amount), name: row.first_name },
+      ...{ ride: numberOf(row.ride), state: row.closed_at ? ('closed' as const) : ('open' as const) },
+      ...{ madeAt: row.made_at.toISOString(), answerBy: row.due_at.toISOString(), isLate: row.is_late },
+      closedAt: iso(row.closed_at),
     })),
     lostItems: things.map((row) => ({
       ...{ id: row.id, words: row.words, state: row.state, customer: row.customer, captain: row.captain },

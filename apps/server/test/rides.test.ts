@@ -314,20 +314,15 @@ test('RIDE-28 a wrong code and the end arrive together: both are told, and the c
   expect(started).toMatchObject({ state: 'in_progress', wrongCode: 'asked' });
   expect(JSON.stringify(started)).not.toContain(`"${code}"`);
   good(await act(nawaina, captain, id, 'finish', { ago: 10 * MINUTE, place: THERE, received: price }));
-  expect(good(await rideOf(nawaina, customer, id))).toMatchObject({
-    state: 'completed',
-    question: 'in_his_car',
-  });
+  // The captain had waited for ten minutes, and five of them cost 20 (RIDE-22).
+  const ended = { state: 'completed', price: price + 20_00 };
+  expect(good(await rideOf(nawaina, customer, id))).toMatchObject({ ...ended, question: 'in_his_car' });
 
   good(await answerOf(nawaina, customer, id, { question: 'in_his_car', answer: 'no' }));
   const { ride: theirs } = good(await workOf(nawaina, captain)) as { ride: Json };
   expect(theirs.wrongCode).toBe('not_in_his_car');
   // A ride that has ended stays as it ended. The staff see what the customer said.
-  expect(good(await rideOf(nawaina, customer, id))).toMatchObject({
-    state: 'completed',
-    question: null,
-    price,
-  });
+  expect(good(await rideOf(nawaina, customer, id))).toMatchObject({ ...ended, question: null });
   expect(await marksOf(nawaina, id)).toEqual(['code_wrong_offline', 'not_in_his_car']);
   expect((await eventsOf(nawaina, id)).at(-1)).toMatchObject({ kind: 'not_in_his_car', to: null });
 });

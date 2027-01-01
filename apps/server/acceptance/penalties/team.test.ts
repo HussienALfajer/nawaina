@@ -4,12 +4,14 @@ import { office } from '@nawaina/test-environment/captains';
 import {
   acceptedFrom,
   allow,
+  askCaptain,
   cancelFor,
   cancelledLate,
   decidePenalty,
   disallow,
   driven,
   object,
+  objectionsAt,
   owedBy,
   penaltiesAt,
   rideAt,
@@ -32,7 +34,7 @@ import {
   setAtWork,
 } from '@nawaina/test-environment/rides';
 import { customerAt } from '@nawaina/test-environment/signals';
-import { openAccount } from '@nawaina/test-environment/staff';
+import { openAccount, send } from '@nawaina/test-environment/staff';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type Penalties, startPenalties } from './world.ts';
 
@@ -249,6 +251,42 @@ test('AC-14 a ride that has started, and one that is over, are not cancelled for
   const { id } = await orderNow(nawaina, two.customer);
   good(await cancelFor(nawaina, support, id));
   expect(await rideFor(nawaina, two.customer, id)).toMatchObject({ state: 'cancelled' });
+});
+
+test('AC-14 the page of the log says it in words: which ride, which objection, how much and why', async () => {
+  const { nawaina, support, owner, both } = world;
+  const two = await both();
+  const first = await cancelledLate(nawaina, two);
+  good(await waive(nawaina, support, two.customer, first.id, 'ظرف طارئ'));
+  const second = await cancelledLate(nawaina, two);
+  good(await object(nawaina, two.customer, second.id));
+  good(await askCaptain(nawaina, support, second.id));
+  good(await decidePenalty(nawaina, support, second.id, 'keep', 'كان في الطريق وفي موعده'));
+  const id = await atTheDoor(two);
+  await letTimePass(nawaina, id, 3 * MINUTE);
+  good(await cancelFor(nawaina, support, id, { minutesAgo: 2, reason: 'غيّر رأيه' }));
+  const answer = await send(nawaina, 'GET', `admin/log?kind=people&who=${support.id}`, {
+    cookie: owner.cookie,
+  });
+  const { lines } = (await answer.json()) as { lines: Record<string, unknown>[] };
+  const { number } = (await objectionsAt(nawaina, support)).find((row) => row.id === second.id) ?? {};
+  const ride = good(await office(nawaina, support, 'GET', `rides/${id}`));
+  expect(lines.slice(0, 4)).toMatchObject([
+    { action: 'ride_cancelled', ride: ride.number, amount: 0, minutesAgo: 2, reason: 'غيّر رأيه' },
+    {
+      action: 'penalty_kept',
+      objection: number,
+      ride: second.ride.number,
+      reason: 'كان في الطريق وفي موعده',
+    },
+    { action: 'penalty_asked', objection: number, ride: second.ride.number },
+    { action: 'penalty_waived', ride: first.ride.number, reason: 'ظرف طارئ' },
+  ]);
+  // And the page of the ride does not say that the customer did it.
+  expect(ride.events).toContainEqual(expect.objectContaining({ kind: 'cancelled_by_team' }));
+  expect(ride.penalty).toBeNull();
+  const late = good(await office(nawaina, support, 'GET', `rides/${second.ride.id}`));
+  expect(late.penalty).toMatchObject({ id: second.id, customerId: two.customer.id, hasObjection: true });
 });
 
 test('AC-14 without the permission each is refused, also from outside the page', async () => {

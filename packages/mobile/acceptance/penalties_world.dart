@@ -385,11 +385,13 @@ class CustomerPenalties extends CustomerCases with Penalties {
 class CaptainPenalties extends CaptainCases with Penalties {
   CaptainPenalties({super.balance = 312_00});
 
-  /// What the customer of the next order owes other captains.
+  /// What the customer of the next order owes other captains, and what they owe this one.
   int others = 0;
+  int own = 0;
   bool isSure = true;
   int calls = 0;
   int _collected = 0;
+  int _ofThemOwn = 0;
   int _waited = 0;
   DateTime? _arrived;
   DateTime? _promised;
@@ -408,8 +410,8 @@ class CaptainPenalties extends CaptainCases with Penalties {
   Json? get offer => switch (super.offer) {
     final one? => {
       ...one,
-      'cash': cash(price: one['price'] as int, has: gift, collected: others),
-      ...{'penaltyCount': others == 0 ? 0 : 1, 'terms': terms},
+      'cash': cash(price: one['price'] as int, has: gift, collected: others + own),
+      ...{'penaltyCount': others + own == 0 ? 0 : 1, 'ownPenalties': own},
     },
     _ => null,
   };
@@ -434,13 +436,16 @@ class CaptainPenalties extends CaptainCases with Penalties {
             for (final point in along.cast<Json>()) {...point, 'price': (point['price'] as int) + waiting},
           ],
       },
-      'cash': cash(
-        price: price,
-        waiting: waiting,
-        has: (its['discount'] as Json?)?['fixed'] as int? ?? 0,
-        collected: _collected,
-      ),
-      ...{'penaltyCount': _collected == 0 ? 0 : 1, 'terms': terms},
+      // A car that broke down costs nothing, and neither does a ride that nobody drove.
+      'cash': state == 'cancelled' || state == 'no_show'
+          ? {...cash(price: 0), 'price': price}
+          : cash(
+              price: price,
+              waiting: waiting,
+              has: (its['discount'] as Json?)?['fixed'] as int? ?? 0,
+              collected: _collected,
+            ),
+      ...{'penaltyCount': _collected == 0 ? 0 : 1, 'ownPenalties': _ofThemOwn, 'terms': terms},
       'promisedAt': _promised == null ? null : time(_promised!),
       'waiting': _arrived == null
           ? null
@@ -457,20 +462,34 @@ class CaptainPenalties extends CaptainCases with Penalties {
 
   @override
   set ride(Json? now) {
-    if (now != null && now['state'] == 'accepted' && super.ride?['id'] != now['id']) {
+    if (now == null) {
+      super.ride = null;
+      return;
+    }
+    if (now['state'] == 'accepted' && super.ride?['id'] != now['id']) {
       _arrived = null;
       _ending = null;
       _waited = 0;
-      _collected = others;
+      _collected = others + own;
+      _ofThemOwn = own;
       _promised = moment.add(const Duration(minutes: 4));
     }
-    // What this getter added is not kept a second time.
-    super.ride = now == null
-        ? null
-        : ({...now}..removeWhere(
-            (key, _) =>
-                const {'cash', 'penaltyCount', 'terms', 'promisedAt', 'waiting', 'ending'}.contains(key),
-          ));
+    // What the getter above adds is not kept a second time. Since the start every price holds the waiting.
+    final has = super.ride?['state'] == 'in_progress' && now['state'] != 'cancelled' ? _waited : 0;
+    super.ride = {
+      for (final MapEntry(:key, :value) in now.entries)
+        if (!const {
+          ...{'cash', 'penaltyCount', 'ownPenalties', 'terms', 'promisedAt', 'waiting', 'ending'},
+        }.contains(key))
+          key: switch (key) {
+            'price' => (value as int) - has,
+            'priceAlong' when value != null && has > 0 => [
+              for (final point in (value as List<dynamic>).cast<Json>())
+                {...point, 'price': (point['price'] as int) - has},
+            ],
+            _ => value,
+          },
+    };
   }
 
   bool get isLate => _arrived != null && _arrived!.difference(_promised!) > const Duration(minutes: 5);
@@ -487,7 +506,36 @@ class CaptainPenalties extends CaptainCases with Penalties {
         'penalty': isPaid ? owe(why: 'no_show') : null,
       };
     }
+    if (state == 'completed') _pays((what['receipt'] as Json)['received'] as int);
     super.change(what);
+  }
+
+  /// What is paid of the penalties goes on to the captain who was let down. What is not, this ride did not collect.
+  void _pays(int received) {
+    final due = (ride!['cash'] as Json)['due'] as int;
+    if (received < due) _collected = _ofThemOwn = 0;
+    final moved = _collected - _ofThemOwn;
+    final its = ride!;
+    _paid[its['id'] as String] = {
+      for (final part in const ['price', 'cash', 'penaltyCount', 'ownPenalties']) part: its[part],
+    };
+    if (moved == 0) return;
+    balance -= moved;
+    addLine('penalty', -moved, ride: its['number'] as String);
+  }
+
+  final _paid = <String, Json>{};
+  @override
+  List<Json> get rides => [
+    for (final one in super.rides) {...one, ...?_paid[one['id']]},
+  ];
+
+  /// Another ride of the customer has paid one that is owed to this captain.
+  void paysOff(Json one) {
+    final amount = one['amount'] as int;
+    balance += amount;
+    addLine('penalty', amount, ride: (one['ride'] as Json)['number'] as String);
+    turn(one, {'state': 'paid', 'isNews': true});
   }
 
   /// The customer cancels while this captain is on the way.

@@ -65,7 +65,12 @@ class EndedPage extends StatelessWidget {
           StubPaper(title: stubTitle, text: stubText, sum: sum, children: [Minutes(rows)])
         else
           Lands(child: BlankTicket(children: [Minutes(rows)])),
-        if (say case final say?) part(Say(say)),
+        // Below the paper, so it comes when that lies there and not through it.
+        if (say case final say?)
+          Arriving(
+            after: waitOf(context) + LookMotion.ticketLands ~/ 2,
+            builder: (context, part) => part(Say(say)),
+          ),
       ],
     ),
   );

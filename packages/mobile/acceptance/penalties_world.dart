@@ -224,6 +224,7 @@ class CustomerPenalties extends CustomerCases with Penalties {
       .map((step) => DateTime.parse(step['at'] as String))
       .lastOrNull;
   DateTime? _promised;
+  DateTime get promised => _promised!;
   int _waited = 0;
 
   @override

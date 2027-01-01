@@ -118,10 +118,7 @@ void main() {
       await orders(tester, world);
       await passes(tester, world, const Duration(minutes: 9, seconds: 5));
       expect(screen(tester), contains('تأخر أحمد عن موعده'));
-      expect(
-        screen(tester),
-        contains('كان موعده ${inSyria(world.moment.subtract(const Duration(minutes: 5)))}'),
-      );
+      expect(screen(tester), contains('كان موعده ${inSyria(world.promised)}'));
       expect(screen(tester), contains('الإلغاء مجاني لأنه تأخر'));
       await press(tester, 'ألغِ الرحلة');
       expect(screen(tester), contains('تأخر أحمد عن موعده، فلا تدفع شيئًا.'));

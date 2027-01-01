@@ -44,7 +44,10 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | فترة التعرفة | tariff period | `tariffPeriod` | A part of the day, or of one date, with its own amounts in a tariff |
 | الطريق المقطوع | driven part | `drivenPart` | The best route from the pickup point to where the car is now. A detour does not lengthen it |
 | الانتظار | waiting | `waiting` | Time after actual arrival, free at first, then charged |
-| الغرامة | penalty | `penalty` | An amount recorded on the customer's next ride (F013) |
+| الغرامة، «تعويض الكابتن» | penalty | `penalty` | An amount recorded on the customer's next ride, for the captain who was let down (F013, MON-21). Screens say «تعويض» |
+| السعر المعلن | published price | `publishedPrice` | The price of a whole car between Azaz and one named point in Aleppo (RIDE-7). Not «الخط», which belongs to coaches |
+| باب | door | `door` | A named entrance of a big landmark (RIDE-44) |
+| طلب بالهاتف | phone order | `channel: 'phone'` | A ride that a phone agent entered for a caller (RIDE-8) |
 
 ## Safety and trust
 

@@ -27,8 +27,10 @@ The states and transitions are **A** (D-055). Who may make each one, and when, i
 | RIDE-4 | A | In the basic stage a ride has at most one added stop (F085) |
 | RIDE-5 | A | Price = opening amount + rate per km inside the city + a higher rate per km outside it + rate per expected minute, at least the minimum fare, rounded to the nearest 10 SYP. The border of the city is drawn by the owner, and a route that crosses it is charged part by part (D-042). The route estimate behind it is kept with the ride. The values are open (Q-11) |
 | RIDE-6 | A | The customer chooses a yellow taxi or a licensed private car (F004), subject to LAW-1 and LAW-2 |
-| RIDE-7 | A | Azaz–Aleppo is sold as a whole car at a published price, with named pickup points such as Bab al-Salama and Aleppo airport (F005) |
-| RIDE-8 | A | A phone order is entered by an agent into the same system and becomes an ordinary ride, marked with its channel (F015, F076) |
+| RIDE-7 | A | Azaz–Aleppo is sold as a whole car at a published price, with named pickup points such as Bab al-Salama and Aleppo airport (F005). A door costs as much as the nearest named point plus a published price per further kilometre, never less (D-090). The way back is sold too (D-091) |
+| RIDE-8 | A | A phone order is entered by an agent into the same system and becomes an ordinary ride, marked with its channel (F015, F076). The same rules apply to it; the agent reads them out before sending the order (D-092) |
+| RIDE-43 | A | Whoever wants to ride from Aleppo and has no captain near reads it before ordering, with a way to call us (D-091) |
+| RIDE-44 | A | A place has one point, which the owner can move, and a big place has doors with names. The customer chooses a door and the captain reads its name (F080, D-094) |
 
 ## Finding a captain
 
@@ -51,7 +53,7 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | --- | --- | --- |
 | RIDE-20 | A | Before pickup the customer sees the captain's name, photo, vehicle type, plate and rating (F006) |
 | RIDE-21 | A | The ride starts only with the customer's four-digit code (F008). For a phone order the agent reads the code to the caller. After five wrong codes it dies and the customer sees a new one (D-053) |
-| RIDE-22 | A | The waiting timer starts when the captain is actually at the pickup point, by location, not by pressing a button from afar. Free minutes come first, then the published rate (F042) |
+| RIDE-22 | A | The waiting timer starts when the captain is actually at the pickup point, by location, not by pressing a button from afar. Free minutes come first, at first 5, then the published rate, which both see rising, for at most 15 minutes (F042, D-088) |
 | RIDE-23 | A | Tracking resumes by itself after a network drop (F007) |
 | RIDE-24 | A | A ride can be followed from a link without the app (F009) |
 | RIDE-27 | A | On arrival the link loses map, captain and plate, and says for two hours who arrived and when. Then it opens nothing (D-078) |
@@ -65,13 +67,14 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 
 | ID | Status | Rule |
 | --- | --- | --- |
-| RIDE-30 | A | The screen says when cancelling is free and when a penalty applies, before the customer confirms (F013) |
-| RIDE-31 | A | A penalty is recorded on the customer's next ride (F013). Its amount, the free period, whether `no_show` causes it and who receives it are open (Q-12) |
+| RIDE-30 | A | The screen says when cancelling is free and when a penalty applies, before the customer confirms (F013). It is free until some minutes after the acceptance, at first 2, and later too when the captain is much later than promised (D-087) |
+| RIDE-31 | A | A penalty is recorded on the customer's next ride (F013). A late cancellation and `no_show` cause the same one: the opening amount of the tariff, or an amount of its own for a ride between Azaz and Aleppo. It goes whole to the captain who was let down (D-087, D-089, MON-21) |
 | RIDE-32 | A | Customer and captain rate each other after the ride (F016) |
 | RIDE-33 | A | A complaint belongs to one ride and has a follow-up number. Support sees the route, the chat and the amount on one page (F016, F079) |
 | RIDE-34 | A | A captain may refuse a dangerous area without penalty (F046) |
 | RIDE-35 | A | Customer and captain call and write to each other inside the app (F011) |
-| RIDE-36 | A | Neither sees the other's number, and contact closes some time after the ride (D-052). A customer who ordered by phone has no app: how the captain reaches them is part of Q-21 |
+| RIDE-36 | A | Neither sees the other's number, and contact closes some time after the ride (D-052). For a customer who ordered by phone the phone agent stands between the two (D-092) |
 | RIDE-38 | A | Whoever paid more than the locked price gets the difference as a discount on the next ride, from the balance of the captain at fault (D-075, MON-20) |
 | RIDE-40 | A | When a call in the app cannot reach the other one, the team connects them by ordinary phone. Calls are never recorded. The chat of a ride is erased after 30 days, or 90 days after a complaint on it was closed (D-077) |
 | RIDE-41 | A | An account cannot be deleted during a ride or with an open complaint, nor within 24 hours after a ride that a captain had accepted (D-086). Rides and ledger stay without the name (D-079) |
+| RIDE-42 | A | A customer can object to a penalty. It is not collected until a person has decided (D-089). After some unpaid ones, at first 3, they cannot order until they have talked to the team, who may waive a penalty with a written reason (D-092, D-093) |

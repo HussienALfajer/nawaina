@@ -35,6 +35,11 @@ const START = {
   signInCodeMinutes: 5,
   signInCodeTries: 5,
   messagesPerNumberPerDay: 5,
+  freeCancelMinutes: 2,
+  captainLateMinutes: 5,
+  waitingMinutePrice: 500,
+  waitingMostMinutes: 15,
+  penaltiesBeforeTalk: 3,
 };
 
 test('AC-19 the settings start with the values of the spec', async () => {

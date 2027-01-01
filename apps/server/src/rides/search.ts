@@ -130,6 +130,8 @@ export class Search implements OnApplicationBootstrap, OnModuleDestroy {
       .where(sql<boolean>`not exists (select from ride_offers o where o.ride_id = r.id and o.captain_id = k.id
         and (o.search = r.search or o.withdrew))`)
       .orderBy(sql`w.place <-> r.from_place`)
+      // Two at the very same point would otherwise change places with every write to this table.
+      .orderBy('k.id', 'desc')
       .limit(MOST_CARS)
       .execute();
     const [first] = cars;

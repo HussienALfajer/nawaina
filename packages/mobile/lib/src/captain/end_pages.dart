@@ -16,9 +16,12 @@ import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../notice.dart';
 import '../once.dart';
+import '../penalties/end_page.dart';
+import '../penalties/paper.dart';
 import '../pressable.dart';
 import '../rating/rate_box.dart';
 import '../rating/rating.dart';
+import '../syrian_time.dart';
 import '../theme.dart';
 import '../ticket.dart';
 import '../writing/lost_notice.dart';
@@ -81,7 +84,7 @@ class _FinishedPageState extends State<FinishedPage> {
       const ThinLine(),
       NameAndValue(
         texts.stayedYours,
-        signed(received + (widget.ride.discount?.used ?? 0) - cutOf(its, report)),
+        signed(received - widget.ride.bill.moved + widget.ride.bill.discount - cutOf(its, report)),
         isLarge: true,
       ),
       if (its.isFree)
@@ -100,13 +103,15 @@ class _FinishedPageState extends State<FinishedPage> {
     final texts = Texts.of(context);
     final FinishedPage(:session, :ride) = widget;
     final received = ride.received ?? ride.cash;
+    final bill = ride.bill;
     final before = session.today(without: ride.id);
     final isDone = _isCounted || MediaQuery.disableAnimationsOf(context);
     final its = ride.commission;
     final report = session.reports.of(ride.json);
     final canReport = session.kept.steps.isEmpty && session.reports.canReport(ride.json);
     // What we can do about it comes before the next ride.
-    final isLess = received < ride.cash;
+    // Another captain's money that was not paid is not missing here.
+    final isLess = received < bill.forRide;
     final asksFirst = canReport && isLess;
     _canRate = _canRate || session.kept.steps.isEmpty && RateBox.isDue(ride.rateUntil, session.now);
     final sends = _canRate && _rating.stars > 0 && !ride.isRated;
@@ -188,8 +193,8 @@ class _FinishedPageState extends State<FinishedPage> {
                 PaidLessCard(
                   session: session,
                   rideId: ride.id,
-                  price: ride.cash,
-                  isWhole: ride.cash == ride.price,
+                  price: bill.forRide,
+                  isWhole: bill.forRide == bill.price,
                   received: received,
                   its: its,
                 ),
@@ -198,10 +203,13 @@ class _FinishedPageState extends State<FinishedPage> {
               child: BlankTicket(
                 children: [
                   NameAndValue(texts.to, placeText(texts, ride.to)),
-                  if (received != ride.price) NameAndValue(texts.lockedPrice, amount(ride.price)),
+                  if (received != bill.price) NameAndValue(texts.lockedPrice, amount(bill.price)),
+                  if (bill.waiting > 0) NameAndValue(texts.waitingWord, plus(bill.waiting)),
+                  if (bill.moved > 0) NameAndValue(texts.penaltyOfOther, plus(bill.moved)),
+                  if (bill.own > 0) NameAndValue(texts.ownPenalty, plus(bill.own)),
                   NameAndValue(texts.received, amount(received)),
-                  if (ride.discount case final its? when its.used > 0)
-                    NameAndValue(texts.discountToBalance, plus(its.used)),
+                  if (bill.discount > 0) NameAndValue(texts.discountToBalance, plus(bill.discount)),
+                  if (bill.moved > 0) NameAndValue(texts.weMovePenalty, minus(bill.moved)),
                   if (waits)
                     Say(texts.commissionComesLater)
                   else if (its != null)
@@ -234,7 +242,7 @@ class _FinishedPageState extends State<FinishedPage> {
                 ),
             if (report != null && !isLess)
               ReportCard(session: session, report: report, its: its)
-            else if (canReport && !isLess && ride.cash > 0)
+            else if (canReport && !isLess && bill.forRide > 0)
               Center(
                 child: UnderlinedAction(
                   texts.iReceivedOther,
@@ -244,8 +252,8 @@ class _FinishedPageState extends State<FinishedPage> {
                       context,
                       session,
                       rideId: ride.id,
-                      price: ride.cash,
-                      isWhole: ride.cash == ride.price,
+                      price: bill.forRide,
+                      isWhole: bill.forRide == bill.price,
                     ),
                   ),
                 ),
@@ -279,8 +287,8 @@ class _FinishedPageState extends State<FinishedPage> {
 };
 
 /// It ended before the destination. Every one of them says that it does not count against the captain.
-class EndedPage extends StatelessWidget {
-  const EndedPage({
+class CaptainEnded extends StatelessWidget {
+  const CaptainEnded({
     required this.session,
     required this.ride,
     required this.onGoOn,
@@ -299,6 +307,24 @@ class EndedPage extends StatelessWidget {
     final phone = session.kept.home?.supportPhone;
     final isWrong = ride.wrongCode == 'not_in_his_car';
     final isCar = ride.stopReason == 'car_broken';
+    final isNoShow = ride.stage == RideStage.noShow;
+    final notices = [
+      if (LostNotice.isDue(session.writing.ride, alsoWaiting: true))
+        LostNotice(session.writing.ride, waitsFor: ride.name),
+      if (wordOf(texts, session.said) case final said?)
+        LineComes(
+          key: ValueKey(said),
+          child: Notice(kind: NoticeKind.information, text: said),
+        ),
+    ];
+    if (!isWrong && !isCar && ride.terms != null && (isNoShow || ride.endedBy == 'customer')) {
+      return _LetDown(
+        session: session,
+        ride: ride,
+        notices: notices,
+        foot: [Button(text: texts.goOnWorking, onPress: onGoOn)],
+      );
+    }
     final (title, text) = isWrong
         ? (
             texts.weStoppedRide,
@@ -309,7 +335,7 @@ class EndedPage extends StatelessWidget {
             texts.staySafe,
             session.kept.steps.isEmpty ? texts.staySafeWhat(ride.name) : texts.staySafeOffline(ride.name),
           )
-        : ride.stage == RideStage.noShow
+        : isNoShow
         ? (texts.rideOver, texts.rideOverNoShow(texts.minutes(session.noShowMinutes), ride.name))
         : ride.endedBy == 'customer'
         ? (
@@ -356,14 +382,98 @@ class EndedPage extends StatelessWidget {
           title: title,
           text: text,
         ),
-        if (LostNotice.isDue(session.writing.ride, alsoWaiting: true))
-          LostNotice(session.writing.ride, waitsFor: ride.name),
-        if (wordOf(texts, session.said) case final said?)
-          LineComes(
-            key: ValueKey(said),
-            child: Notice(kind: NoticeKind.information, text: said),
-          ),
+        ...notices,
       ],
     );
+  }
+}
+
+/// A customer cancelled or did not come: what happened, and what comes to this captain for it, or why nothing does
+/// (RIDE-30, RIDE-41).
+class _LetDown extends StatelessWidget {
+  const _LetDown({required this.session, required this.ride, required this.notices, required this.foot});
+  final CaptainSession session;
+  final CaptainRide ride;
+  final List<Widget> notices;
+  final List<Widget> foot;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final isNoShow = ride.stage == RideStage.noShow;
+    final ending = ride.ending;
+    final penalty = ending?.penalty;
+    final why = ending?.why?.toJson();
+    return EndedPage(
+      title: isNoShow ? texts.didNotComeTitle(ride.name) : texts.nameCancelled(ride.name),
+      text: isNoShow
+          ? texts.weSawYouThere
+          : session.wasOvertaken
+          ? texts.nameCancelledBefore
+          : texts.nameCancelledWhat,
+      rows: _rows(texts, isLate: why == 'late', isPaid: penalty != null),
+      // Without internet only the server knows, and it has not said it yet.
+      stubTitle: ending == null ? null : (penalty == null ? texts.penaltyWord : texts.penaltyRecorded),
+      stubText: penalty != null
+          ? texts.notPaidYet
+          : isNoShow
+          ? texts.nothingHere
+          : switch (why) {
+              'late' => texts.noPenaltyLate,
+              'just_accepted' => texts.noPenaltyInTime,
+              'not_nearer' => texts.noPenaltyFar,
+              _ => texts.nothingHere,
+            },
+      sum: penalty?.amount ?? 0,
+      say: penalty != null
+          ? texts.comesWhenPaid(ride.name)
+          : ending == null
+          ? (session.waitsFor(ride) ? texts.penaltyWhenOnline : null)
+          : switch (why) {
+              'late' when isNoShow => texts.noPenaltyLateThere,
+              'unheard' => texts.noPenaltyUnheard,
+              'place' => texts.noPenaltyPlace,
+              _ => null,
+            },
+      notices: notices,
+      foot: foot,
+    );
+  }
+
+  List<Minute> _rows(Texts texts, {required bool isLate, required bool isPaid}) {
+    final (accepted, arrived) = (ride.since(RideStage.accepted), ride.since(RideStage.arrived));
+    final ended = ride.since(ride.stage);
+    final promised = ride.promisedAt;
+    final decides = isPaid ? MinuteKind.decides : MinuteKind.past;
+    final calls = ride.ending?.calls ?? 0;
+    int minutesFrom(DateTime start) => ended!.difference(start).inMinutes;
+    return [
+      if (accepted != null) minute(syrianTime(accepted), texts.youAccepted),
+      if (isLate && promised != null) minute(syrianTime(promised), texts.yourTimePassed, MinuteKind.decides),
+      if (arrived != null)
+        minute(
+          syrianTime(arrived),
+          ride.from.name == null ? texts.youCame : texts.youCameTo(ride.from.name!),
+        ),
+      if (ended != null)
+        minute(
+          syrianTime(ended),
+          ride.stage == RideStage.noShow && arrived != null
+              ? () {
+                  final waited = texts.minutes(minutesFrom(arrived).clamp(1, 600));
+                  return calls > 0 ? texts.youWaitedCalled(waited, calls) : texts.youWaited(waited);
+                }()
+              : ride.ending?.byTeam ?? false
+              ? texts.teamCancelledForHim(ride.name)
+              : arrived != null
+              ? texts.nameCancelledHere(ride.name)
+              : isPaid
+              ? texts.nameCancelledOnWay(ride.name)
+              : accepted != null && !isLate && minutesFrom(accepted) >= 1
+              ? texts.nameCancelledAfter(ride.name, texts.minutes(minutesFrom(accepted)))
+              : texts.nameCancelledIt(ride.name),
+          decides,
+        ),
+    ];
   }
 }

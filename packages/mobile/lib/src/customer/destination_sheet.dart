@@ -10,6 +10,7 @@ import '../field.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../noon.dart';
+import '../penalties/bill.dart';
 import '../notice.dart';
 import '../rows.dart';
 import '../sheet.dart';
@@ -195,7 +196,9 @@ class _DestinationState extends State<_Destination> {
                 ),
               ),
               Say(texts.insteadOf(amount(session.ride?.cash ?? offer.cash)), isCentred: true),
-              if (offer.discount case final its? when its.used > 0)
+              if (offer.bill.waiting > 0 || offer.bill.penalties > 0)
+                ...billOf(texts, offer.bill, hasSum: false)
+              else if (offer.discount case final its? when its.used > 0)
                 Say(texts.priceLessDiscount(amount(offer.price), amount(its.used)), isCentred: true),
             ],
           ),

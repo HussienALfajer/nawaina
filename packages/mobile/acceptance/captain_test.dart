@@ -937,7 +937,7 @@ void main() {
 
     testWidgets('AC-7 a cancelled ride stands over another page of the app', (tester) async {
       final CaptainApp(:world) = await arrived(tester);
-      await press(tester, 'الزبون لم يأتِ');
+      await press(tester, 'خالد لم يأتِ');
       world.cancel();
       await wait(tester, 1500);
       expect(shows('أكمل العمل').hitTestable(), findsOneWidget);
@@ -1006,8 +1006,8 @@ void main() {
 
     testWidgets('AC-9 no-show is possible after five minutes and is asked about', (tester) async {
       final CaptainApp(:world) = await arrived(tester);
-      await press(tester, 'الزبون لم يأتِ');
-      expect(screen(tester), contains('خالد لم يأتِ؟'));
+      await press(tester, 'خالد لم يأتِ');
+      expect(screen(tester), contains('لم يأتِ خالد؟'));
       expect(shows('لم يأتِ، أذهب'), findsNothing);
       expect(screen(tester), matches(RegExp(r'بقي 4:\d\d')));
       await wait(tester, 300000);
@@ -1179,7 +1179,7 @@ void main() {
       await look('the code');
       await typeCode(tester, '1111');
       await look('a wrong code');
-      await press(tester, 'الزبون لم يأتِ');
+      await press(tester, 'خالد لم يأتِ');
       await look('no-show');
       await press(tester, 'أنتظر');
       await typeCode(tester, world.code);

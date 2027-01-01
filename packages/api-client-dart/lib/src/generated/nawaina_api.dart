@@ -28,9 +28,11 @@ import 'exports.dart'
         MoneyClient,
         PanelCaseClient,
         PanelChatClient,
+        PanelPenaltyClient,
         PhoneAlarmClient,
         PhoneCaseClient,
         PhoneChatClient,
+        PhonePenaltyClient,
         PhoneSignInClient,
         RatingClient,
         RideAdminClient,
@@ -180,6 +182,12 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.PanelPenaltyClient panelPenalty =
+      clients.PanelPenaltyClient(
+        _client,
+        baseUrl: baseUrl,
+        prepareRequest: prepareRequest,
+      );
   late final clients.PhoneAlarmClient phoneAlarm = clients.PhoneAlarmClient(
     _client,
     baseUrl: baseUrl,
@@ -195,6 +203,12 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.PhonePenaltyClient phonePenalty =
+      clients.PhonePenaltyClient(
+        _client,
+        baseUrl: baseUrl,
+        prepareRequest: prepareRequest,
+      );
   late final clients.PhoneSignInClient phoneSignIn = clients.PhoneSignInClient(
     _client,
     baseUrl: baseUrl,

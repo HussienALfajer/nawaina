@@ -3696,6 +3696,7 @@ button.alarm-bar {
 
 .case-map > .city-map {
   block-size: 200px;
+  min-block-size: 0;
 }
 
 .bubble.quoted {
@@ -3818,4 +3819,26 @@ button.alarm-bar {
 .passed-on li {
   display: grid;
   gap: 2px;
+}
+
+/* Penalties (S-028) */
+
+.owed > li:first-child {
+  border-block-start: 0;
+}
+
+.owed > li > span:first-child {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.owed small {
+  color: var(--soft);
+}
+
+.pair.total.first {
+  padding-block-start: 0;
+  border-block-start: 0;
 }

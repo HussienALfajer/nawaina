@@ -1,5 +1,15 @@
 import { type CustomerFile, readCustomer, restoreCustomer, suspendCustomer } from '@nawaina/api-client';
-import { amount, Button, dayAndMonth, Icon, Nothing, Sheet, syrianDate, useOnline } from '@nawaina/web';
+import {
+  amount,
+  Button,
+  dayAndMonth,
+  Icon,
+  Nothing,
+  Notice,
+  Sheet,
+  syrianDate,
+  useOnline,
+} from '@nawaina/web';
 import { type ReactNode, useCallback, useState } from 'react';
 import { goTo } from './address.ts';
 import { CustomerState } from './CustomersPage.tsx';
@@ -8,6 +18,7 @@ import { LostPhone } from './LostPhone.tsx';
 import { Pair, when, whichDay } from './money.tsx';
 import type { OnePageProps } from './pages.ts';
 import { Avatar, LoadingCards, NotOpened, NotRefreshed, OfflineBar, Pill, useToast } from './parts.tsx';
+import { PenaltiesOfCustomer } from './penalties.tsx';
 import { Question } from './Question.tsx';
 import { type Failure, failureText } from './request.tsx';
 import { Text, type TextId } from './texts.ts';
@@ -28,6 +39,7 @@ export function CustomerPage({ id, person, onEnded }: OnePageProps) {
           <One
             customer={data}
             mayAnswer={person.permissions.includes('answerPeople')}
+            mayDecide={person.permissions.includes('decideComplaints')}
             {...{ again, onEnded }}
           />
         </>
@@ -66,10 +78,11 @@ const ASKS: Record<Open, { title: TextId; text: TextId; reasons: TextId[]; go: T
 type OneProps = {
   customer: CustomerFile;
   mayAnswer: boolean;
+  mayDecide: boolean;
   again: () => Promise<void>;
   onEnded: () => void;
 };
-function One({ customer, mayAnswer, again, onEnded }: OneProps) {
+function One({ customer, mayAnswer, mayDecide, again, onEnded }: OneProps) {
   const { id, name, rides, average, discount, suspension, isGone, now, conversationId } = customer;
   const [open, setOpen] = useState<Open>();
   const { say, toast } = useToast();
@@ -117,6 +130,10 @@ function One({ customer, mayAnswer, again, onEnded }: OneProps) {
               <Pill kind="warn">
                 <Text id="suspendedSince" values={{ day: whichDay(suspension.at, today) }} />
               </Pill>
+            ) : customer.mustTalk ? (
+              <Pill kind="warn">
+                <Text id="cannotOrder" />
+              </Pill>
             ) : (
               <CustomerState isSuspended={false} />
             )}
@@ -124,6 +141,11 @@ function One({ customer, mayAnswer, again, onEnded }: OneProps) {
           </>
         )}
       </div>
+      {customer.mustTalk && !isGone && (
+        <Notice kind="warning">
+          <Text id="mustTalkWhat" />
+        </Notice>
+      )}
       {suspension && (
         <div className="card roomy">
           <Pair name={<Text id="customerSuspendedBy" />}>
@@ -152,6 +174,9 @@ function One({ customer, mayAnswer, again, onEnded }: OneProps) {
           {discount > 0 ? amount(discount) : <Text id="nothing" />}
         </Pair>
       </div>
+      {(!isGone || customer.penalties.length > 0) && (
+        <PenaltiesOfCustomer {...{ customer, mayDecide, again, onEnded, say }} />
+      )}
       {!isGone && (
         <LostPhone side="customer" {...{ id, say, onEnded }}>
           {conversationId && mayAnswer && (

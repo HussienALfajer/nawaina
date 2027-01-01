@@ -220,12 +220,22 @@ const LogPage = z
           .optional()
           .describe('With number_shown, a commission given back, a complaint and a forgotten thing: N-1041.'),
         complaint: z.string().optional().describe('S-207. With everything that was done about one.'),
+        objection: z.string().optional().describe('T-31. With everything that was done about one.'),
+        minutesAgo: z
+          .int()
+          .optional()
+          .describe('With ride_cancelled: so long before, the customer had called.'),
         signal: z.string().optional().describe('G-12. With everything that was done about one.'),
         whose: z
           .string()
           .optional()
           .describe('With number_shown and alarm_number_shown: customer or captain.'),
-        amount: z.int().optional().describe('With a settlement, a payout or a correction: in minor units.'),
+        amount: z
+          .int()
+          .optional()
+          .describe(
+            'With a settlement, a payout, a correction, a penalty or a ride that was cancelled: in minor units.',
+          ),
         corrected: z
           .string()
           .optional()
@@ -348,9 +358,18 @@ function shownNumberOf(value: unknown): { ride: string; whose: string } {
   return { ride, whose };
 }
 /** Of a complaint or a forgotten thing: which one, and on which ride. */
-const CASE = /^(ride_chat|complaint|lost_item)_|^captain_warned$/;
-function caseOf({ complaint, corrected_ride: ride, is_found }: Row) {
+const CASE = /^(ride_chat|complaint|lost_item|penalty)_|^(captain_warned|ride_cancelled)$/;
+function caseOf({ complaint, objection, corrected_ride: ride, is_found, new: now }: Row) {
+  const { reason, costs, minutesAgo } = (now ?? {}) as {
+    reason?: string;
+    costs?: number;
+    minutesAgo?: number;
+  };
   return {
+    ...(objection && { objection: `T-${objection}` }),
+    ...(reason && { reason }),
+    ...(costs !== undefined && { amount: costs }),
+    ...(minutesAgo !== undefined && { minutesAgo }),
     ...(ride && { ride: numberOf(ride) }),
     ...(complaint && { complaint: `S-${complaint}` }),
     ...(is_found !== null && { isOn: is_found }),

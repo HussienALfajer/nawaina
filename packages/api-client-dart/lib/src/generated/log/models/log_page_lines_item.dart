@@ -54,13 +54,19 @@ class LogPageLinesItem {
     /// S-207. With everything that was done about one.
     this.complaint,
 
+    /// T-31. With everything that was done about one.
+    this.objection,
+
+    /// With ride_cancelled: so long before, the customer had called.
+    this.minutesAgo,
+
     /// G-12. With everything that was done about one.
     this.signal,
 
     /// With number_shown and alarm_number_shown: customer or captain.
     this.whose,
 
-    /// With a settlement, a payout or a correction: in minor units.
+    /// With a settlement, a payout, a correction, a penalty or a ride that was cancelled: in minor units.
     this.amount,
 
     /// With a correction: amount, topUp, settlement, payout, commission, refund or refundBack, as in Correction.
@@ -117,6 +123,12 @@ class LogPageLinesItem {
       ride: json.containsKey("ride") ? json["ride"] as String : null,
       complaint: json.containsKey("complaint")
           ? json["complaint"] as String
+          : null,
+      objection: json.containsKey("objection")
+          ? json["objection"] as String
+          : null,
+      minutesAgo: json.containsKey("minutesAgo")
+          ? _readJsonInteger(json["minutesAgo"])
           : null,
       signal: json.containsKey("signal") ? json["signal"] as String : null,
       whose: json.containsKey("whose") ? json["whose"] as String : null,
@@ -208,13 +220,19 @@ class LogPageLinesItem {
   /// S-207. With everything that was done about one.
   final String? complaint;
 
+  /// T-31. With everything that was done about one.
+  final String? objection;
+
+  /// With ride_cancelled: so long before, the customer had called.
+  final int? minutesAgo;
+
   /// G-12. With everything that was done about one.
   final String? signal;
 
   /// With number_shown and alarm_number_shown: customer or captain.
   final String? whose;
 
-  /// With a settlement, a payout or a correction: in minor units.
+  /// With a settlement, a payout, a correction, a penalty or a ride that was cancelled: in minor units.
   final int? amount;
 
   /// With a correction: amount, topUp, settlement, payout, commission, refund or refundBack, as in Correction.
@@ -252,6 +270,8 @@ class LogPageLinesItem {
     "reason",
     "ride",
     "complaint",
+    "objection",
+    "minutesAgo",
     "signal",
     "whose",
     "amount",
@@ -289,6 +309,8 @@ class LogPageLinesItem {
     if (this.reason != null) "reason": this.reason,
     if (this.ride != null) "ride": this.ride,
     if (this.complaint != null) "complaint": this.complaint,
+    if (this.objection != null) "objection": this.objection,
+    if (this.minutesAgo != null) "minutesAgo": this.minutesAgo,
     if (this.signal != null) "signal": this.signal,
     if (this.whose != null) "whose": this.whose,
     if (this.amount != null) "amount": this.amount,

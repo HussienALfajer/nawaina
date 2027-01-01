@@ -1333,9 +1333,6 @@ class TextsAr extends Texts {
   String get noteForCaptain => 'ملاحظة للكابتن';
 
   @override
-  String get cashFinal => 'نقدًا، سعر نهائي';
-
-  @override
   String get cashToCaptain => 'نقدًا للكابتن';
 
   @override
@@ -1584,13 +1581,6 @@ class TextsAr extends Texts {
   String cancelRideHere(String name) {
     return '$name ينتظرك عند مكان الالتقاء. الإلغاء مجاني.';
   }
-
-  @override
-  String get cancelDoesNotArrive => 'لا يصل الإلغاء الآن، والكابتن ما زال في الطريق.';
-
-  @override
-  String get cancelDoesNotArriveCall =>
-      'لا يصل الإلغاء الآن، والكابتن ما زال في الطريق. إن استعجلت فاتصل بنا.';
 
   @override
   String get yesCancelRide => 'نعم، ألغِ الرحلة';
@@ -1893,7 +1883,7 @@ class TextsAr extends Texts {
 
   @override
   String get whenPriceAnswer =>
-      'فقط إن غيّرت الوجهة في الطريق. ترى السعر الجديد وتوافق عليه قبل أن يتغيّر شيء.';
+      'إن غيّرت الوجهة في الطريق، وترى السعر الجديد وتوافق عليه قبل أن يتغيّر شيء. ويزيد قليلًا إن انتظرك الكابتن طويلًا، كما تقرأ في «متى يزيد السعر؟» قبل الطلب.';
 
   @override
   String get whatCode => 'ما رمز البدء؟';
@@ -2397,19 +2387,6 @@ class TextsAr extends Texts {
 
   @override
   String get typeAndGo => 'اكتب الرمز وانطلق. نتأكد منه حين يعود الإنترنت.';
-
-  @override
-  String get nobodyCame => 'الزبون لم يأتِ';
-
-  @override
-  String nobodyCameQuestion(String name) {
-    return '$name لم يأتِ؟';
-  }
-
-  @override
-  String nobodyCameWhat(String minutes) {
-    return 'انتظره $minutes على الأقل. بعدها تذهب ولا يؤثر هذا عليك.';
-  }
 
   @override
   String leftToWait(String time) {
@@ -5582,4 +5559,893 @@ class TextsAr extends Texts {
   String missedCall(String name, String time) {
     return 'مكالمة فائتة من $name، $time.';
   }
+
+  @override
+  String get waitingWord => 'الانتظار';
+
+  @override
+  String penaltyForCaptains(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تعويض لكباتن',
+      many: '$count تعويضًا لكباتن',
+      few: '$count تعويضات لكباتن',
+      two: 'تعويضان لكباتن',
+      one: 'تعويض لكابتن سابق',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get priceNow => 'السعر الآن';
+
+  @override
+  String dueForRide(String price) {
+    return '$price للرحلة';
+  }
+
+  @override
+  String duePenalty(String amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'عن $count تعويض لكباتن',
+      many: 'عن $count تعويضًا لكباتن',
+      few: 'عن $count تعويضات لكباتن',
+      two: 'عن تعويضين لكباتن',
+      one: 'تعويض لكابتن سابق',
+    );
+    return '، و$amount $_temp0';
+  }
+
+  @override
+  String dueDiscount(String amount) {
+    return '، ناقص خصمك $amount';
+  }
+
+  @override
+  String get whenDearer => 'متى يزيد السعر؟';
+
+  @override
+  String get ruleWaits => 'إن انتظرك الكابتن';
+
+  @override
+  String ruleWaitsWhat(String minutes, String amount, String most) {
+    return '$minutes مجانًا، ثم $amount كل دقيقتين. لا يزيد الانتظار عن $most.';
+  }
+
+  @override
+  String ruleWaitsEach(String minutes, String amount, String most) {
+    return '$minutes مجانًا، ثم $amount كل دقيقة. لا يزيد الانتظار عن $most.';
+  }
+
+  @override
+  String get ruleCancels => 'إن ألغيت متأخرًا';
+
+  @override
+  String ruleCancelsWhat(String minutes, String amount) {
+    return 'الإلغاء مجاني خلال $minutes بعد القبول. بعدها تدفع $amount للكابتن، إلا إن تأخر عن موعده أو لم يقترب منك.';
+  }
+
+  @override
+  String ruleCancelsAtOnce(String amount) {
+    return 'الإلغاء بعد القبول يكلّفك $amount للكابتن، إلا إن تأخر عن موعده أو لم يقترب منك.';
+  }
+
+  @override
+  String get ruleNobody => 'إن لم يجدك الكابتن';
+
+  @override
+  String ruleNobodyWhat(String minutes, String amount) {
+    return 'بعد $minutes يستطيع أن يذهب، وتدفع له $amount.';
+  }
+
+  @override
+  String get ruleDestination => 'إن غيّرت الوجهة';
+
+  @override
+  String get ruleDestinationWhat => 'ترى السعر الجديد قبل أن توافق.';
+
+  @override
+  String get ruleNever => 'الزحام والطريق لا يغيّران السعر أبدًا.';
+
+  @override
+  String get freeLeft => 'بقي انتظار مجاني';
+
+  @override
+  String get freeOver => 'انتهى الانتظار المجاني';
+
+  @override
+  String get waitingAtTop => 'وصل الانتظار إلى أعلاه';
+
+  @override
+  String get dearerByWaiting => 'زاد بسبب الانتظار';
+
+  @override
+  String freeUntilThen(String time, String amount) {
+    return 'حتى $time، ثم $amount كل دقيقتين.';
+  }
+
+  @override
+  String freeUntilThenEach(String time, String amount) {
+    return 'حتى $time، ثم $amount كل دقيقة.';
+  }
+
+  @override
+  String get notMoreNow => 'لن يزيد بعد الآن.';
+
+  @override
+  String growsUntil(String amount, String most) {
+    return 'يزيد $amount كل دقيقتين، حتى $most.';
+  }
+
+  @override
+  String growsEachUntil(String amount, String most) {
+    return 'يزيد $amount كل دقيقة، حتى $most.';
+  }
+
+  @override
+  String notMoreThan(String most) {
+    return 'لا يزيد عن $most.';
+  }
+
+  @override
+  String heMayLeaveFree(String name) {
+    return 'يستطيع $name أن يذهب، ولا تدفع له شيئًا.';
+  }
+
+  @override
+  String heMayLeave(String name, String amount) {
+    return 'يستطيع $name أن يذهب، وتدفع له $amount.';
+  }
+
+  @override
+  String get yoursIfHeSits => 'تأخذه إن ركب.';
+
+  @override
+  String get noChargeOffline => 'لا يُحسب الانتظار حتى يعود الإنترنت.';
+
+  @override
+  String get noChargeUnsure => 'لا يُحسب الانتظار، لأننا لم نتأكد من مكان سيارتك.';
+
+  @override
+  String nameIsLate(String name) {
+    return 'تأخر $name عن موعده';
+  }
+
+  @override
+  String lateAndComes(String time, String now) {
+    return 'كان موعده $time، ويصل قرابة $now';
+  }
+
+  @override
+  String lateWas(String time) {
+    return 'كان موعده $time';
+  }
+
+  @override
+  String get waitsAndCounts => 'الكابتن ما زال ينتظرك، والوقت يُحسب. الرمز محفوظ على هاتفك.';
+
+  @override
+  String cancelFreeUntil(String time) {
+    return 'الإلغاء مجاني حتى $time';
+  }
+
+  @override
+  String get cancelFreeLate => 'الإلغاء مجاني لأنه تأخر';
+
+  @override
+  String get cancelFreeFar => 'الإلغاء مجاني، لأن السيارة لم تقترب منك.';
+
+  @override
+  String get cancelFree => 'الإلغاء مجاني';
+
+  @override
+  String cancelCosts(String amount) {
+    return 'إن ألغيت الآن تدفع $amount';
+  }
+
+  @override
+  String cancelCostsTitle(String amount) {
+    return 'تدفع $amount إن ألغيت';
+  }
+
+  @override
+  String cancelLateWhat(String name) {
+    return 'تأخر $name عن موعده، فلا تدفع شيئًا.';
+  }
+
+  @override
+  String cancelFreeWhat(String time) {
+    return 'الإلغاء مجاني حتى $time.';
+  }
+
+  @override
+  String cancelHereCosts(String name) {
+    return 'وصل $name وهو ينتظرك.';
+  }
+
+  @override
+  String cancelWayCosts(String minutes, String name) {
+    return 'مضت $minutes و$name في الطريق إليك.';
+  }
+
+  @override
+  String get heGetsAll => 'يأخذها هو كاملة، وتدفعها نقدًا مع رحلتك القادمة.';
+
+  @override
+  String get goOnWithRide => 'أكمل الرحلة';
+
+  @override
+  String get noGoOnWithRide => 'لا، أكمل الرحلة';
+
+  @override
+  String get cancelNotNow => 'لا يصل الإلغاء الآن';
+
+  @override
+  String cancelNotNowHere(String name) {
+    return '$name ما زال ينتظرك.';
+  }
+
+  @override
+  String cancelNotNowWay(String name) {
+    return '$name ما زال في الطريق إليك.';
+  }
+
+  @override
+  String get callToCancel => 'اتصل بنا مكالمة عادية لنلغيها لك.';
+
+  @override
+  String callToCancelCosts(String amount) {
+    return 'تدفع $amount كالعادة.';
+  }
+
+  @override
+  String get callTimeCounts => 'نحسب وقت اتصالك.';
+
+  @override
+  String get cancelWhenBack => 'ألغِها من هنا حين يعود الإنترنت.';
+
+  @override
+  String cancelDearerNow(String amount) {
+    return 'مرّ الوقت المجاني، وصار الإلغاء يكلّفك $amount.';
+  }
+
+  @override
+  String get rideWasCancelled => 'أُلغيت الرحلة';
+
+  @override
+  String nameLeftWithoutYou(String name) {
+    return 'ذهب $name ولم يجدك';
+  }
+
+  @override
+  String get minuteByMinute => 'هذا ما حدث، دقيقة بدقيقة.';
+
+  @override
+  String get cancelledInTime => 'ألغيتها في وقتها، فلا تدفع شيئًا.';
+
+  @override
+  String get cancelledFar => 'لم تقترب السيارة منك، فلا تدفع شيئًا.';
+
+  @override
+  String get cancelledByTeam => 'ألغاها فريقنا كما طلبت، ولا تدفع شيئًا.';
+
+  @override
+  String stepAccepted(String name) {
+    return 'قبل $name رحلتك';
+  }
+
+  @override
+  String stepCameTo(String place) {
+    return 'وصل إلى $place';
+  }
+
+  @override
+  String get stepCame => 'وصل إلى مكان الالتقاء';
+
+  @override
+  String stepWaitedLeft(String minutes) {
+    return 'انتظرك $minutes ثم ذهب';
+  }
+
+  @override
+  String get stepLateFor => 'موعده، ولم يصل';
+
+  @override
+  String get stepCancelled => 'ألغيت الرحلة';
+
+  @override
+  String stepCancelledJustAfter(String minutes) {
+    return 'ألغيتها بعد أكثر من $minutes';
+  }
+
+  @override
+  String stepCancelledAfter(String minutes) {
+    return 'ألغيتها بعد $minutes';
+  }
+
+  @override
+  String get stepCancelledSoon => 'ألغيتها بعد أقل من دقيقة';
+
+  @override
+  String get stepTeamCancelled => 'ألغاها فريق نوينا لك';
+
+  @override
+  String penaltyFor(String name) {
+    return 'تعويض لـ$name';
+  }
+
+  @override
+  String get cashWithNext => 'نقدًا، مع رحلتك القادمة';
+
+  @override
+  String get youPayWord => 'تدفع';
+
+  @override
+  String get nothingOnYou => 'لا شيء عليك';
+
+  @override
+  String get heGetsItWhole => 'يصل إليه كاملًا. لا تأخذ نوينا منه شيئًا. تستطيع أن تعترض لاحقًا من الرئيسية.';
+
+  @override
+  String get notTrueObject => 'هذا غير صحيح، أعترض';
+
+  @override
+  String get nothingLeftOnYou => 'لم يبق عليك شيء.';
+
+  @override
+  String penaltyReaches(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تصل تعويضات $amount إلى أصحابها.',
+      one: 'يصل تعويض $amount إلى صاحبه.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get penaltiesOnYou => 'تعويضات عليك';
+
+  @override
+  String onePenaltyOnYou(String amount) {
+    return 'عليك تعويض $amount';
+  }
+
+  @override
+  String somePenaltiesOnYou(String amount) {
+    return 'عليك تعويضات $amount';
+  }
+
+  @override
+  String get youPayWithNext => 'تدفعها نقدًا مع رحلتك القادمة';
+
+  @override
+  String get talkFirst => 'تكلّم معنا أولًا';
+
+  @override
+  String get talkBeforeOrder => 'تكلّم معنا قبل أن تطلب';
+
+  @override
+  String unpaidPenalties(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تعويض لم يُدفع',
+      many: '$count تعويضًا لم يُدفع',
+      few: '$count تعويضات لم تُدفع',
+      two: 'تعويضان لم يُدفعا',
+      one: 'تعويض لم يُدفع',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String talkFirstWhat(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count كابتن ذهبوا إليك ولم يصلهم تعويضهم',
+      many: '$count كابتنًا ذهبوا إليك ولم يصلهم تعويضهم',
+      few: '$count كباتن ذهبوا إليك ولم يصلهم تعويضهم',
+      two: 'كابتنان ذهبا إليك ولم يصلهما تعويضهما',
+      one: 'كابتن ذهب إليك ولم يصله تعويضه',
+    );
+    return '$_temp0. نتفق معك في مكالمة، ثم تطلب كالعادة.';
+  }
+
+  @override
+  String get theSum => 'المجموع';
+
+  @override
+  String get cashForCaptains => 'نقدًا، للكباتن';
+
+  @override
+  String get oneIsWrong => 'واحد منها غير صحيح؟ افتحه واعترض.';
+
+  @override
+  String get writeToUsShort => 'اكتب لنا';
+
+  @override
+  String get captainDidNotFind => 'لم يجدك الكابتن';
+
+  @override
+  String get lateCancel => 'إلغاء متأخر';
+
+  @override
+  String dayAndRide(String day, String number) {
+    return '$day، رحلة $number';
+  }
+
+  @override
+  String get lookAtObjection => 'نراجع اعتراضك';
+
+  @override
+  String get doNotPayYet => 'لا تدفعه حتى نجيب.';
+
+  @override
+  String doNotPaySoMuch(String amount) {
+    return 'لا تدفع $amount حتى نجيب';
+  }
+
+  @override
+  String get objectionTaken => 'قبلنا اعتراضك';
+
+  @override
+  String payNothingOf(String amount) {
+    return 'لا تدفع $amount';
+  }
+
+  @override
+  String get penaltyWaivedByUs => 'ألغينا تعويضًا كان عليك';
+
+  @override
+  String get penaltyStays => 'يبقى التعويض';
+
+  @override
+  String get collectingNow => 'تدفعه مع رحلتك الجارية. تستطيع أن تعترض بعدها.';
+
+  @override
+  String get notCorrect => 'هذا غير صحيح';
+
+  @override
+  String get openObjection => 'افتح الاعتراض';
+
+  @override
+  String get nothingOwedWhat => 'إن ألغيت متأخرًا أو لم يجدك الكابتن، يظهر المبلغ هنا.';
+
+  @override
+  String get objectionWord => 'اعتراض';
+
+  @override
+  String get yourObjection => 'اعتراضك';
+
+  @override
+  String get whatHappenedQuestion => 'ماذا حدث؟';
+
+  @override
+  String get whyThereNotFound => 'كنت في المكان ولم أجده';
+
+  @override
+  String get whyElsewhere => 'وقف في مكان آخر';
+
+  @override
+  String get whyNoCall => 'لم يتصل بي';
+
+  @override
+  String get whyAskedToCancel => 'الكابتن طلب مني أن ألغي';
+
+  @override
+  String get whyNotMoving => 'لم يكن يتحرك نحوي';
+
+  @override
+  String get whyWasLate => 'تأخر عن موعده';
+
+  @override
+  String get writeWhatWeShouldKnow => 'اكتب ما تريد أن نعرفه';
+
+  @override
+  String get weSeeAndAsk => 'نرى أين كانت السيارة وكم انتظرت، ونسأل الكابتن.';
+
+  @override
+  String get chooseWhy => 'اختر السبب أو اكتبه';
+
+  @override
+  String get sendObjection => 'أرسل الاعتراض';
+
+  @override
+  String get payNothingUntil => 'لا تدفع شيئًا حتى نجيب.';
+
+  @override
+  String get youAreRight => 'معك حق';
+
+  @override
+  String andPayNothing(String reason) {
+    return '$reason لا تدفع شيئًا.';
+  }
+
+  @override
+  String andPayWithNext(String reason) {
+    return '$reason تدفعه مع رحلتك القادمة.';
+  }
+
+  @override
+  String youWroteThat(String words) {
+    return 'كتبت: «$words»';
+  }
+
+  @override
+  String weLookAndAsk(String name) {
+    return 'نرى أين كانت السيارة ونسأل $name';
+  }
+
+  @override
+  String get answerBeforeThen => 'نجيبك قبل هذا الموعد';
+
+  @override
+  String get answerCame => 'وصلك الجواب';
+
+  @override
+  String get nowWord => 'الآن';
+
+  @override
+  String rideWithNumber(String number) {
+    return 'رحلة $number';
+  }
+
+  @override
+  String get penaltyWasPaid => 'دفعت هذا التعويض، فلا يمكن الاعتراض عليه الآن. اكتب لفريق نوينا.';
+
+  @override
+  String get penaltyIsCollected => 'هذا التعويض على رحلتك الجارية. اعترض بعد أن تنتهي.';
+
+  @override
+  String get penaltyIsOver => 'انتهى أمر هذا التعويض. لا تحتاج إلى اعتراض.';
+
+  @override
+  String withPenalty(String amount) {
+    return 'منها $amount تعويض لكابتن آخر';
+  }
+
+  @override
+  String promisedFor(String time) {
+    return 'موعدك $time';
+  }
+
+  @override
+  String youAreLate(String time, String name) {
+    return 'تأخرت عن موعدك $time. إن ألغى $name الآن فلا تعويض لك.';
+  }
+
+  @override
+  String nameDidNotCome(String name) {
+    return '$name لم يأتِ';
+  }
+
+  @override
+  String didNameNotCome(String name) {
+    return 'لم يأتِ $name؟';
+  }
+
+  @override
+  String didNotComeTitle(String name) {
+    return 'لم يأتِ $name';
+  }
+
+  @override
+  String waitFirst(String minutes) {
+    return 'انتظر $minutes أولًا، واتصل قبل أن تذهب.';
+  }
+
+  @override
+  String weRecordPenalty(String amount, String name) {
+    return 'نسجّل لك تعويض $amount. يدخل رصيدك حين يدفعه $name مع رحلة قادمة، وقد يتأخر.';
+  }
+
+  @override
+  String get leaveWithoutPenalty => 'تستطيع أن تذهب، ولا يؤثر هذا عليك.';
+
+  @override
+  String get ifHeComes => 'إن انتظرت وركب، تأخذ ثمن الانتظار.';
+
+  @override
+  String ifHeComesNow(String amount) {
+    return 'إن انتظرت وركب، تأخذ ثمن الانتظار، وهو $amount الآن.';
+  }
+
+  @override
+  String callName(String name) {
+    return 'اتصل بـ$name';
+  }
+
+  @override
+  String ofItWaiting(String amount) {
+    return 'منها $amount بسبب الانتظار.';
+  }
+
+  @override
+  String get inYourHand => 'في يدك';
+
+  @override
+  String get inYourBalance => 'رصيدك';
+
+  @override
+  String get discountOfCustomer => 'خصم الزبون';
+
+  @override
+  String get penaltyOfOther => 'تعويض لكابتن آخر';
+
+  @override
+  String get weMovePenalty => 'ننقل التعويض لصاحبه';
+
+  @override
+  String ourCommissionFrom(String amount) {
+    return 'عمولتنا من $amount';
+  }
+
+  @override
+  String get staysForYou => 'يبقى لك';
+
+  @override
+  String onlyThePrice(String amount) {
+    return 'السعر فقط، $amount';
+  }
+
+  @override
+  String onlyThePriceWhat(String name) {
+    return 'يبقى التعويض على $name، ولا ينقص رصيدك بسببه';
+  }
+
+  @override
+  String get anotherAmount => 'مبلغ غير ذلك';
+
+  @override
+  String get anotherAmountWhat => 'اكتبه ونراجعه معك';
+
+  @override
+  String get weSawYouThere => 'سجّلنا أنك كنت هناك. لا يؤثر هذا عليك.';
+
+  @override
+  String get youAccepted => 'قبلت الرحلة';
+
+  @override
+  String youCameTo(String place) {
+    return 'وصلت إلى $place';
+  }
+
+  @override
+  String get youCame => 'وصلت إلى مكان الالتقاء';
+
+  @override
+  String youWaited(String minutes) {
+    return 'انتظرت $minutes';
+  }
+
+  @override
+  String youWaitedCalled(String minutes, int times) {
+    String _temp0 = intl.Intl.pluralLogic(
+      times,
+      locale: localeName,
+      other: '$times مرة',
+      many: '$times مرة',
+      few: '$times مرات',
+      two: 'مرتين',
+      one: 'مرة',
+    );
+    return 'انتظرت $minutes واتصلت $_temp0';
+  }
+
+  @override
+  String get yourTimePassed => 'موعدك، ولم تصل';
+
+  @override
+  String nameCancelledIt(String name) {
+    return 'ألغى $name';
+  }
+
+  @override
+  String nameCancelledOnWay(String name) {
+    return 'ألغى $name وأنت في الطريق';
+  }
+
+  @override
+  String nameCancelledHere(String name) {
+    return 'ألغى $name وأنت تنتظره';
+  }
+
+  @override
+  String nameCancelledAfter(String name, String minutes) {
+    return 'ألغى $name بعد $minutes';
+  }
+
+  @override
+  String teamCancelledForHim(String name) {
+    return 'ألغاها فريقنا، لأن $name اتصل بنا';
+  }
+
+  @override
+  String get penaltyRecorded => 'تعويض مسجّل لك';
+
+  @override
+  String get notPaidYet => 'لم يُدفع بعد';
+
+  @override
+  String get penaltyWord => 'تعويض';
+
+  @override
+  String get noPenaltyLate => 'لا شيء، لأن الموعد مضى';
+
+  @override
+  String get noPenaltyInTime => 'لا شيء، الإلغاء في وقته';
+
+  @override
+  String get noPenaltyFar => 'لا شيء، لأن السيارة لم تقترب';
+
+  @override
+  String get noPenaltyLateThere => 'لا تعويض، لأنك وصلت بعد موعدك.';
+
+  @override
+  String get noPenaltyUnheard => 'لا تعويض، لأن وصولك لم يبلغنا في وقته.';
+
+  @override
+  String get noPenaltyPlace => 'لا تعويض، لأننا لم نستطع التأكد من مكان السيارة.';
+
+  @override
+  String get penaltyWhenOnline => 'نخبرك بالتعويض حين يعود الإنترنت.';
+
+  @override
+  String get nothingHere => 'لا شيء';
+
+  @override
+  String comesWhenPaid(String name) {
+    return 'يدخل رصيدك كاملًا، بلا عمولة، حين يدفعه $name مع رحلته القادمة. لا نعرف متى، وقد لا يعود.';
+  }
+
+  @override
+  String penaltyCame(String amount) {
+    return 'وصلك تعويض $amount';
+  }
+
+  @override
+  String penaltyCameWhat(String number) {
+    return 'كاملًا، عن رحلة $number';
+  }
+
+  @override
+  String nameObjects(String name) {
+    return '$name يعترض على تعويضك';
+  }
+
+  @override
+  String nameObjectsWhat(String time) {
+    return 'نراجعه ونخبرك قبل $time. قد نسألك سؤالًا.';
+  }
+
+  @override
+  String get nameObjectsLate => 'نراجعه ونخبرك قريبًا.';
+
+  @override
+  String penaltyIsRecorded(String amount) {
+    return 'تعويض $amount مسجّل لك';
+  }
+
+  @override
+  String penaltiesRecorded(String amount) {
+    return 'تعويضات $amount مسجّلة لك';
+  }
+
+  @override
+  String get comesWhenItIsPaid => 'يدخل رصيدك حين يُدفع';
+
+  @override
+  String penaltyDoesNotCome(String number) {
+    return 'لن يصلك تعويض رحلة $number';
+  }
+
+  @override
+  String weTookObjection(String name, String reason) {
+    return 'قبلنا اعتراض $name: $reason لم نخصم منك شيئًا.';
+  }
+
+  @override
+  String weWaivedIt(String reason) {
+    return '$reason لم نخصم منك شيئًا.';
+  }
+
+  @override
+  String penaltyStaysYours(String number) {
+    return 'بقي تعويض رحلة $number لك';
+  }
+
+  @override
+  String get penaltiesNotPaid => 'تعويضات لم تُدفع بعد';
+
+  @override
+  String nameAndRide(String name, String number) {
+    return '$name، رحلة $number';
+  }
+
+  @override
+  String get comesWhenHePays => 'يدخل رصيدك حين يدفعه';
+
+  @override
+  String weLookAtHis(String name) {
+    return 'نراجع اعتراض $name';
+  }
+
+  @override
+  String get linePenaltyOut => 'تعويض نقلناه إلى كابتن آخر';
+
+  @override
+  String get linePenaltyIn => 'تعويض رحلة أُلغيت';
+
+  @override
+  String penaltiesAreLost(String amount) {
+    return 'تعويضاتك التي لم تُدفع تضيع، وهي $amount.';
+  }
+
+  @override
+  String askAboutPenalty(String number) {
+    return 'نسألك عن تعويض رحلة $number';
+  }
+
+  @override
+  String get whatHappenedOnWay => 'ماذا حدث في الطريق إليه؟';
+
+  @override
+  String get whatHappenedAtPickup => 'ماذا حدث عند مكان الالتقاء؟';
+
+  @override
+  String hearYouPenalty(String name) {
+    return 'كتب لنا $name اعتراضًا على هذا التعويض. نريد أن نسمعك قبل أن نقرر.';
+  }
+
+  @override
+  String minutesAlone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقيقة',
+      many: '$count دقيقة',
+      few: '$count دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get objectedNotCounted => 'نراجع اعتراضك، لا يُحسب الآن';
+
+  @override
+  String get youPayNothing => 'لا تدفع شيئًا.';
+
+  @override
+  String get penaltyPaidTitle => 'دفعت هذا التعويض';
+
+  @override
+  String get nothingLeftOfIt => 'لم يبق عليك شيء منه.';
+
+  @override
+  String cancelOnWay(String name) {
+    return '$name في الطريق إليك.';
+  }
+
+  @override
+  String penaltyOfRide(String amount) {
+    return 'تعويض $amount على هذه الرحلة';
+  }
+
+  @override
+  String withOwnPenalty(String amount) {
+    return 'منها $amount تعويضك من رحلة سابقة';
+  }
+
+  @override
+  String get ownPenalty => 'تعويضك من رحلة سابقة';
+
+  @override
+  String get onlyNothing => 'لا شيء، لم يدفع التعويض';
 }

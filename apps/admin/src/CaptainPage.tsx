@@ -565,6 +565,7 @@ function LineTitle({ line: { kind, shop, ride, takesBack, amount: of } }: { line
   if (kind === 'payout') return <Text id="gaveFromBalance" />;
   if (kind === 'refund') return <Text id="refundedToCustomer" />;
   if (kind === 'discount') return <Text id="discountAdded" />;
+  if (kind === 'penalty') return <Text id={of > 0 ? 'penaltyReachedHim' : 'penaltyWentOn'} />;
   return <Text id={of > 0 ? 'addedToBalance' : 'tookFromBalance'} />;
 }
 

@@ -1,6 +1,7 @@
 import { type Kysely, sql } from 'kysely';
 import { asProblem } from '../database/refusal.ts';
 import type { DB } from '../database/schema.generated.ts';
+import { clockOf } from '../prices/versions.ts';
 
 /** Every number the owner may change, by its name. The starting value is in the migration that adds it. */
 export type Numbers = {
@@ -140,6 +141,18 @@ export type Numbers = {
   callRingSeconds: number;
   /** So long a call waits for a network that is gone. */
   callReconnectSeconds: number;
+  /** Cancelling is free for so long after the acceptance (RIDE-30). */
+  freeCancelMinutes: number;
+  /** And when the captain is later than promised by more than this. */
+  captainLateMinutes: number;
+  /** And when the car came no nearer than this since the acceptance (D-096). */
+  carNearerMetres: number;
+  /** With so many unpaid penalties nobody orders before they have talked to the team (D-093). */
+  penaltiesBeforeTalk: number;
+  /** Each full minute of waiting after the free ones, in minor units (RIDE-22). */
+  waitingMinutePrice: number;
+  /** No more minutes than these are paid. */
+  waitingMostMinutes: number;
 };
 /** What is no number. Without a value it is null. */
 export type Settings = Numbers & {
@@ -243,7 +256,23 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   signalRatings: [5, 1_000],
   callRingSeconds: [15, 90],
   callReconnectSeconds: [5, 60],
+  freeCancelMinutes: [0, 15],
+  captainLateMinutes: [1, 30],
+  carNearerMetres: [0, 1_000],
+  penaltiesBeforeTalk: [1, 10],
+  waitingMinutePrice: [1_00, 100_00],
+  waitingMostMinutes: [1, 60],
 };
+
+/** What makes a ride dearer for its customer: a higher value, or a lower one. */
+const DEARER: Partial<Record<keyof Settings, 'higher' | 'lower'>> = {
+  ...{ waitingMinutePrice: 'higher', waitingMostMinutes: 'higher', captainLateMinutes: 'higher' },
+  ...{ noShowMinutes: 'lower', freeCancelMinutes: 'lower', carNearerMetres: 'lower' },
+};
+const isDearer = (name: keyof Settings, value: unknown, than: unknown): boolean =>
+  DEARER[name] === 'higher'
+    ? Number(value) > Number(than)
+    : DEARER[name] === 'lower' && Number(value) < Number(than);
 
 /** What `pnpm setting` changes besides the numbers: one line of words, and how long it may be. */
 export const LINES = { officeAddress: 80, officeHours: 80 } as const satisfies Partial<
@@ -311,4 +340,52 @@ export async function changeSetting<Name extends keyof Settings>(
   } catch (error) {
     throw asProblem(error);
   }
+}
+
+/** The last line that does not count yet, also when it only says again what stands now: somebody took a change back. */
+async function lineToCome<Name extends keyof Settings>(
+  db: Kysely<DB>,
+  name: Name,
+): Promise<{ value: Settings[Name]; startsAt: Date; isSame: boolean } | null> {
+  const { rows } = await sql<{ value: Settings[Name]; starts_at: Date; is_same: boolean }>`
+    select value, effective_at as starts_at, value = setting_at(name) as is_same from setting_changes
+    where name = ${name} and effective_at > clock_timestamp()
+    order by effective_at desc, number desc limit 1`.execute(db);
+  const [row] = rows;
+  return row ? { value: row.value, startsAt: row.starts_at, isSame: row.is_same } : null;
+}
+
+/** A change that somebody saved and that does not count yet. Null when nothing will change. */
+export async function pendingOf<Name extends keyof Settings>(
+  db: Kysely<DB>,
+  name: Name,
+): Promise<{ value: Settings[Name]; startsAt: Date } | null> {
+  const line = await lineToCome(db, name);
+  return line && !line.isSame ? { value: line.value, startsAt: line.startsAt } : null;
+}
+
+/**
+ * Saves what somebody wants from now on. What makes a ride dearer begins with the next Syrian day, so that a customer
+ * who reads the rules in the morning is charged by them in the evening (INV-8); everything else counts at once, and
+ * takes along what would have changed at midnight. Returns from when on it counts, or null when nothing changed.
+ * Whoever calls it holds `lockSetting`.
+ */
+export async function saveSetting<Name extends keyof Settings>(
+  db: Kysely<DB>,
+  { name, value, madeBy, reason }: Omit<SettingChange<Name>, 'effectiveAt'>,
+): Promise<{ old: Settings[Name]; startsAt: Date | null } | null> {
+  const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+  const old = await settingAt(db, name);
+  const line = await lineToCome(db, name);
+  if (same(value, line ? line.value : old)) return null;
+  const change = { name, value, madeBy, reason };
+  if (isDearer(name, value, old)) {
+    const { startsAt } = await clockOf(db, 'midnight');
+    await changeSetting(db, { ...change, effectiveAt: startsAt });
+    return { old, startsAt };
+  }
+  if (!same(value, old)) await changeSetting(db, change);
+  // At the same moment the later line counts. Otherwise an older one would come back at midnight.
+  if (line) await changeSetting(db, { ...change, effectiveAt: line.startsAt });
+  return { old, startsAt: null };
 }

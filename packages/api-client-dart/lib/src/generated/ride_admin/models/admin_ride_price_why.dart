@@ -3,6 +3,7 @@
 enum AdminRidePriceWhyValue {
   order("order"),
   destination("destination"),
+  waiting("waiting"),
   stopped("stopped");
 
   const AdminRidePriceWhyValue(this.value);
@@ -15,6 +16,7 @@ sealed class AdminRidePriceWhy {
   static const destination = AdminRidePriceWhyKnown(
     AdminRidePriceWhyValue.destination,
   );
+  static const waiting = AdminRidePriceWhyKnown(AdminRidePriceWhyValue.waiting);
   static const stopped = AdminRidePriceWhyKnown(AdminRidePriceWhyValue.stopped);
   factory AdminRidePriceWhy.fromJson(Object? json) {
     if (!(json is String)) {

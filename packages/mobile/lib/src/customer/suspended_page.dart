@@ -6,6 +6,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show CustomerSuspens
 import '../arrive.dart';
 import '../button.dart';
 import '../cases/on_home.dart';
+import '../penalties/on_home.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../safety/help.dart';
@@ -23,6 +24,8 @@ class SuspendedPage extends StatelessWidget {
     required this.hasBanner,
     required this.onHelp,
     required this.onCase,
+    required this.onPenalty,
+    required this.onPenalties,
     required this.onTeam,
     required this.onRides,
     required this.onDelete,
@@ -33,6 +36,8 @@ class SuspendedPage extends StatelessWidget {
   final bool hasBanner;
   final VoidCallback onHelp;
   final ValueChanged<String> onCase;
+  final ValueChanged<String> onPenalty;
+  final VoidCallback onPenalties;
   final VoidCallback onTeam;
   final VoidCallback onRides;
   final VoidCallback onDelete;
@@ -81,6 +86,7 @@ class SuspendedPage extends StatelessWidget {
             ),
           ),
           ...casesOnHome(context, session, onCase: onCase),
+          ...penaltiesOnHome(context, session, onOne: onPenalty, onAll: onPenalties),
           one(Say(texts.howItComesBack)),
           one(Button(text: texts.writeToUs, onPress: onTeam)),
           if (phone != null)

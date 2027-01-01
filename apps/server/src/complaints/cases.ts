@@ -26,8 +26,9 @@ const CaseRide = z
     startedAt: Moment.nullable(),
     endedAt: Moment.nullable(),
     price: Money,
+    waiting: Money.optional().describe('What of the price is for waiting.'),
     cashDue: Money.describe(
-      'The price less the discount. Nothing, when the ride ended in another way than completed.',
+      'The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.',
     ),
   })
   .meta({ id: 'CaseRide' });
@@ -126,7 +127,8 @@ export type Discount = z.infer<typeof Discount>;
 
 type Ref = RawBuilder<unknown>;
 /** One moment as every other answer writes it. */
-const at = (moment: Ref) => sql`to_char(${moment} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
+export const at = (moment: Ref) =>
+  sql`to_char(${moment} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 const placeIn = (place: Ref, name: Ref) => sql`json_build_object(
   'longitude', st_x(${place}::geometry), 'latitude', st_y(${place}::geometry), 'name', ${name})`;
 
@@ -135,7 +137,7 @@ const rideIn = (r: Ref) => sql`json_build_object('id', ${r}.id, 'number', 'N-' |
   'startedAt', (select ${at(sql`max(e.happened_at)`)} from ride_events e
     where e.ride_id = ${r}.id and e.to_state = 'in_progress'),
   'endedAt', case when ${r}.ended_by is not null then ${at(sql`${r}.state_since`)} end,
-  'price', price_of(${r}.id), 'cashDue', cash_due(${r}.id))`;
+  'price', price_of(${r}.id), 'waiting', price_of(${r}.id) - fare_now(${r}.id), 'cashDue', cash_due(${r}.id))`;
 
 /** The answer to a captain is written to them alone: the customer hears nothing of it. */
 const isTold = (side: Side) => sql`(x.side = ${side} or x.side = 'customer')`;
@@ -181,7 +183,7 @@ export const helpUntil = sql<Date | null>`(
  * A ride that did not end completed used nothing.
  */
 export const discountOf = (side: Side) => sql<Discount | null>`(
-  select json_build_object('used', d.now, 'cash', d.price - d.now, ${
+  select json_build_object('used', d.now, 'cash', (cash_now(r.id) ->> 'due')::bigint, ${
     side === 'customer'
       ? sql`'left', case when d.used is null then discount_of(r.customer_id) - d.now else (
           select coalesce(-sum(l.amount), 0) from ledger_accounts a join ledger_lines l on l.account_id = a.id
@@ -190,8 +192,8 @@ export const discountOf = (side: Side) => sql<Discount | null>`(
             where e.source_id = r.id and e.kind = 'discount_used')) end`
       : sql`'fixed', d.fixed`
   })
-  from (select t.fixed, t.used, p.price, coalesce(t.used, least(t.fixed, p.price)) as now
-    from ride_discounts t cross join (select price_of(r.id) as price) p where t.ride_id = r.id) d
+  from (select t.fixed, t.used, coalesce(t.used, least(t.fixed, p.price)) as now
+    from ride_discounts t cross join (select fare_now(r.id) as price) p where t.ride_id = r.id) d
   where d.now > 0)`;
 
 /** What a ride for this price takes of the discount: what was told with it, or on a running ride what was fixed with its order. */

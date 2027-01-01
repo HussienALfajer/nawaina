@@ -43,6 +43,8 @@ beforeAll(async () => {
   await world.nawaina.startSecondServer();
   // Each order asks some of the captains and leaves others for the orders beside it.
   await changeSetting(world.nawaina, 'captainsPerRound', 4);
+  // Nobody here talks to the team, and the orders go on.
+  await changeSetting(world.nawaina, 'penaltiesBeforeTalk', 10);
   customers = await Promise.all([1, 2, 3, 4].map(() => newCustomer(world.nawaina)));
   captains = await Promise.all(Array.from({ length: 12 }, () => newCaptain(world.nawaina)));
   await Promise.all(captains.map((captain) => works(world.nawaina, captain, HERE)));
@@ -284,13 +286,16 @@ async function check({ customer, rides, agreed }: Lane): Promise<void> {
       state: string;
       received: string | null;
       moves: { from: string | null; to: string }[];
-      prices: { price: number; quote: string | null }[];
+      prices: { price: number; quote: string | null; why: string; waiting: number }[];
+      rule: number;
     }>(
       `select state, received,
         (select json_agg(json_build_object('from', from_state, 'to', to_state) order by id)
           from ride_events where ride_id = r.id and to_state is not null) as moves,
-        (select json_agg(json_build_object('price', price, 'quote', quote_id) order by id)
-          from ride_prices where ride_id = r.id) as prices
+        (select json_agg(json_build_object('price', price, 'quote', quote_id, 'why', why, 'waiting', waiting)
+          order by id) from ride_prices where ride_id = r.id) as prices,
+        (select least(15, greatest(0, max(seconds) / 60 - 5)) * 500 / 1000 * 1000
+          from ride_prices where ride_id = r.id) as rule
       from rides r where id = $1`,
       [id],
     );
@@ -306,12 +311,18 @@ async function check({ customer, rides, agreed }: Lane): Promise<void> {
     }
     expect(moves.at(-1)?.to).toBe(ride.state);
 
-    // INV-2: each price is one that the customer agreed to, or lower than the one before it.
+    // INV-2: each price is one that the customer agreed to, or lower than the one before it. The waiting alone comes
+    // without a quote, once and by what the rule says: 5 SYP for each of 15 minutes after the first five.
     expect(prices[0]?.quote).toBeTruthy();
-    for (const [index, { price, quote }] of prices.entries()) {
-      if (quote) expect(agreed.get(quote)).toBe(price);
-      else expect(price).toBeLessThanOrEqual(prices[index - 1]?.price ?? 0);
+    for (const [index, { price, quote, why, waiting }] of prices.entries()) {
+      const before = prices[index - 1];
+      if (quote) expect(agreed.get(quote)).toBe(price - waiting);
+      else if (why === 'waiting')
+        expect([price, waiting]).toEqual([(before?.price ?? 0) + ride.rule, ride.rule]);
+      else expect(price).toBeLessThanOrEqual(before?.price ?? 0);
+      if (why !== 'waiting' && price > 0) expect(waiting).toBe(before?.waiting ?? 0);
     }
+    expect(prices.filter(({ why }) => why === 'waiting').length).toBeLessThanOrEqual(1);
     const shown = good(await rideOf(nawaina, customer, id));
     expect(shown.price).toBe(prices.at(-1)?.price);
     expect(ride.received !== null).toBe(ride.state === 'completed');
@@ -353,12 +364,16 @@ test(`AC-19 ${SEQUENCES} random sequences: only transitions of the spec, one act
           if (state === 'in_progress' && captain) {
             good(await act(nawaina, captain, lane.ride, 'stop', { reason: 'car_broken' }));
           } else if (['searching', 'accepted', 'arrived'].includes(state)) {
-            const body = {};
+            const body = { shownPenalty: 1_000_00 };
             const { token } = customer;
             await ask(nawaina, 'POST', `rides/${lane.ride}/cancel`, { token, body });
             // The search may have ended by itself in between.
             expect(['cancelled', 'no_car']).toContain((await present(lane)).state);
           }
+          // Whatever is owed is settled outside, so that no number of them stops the next sequence.
+          await nawaina.query(`begin; set local session_replication_role = replica;
+            update ride_penalties set state = 'lapsed', closed_at = clock_timestamp(), collected_by = null
+            where customer_id = '${customer.id}' and state = 'open'; commit;`);
         }),
         { numRuns: SEQUENCES / customers.length, endOnFailure: true },
       ),

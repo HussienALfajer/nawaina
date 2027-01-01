@@ -4,19 +4,23 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../amount.dart';
 import '../api.dart';
 import '../arrive.dart';
 import '../button.dart';
 import '../calls/call_button.dart';
-import '../cases/cash_due.dart';
+import '../captain/pieces.dart' show EverySecond;
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
+import '../penalties/bill.dart';
+import '../penalties/meter.dart';
+import '../pressable.dart';
 import '../rating/stars.dart';
 import '../safety/help.dart';
 import '../safety/share.dart';
-import '../sheet.dart';
+import '../syrian_time.dart';
 import '../theme.dart';
 import '../ticket.dart';
 import '../writing/lost_notice.dart';
@@ -291,8 +295,20 @@ class _RidePageState extends State<RidePage> {
     final isOld = !isHere && age != null && age >= const Duration(minutes: 1);
     // A number of minutes from a while ago would be a promise that nobody made.
     final minutes = isOld ? null : captain?.minutes;
+    final isLate = isComing && captain != null && ride.promisedAt != null && ride.isTooLate(session.now);
+    final hasMeter = ride.waiting?.since != null && ride.terms != null;
     final (title, text) = isHere
         ? (texts.captainHere, texts.lookForPlate)
+        : isLate
+        ? (
+            texts.nameIsLate(captain.firstName),
+            minutes == null
+                ? texts.lateWas(syrianTime(ride.promisedAt!))
+                : texts.lateAndComes(
+                    syrianTime(ride.promisedAt!),
+                    syrianTime(session.now.add(Duration(minutes: max(1, minutes)))),
+                  ),
+          )
         : isComing
         ? (
             minutes == null ? texts.comesSoon : texts.arrivesIn(texts.minutes(max(1, minutes))),
@@ -305,7 +321,10 @@ class _RidePageState extends State<RidePage> {
     final goesOn = isComing ? texts.stillComing : texts.rideGoesOn;
     final where = isOld ? '${texts.positionAgo(texts.minutes(age.inMinutes))} $goesOn' : goesOn;
     final ink = LookColours.day.onBrand;
-    final button = isComing || isHere
+    // Where a cancellation has its price, it stands in the ticket beside it.
+    final button = ride.cancelling != null && (isComing || isHere)
+        ? null
+        : isComing || isHere
         ? Button(text: texts.cancelRide, kind: ButtonKind.danger, onPress: widget.onCancel)
         : ride.stage == RideStage.inProgress && !ride.asksWhetherInHisCar
         ? Button(
@@ -315,8 +334,8 @@ class _RidePageState extends State<RidePage> {
             onPress: widget.onDestination,
           )
         : null;
-    // The captain waits for the code. With large letters on a small phone nothing may cover it.
-    final needsRoom = isHere && hasLargeText(context) && isLowScreen(context);
+    final needsRoom = _needsRoom(context);
+    final isPinned = _isPinned(context);
     // Large letters push the map out of the page, and this button with it. So it stands still beside what scrolls.
     final standsStill = hasLargeText(context) && !needsRoom;
     return YellowPage(
@@ -332,9 +351,13 @@ class _RidePageState extends State<RidePage> {
                       constraints: BoxConstraints(minHeight: space.maxHeight),
                       child: IntrinsicHeight(
                         child: Padding(
-                          padding:
-                              const EdgeInsets.all(14) +
-                              EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+                          padding: EdgeInsets.fromLTRB(
+                            14,
+                            14 + MediaQuery.paddingOf(context).top,
+                            14,
+                            // The paper goes on under the stub.
+                            isPinned ? 0 : 14,
+                          ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             spacing: LookSpace.close,
@@ -347,7 +370,7 @@ class _RidePageState extends State<RidePage> {
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(horizontal: 6),
                                       child: LineComes(
-                                        key: ValueKey(ride.stage),
+                                        key: ValueKey('${ride.stage} $isLate'),
                                         child: Semantics(
                                           liveRegion: true,
                                           child: Column(
@@ -397,7 +420,9 @@ class _RidePageState extends State<RidePage> {
                                   key: ValueKey('offline ${ride.stage}'),
                                   child: Notice(
                                     kind: NoticeKind.offline,
-                                    text: isHere ? texts.codeWorksOffline : where,
+                                    text: isHere
+                                        ? (hasMeter ? texts.waitsAndCounts : texts.codeWorksOffline)
+                                        : where,
                                   ),
                                 )
                               else if (isOld)
@@ -430,16 +455,29 @@ class _RidePageState extends State<RidePage> {
           // Below what scrolls, so that nobody has to look for it.
           Padding(
             padding: EdgeInsets.fromLTRB(14, 0, 14, 14 + MediaQuery.paddingOf(context).bottom),
-            child: needsRoom ? null : button,
+            child: isPinned ? _stub() : (needsRoom ? null : button),
           ),
         ],
       ),
     );
   }
 
+  /// The captain waits for the code. With large letters, or beside the meter, a small phone has no room for the map.
+  bool _needsRoom(BuildContext context) =>
+      widget.ride.stage == RideStage.arrived &&
+      isLowScreen(context) &&
+      (hasLargeText(context) || widget.ride.waiting?.since != null);
+
+  /// The meter and the code together are higher than a small phone. Then the code stands still, and the rest scrolls.
+  bool _isPinned(BuildContext context) => _needsRoom(context) && widget.ride.waiting?.since != null;
+
+  final _stubKey = GlobalKey();
+  Widget _stub() => TornStub(key: _stubKey, code: widget.ride.code);
+
   Widget _ticket(BuildContext context, Texts texts, RideCaptain? captain, {required bool isOld}) {
     final RidePage(:session, :ride) = widget;
     final isHere = ride.stage == RideStage.arrived;
+    final hasMeter = ride.waiting?.since != null && ride.terms != null;
     final isRiding = ride.stage == RideStage.inProgress;
     final route = captain?.line ?? const <Spot>[];
     final car = captain?.position;
@@ -463,8 +501,7 @@ class _RidePageState extends State<RidePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // The car stands there. With large letters on a small phone the code needs the room.
-                        if (!(isHere && hasLargeText(context) && isLowScreen(context)))
+                        if (!_needsRoom(context))
                           Expanded(
                             child: Stack(
                               children: [
@@ -527,7 +564,28 @@ class _RidePageState extends State<RidePage> {
                                 ),
                               if (ride.note case final note? when !isRiding && !isHere)
                                 NameAndValue(texts.noteForCaptain, note),
-                              ...billOf(texts, ride.price, ride.discount),
+                              if (isHere && hasMeter)
+                                EverySecond(
+                                  builder: (context) => Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    spacing: LookSpace.tight,
+                                    children: [
+                                      WaitingMeter(
+                                        terms: ride.terms!,
+                                        since: ride.waiting!.since!,
+                                        now: session.now,
+                                        name: captain?.firstName ?? texts.theCaptain,
+                                        isCustomer: true,
+                                        isFreeToLeave: ride.cameLate,
+                                      ),
+                                      ..._now(texts, ride.bill.withWaiting(ride.waitingAt(session.now))),
+                                    ],
+                                  ),
+                                )
+                              else
+                                ...billOf(texts, ride.bill),
+                              if (!isRiding && ride.cancelling != null)
+                                CancelLine(ride, now: session.now, onPress: widget.onCancel),
                             ],
                           ),
                         ),
@@ -536,13 +594,18 @@ class _RidePageState extends State<RidePage> {
                   ),
                 ),
               ),
-              TornStub(code: ride.code),
+              if (!_isPinned(context)) _stub(),
             ],
           ),
         ),
       ),
     );
   }
+
+  /// While the wait grows. Its own part stands in the meter above, and what else changes the sum stands here.
+  List<Widget> _now(Texts texts, Bill bill) => bill.discount == 0 && bill.penalties == 0
+      ? [NameAndValue(texts.priceNow, texts.inCash(amount(bill.due)))]
+      : billOf(texts, bill, sum: texts.priceNow);
 
   Widget _who(BuildContext context, Texts texts, RideCaptain captain, {required bool hasPlate}) {
     final colours = coloursOf(context);
@@ -571,6 +634,42 @@ class _RidePageState extends State<RidePage> {
         children: [
           Face(name: captain.firstName, photo: _photo),
           Expanded(child: words),
+        ],
+      ),
+    );
+  }
+}
+
+/// What a cancellation costs at this moment, always there to be read, and quiet: nobody should press it by mistake.
+class CancelLine extends StatelessWidget {
+  const CancelLine(this.ride, {required this.now, required this.onPress, super.key});
+  final CustomerRide ride;
+  final DateTime now;
+  final VoidCallback onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    final (:costs, :why) = ride.costOfCancelling(now);
+    final says = costs > 0
+        ? texts.cancelCosts(amount(costs))
+        : switch (why) {
+            FreeBecause.justAccepted => texts.cancelFreeUntil(syrianTime(ride.cancelling!.freeUntil)),
+            FreeBecause.late => texts.cancelFreeLate,
+            _ => texts.cancelFree,
+          };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colours.line)),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: LookSpace.close,
+        children: [
+          Text(says, style: LookType.small.copyWith(color: colours.soft)),
+          UnderlinedAction(texts.cancelRide, colour: colours.bad, onPress: onPress),
         ],
       ),
     );
@@ -612,7 +711,8 @@ class _BigPlate extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: LookSpace.close,
       children: [
-        Text(Texts.of(context).plate, style: LookType.text.copyWith(color: coloursOf(context).soft)),
+        if (!isLowScreen(context) || hasLargeText(context))
+          Text(Texts.of(context).plate, style: LookType.text.copyWith(color: coloursOf(context).soft)),
         Pops(child: Plate(plate, isLarge: true)),
       ],
     ),
@@ -776,118 +876,4 @@ class _Digits extends CustomPainter {
 
   @override
   bool shouldRepaint(_Digits old) => old.code != code;
-}
-
-/// Asks once more before a cancellation, because a captain may be on the way.
-Future<void> showCancel(BuildContext context, CustomerSession session) {
-  final texts = Texts.of(context);
-  final isSearch = session.ride?.stage == RideStage.searching;
-  return showSheet<void>(
-    context,
-    title: isSearch ? texts.cancelOrderQuestion : texts.cancelRideQuestion,
-    children: (_) => [_Cancel(session)],
-  );
-}
-
-class _Cancel extends StatefulWidget {
-  const _Cancel(this.session);
-  final CustomerSession session;
-
-  @override
-  State<_Cancel> createState() => _CancelState();
-}
-
-class _CancelState extends State<_Cancel> {
-  final _intention = Intention();
-  bool _isSending = false;
-  Failed<CustomerRide>? _failure;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.session.addListener(_onChange);
-  }
-
-  @override
-  void dispose() {
-    widget.session.removeListener(_onChange);
-    super.dispose();
-  }
-
-  /// The ride began or ended meanwhile, so there is nothing to ask any more.
-  void _onChange() {
-    final stage = widget.session.ride?.stage;
-    if (_isSending || const {RideStage.searching, RideStage.accepted, RideStage.arrived}.contains(stage)) {
-      return;
-    }
-    if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
-  }
-
-  Future<void> _send() async {
-    setState(() {
-      _isSending = true;
-      _failure = null;
-    });
-    final answer = await widget.session.cancel(_intention.keyFor('${widget.session.ride?.id}'));
-    if (!mounted) return;
-    setState(() => _isSending = false);
-    switch (answer) {
-      case Got():
-        Navigator.of(context).pop();
-      case final Failed<CustomerRide> failed:
-        setState(() => _failure = failed);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.session,
-    builder: (context, _) {
-      final texts = Texts.of(context);
-      final session = widget.session;
-      final ride = session.ride;
-      final isSearch = ride?.stage == RideStage.searching;
-      final captain = ride?.captain;
-      final isUnheard = session.isOffline || _failure is NotReachable;
-      final hasNumber = session.kept.home?.supportPhone != null;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: LookSpace.close,
-        children: [
-          if (isUnheard)
-            Notice(
-              kind: NoticeKind.offline,
-              text: isSearch
-                  ? texts.searchingOffline
-                  : hasNumber
-                  ? texts.cancelDoesNotArriveCall
-                  : texts.cancelDoesNotArrive,
-            )
-          else if (_failure case final failure?)
-            Notice(kind: NoticeKind.error, text: failureText(texts, failure))
-          else
-            Say(
-              isSearch || captain == null
-                  ? texts.cancelOrderWhat
-                  : ride?.stage == RideStage.arrived
-                  ? texts.cancelRideHere(captain.firstName)
-                  : captain.minutes == null
-                  ? texts.cancelRideThere(captain.firstName)
-                  : texts.cancelRideWhat(captain.firstName, texts.minutes(max(1, captain.minutes!))),
-            ),
-          Button(
-            text: isSearch ? texts.yesCancelOrder : texts.yesCancelRide,
-            kind: ButtonKind.danger,
-            busy: _isSending,
-            onPress: _send,
-          ),
-          Button(
-            text: isSearch ? texts.goOnSearching : texts.noIWait,
-            kind: ButtonKind.quiet,
-            onPress: () => Navigator.of(context).pop(),
-          ),
-        ],
-      );
-    },
-  );
 }

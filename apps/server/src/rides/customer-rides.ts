@@ -4,6 +4,7 @@ import { sql } from 'kysely';
 import { Database } from '../database/database.ts';
 import { requiredSetting } from '../environment.ts';
 import { ProblemError } from '../http/problem.ts';
+import { cancelRide, costOfCancelling } from '../penalties/costs.ts';
 import type { VehicleType } from '../prices/price.ts';
 import type { City } from '../routes/routes.ts';
 import { numbersNow, settingAt } from '../settings/settings.ts';
@@ -12,7 +13,6 @@ import { type NamedPlace, readQuote, saveQuote, workOutDestination, workOutQuote
 import {
   change,
   clockOf,
-  closeOffers,
   DRIVEN,
   hasEnded,
   later,
@@ -123,12 +123,13 @@ export class CustomerRides {
     return rideId as string;
   }
 
-  async cancel({ customerId, key }: Request, rideId: string): Promise<void> {
-    const request = { key, personId: customerId, asked: ['cancel', rideId] };
+  /** `shown` is what the page said it costs. A higher amount ends nothing: the customer reads it first. */
+  async cancel({ customerId, key }: Request, rideId: string, shown = 0): Promise<void> {
+    const request = { key, personId: customerId, asked: ['cancel', rideId, ...(shown ? [shown] : [])] };
     await onceForPhone(this.#database, request, async (trx) => {
       const ride = await lockRide(trx, rideId, { customer: customerId });
       if (!CANCELLED_BY_CUSTOMER.includes(ride.state)) throw refused('This ride can no longer be cancelled');
-      await cancelRide(trx, ride);
+      await cancelRide(trx, ride, { shown });
       return { rideId };
     });
   }
@@ -157,7 +158,9 @@ export class CustomerRides {
         if (order.person_id !== customerId || !(rideId || givenUp)) throw notFound();
         if (!rideId) return {};
         const ride = await lockRide(trx, rideId, { customer: customerId });
-        if (CANCELLED_BY_CUSTOMER.includes(ride.state)) await cancelRide(trx, ride);
+        // With a cost it stays, and the app shows the ride: this customer has read no amount yet.
+        const isFree = (await costOfCancelling(trx, rideId, await clockOf(trx))) === 0;
+        if (CANCELLED_BY_CUSTOMER.includes(ride.state) && isFree) await cancelRide(trx, ride, { shown: 0 });
         return { rideId };
       },
     );
@@ -192,13 +195,6 @@ export class CustomerRides {
   }
 }
 
-async function cancelRide(trx: Trx, ride: Ride): Promise<void> {
-  await closeOffers(trx, ride.id, 'cancelled');
-  await move(trx, ride, 'cancelled', {
-    ...{ kind: 'cancelled', by: 'customer', happenedAt: await clockOf(trx) },
-  });
-}
-
 async function takeDestination(
   trx: Trx,
   ride: Ride,
@@ -221,21 +217,21 @@ async function takeDestination(
     throw refused('This ride takes no new destination');
   }
   // Another price in between, or the ride has started: the way it was made of is not the one of now.
-  const { id: priceId } = await priceNow(trx, ride.id);
+  const { id: priceId, waiting } = await priceNow(trx, ride.id);
   const isStillRight =
     quote.is_open &&
     !quote.declined_at &&
     quote.after_price_id === priceId &&
     quote.after_start === (ride.state === 'in_progress');
   if (!isStillRight) throw quoteExpired();
-  const price = Number(quote.price);
+  const price = Number(quote.price) + waiting;
   // RIDE-3: a captain who cannot hear of it would drive to the old place and ask for the old price.
   if (!(await isCaptainHeard(trx, ride))) {
     throw new ProblemError(409, 'captain_unreachable', 'The phone of the captain is not heard');
   }
   await trx
     .insertInto('ride_prices')
-    .values({ ride_id: ride.id, why: 'destination', price, quote_id: quoteId })
+    .values({ ride_id: ride.id, why: 'destination', price, waiting, quote_id: quoteId })
     .execute();
   await change(trx, ride.id, {
     ...{ to_place: pointIn(quote.to), to_name: quote.to_name },

@@ -407,6 +407,7 @@ const WaitingReport = z
         to: z.string().nullable(),
         price: Money,
         discount: Money.describe('What the ride used of a discount.'),
+        waiting: Money.describe('What the price holds for the minutes that the captain waited.'),
         cashDue: Money.describe('The price less the discount: what the amount is compared with.'),
         received: Money.describe('What the captain confirmed when the ride ended.'),
       })
@@ -488,7 +489,9 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
       .select(sql<string>`right(c.number, 3)`.as('ends'))
       .select([
         sql<string>`price_of(r.id)`.as('price'),
-        sql<string>`cash_due(r.id)`.as('due'),
+        // Without the penalties: a report is about the ride alone.
+        sql<string>`ride_cash(r.id)`.as('due'),
+        sql<string>`price_of(r.id) - fare_now(r.id)`.as('waiting'),
         sql<string>`coalesce((select m.amount from ride_commissions m
           where m.ride_id = r.id and commission_entry_of(r.id) is not null), 0)`.as('commission'),
         sql<string>`left_alone('captain_balance', k.id, ${person.id})`.as('alone'),
@@ -505,6 +508,7 @@ export async function decisions(db: Kysely<DB>, person: Person): Promise<Decisio
       ride: {
         ...{ id: row.ride_id, number: numberOf(row.number), to: row.to_name, price: toAmount(row.price) },
         ...{ cashDue: toAmount(row.due), discount: toAmount(row.price) - toAmount(row.due) },
+        waiting: toAmount(row.waiting),
         received: toAmount(row.received ?? '0'),
       },
       commission: toAmount(row.commission),

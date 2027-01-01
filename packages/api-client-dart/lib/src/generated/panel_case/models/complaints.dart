@@ -2,12 +2,13 @@
 
 import 'complaint_row.dart';
 import 'lost_item_row.dart';
+import 'objection_row.dart';
 
 class Complaints {
   const Complaints({
     required this.now,
 
-    /// Complaints without an answer, and forgotten things that the team has to look at.
+    /// Complaints and objections without an answer, and forgotten things that the team has to look at.
     required this.waiting,
 
     /// Without an answer first, the ones that are due soonest on top.
@@ -15,6 +16,9 @@ class Complaints {
 
     /// Without an end first, those to call about on top.
     required this.lostItems,
+
+    /// To a penalty, in the order of the complaints.
+    required this.objections,
     this.additionalProperties = const {},
   });
 
@@ -27,6 +31,9 @@ class Complaints {
     lostItems: (json["lostItems"] as List<Object?>)
         .map((item) => LostItemRow.fromJson(item as Map<String, Object?>))
         .toList(),
+    objections: (json["objections"] as List<Object?>)
+        .map((item) => ObjectionRow.fromJson(item as Map<String, Object?>))
+        .toList(),
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -35,7 +42,7 @@ class Complaints {
 
   final DateTime now;
 
-  /// Complaints without an answer, and forgotten things that the team has to look at.
+  /// Complaints and objections without an answer, and forgotten things that the team has to look at.
   final int waiting;
 
   /// Without an answer first, the ones that are due soonest on top.
@@ -44,11 +51,15 @@ class Complaints {
   /// Without an end first, those to call about on top.
   final List<LostItemRow> lostItems;
 
+  /// To a penalty, in the order of the complaints.
+  final List<ObjectionRow> objections;
+
   static const _knownKeys = <String>{
     "now",
     "waiting",
     "complaints",
     "lostItems",
+    "objections",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -60,6 +71,7 @@ class Complaints {
     "waiting": this.waiting,
     "complaints": this.complaints.map((item) => item.toJson()).toList(),
     "lostItems": this.lostItems.map((item) => item.toJson()).toList(),
+    "objections": this.objections.map((item) => item.toJson()).toList(),
   };
 }
 

@@ -14,6 +14,7 @@ const KIND: Record<EntryKind, AgentLine['kind']> = {
   ...{ top_up: 'topUp', agent_share: 'topUp', settlement: 'settlement', commission: 'commission' },
   ...{ manual_adjustment: 'correction', reversal: 'correction', payout: 'payout' },
   ...{ discount_granted: 'refund', discount_used: 'discount', discount_lapsed: 'discount' },
+  penalty_moved: 'penalty',
 };
 
 /** Entries under one key are one thing for a person: a top-up and its share are one line. */
@@ -63,6 +64,11 @@ async function linesOf(
       ) end as ride, case when t.kind = 'discount_used' or c.complaint_id is not null then (
         select jsonb_build_object('ride', 'N-' || r.number, 'rideId', r.id, 'complaint', 'S-' || x.number, 'complaintId', x.id)
         from rides r left join complaints x on x.id = c.complaint_id where r.id = coalesce(x.ride_id, t.source_id)
+      ) when t.kind = 'penalty_moved' then (
+        -- Who paid it on reads the ride whose cash held it, and who got it the one on which they were let down.
+        select jsonb_build_object('ride', 'N-' || r.number, 'rideId', r.id, 'complaint', null, 'complaintId', null)
+        from ride_penalties p join rides r on r.id = case p.captain_id when ${ownerId}::uuid then p.ride_id else p.collected_by end
+        where p.id = t.source_id
       ) end as about, h.id as handover_id,
       case when c.kind = 'commission' then 'commission' when c.kind = 'refund_back' then 'refund'
         when c.kind = 'handover' then

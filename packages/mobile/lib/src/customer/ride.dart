@@ -1,5 +1,6 @@
 import 'package:nawaina_api_client/nawaina_api_client.dart';
 
+import '../penalties/bill.dart';
 import '../writing/ride_talk.dart' show ChatOfRide, chatOfRide;
 import 'map_scene.dart';
 import 'places.dart';
@@ -50,7 +51,8 @@ class HeldPrice {
     this.type,
     this.from,
     this.to,
-    this.price,
+    this.bill,
+    this.terms,
     this.discount,
     this.metres,
     this.minutes,
@@ -63,7 +65,8 @@ class HeldPrice {
     CarType.of(quote.vehicleType.toJson()),
     Place.of(quote.from),
     Place.of(quote.to),
-    quote.price,
+    Bill.of(quote.toJson()),
+    quote.terms == null ? null : RideTerms.fromJson(quote.terms!.toJson()),
     discountIn(quote.toJson()['discount']),
     quote.metres,
     quote.minutes,
@@ -76,14 +79,20 @@ class HeldPrice {
   final Place from;
   final Place to;
 
+  /// What is paid in the car, in its parts.
+  final Bill bill;
+
+  /// What else may change it. Null from a server that has none.
+  final RideTerms? terms;
+
   /// In minor units.
-  final int price;
+  int get price => bill.price;
 
   /// What the customer has with us and pays less because of it.
   final RideDiscount? discount;
 
   /// What is paid in the car.
-  int get cash => discount?.cash ?? price;
+  int get cash => bill.due;
   final int metres;
   final int minutes;
   final List<Spot> line;
@@ -107,10 +116,14 @@ typedef RideCaptain = ({
   num? rating,
 });
 
+/// Why a cancellation costs nothing.
+enum FreeBecause { justAccepted, late, notNearer }
+
 /// A ride as the server shows it to its customer, and as this phone keeps it.
-class CustomerRide {
+class CustomerRide with WithBill {
   const CustomerRide(this.json);
 
+  @override
   final Map<String, dynamic> json;
 
   String get id => json['id'] as String;
@@ -124,8 +137,8 @@ class CustomerRide {
   int get price => json['price'] as int;
   RideDiscount? get discount => discountIn(json['discount']);
 
-  /// What is paid in the car: the price without what a discount takes off.
-  int get cash => discount?.cash ?? price;
+  /// What is paid in the car, with everything.
+  int get cash => bill.due;
   String get quoteId => json['quoteId'] as String;
   DateTime get now => DateTime.parse(json['now'] as String);
   DateTime? get searchEndsAt => switch (json['searchEndsAt']) {
@@ -164,14 +177,42 @@ class CustomerRide {
 
   /// How long the captain stood there before the ride ended.
   Duration get waited {
-    DateTime? at(RideStage stage) => (json['steps'] as List)
-        .cast<Map<Object?, Object?>>()
-        .where((step) => step['state'] == stage.word)
-        .map((step) => DateTime.parse(step['at']! as String))
-        .lastOrNull;
-    final (from, to) = (at(RideStage.arrived), at(RideStage.noShow));
+    final (from, to) = (cameTo(RideStage.arrived), cameTo(RideStage.noShow));
     return from == null || to == null ? Duration.zero : to.difference(from);
   }
+
+  /// When the ride came to this stage, the last time.
+  DateTime? cameTo(RideStage stage) => (json['steps'] as List)
+      .cast<Map<Object?, Object?>>()
+      .where((step) => step['state'] == stage.word)
+      .map((step) => DateTime.parse(step['at']! as String))
+      .lastOrNull;
+
+  /// From the acceptance to the start. Null from a server that names no costs.
+  RideCancelling? get cancelling => switch (json['cancelling']) {
+    final Map<String, dynamic> its => RideCancelling.fromJson(its),
+    _ => null,
+  };
+
+  /// What cancelling costs at this moment, and why it is free. The two times go on without another word of the server,
+  /// so that no page says «free» when it is not (RIDE-41). Whether the car came nearer only the server knows.
+  ({int costs, FreeBecause? why}) costOfCancelling(DateTime now) {
+    final its = cancelling;
+    if (its == null) return (costs: 0, why: null);
+    if (now.isBefore(its.freeUntil)) return (costs: 0, why: FreeBecause.justAccepted);
+    if (isTooLate(now) || cameLate) return (costs: 0, why: FreeBecause.late);
+    return switch (its.why?.toJson()) {
+      'not_nearer' => (costs: 0, why: FreeBecause.notNearer),
+      null || 'just_accepted' || 'late' => (costs: its.penalty, why: null),
+      _ => (costs: 0, why: null),
+    };
+  }
+
+  /// The car stands there, and it came so late that nobody owes anything for this ride.
+  bool get cameLate => cancelling?.lateFrom == null && cancelling?.why?.toJson() == 'late';
+
+  /// The captain is later than promised by more than what is usual.
+  bool isTooLate(DateTime now) => !(cancelling?.lateFrom?.isAfter(now) ?? true);
 
   ({int price, int received, DateTime at})? get receipt => switch (json['receipt']) {
     {'price': final int price, 'received': final int received, 'at': final String at} => (
@@ -234,7 +275,15 @@ class CustomerRide {
 
 /// The present ride of the customer, by the clock of the server.
 class Present {
-  const Present(this.now, this.ride, {this.cases, this.discount, this.suspension});
+  const Present(
+    this.now,
+    this.ride, {
+    this.cases,
+    this.discount,
+    this.suspension,
+    this.penalties,
+    this.mustTalk,
+  });
 
   Present.of(CurrentRide current)
     : this(
@@ -243,6 +292,8 @@ class Present {
         cases: current.cases,
         discount: current.discount,
         suspension: current.suspension,
+        penalties: current.penalties,
+        mustTalk: current.mustTalk,
       );
 
   final DateTime now;
@@ -254,4 +305,8 @@ class Present {
 
   /// Only while this customer cannot order.
   final CustomerSuspension? suspension;
+
+  /// What they owe captains who were let down, and whether they have to talk to us first.
+  final List<RidePenalty>? penalties;
+  final bool? mustTalk;
 }

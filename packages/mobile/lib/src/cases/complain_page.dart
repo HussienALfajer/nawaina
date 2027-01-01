@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show Complaint, RideSummary;
@@ -127,6 +128,7 @@ class _ComplainPageState extends State<ComplainPage> {
     final isBusy = _cases.isSending(_what);
     final paid = AmountField.read(_paid.text);
     final due = cashDueOf(ride);
+    final bill = billOfSummary(ride);
     final isAbove = paid != null && paid > due;
     final isWhole = paid != null && (paid - due) % 1000 == 0;
     final used = ride.discount?.used ?? 0;
@@ -183,8 +185,11 @@ class _ComplainPageState extends State<ComplainPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: LookSpace.tight,
                   children: [
-                    NameAndValue(texts.lockedPrice, amount(ride.price)),
+                    NameAndValue(texts.lockedPrice, amount(bill.price)),
+                    if (bill.waiting > 0) NameAndValue(texts.waitingWord, plus(bill.waiting)),
                     if (used > 0) NameAndValue(texts.yourDiscount, minus(used)),
+                    if (bill.penalties > 0)
+                      NameAndValue(texts.penaltyForCaptains(max(1, bill.count)), plus(bill.penalties)),
                     if (due != ride.price)
                       due == 0 ? Say(texts.nothingWasDue) : NameAndValue(texts.cashDueWas, amount(due)),
                     if (isAbove)

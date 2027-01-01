@@ -44,7 +44,13 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 The one walk of M1.5 on the owner's phones (D-083). S-028 and S-029 add what only a phone can show.
 
 - [ ] Order by phone in the panel, drive it with the captain's phone, and press «اتصل بفريق نوينا».
+- [ ] S-028: cancel two minutes after the acceptance and read the sheet; the 50 stand on the first page, in the next price and on the receipt.
+- [ ] S-028: wait at the pickup point for eight minutes with both phones side by side: both count the same, in sunlight too, and the start code is seen without scrolling.
+- [ ] S-028: press «لم يأتِ، أذهب» after the free minutes, object on the customer's phone, and decide in the panel.
+- [ ] S-028: switch the internet of the customer's phone off while the captain waits: the sheet calls us and cancels nothing.
+- [ ] S-028: the same pages with the largest text of the phone, above all the captain's page of the code.
 
 ## Notes
 
 - Last slice with a mobile app in this milestone: its pull request waits for the walk.
+- «اكتب اعتراضه» (D-096) is built here: in the file of a caller the agent writes down the objection that somebody without the app says on the phone. The record, the decision and its page exist since S-028.

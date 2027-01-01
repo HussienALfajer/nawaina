@@ -2,10 +2,11 @@
 // ending the session of a phone that was lost (F081, S-027).
 import { applyDecorators, Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
-import { sql, type Transaction } from 'kysely';
+import { type Kysely, sql, type Transaction } from 'kysely';
 import { z } from 'zod';
 import { onceForOffice } from '../captains/office.ts';
 import { fullName } from '../captains/shapes.ts';
+import { at } from '../complaints/cases.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
@@ -52,6 +53,31 @@ const CustomerFile = z
       .meta({ id: 'SuspensionOfCustomer' })
       .nullable(),
     conversationId: z.uuid().nullable(),
+    owed: z.int().describe('What the next order collects for captains, in minor units.'),
+    mustTalk: z.boolean().describe('Too many penalties were not paid, so an order is refused.'),
+    allowance: z
+      .object({ by: z.string(), at: Moment, reason: z.string() })
+      .meta({ id: 'AllowedOrder' })
+      .nullable()
+      .describe('«اسمح برحلة واحدة»: until a ride is completed or a new penalty comes.'),
+    penalties: z
+      .array(
+        z
+          .object({
+            id: z.uuid(),
+            why: z.enum(['cancelled', 'no_show']),
+            amount: z.int(),
+            state: z.enum(['open', 'objected', 'paid', 'waived', 'lapsed']),
+            isCollecting: z.boolean().describe('A ride that is on collects it, so nobody can waive it now.'),
+            at: Moment,
+            ride: z.object({ id: z.uuid(), number: z.string() }).meta({ id: 'PenaltyRide' }),
+            captain: z.string().describe('The first name.'),
+            reason: z.string().nullable().describe('Why it was waived.'),
+            isDecided: z.boolean().describe('Somebody decided an objection to it.'),
+          })
+          .meta({ id: 'CustomerPenalty' }),
+      )
+      .describe('Those that wait first, and then the last ones that ended.'),
   })
   .meta({ id: 'CustomerFile' });
 type CustomerFile = z.infer<typeof CustomerFile>;
@@ -169,6 +195,7 @@ export class CustomerFileController {
       .where('c.id', '=', idIn(id))
       .executeTakeFirst();
     if (!row) throw noCustomer();
+    const { owed, mustTalk, allowance, penalties } = await penaltiesOf(this.#database, row.id);
     return {
       ...{ id: row.id, name: fullName(row.first_name, row.last_name), since: row.created_at.toISOString() },
       ...{ now: row.now.toISOString(), isGone: row.gone_at !== null, rides: row.rides, average: row.average },
@@ -181,6 +208,7 @@ export class CustomerFileController {
             }
           : null,
       conversationId: row.conversation,
+      ...{ owed, mustTalk, allowance, penalties },
     };
   }
 
@@ -316,4 +344,32 @@ export class CustomerFileController {
   ): Promise<void> {
     await onceForOffice(this.#database, this.#secrets, { key, person }, asked, work);
   }
+}
+
+/** What this customer owes captains, in one picture. */
+async function penaltiesOf(
+  db: Kysely<DB>,
+  customerId: string,
+): Promise<Pick<CustomerFile, 'owed' | 'mustTalk' | 'allowance' | 'penalties'>> {
+  const { rows } = await sql<{
+    owed: string;
+    must_talk: boolean;
+    allowance: CustomerFile['allowance'];
+    penalties: CustomerFile['penalties'];
+  }>`select owed_penalties_of(${customerId})::text as owed, must_talk(${customerId}) as must_talk,
+    (select json_build_object('by', s.name, 'at', ${at(sql`a.given_at`)}, 'reason', a.reason)
+      from order_allowances a join staff s on s.id = a.given_by
+      where a.customer_id = ${customerId} and a.ended_at is null) as allowance,
+    (select coalesce(json_agg(json_build_object('id', p.id, 'why', p.why, 'amount', p.amount, 'state', p.state,
+        'isCollecting', p.state = 'open' and p.collected_by is not null, 'at', ${at(sql`p.made_at`)},
+        'ride', json_build_object('id', r.id, 'number', 'N-' || r.number), 'captain', k.first_name, 'reason', p.reason,
+        'isDecided', exists (select from penalty_objections o where o.penalty_id = p.id and o.decision is not null))
+        order by p.closed_at desc nulls first, p.made_at desc), '[]')
+      from (select * from ride_penalties where customer_id = ${customerId}
+        order by closed_at desc nulls first, made_at desc limit ${FOUND}) p
+      join rides r on r.id = p.ride_id join captains k on k.id = p.captain_id) as penalties`.execute(db);
+  const [row] = rows;
+  if (!row) throw new Error('One row always comes back');
+  const { allowance, penalties } = row;
+  return { owed: toAmount(row.owed), mustTalk: row.must_talk, allowance, penalties };
 }

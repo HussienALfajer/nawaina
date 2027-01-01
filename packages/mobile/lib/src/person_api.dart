@@ -334,6 +334,57 @@ abstract class PersonApi {
     },
   );
 
+  // --- what a customer owes a captain who was let down
+
+  Future<Answer<RidePenalty>> penalty(String id) => ask(
+    (givenUp) => api.server.phonePenalty.getPenalty(id: id, abortTrigger: givenUp, options: options),
+    (result) => switch (result) {
+      GetPenalty200(:final value) => Got(value),
+      GetPenaltyDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<RidePenalty>> objectTo(String id, String words, {required String key}) => ask(
+    (givenUp) => api.server.phonePenalty.objectToPenalty(
+      id: id,
+      idempotencyKey: key,
+      body: PenaltyWords(words: words),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ObjectToPenalty201(:final value) => Got(value),
+      ObjectToPenaltyDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<RidePenalty>> answerPenalty(String id, String words, {required String key}) => ask(
+    (givenUp) => api.server.phonePenalty.answerPenalty(
+      id: id,
+      idempotencyKey: key,
+      body: PenaltyWords(words: words),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      AnswerPenalty200(:final value) => Got(value),
+      AnswerPenaltyDefault(:final value) => Refused(value),
+    },
+  );
+
+  Future<Answer<RidePenalty>> readPenalty(String id, {required String key}) => ask(
+    (givenUp) => api.server.phonePenalty.readPenalty(
+      id: id,
+      idempotencyKey: key,
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      ReadPenalty200(:final value) => Got(value),
+      ReadPenaltyDefault(:final value) => Refused(value),
+    },
+  );
+
   Future<Answer<void>> readWarning(String id, {required String key}) => ask(
     (givenUp) => api.server.phoneCase.readWarning(
       id: id,

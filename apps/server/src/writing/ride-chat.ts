@@ -30,7 +30,11 @@ export async function readRideChat(
     rideId,
     captainId,
     why,
-  }: { rideId: string; captainId: string; why: { alarm: string } | { complaint: string } },
+  }: {
+    rideId: string;
+    captainId: string;
+    why: { alarm: string } | { complaint: string } | { penalty: string };
+  },
 ): Promise<RideChatForTeam> {
   // With this captain. The ride may have had another one later.
   const conversation = await db
@@ -39,7 +43,12 @@ export async function readRideChat(
     .where('ride_id', '=', rideId)
     .where('captain_id', '=', captainId)
     .executeTakeFirst();
-  const asked = 'alarm' in why ? { alarmChat: why.alarm } : { complaintChat: why.complaint };
+  const asked =
+    'alarm' in why
+      ? { alarmChat: why.alarm }
+      : 'penalty' in why
+        ? { penaltyChat: why.penalty }
+        : { complaintChat: why.complaint };
   // A repeat of this request shows no more than the look that stands in the log.
   const { upTo } = await once(db, { key, staffId: person.id, asked }, async (trx) => {
     const by = { staffId: person.id, channel: 'panel' } as const;

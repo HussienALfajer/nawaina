@@ -42,6 +42,10 @@ export type Problem = {
      * With ride_active: the ride that the customer has already.
      */
     rideId?: string;
+    /**
+     * With cancel_costs_more: what it costs now, in minor units.
+     */
+    costs?: number;
 };
 
 export type NewPhoneSession = {
@@ -287,6 +291,14 @@ export type LogPage = {
          */
         complaint?: string;
         /**
+         * T-31. With everything that was done about one.
+         */
+        objection?: string;
+        /**
+         * With ride_cancelled: so long before, the customer had called.
+         */
+        minutesAgo?: number;
+        /**
          * G-12. With everything that was done about one.
          */
         signal?: string;
@@ -295,7 +307,7 @@ export type LogPage = {
          */
         whose?: string;
         /**
-         * With a settlement, a payout or a correction: in minor units.
+         * With a settlement, a payout, a correction, a penalty or a ride that was cancelled: in minor units.
          */
         amount?: number;
         /**
@@ -743,15 +755,20 @@ export type ApprovedCityArea = {
 
 export type CitySettings = {
     numbers: {
-        captainsPerRound: SettingValue;
-        offerSeconds: SettingValue;
-        searchSeconds: SettingValue;
-        pickupMaxMetres: SettingValue;
-        noShowMinutes: SettingValue;
-        startCodeTries: SettingValue;
-        signInCodeMinutes: SettingValue;
-        signInCodeTries: SettingValue;
-        messagesPerNumberPerDay: SettingValue;
+        captainsPerRound: CitySettingValue;
+        offerSeconds: CitySettingValue;
+        searchSeconds: CitySettingValue;
+        pickupMaxMetres: CitySettingValue;
+        noShowMinutes: CitySettingValue;
+        startCodeTries: CitySettingValue;
+        signInCodeMinutes: CitySettingValue;
+        signInCodeTries: CitySettingValue;
+        messagesPerNumberPerDay: CitySettingValue;
+        freeCancelMinutes: CitySettingValue;
+        captainLateMinutes: CitySettingValue;
+        waitingMinutePrice: CitySettingValue;
+        waitingMostMinutes: CitySettingValue;
+        penaltiesBeforeTalk: CitySettingValue;
     };
     supportPhone: string | null;
     policePhone: string | null;
@@ -764,10 +781,19 @@ export type CitySettings = {
     } | null;
 };
 
-export type SettingValue = {
+export type CitySettingValue = {
     value: number;
     least: number;
     most: number;
+    /**
+     * Saved, and not counting yet: what makes a ride dearer begins at the next midnight in Syria.
+     */
+    next: NextSettingValue | null;
+};
+
+export type NextSettingValue = {
+    value: number;
+    startsAt: string;
 };
 
 /**
@@ -784,6 +810,11 @@ export type CitySettingsChange = {
         signInCodeMinutes?: number;
         signInCodeTries?: number;
         messagesPerNumberPerDay?: number;
+        freeCancelMinutes?: number;
+        captainLateMinutes?: number;
+        waitingMinutePrice?: number;
+        waitingMostMinutes?: number;
+        penaltiesBeforeTalk?: number;
     };
     supportPhone?: string | null;
     /**
@@ -892,6 +923,10 @@ export type Deletion = {
      */
     debt: number;
     /**
+     * Of a captain: what customers still owe. It is lost with the account. Older servers send none.
+     */
+    penalties?: number;
+    /**
      * The number then stays suspended for a year.
      */
     isSuspended: boolean;
@@ -971,6 +1006,18 @@ export type Quote = {
      * Null without one. The commission is always that of the whole price.
      */
     discount?: RideDiscount | null;
+    /**
+     * What is paid, in its parts.
+     */
+    cash?: RideCash | null;
+    /**
+     * How many penalties the cash holds.
+     */
+    penaltyCount?: number | null;
+    /**
+     * Null for a price from before there were any.
+     */
+    terms?: RideTerms | null;
     metres: number;
     minutes: number;
     /**
@@ -1002,6 +1049,63 @@ export type RideDiscount = {
     fixed?: number;
 };
 
+export type RideCash = {
+    /**
+     * Of the ride, without the waiting.
+     */
+    price: number;
+    /**
+     * While the captain waits: what it is at this moment.
+     */
+    waiting: number;
+    /**
+     * What a discount takes off the price. Never off the rest.
+     */
+    discount: number;
+    /**
+     * What the customer owes captains who were let down before.
+     */
+    penalties: number;
+    /**
+     * All of it together: what is paid in cash.
+     */
+    due: number;
+};
+
+/**
+ * Fixed with the price of the order, for the whole ride (MON-5).
+ */
+export type RideTerms = {
+    /**
+     * So long a captain waits for nothing, and then may leave.
+     */
+    freeMinutes: number;
+    /**
+     * Of each full minute after them. The sum is rounded down to whole tens.
+     */
+    minutePrice: number;
+    /**
+     * No more minutes than these are paid.
+     */
+    mostMinutes: number;
+    /**
+     * The highest that the waiting can become.
+     */
+    mostWaiting: number;
+    /**
+     * Cancelling is free for so long after the acceptance.
+     */
+    freeCancelMinutes: number;
+    /**
+     * And when the captain is later than promised by more than this.
+     */
+    lateMinutes: number;
+    /**
+     * What a late cancellation costs, and not coming.
+     */
+    penalty: number;
+};
+
 export type Street = {
     name: string | null;
 };
@@ -1030,13 +1134,37 @@ export type Ride = {
     to: RidePlace;
     note: string | null;
     /**
-     * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+     * Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards.
      */
     price: number;
     /**
      * Null without one. The commission is always that of the whole price.
      */
     discount?: RideDiscount | null;
+    /**
+     * What is paid, in its parts.
+     */
+    cash?: RideCash | null;
+    /**
+     * How many penalties the cash holds.
+     */
+    penaltyCount?: number | null;
+    /**
+     * Null for a price from before there were any.
+     */
+    terms?: RideTerms | null;
+    /**
+     * When the captain said that the car would come. Null without one.
+     */
+    promisedAt?: string | null;
+    /**
+     * From the arrival on.
+     */
+    waiting?: RideWaiting | null;
+    /**
+     * When a captain had accepted, and nobody drove.
+     */
+    ending?: RideEnding | null;
     metres: number;
     minutes: number;
     createdAt: string;
@@ -1082,6 +1210,10 @@ export type Ride = {
      * While a captain is looked for.
      */
     searchEndsAt: string | null;
+    /**
+     * From the acceptance to the start. Without it cancelling is free, as long as it is possible.
+     */
+    cancelling?: RideCancelling | null;
     captain: RideCaptain | null;
     /**
      * The start code, from the acceptance to the start.
@@ -1095,6 +1227,109 @@ export type Ride = {
      * Where the family follows, while the ride is on and shared.
      */
     shareUrl?: string | null;
+};
+
+export type RideWaiting = {
+    /**
+     * When we heard that the car stood there. Null when we could not be sure: then this wait costs nothing.
+     */
+    since: string | null;
+    freeUntil: string | null;
+    /**
+     * At this moment, and for good after the start.
+     */
+    amount: number;
+    /**
+     * In minor units.
+     */
+    most: number;
+};
+
+export type RideEnding = {
+    /**
+     * Why nobody owes anything. Null with a penalty. Say nothing about an unknown one.
+     */
+    why: 'just_accepted' | 'late' | 'not_nearer' | 'unheard' | 'place' | null;
+    /**
+     * Our team cancelled for the customer.
+     */
+    byTeam: boolean;
+    /**
+     * How often this captain called the customer in the app.
+     */
+    calls: number;
+    penalty: RidePenalty | null;
+};
+
+export type RidePenalty = {
+    id: string;
+    why: 'cancelled' | 'no_show';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    state: 'open' | 'objected' | 'paid' | 'waived' | 'lapsed';
+    /**
+     * A ride that is on collects it. Until its end nobody can object. A captain always reads false.
+     */
+    isCollecting: boolean;
+    /**
+     * It was decided or has ended, and was not read here since.
+     */
+    isNews: boolean;
+    /**
+     * Why it was waived, as the team wrote it.
+     */
+    reason: string | null;
+    madeAt: string;
+    /**
+     * The first name of the other side.
+     */
+    name: string;
+    ride: PenaltyRide;
+    objection: PenaltyObjection | null;
+};
+
+export type PenaltyRide = {
+    id: string;
+    number: string;
+};
+
+export type PenaltyObjection = {
+    /**
+     * For people, such as T-31.
+     */
+    number: string;
+    madeAt: string;
+    answerBy: string;
+    /**
+     * That has passed, and nobody has answered.
+     */
+    isLate: boolean;
+    /**
+     * For whoever wrote them alone.
+     */
+    words: string | null;
+    decision: 'kept' | 'waived' | null;
+    /**
+     * Both sides read it as the team wrote it.
+     */
+    reason: string | null;
+    closedAt: string | null;
+    asked: AskedCaptain | null;
+};
+
+export type AskedCaptain = {
+    until: string;
+    isAnswered: boolean;
+    /**
+     * No answer came in time. It is decided without one.
+     */
+    isOver: boolean;
+    /**
+     * For the captain alone.
+     */
+    answer: string | null;
 };
 
 export type RideStep = {
@@ -1199,6 +1434,26 @@ export type GivenRating = {
 
 export type RatingTag = 'clean_car' | 'calm_driving' | 'polite' | 'on_time' | 'late' | 'fast_driving' | 'dirty_car' | 'asked_for_more' | 'unkind' | 'was_ready' | 'clear_address' | 'kept_waiting' | 'did_not_pay_all' | 'wrong_address';
 
+export type RideCancelling = {
+    /**
+     * At this moment. The phone sends what it showed.
+     */
+    costs: number;
+    /**
+     * Why it is free. Null when it costs something. Show an unknown one as free.
+     */
+    why: 'just_accepted' | 'late' | 'not_nearer' | null;
+    /**
+     * What it costs when none of these is true.
+     */
+    penalty: number;
+    freeUntil: string;
+    /**
+     * From then on it is free, when the car has not come. Null once it came.
+     */
+    lateFrom: string | null;
+};
+
 export type RideCaptain = {
     firstName: string;
     lastName: string;
@@ -1282,6 +1537,18 @@ export type RideSummary = {
      * Null without one. The commission is always that of the whole price.
      */
     discount?: RideDiscount | null;
+    /**
+     * What is paid, in its parts.
+     */
+    cash?: RideCash | null;
+    /**
+     * How many penalties the cash holds.
+     */
+    penaltyCount?: number | null;
+    /**
+     * What of the penalties in the cash belongs to this very captain.
+     */
+    ownPenalties?: number | null;
     /**
      * Until then this person can complain about it, and a customer ask for a forgotten thing.
      */
@@ -1429,7 +1696,11 @@ export type CaseRide = {
      */
     price: number;
     /**
-     * The price less the discount. Nothing, when the ride ended in another way than completed.
+     * What of the price is for waiting.
+     */
+    waiting?: number;
+    /**
+     * The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.
      */
     cashDue: number;
 };
@@ -1475,6 +1746,18 @@ export type CurrentRide = {
      * What waits for this customer. Older servers send none.
      */
     cases?: Cases;
+    /**
+     * What the next order collects, in cash.
+     */
+    owed?: number;
+    /**
+     * «تكلّم معنا أولًا»: too many were not paid, and an order is refused with `penalties_open`.
+     */
+    mustTalk?: boolean;
+    /**
+     * The oldest first, with those that were waived and not read.
+     */
+    penalties?: Array<RidePenalty>;
     /**
      * Only while this customer cannot order.
      */
@@ -1536,6 +1819,16 @@ export type GivenUp = {
     ride: Ride | null;
 };
 
+/**
+ * Older apps send none.
+ */
+export type RideCancellation = {
+    /**
+     * What the page said it costs, in minor units. Left out, it said that it is free.
+     */
+    shownPenalty?: number;
+};
+
 export type NewDestination = {
     to: NamedPlace;
 };
@@ -1595,6 +1888,10 @@ export type Work = {
      * What waits for this captain. Older servers send none.
      */
     cases?: Cases;
+    /**
+     * What customers owe this captain, and news about it. Older servers send none.
+     */
+    penalties?: Array<RidePenalty>;
 };
 
 export type AsksIfHere = {
@@ -1620,6 +1917,18 @@ export type Offer = {
      * Null without one. The commission is always that of the whole price.
      */
     discount?: RideDiscount | null;
+    /**
+     * What is paid, in its parts.
+     */
+    cash?: RideCash | null;
+    /**
+     * How many penalties the cash holds.
+     */
+    penaltyCount?: number | null;
+    /**
+     * What of the penalties in the cash belongs to this very captain.
+     */
+    ownPenalties?: number | null;
     payment: 'cash';
     metres: number;
     minutes: number;
@@ -1701,13 +2010,37 @@ export type CaptainRide = {
     to: RidePlace;
     note: string | null;
     /**
-     * What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+     * Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards.
      */
     price: number;
     /**
      * Null without one. The commission is always that of the whole price.
      */
     discount?: RideDiscount | null;
+    /**
+     * What is paid, in its parts.
+     */
+    cash?: RideCash | null;
+    /**
+     * How many penalties the cash holds.
+     */
+    penaltyCount?: number | null;
+    /**
+     * Null for a price from before there were any.
+     */
+    terms?: RideTerms | null;
+    /**
+     * When the captain said that the car would come. Null without one.
+     */
+    promisedAt?: string | null;
+    /**
+     * From the arrival on.
+     */
+    waiting?: RideWaiting | null;
+    /**
+     * When a captain had accepted, and nobody drove.
+     */
+    ending?: RideEnding | null;
     metres: number;
     minutes: number;
     createdAt: string;
@@ -1743,6 +2076,10 @@ export type CaptainRide = {
     rateUntil?: string | null;
     payment: 'cash';
     customer: RideCustomer;
+    /**
+     * What of the penalties in the cash belongs to this very captain.
+     */
+    ownPenalties?: number | null;
     /**
      * The way of the ride. The open connection leaves it out while it is the one it sent before.
      */
@@ -2130,6 +2467,14 @@ export type AdminRide = {
      */
     discount: number;
     /**
+     * What the customer pays, in its parts.
+     */
+    cash: RideCash;
+    /**
+     * What the customer owes the captain of this ride.
+     */
+    penalty: AdminRidePenalty | null;
+    /**
      * In minor units.
      */
     received: number | null;
@@ -2179,6 +2524,17 @@ export type AdminRide = {
      * What the team told one of them from the other, the first one first.
      */
     passedOn: Array<PassedOn>;
+};
+
+export type AdminRidePenalty = {
+    id: string;
+    customerId: string;
+    /**
+     * In minor units.
+     */
+    amount: number;
+    state: 'open' | 'objected' | 'paid' | 'waived' | 'lapsed';
+    hasObjection: boolean;
 };
 
 export type AdminRideCommission = {
@@ -2270,7 +2626,7 @@ export type AdminRideTariff = {
 };
 
 export type AdminRidePrice = {
-    why: 'order' | 'destination' | 'stopped';
+    why: 'order' | 'destination' | 'waiting' | 'stopped';
     /**
      * In minor units.
      */
@@ -3050,7 +3406,7 @@ export type FoundLostItem = {
 export type Complaints = {
     now: string;
     /**
-     * Complaints without an answer, and forgotten things that the team has to look at.
+     * Complaints and objections without an answer, and forgotten things that the team has to look at.
      */
     waiting: number;
     /**
@@ -3061,6 +3417,10 @@ export type Complaints = {
      * Without an end first, those to call about on top.
      */
     lostItems: Array<LostItemRow>;
+    /**
+     * To a penalty, in the order of the complaints.
+     */
+    objections: Array<ObjectionRow>;
 };
 
 export type ComplaintRow = {
@@ -3098,6 +3458,31 @@ export type LostItemRow = {
     ride: string;
     askedAt: string;
     callAt: string;
+};
+
+export type ObjectionRow = {
+    /**
+     * Of the penalty.
+     */
+    id: string;
+    /**
+     * Such as T-31.
+     */
+    number: string;
+    /**
+     * In minor units.
+     */
+    amount: number;
+    /**
+     * The first name of the customer.
+     */
+    name: string;
+    ride: string;
+    state: 'open' | 'closed';
+    madeAt: string;
+    answerBy: string;
+    isLate: boolean;
+    closedAt: string | null;
 };
 
 export type ComplaintPage = {
@@ -3170,7 +3555,15 @@ export type ComplaintRide = {
      */
     price: number;
     /**
-     * The price less the discount, or nothing for a ride that was not completed.
+     * What of the price is for waiting.
+     */
+    waiting: number;
+    /**
+     * What the cash held for captains who were let down before.
+     */
+    penalties: number;
+    /**
+     * The price less the discount, with the penalties. Nothing for a ride that was not completed.
      */
     cashDue: number;
     /**
@@ -3311,6 +3704,202 @@ export type LostItemPerson = {
 
 export type WrittenFound = {
     found: boolean;
+};
+
+export type OwedPenalties = {
+    /**
+     * What the next order collects, in cash.
+     */
+    owed: number;
+    /**
+     * «تكلّم معنا أولًا»: too many were not paid, and an order is refused with `penalties_open`.
+     */
+    mustTalk: boolean;
+    /**
+     * The oldest first, with those that were waived and not read.
+     */
+    penalties: Array<RidePenalty>;
+};
+
+export type PenaltyWords = {
+    /**
+     * 1 to 500 characters. Shown as plain text everywhere.
+     */
+    words: string;
+};
+
+export type ObjectionPage = {
+    now: string;
+    /**
+     * Of the penalty.
+     */
+    id: string;
+    number: string;
+    why: 'cancelled' | 'no_show';
+    /**
+     * In minor units.
+     */
+    amount: number;
+    state: 'open' | 'objected' | 'paid' | 'waived' | 'lapsed';
+    madeAt: string;
+    answerBy: string;
+    isLate: boolean;
+    /**
+     * What the customer wrote.
+     */
+    words: string;
+    customer: ObjectionPerson;
+    captain: ObjectionPerson;
+    ride: ObjectionRide;
+    facts: ObjectionFacts;
+    /**
+     * How many penalties this customer objected to before.
+     */
+    customerBefore: number;
+    /**
+     * How often this captain found nobody before.
+     */
+    captainNoShows: number;
+    /**
+     * And how many rides they completed.
+     */
+    captainRides: number;
+    asked: AskedAboutPenalty | null;
+    decision: 'keep' | 'waive' | null;
+    reason: string | null;
+    closedBy: string | null;
+    closedAt: string | null;
+};
+
+export type ObjectionPerson = {
+    id: string;
+    name: string;
+    firstName: string;
+};
+
+export type ObjectionRide = {
+    id: string;
+    number: string;
+    from: RidePlace;
+    to: RidePlace;
+    /**
+     * In minor units.
+     */
+    price: number;
+    acceptedAt: string;
+    /**
+     * When the captain said that the car would come.
+     */
+    promisedAt: string;
+    /**
+     * When we heard that the car stood there.
+     */
+    arrivedAt: string | null;
+    endedAt: string;
+};
+
+export type ObjectionFacts = {
+    /**
+     * How far the car was from the pickup point at the end. Null when nobody knows.
+     */
+    metres: number | null;
+    /**
+     * The same at the acceptance.
+     */
+    metresBefore: number | null;
+    /**
+     * Where that was, while the track is kept.
+     */
+    car: CityPlace | null;
+    /**
+     * From the arrival to the end.
+     */
+    waitedSeconds: number | null;
+    /**
+     * So long the captain has to wait.
+     */
+    freeMinutes: number;
+    /**
+     * So long cancelling is free.
+     */
+    freeCancelMinutes: number;
+    /**
+     * Later than promised by more than this costs the customer nothing.
+     */
+    lateMinutes: number;
+    /**
+     * So near the car has to stand.
+     */
+    nearMetres: number;
+    /**
+     * And so much nearer it has to come before a cancellation costs anything.
+     */
+    nearerMetres: number;
+    /**
+     * During this ride the system of the phone said that a program made the place up.
+     */
+    isPlaceFaked: boolean;
+    /**
+     * How often the captain called the customer in the app.
+     */
+    calls: number;
+    answeredCalls: number;
+};
+
+export type AskedAboutPenalty = {
+    at: string;
+    until: string;
+    isOver: boolean;
+    answer: string | null;
+    answeredAt: string | null;
+};
+
+export type PenaltyDecision = {
+    decision: 'keep' | 'waive';
+    /**
+     * Both sides read it as it is written.
+     */
+    reason: string;
+};
+
+export type PenaltyWaiver = {
+    /**
+     * Both sides read it as it is written.
+     */
+    reason: string;
+};
+
+export type OrderAllowance = {
+    /**
+     * For the log and the file.
+     */
+    reason: string;
+};
+
+export type CancellingForCustomer = {
+    /**
+     * Not after the start, and not after the end.
+     */
+    isPossible: boolean;
+    /**
+     * What the customer pays for the minute of the call.
+     */
+    costs: number;
+};
+
+export type CancellationForCustomer = {
+    /**
+     * When the customer called.
+     */
+    minutesAgo: number;
+    /**
+     * What the page said it costs, in minor units.
+     */
+    shownPenalty: number;
+    /**
+     * For the log.
+     */
+    reason: string;
 };
 
 export type Signals = {
@@ -3471,6 +4060,22 @@ export type CustomerFile = {
     discount: number;
     suspension: SuspensionOfCustomer | null;
     conversationId: string | null;
+    /**
+     * What the next order collects for captains, in minor units.
+     */
+    owed: number;
+    /**
+     * Too many penalties were not paid, so an order is refused.
+     */
+    mustTalk: boolean;
+    /**
+     * «اسمح برحلة واحدة»: until a ride is completed or a new penalty comes.
+     */
+    allowance: AllowedOrder | null;
+    /**
+     * Those that wait first, and then the last ones that ended.
+     */
+    penalties: Array<CustomerPenalty>;
 };
 
 export type SuspensionOfCustomer = {
@@ -3484,6 +4089,37 @@ export type SuspensionOfCustomer = {
      * Then it ends by itself.
      */
     until: string | null;
+};
+
+export type AllowedOrder = {
+    by: string;
+    at: string;
+    reason: string;
+};
+
+export type CustomerPenalty = {
+    id: string;
+    why: 'cancelled' | 'no_show';
+    amount: number;
+    state: 'open' | 'objected' | 'paid' | 'waived' | 'lapsed';
+    /**
+     * A ride that is on collects it, so nobody can waive it now.
+     */
+    isCollecting: boolean;
+    at: string;
+    ride: PenaltyRide;
+    /**
+     * The first name.
+     */
+    captain: string;
+    /**
+     * Why it was waived.
+     */
+    reason: string | null;
+    /**
+     * Somebody decided an objection to it.
+     */
+    isDecided: boolean;
 };
 
 export type SuspendingCustomer = {
@@ -4345,7 +4981,10 @@ export type AgentStatement = {
 
 export type AgentLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount';
+    /**
+     * `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
+     */
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount' | 'penalty';
     /**
      * The whole cash of a top-up or a settlement, below zero when that top-up was taken back. For anything else, by how much more the agent owes.
      */
@@ -4462,7 +5101,10 @@ export type Balance = {
 
 export type BalanceLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount';
+    /**
+     * `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
+     */
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount' | 'penalty';
     /**
      * In minor units.
      */
@@ -4497,7 +5139,7 @@ export type BalanceLine = {
      */
     ride?: LineRide | null;
     /**
-     * With `refund` and `discount`: the ride, and the complaint that gave money back.
+     * With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.
      */
     about?: LineAbout | null;
     /**
@@ -5065,6 +5707,12 @@ export type AgentSettings = {
     hasBegun: boolean;
 };
 
+export type SettingValue = {
+    value: number;
+    least: number;
+    most: number;
+};
+
 /**
  * Only what changes. It counts from the next top-up on.
  */
@@ -5191,7 +5839,10 @@ export type CaptainAccount = {
 
 export type AccountLine = {
     id: string;
-    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount';
+    /**
+     * `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
+     */
+    kind: 'topUp' | 'settlement' | 'commission' | 'correction' | 'payout' | 'refund' | 'discount' | 'penalty';
     /**
      * In minor units.
      */
@@ -5226,7 +5877,7 @@ export type AccountLine = {
      */
     ride?: LineRide | null;
     /**
-     * With `refund` and `discount`: the ride, and the complaint that gave money back.
+     * With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.
      */
     about?: LineAbout | null;
     /**
@@ -5324,6 +5975,10 @@ export type ReportedRide = {
      * What the ride used of a discount.
      */
     discount: number;
+    /**
+     * What the price holds for the minutes that the captain waited.
+     */
+    waiting: number;
     /**
      * The price less the discount: what the amount is compared with.
      */
@@ -6356,7 +7011,7 @@ export type ChangeCitySettingsError = ChangeCitySettingsErrors[keyof ChangeCityS
 
 export type ChangeCitySettingsResponses = {
     /**
-     * They count for new orders
+     * They count for new orders, and what is dearer from midnight on
      */
     200: CitySettings;
 };
@@ -6873,7 +7528,7 @@ export type GiveUpOrderError = GiveUpOrderErrors[keyof GiveUpOrderErrors];
 
 export type GiveUpOrderResponses = {
     /**
-     * No car comes for this order
+     * The ride as it is now, or none
      */
     200: GivenUp;
 };
@@ -6935,7 +7590,7 @@ export type GetCaptainPhotoResponses = {
 export type GetCaptainPhotoResponse = GetCaptainPhotoResponses[keyof GetCaptainPhotoResponses];
 
 export type CancelRideData = {
-    body?: never;
+    body: RideCancellation;
     headers: {
         /**
          * Made once per intention of the user and reused for every retry of it
@@ -9452,6 +10107,454 @@ export type ShowLostItemNumberResponses = {
 };
 
 export type ShowLostItemNumberResponse = ShowLostItemNumberResponses[keyof ShowLostItemNumberResponses];
+
+export type GetMyPenaltiesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me/penalties';
+};
+
+export type GetMyPenaltiesErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetMyPenaltiesError = GetMyPenaltiesErrors[keyof GetMyPenaltiesErrors];
+
+export type GetMyPenaltiesResponses = {
+    /**
+     * The page «تعويضات عليك»
+     */
+    200: OwedPenalties;
+};
+
+export type GetMyPenaltiesResponse = GetMyPenaltiesResponses[keyof GetMyPenaltiesResponses];
+
+export type GetPenaltyData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/penalties/{id}';
+};
+
+export type GetPenaltyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type GetPenaltyError = GetPenaltyErrors[keyof GetPenaltyErrors];
+
+export type GetPenaltyResponses = {
+    /**
+     * How it stands
+     */
+    200: RidePenalty;
+};
+
+export type GetPenaltyResponse = GetPenaltyResponses[keyof GetPenaltyResponses];
+
+export type ObjectToPenaltyData = {
+    body: PenaltyWords;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/penalties/{id}/objection';
+};
+
+export type ObjectToPenaltyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ObjectToPenaltyError = ObjectToPenaltyErrors[keyof ObjectToPenaltyErrors];
+
+export type ObjectToPenaltyResponses = {
+    /**
+     * The team looks at it
+     */
+    201: RidePenalty;
+};
+
+export type ObjectToPenaltyResponse = ObjectToPenaltyResponses[keyof ObjectToPenaltyResponses];
+
+export type AnswerPenaltyData = {
+    body: PenaltyWords;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/penalties/{id}/answer';
+};
+
+export type AnswerPenaltyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AnswerPenaltyError = AnswerPenaltyErrors[keyof AnswerPenaltyErrors];
+
+export type AnswerPenaltyResponses = {
+    /**
+     * The team reads it
+     */
+    200: RidePenalty;
+};
+
+export type AnswerPenaltyResponse = AnswerPenaltyResponses[keyof AnswerPenaltyResponses];
+
+export type ReadPenaltyData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/penalties/{id}/read';
+};
+
+export type ReadPenaltyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadPenaltyError = ReadPenaltyErrors[keyof ReadPenaltyErrors];
+
+export type ReadPenaltyResponses = {
+    /**
+     * The same penalty
+     */
+    200: RidePenalty;
+};
+
+export type ReadPenaltyResponse = ReadPenaltyResponses[keyof ReadPenaltyResponses];
+
+export type ReadObjectionData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/penalties/{id}';
+};
+
+export type ReadObjectionErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadObjectionError = ReadObjectionErrors[keyof ReadObjectionErrors];
+
+export type ReadObjectionResponses = {
+    /**
+     * The objection to one penalty
+     */
+    200: ObjectionPage;
+};
+
+export type ReadObjectionResponse = ReadObjectionResponses[keyof ReadObjectionResponses];
+
+export type ReadObjectionChatData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/penalties/{id}/chat';
+};
+
+export type ReadObjectionChatErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadObjectionChatError = ReadObjectionChatErrors[keyof ReadObjectionChatErrors];
+
+export type ReadObjectionChatResponses = {
+    /**
+     * What the two wrote to each other
+     */
+    200: AlarmChat;
+};
+
+export type ReadObjectionChatResponse = ReadObjectionChatResponses[keyof ReadObjectionChatResponses];
+
+export type AskCaptainAboutPenaltyData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/penalties/{id}/ask';
+};
+
+export type AskCaptainAboutPenaltyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AskCaptainAboutPenaltyError = AskCaptainAboutPenaltyErrors[keyof AskCaptainAboutPenaltyErrors];
+
+export type AskCaptainAboutPenaltyResponses = {
+    /**
+     * It is so now, and the phones know
+     */
+    204: void;
+};
+
+export type AskCaptainAboutPenaltyResponse = AskCaptainAboutPenaltyResponses[keyof AskCaptainAboutPenaltyResponses];
+
+export type DecidePenaltyData = {
+    body: PenaltyDecision;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/penalties/{id}/decision';
+};
+
+export type DecidePenaltyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type DecidePenaltyError = DecidePenaltyErrors[keyof DecidePenaltyErrors];
+
+export type DecidePenaltyResponses = {
+    /**
+     * It is so now, and the phones know
+     */
+    204: void;
+};
+
+export type DecidePenaltyResponse = DecidePenaltyResponses[keyof DecidePenaltyResponses];
+
+export type WaivePenaltyData = {
+    body: PenaltyWaiver;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+        penaltyId: string;
+    };
+    query?: never;
+    url: '/v1/admin/customers/{id}/penalties/{penaltyId}/waive';
+};
+
+export type WaivePenaltyErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type WaivePenaltyError = WaivePenaltyErrors[keyof WaivePenaltyErrors];
+
+export type WaivePenaltyResponses = {
+    /**
+     * It is so now, and the phones know
+     */
+    204: void;
+};
+
+export type WaivePenaltyResponse = WaivePenaltyResponses[keyof WaivePenaltyResponses];
+
+export type AllowOneOrderData = {
+    body: OrderAllowance;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/customers/{id}/allowance';
+};
+
+export type AllowOneOrderErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type AllowOneOrderError = AllowOneOrderErrors[keyof AllowOneOrderErrors];
+
+export type AllowOneOrderResponses = {
+    /**
+     * It is so now, and the phones know
+     */
+    204: void;
+};
+
+export type AllowOneOrderResponse = AllowOneOrderResponses[keyof AllowOneOrderResponses];
+
+export type EndAllowanceData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/customers/{id}/allowance/end';
+};
+
+export type EndAllowanceErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type EndAllowanceError = EndAllowanceErrors[keyof EndAllowanceErrors];
+
+export type EndAllowanceResponses = {
+    /**
+     * It is so now, and the phones know
+     */
+    204: void;
+};
+
+export type EndAllowanceResponse = EndAllowanceResponses[keyof EndAllowanceResponses];
+
+export type ReadCancellingData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: {
+        minutesAgo?: number;
+        /**
+         * The page asks by itself, which is no use of the session.
+         */
+        byItself?: 'true';
+    };
+    url: '/v1/admin/rides/{id}/cancelling';
+};
+
+export type ReadCancellingErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadCancellingError = ReadCancellingErrors[keyof ReadCancellingErrors];
+
+export type ReadCancellingResponses = {
+    /**
+     * For the minute of the call
+     */
+    200: CancellingForCustomer;
+};
+
+export type ReadCancellingResponse = ReadCancellingResponses[keyof ReadCancellingResponses];
+
+export type CancelForCustomerData = {
+    body: CancellationForCustomer;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/rides/{id}/cancel';
+};
+
+export type CancelForCustomerErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type CancelForCustomerError = CancelForCustomerErrors[keyof CancelForCustomerErrors];
+
+export type CancelForCustomerResponses = {
+    /**
+     * It is so now, and the phones know
+     */
+    204: void;
+};
+
+export type CancelForCustomerResponse = CancelForCustomerResponses[keyof CancelForCustomerResponses];
 
 export type ReadSignalsData = {
     body?: never;

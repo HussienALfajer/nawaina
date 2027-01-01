@@ -7,18 +7,22 @@ import 'price_here.dart';
 import 'ride_customer.dart';
 import 'ride_turn.dart';
 import 'work_ride_call.dart';
+import 'work_ride_cash.dart';
 import 'work_ride_chat.dart';
 import 'work_ride_commission.dart';
 import 'work_ride_discount.dart';
 import 'work_ride_ended_by.dart';
+import 'work_ride_ending.dart';
 import 'work_ride_my_rating.dart';
 import 'work_ride_payment.dart';
 import 'work_ride_receipt.dart';
 import 'work_ride_report.dart';
 import 'work_ride_state.dart';
 import 'work_ride_stop.dart';
+import 'work_ride_terms.dart';
 import 'work_ride_to_pickup.dart';
 import 'work_ride_vehicle_type.dart';
+import 'work_ride_waiting.dart';
 import 'work_ride_wrong_code.dart';
 
 class CaptainRide {
@@ -36,11 +40,29 @@ class CaptainRide {
     required this.to,
     required this.note,
 
-    /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+    /// Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards.
     required this.price,
 
     /// Null without one. The commission is always that of the whole price.
     this.discount,
+
+    /// What is paid, in its parts.
+    this.cash,
+
+    /// How many penalties the cash holds.
+    this.penaltyCount,
+
+    /// Null for a price from before there were any.
+    this.terms,
+
+    /// When the captain said that the car would come. Null without one.
+    this.promisedAt,
+
+    /// From the arrival on.
+    this.waiting,
+
+    /// When a captain had accepted, and nobody drove.
+    this.ending,
     required this.metres,
     required this.minutes,
     required this.createdAt,
@@ -69,6 +91,9 @@ class CaptainRide {
     this.rateUntil,
     required this.payment,
     required this.customer,
+
+    /// What of the penalties in the cash belongs to this very captain.
+    this.ownPenalties,
 
     /// The way of the ride. The open connection leaves it out while it is the one it sent before.
     this.line,
@@ -138,6 +163,40 @@ class CaptainRide {
                     json["discount"] as Map<String, Object?>,
                   )
           : null,
+      cash: json.containsKey("cash")
+          ? json["cash"] == null
+                ? null
+                : WorkRideCash.fromJson(json["cash"] as Map<String, Object?>)
+          : null,
+      penaltyCount: json.containsKey("penaltyCount")
+          ? json["penaltyCount"] == null
+                ? null
+                : _readJsonInteger(json["penaltyCount"])
+          : null,
+      terms: json.containsKey("terms")
+          ? json["terms"] == null
+                ? null
+                : WorkRideTerms.fromJson(json["terms"] as Map<String, Object?>)
+          : null,
+      promisedAt: json.containsKey("promisedAt")
+          ? json["promisedAt"] == null
+                ? null
+                : DateTime.parse(json["promisedAt"] as String).toUtc()
+          : null,
+      waiting: json.containsKey("waiting")
+          ? json["waiting"] == null
+                ? null
+                : WorkRideWaiting.fromJson(
+                    json["waiting"] as Map<String, Object?>,
+                  )
+          : null,
+      ending: json.containsKey("ending")
+          ? json["ending"] == null
+                ? null
+                : WorkRideEnding.fromJson(
+                    json["ending"] as Map<String, Object?>,
+                  )
+          : null,
       metres: _readJsonInteger(json["metres"]),
       minutes: _readJsonInteger(json["minutes"]),
       createdAt: DateTime.parse(json["createdAt"] as String).toUtc(),
@@ -178,6 +237,11 @@ class CaptainRide {
           : null,
       payment: WorkRidePayment.fromJson(json["payment"]),
       customer: RideCustomer.fromJson(json["customer"] as Map<String, Object?>),
+      ownPenalties: json.containsKey("ownPenalties")
+          ? json["ownPenalties"] == null
+                ? null
+                : _readJsonInteger(json["ownPenalties"])
+          : null,
       line: json.containsKey("line")
           ? (json["line"] as List<Object?>)
                 .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
@@ -246,11 +310,29 @@ class CaptainRide {
 
   final String? note;
 
-  /// What the customer pays for a ride that is completed. Any other end costs nothing. Changes only with a word of the customer, or downwards.
+  /// Of a ride that is completed, with the waiting once it has started. Changes only with a word of the customer, by that waiting, or downwards.
   final int price;
 
   /// Null without one. The commission is always that of the whole price.
   final WorkRideDiscount? discount;
+
+  /// What is paid, in its parts.
+  final WorkRideCash? cash;
+
+  /// How many penalties the cash holds.
+  final int? penaltyCount;
+
+  /// Null for a price from before there were any.
+  final WorkRideTerms? terms;
+
+  /// When the captain said that the car would come. Null without one.
+  final DateTime? promisedAt;
+
+  /// From the arrival on.
+  final WorkRideWaiting? waiting;
+
+  /// When a captain had accepted, and nobody drove.
+  final WorkRideEnding? ending;
 
   final int metres;
 
@@ -286,6 +368,9 @@ class CaptainRide {
   final WorkRidePayment payment;
 
   final RideCustomer customer;
+
+  /// What of the penalties in the cash belongs to this very captain.
+  final int? ownPenalties;
 
   /// The way of the ride. The open connection leaves it out while it is the one it sent before.
   final List<CityPlace>? line;
@@ -325,6 +410,12 @@ class CaptainRide {
     "note",
     "price",
     "discount",
+    "cash",
+    "penaltyCount",
+    "terms",
+    "promisedAt",
+    "waiting",
+    "ending",
     "metres",
     "minutes",
     "createdAt",
@@ -339,6 +430,7 @@ class CaptainRide {
     "rateUntil",
     "payment",
     "customer",
+    "ownPenalties",
     "line",
     "turns",
     "priceAlong",
@@ -365,6 +457,13 @@ class CaptainRide {
     "note": this.note,
     "price": this.price,
     if (this.discount != null) "discount": this.discount?.toJson(),
+    if (this.cash != null) "cash": this.cash?.toJson(),
+    if (this.penaltyCount != null) "penaltyCount": this.penaltyCount,
+    if (this.terms != null) "terms": this.terms?.toJson(),
+    if (this.promisedAt != null)
+      "promisedAt": this.promisedAt?.toUtc().toIso8601String(),
+    if (this.waiting != null) "waiting": this.waiting?.toJson(),
+    if (this.ending != null) "ending": this.ending?.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,
     "createdAt": this.createdAt.toUtc().toIso8601String(),
@@ -380,6 +479,7 @@ class CaptainRide {
       "rateUntil": this.rateUntil?.toUtc().toIso8601String(),
     "payment": this.payment.toJson(),
     "customer": this.customer.toJson(),
+    if (this.ownPenalties != null) "ownPenalties": this.ownPenalties,
     if (this.line != null)
       "line": this.line?.map((item) => item.toJson()).toList(),
     if (this.turns != null)

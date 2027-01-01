@@ -5,6 +5,7 @@ import '../amount.dart';
 import '../api.dart' show Got;
 import '../arrive.dart';
 import '../cases/on_home.dart';
+import '../penalties/on_home.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
@@ -80,6 +81,8 @@ class HomePage extends StatefulWidget {
     required this.onGo,
     required this.onAccount,
     required this.onCase,
+    required this.onPenalty,
+    required this.onPenalties,
     required this.onHelp,
     super.key,
   });
@@ -98,6 +101,10 @@ class HomePage extends StatefulWidget {
 
   /// To a complaint that waits for this person, or that was decided.
   final ValueChanged<String> onCase;
+
+  /// To one of the amounts that are owed, and to all of them.
+  final ValueChanged<String> onPenalty;
+  final VoidCallback onPenalties;
   final VoidCallback onHelp;
 
   @override
@@ -170,7 +177,9 @@ class _HomePageState extends State<HomePage> {
     final view = here == null
         ? [for (final place in session.places.all.take(8)) Place.landmark(place).spot]
         : [here];
+    final penalties = penaltiesOnHome(context, session, onOne: widget.onPenalty, onAll: widget.onPenalties);
     final hasNotice =
+        penalties.isNotEmpty ||
         session.cases.asked.isNotEmpty ||
         session.cases.closed.isNotEmpty ||
         home?.ordersPaused != null ||
@@ -213,6 +222,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           one(PageTitle(texts.whereTo(widget.name))),
           ...casesOnHome(context, session, onCase: widget.onCase),
+          ...penalties,
           if (home?.ordersPaused case final paused?) one(PausedNotice(paused, hasRide: widget.hasBanner)),
           if (session.isGivingUp && session.isOffline)
             one(Notice(kind: NoticeKind.offline, text: texts.givingUpOffline)),

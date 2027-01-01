@@ -3,7 +3,16 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart'
-    show AnnouncedTerms, Balance, BalanceFree, BalanceLine, BalanceStanding, CapsSoFar, CommissionTerms, Shop;
+    show
+        AnnouncedTerms,
+        Balance,
+        BalanceFree,
+        BalanceLine,
+        BalanceStanding,
+        CapsSoFar,
+        CommissionTerms,
+        RidePenalty,
+        Shop;
 
 import '../../amount.dart';
 import '../../api.dart';
@@ -36,12 +45,16 @@ class BalancePage extends StatefulWidget {
     required this.onBack,
     required this.onHelp,
     required this.onCase,
+    required this.onPenalty,
     super.key,
   });
   final CaptainSession session;
 
   /// To the complaint behind a line.
   final ValueChanged<String> onCase;
+
+  /// To one that we ask this captain about.
+  final ValueChanged<String> onPenalty;
 
   /// To the page where somebody can be asked.
   final VoidCallback onHelp;
@@ -112,6 +125,7 @@ class _BalancePageState extends State<BalancePage> {
                 action: (text: texts.retry, onPress: () => unawaited(_purse.askBalance())),
               ),
             ),
+          ..._notPaid(texts).map(one),
           if (statement == null)
             trouble != null || isOffline ? const SizedBox.shrink() : const MoneyLoading()
           else ...[
@@ -172,6 +186,26 @@ class _BalancePageState extends State<BalancePage> {
         ],
       ),
     );
+  }
+
+  /// What customers still owe this captain. None of it is in the balance (MON-21).
+  List<Widget> _notPaid(Texts texts) {
+    final penalties = widget.session.cases.penalties;
+    final all = [...penalties.open, ...penalties.objected];
+    return [
+      if (all.isNotEmpty)
+        Group(
+          title: texts.penaltiesNotPaid,
+          children: [
+            for (final one in all)
+              _Owed(
+                one,
+                isLooked: penalties.objected.contains(one),
+                onPress: penalties.isAsked(one) ? () => widget.onPenalty(one.id) : null,
+              ),
+          ],
+        ),
+    ];
   }
 
   static String _howFar(Texts texts, BalanceStanding standing) => standing.isPaused
@@ -300,6 +334,7 @@ String _nameOf(Texts texts, BalanceLine line) => switch (line.kind.toJson()) {
   'commission' => line.ride?.to ?? texts.commissionOfRide,
   'payout' => texts.balanceGivenBack,
   'discount' => texts.lineOfDiscount,
+  'penalty' => line.amount > 0 ? texts.linePenaltyIn : texts.linePenaltyOut,
   'refund' => line.amount > 0 ? texts.lineOfRefundBack : texts.lineOfRefund,
   // A kind that a newer server sends.
   final kind when kind != 'correction' => texts.correctionOfBalance,
@@ -506,7 +541,6 @@ class _Line extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
-    final colours = coloursOf(context);
     final name = _nameOf(texts, line);
     final time = [
       syrianTime(line.at),
@@ -518,47 +552,91 @@ class _Line extends StatelessWidget {
             : texts.lineAboutComplaint(ltr(its.complaint!), ltr(its.ride)),
     ].join(texts.comma);
     final isGone = line.isTakenBack ?? false;
-    final sum = ltr('${line.amount > 0 ? '+' : ''}${digits(line.amount)}');
-    return Pressable(
-      label: [
-        name,
-        sum,
-        time,
-        if (isGone) line.ride == null ? texts.lineGone : texts.commissionLineGone,
-      ].join(texts.comma),
+    return _Row(
+      name,
+      time,
+      line.amount,
+      isGone: isGone,
+      more: isGone ? (line.ride == null ? texts.lineGone : texts.commissionLineGone) : null,
       onPress: onPress,
-      isWide: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: LookSize.row),
-        padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.close),
-        child: Row(
-          spacing: LookSpace.close,
-          children: [
-            Expanded(
-              child: BesideOrBelow(
-                first: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: LookType.strong.copyWith(color: colours.ink)),
-                    Text(time, style: LookType.small.copyWith(color: colours.soft)),
-                  ],
-                ),
-                second: Text(
-                  sum,
-                  style: isGone
-                      ? LookType.strong.copyWith(
-                          color: colours.soft,
-                          decoration: TextDecoration.lineThrough,
-                          decorationColor: colours.soft,
-                        )
-                      : LookType.strong.copyWith(color: line.amount > 0 ? colours.good : colours.ink),
-                ),
+    );
+  }
+}
+
+/// Something with its amount, which opens when there is more to read.
+class _Row extends StatelessWidget {
+  const _Row(this.name, this.text, this.amount, {required this.onPress, this.isGone = false, this.more});
+  final String name;
+  final String text;
+  final int amount;
+  final bool isGone;
+
+  /// What only the look of it says.
+  final String? more;
+  final VoidCallback? onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final colours = coloursOf(context);
+    final sum = ltr('${amount > 0 ? '+' : ''}${digits(amount)}');
+    final row = Container(
+      constraints: const BoxConstraints(minHeight: LookSize.row),
+      padding: const EdgeInsets.symmetric(horizontal: LookSpace.near, vertical: LookSpace.close),
+      child: Row(
+        spacing: LookSpace.close,
+        children: [
+          Expanded(
+            child: BesideOrBelow(
+              first: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: LookType.strong.copyWith(color: colours.ink)),
+                  Text(text, style: LookType.small.copyWith(color: colours.soft)),
+                ],
+              ),
+              second: Text(
+                sum,
+                style: isGone
+                    ? LookType.strong.copyWith(
+                        color: colours.soft,
+                        decoration: TextDecoration.lineThrough,
+                        decorationColor: colours.soft,
+                      )
+                    : LookType.strong.copyWith(color: amount > 0 ? colours.good : colours.ink),
               ),
             ),
-            const Onward(),
-          ],
-        ),
+          ),
+          if (onPress != null) const Onward(),
+        ],
       ),
+    );
+    return switch (onPress) {
+      null => MergeSemantics(child: row),
+      final press => Pressable(
+        label: [name, sum, text, ?more].join(Texts.of(context).comma),
+        onPress: press,
+        isWide: true,
+        child: row,
+      ),
+    };
+  }
+}
+
+/// A penalty that a customer has not paid yet.
+class _Owed extends StatelessWidget {
+  const _Owed(this.one, {required this.isLooked, required this.onPress});
+  final RidePenalty one;
+  final bool isLooked;
+  final VoidCallback? onPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    return _Row(
+      texts.nameAndRide(one.name, ltr(one.ride.number)),
+      isLooked ? texts.weLookAtHis(one.name) : texts.comesWhenHePays,
+      one.amount,
+      onPress: onPress,
     );
   }
 }

@@ -17,7 +17,13 @@ class ComplaintRide {
     /// In minor units.
     required this.price,
 
-    /// The price less the discount, or nothing for a ride that was not completed.
+    /// What of the price is for waiting.
+    required this.waiting,
+
+    /// What the cash held for captains who were let down before.
+    required this.penalties,
+
+    /// The price less the discount, with the penalties. Nothing for a ride that was not completed.
     required this.cashDue,
 
     /// What the ride used of a discount.
@@ -52,6 +58,8 @@ class ComplaintRide {
           ? null
           : DateTime.parse(json["endedAt"] as String).toUtc(),
       price: _readJsonInteger(json["price"]),
+      waiting: _readJsonInteger(json["waiting"]),
+      penalties: _readJsonInteger(json["penalties"]),
       cashDue: _readJsonInteger(json["cashDue"]),
       discount: _readJsonInteger(json["discount"]),
       received: json["received"] == null
@@ -84,7 +92,13 @@ class ComplaintRide {
   /// In minor units.
   final int price;
 
-  /// The price less the discount, or nothing for a ride that was not completed.
+  /// What of the price is for waiting.
+  final int waiting;
+
+  /// What the cash held for captains who were let down before.
+  final int penalties;
+
+  /// The price less the discount, with the penalties. Nothing for a ride that was not completed.
   final int cashDue;
 
   /// What the ride used of a discount.
@@ -104,6 +118,8 @@ class ComplaintRide {
     "startedAt",
     "endedAt",
     "price",
+    "waiting",
+    "penalties",
     "cashDue",
     "discount",
     "received",
@@ -123,6 +139,8 @@ class ComplaintRide {
     "startedAt": this.startedAt?.toUtc().toIso8601String(),
     "endedAt": this.endedAt?.toUtc().toIso8601String(),
     "price": this.price,
+    "waiting": this.waiting,
+    "penalties": this.penalties,
     "cashDue": this.cashDue,
     "discount": this.discount,
     "received": this.received,

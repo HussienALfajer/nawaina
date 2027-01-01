@@ -29,7 +29,27 @@ export type LogLine =
   | ({ action: 'alarm_number_shown'; subject: string; new: { whose: string; person: string } } & By)
   | ({ action: 'alarm_closed'; subject: string } & By)
   /** The subject is the ride. What stood there never comes here. */
-  | ({ action: 'ride_chat_read'; subject: string; new: { alarm: string } | { complaint: string } } & By)
+  | ({
+      action: 'ride_chat_read';
+      subject: string;
+      new: { alarm: string } | { complaint: string } | { penalty: string };
+    } & By)
+  /** The subject is the ride. Why, too, because here somebody looks up who gave up what belonged to a captain. */
+  | ({ action: 'penalty_asked'; subject: string; new: { penalty: string } } & By)
+  | ({
+      action: 'penalty_kept' | 'penalty_waived';
+      subject: string;
+      new: { penalty: string; reason: string };
+    } & By)
+  /** For a customer who called so many minutes before. */
+  | ({
+      action: 'ride_cancelled';
+      subject: string;
+      new: { minutesAgo: number; costs: number; reason: string };
+    } & By)
+  /** The subject is the customer. */
+  | ({ action: 'order_allowed'; subject: string; new: { reason: string } } & By)
+  | ({ action: 'order_allowance_ended'; subject: string } & By)
   /** The subject is the ride. What was written stands with the complaint. */
   | ({
       action: 'complaint_asked' | 'complaint_closed' | 'captain_warned';
@@ -215,11 +235,18 @@ export async function readLog(
       join.on('x.id', '=', sql<string>`coalesce(c.complaint_id, (l.new->>'complaint')::uuid)`),
     )
     .leftJoin('lost_items as i', (join) => join.on('i.id', '=', sql<string>`(l.new->>'item')::uuid`))
+    .leftJoin('ride_penalties as p', (join) => join.on('p.id', '=', sql<string>`(l.new->>'penalty')::uuid`))
+    .leftJoin('penalty_objections as o', 'o.penalty_id', 'p.id')
     .leftJoin('signals as s', (join) => join.on('s.id', '=', sql<string>`(l.new->>'signal')::uuid`))
     .leftJoin('rides as r', (join) =>
-      join.on('r.id', '=', sql<string>`coalesce(c.ride_id, x.ride_id, i.ride_id)`),
+      join.on(
+        'r.id',
+        '=',
+        sql<string>`coalesce(c.ride_id, x.ride_id, i.ride_id, p.ride_id,
+        case when l.action = 'ride_cancelled' then l.subject::uuid end)`,
+      ),
     )
-    .select(['x.number as complaint', 'i.is_found', 's.short_number as signal'])
+    .select(['x.number as complaint', 'i.is_found', 's.short_number as signal', 'o.number as objection'])
     .select(['c.reason as corrected_why', 'c.amount as corrected', 'n.words'])
     .select(['c.kind as corrected_kind', 'h.kind as handed', 'r.number as corrected_ride'])
     .select(['a.short_number as application', 'k.short_number as captain'])

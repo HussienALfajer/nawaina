@@ -12,12 +12,13 @@ import { writeLog } from '../staff/audit-log.ts';
 import { Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
 import {
-  changeSetting,
   lockSetting,
   type Numbers,
   PAUSE_REASONS,
+  pendingOf,
   RANGES,
   type Settings,
+  saveSetting,
   settingAt,
 } from './settings.ts';
 
@@ -32,12 +33,28 @@ const ON_THE_PAGE = [
   'signInCodeMinutes',
   'signInCodeTries',
   'messagesPerNumberPerDay',
+  'freeCancelMinutes',
+  'captainLateMinutes',
+  'waitingMinutePrice',
+  'waitingMostMinutes',
+  'penaltiesBeforeTalk',
 ] as const satisfies (keyof Numbers)[];
 type OnThePage = (typeof ON_THE_PAGE)[number];
 const each = <Value>(make: (name: OnThePage) => Value) =>
   Object.fromEntries(ON_THE_PAGE.map((name) => [name, make(name)])) as Record<OnThePage, Value>;
 
-const Value = z.object({ value: z.int(), least: z.int(), most: z.int() }).meta({ id: 'SettingValue' });
+const Value = z
+  .object({
+    ...{ value: z.int(), least: z.int(), most: z.int() },
+    next: z
+      .object({ value: z.int(), startsAt: z.iso.datetime() })
+      .meta({ id: 'NextSettingValue' })
+      .nullable()
+      .describe(
+        'Saved, and not counting yet: what makes a ride dearer begins at the next midnight in Syria.',
+      ),
+  })
+  .meta({ id: 'CitySettingValue' });
 const CitySettings = z
   .object({
     numbers: z.object(each(() => Value)),
@@ -73,11 +90,17 @@ const Failure = () =>
 
 async function settingsNow(db: Kysely<DB>): Promise<CitySettings> {
   const { now } = await clockOf(db, 'now');
-  const values = {} as Record<OnThePage, number>;
-  for (const name of ON_THE_PAGE) values[name] = await settingAt(db, name);
+  const values = {} as Record<OnThePage, Pick<z.infer<typeof Value>, 'value' | 'next'>>;
+  for (const name of ON_THE_PAGE) {
+    const next = await pendingOf(db, name);
+    values[name] = {
+      value: await settingAt(db, name),
+      next: next && { value: next.value, startsAt: next.startsAt.toISOString() },
+    };
+  }
   const announcement = await settingAt(db, 'announcement');
   return {
-    numbers: each((name) => ({ value: values[name], least: RANGES[name][0], most: RANGES[name][1] })),
+    numbers: each((name) => ({ ...values[name], least: RANGES[name][0], most: RANGES[name][1] })),
     supportPhone: await settingAt(db, 'supportPhone'),
     policePhone: await settingAt(db, 'policePhone'),
     announcement: announcement && new Date(announcement.until) > now ? announcement : null,
@@ -106,7 +129,11 @@ export class SettingsController {
   @HttpCode(200)
   @StaffOnly('changeSettings')
   @ApiOperation({ operationId: 'changeCitySettings' })
-  @ApiResponse({ status: 200, description: 'They count for new orders', standardSchema: CitySettings })
+  @ApiResponse({
+    status: 200,
+    description: 'They count for new orders, and what is dearer from midnight on',
+    standardSchema: CitySettings,
+  })
   @Failure()
   change(
     @IdempotencyKey() key: string,
@@ -131,11 +158,11 @@ export class SettingsController {
       for (const name of (Object.keys(wanted) as (keyof Settings)[]).sort()) {
         const value = wanted[name] as Settings[typeof name];
         await lockSetting(trx, name);
-        const old = await settingAt(trx, name);
-        if (JSON.stringify(old) === JSON.stringify(value)) continue;
-        await changeSetting(trx, { name, value, madeBy: person.id, reason: 'On the page «الإعدادات»' });
+        const change = { name, value, madeBy: person.id, reason: 'On the page «الإعدادات»' };
+        const saved = await saveSetting(trx, change);
+        if (!saved) continue;
         const by = { staffId: person.id, channel: 'panel' } as const;
-        await writeLog(trx, { action: 'setting_changed', setting: name, old, new: value, ...by });
+        await writeLog(trx, { action: 'setting_changed', setting: name, old: saved.old, new: value, ...by });
       }
       return settingsNow(trx);
     });

@@ -47,6 +47,9 @@ const Deletion = z
     ),
     gifts: Money.describe('Of a captain: what is lost with the account.'),
     debt: Money.describe('Of a captain: it stays in our books, without a name.'),
+    penalties: Money.optional().describe(
+      'Of a captain: what customers still owe. It is lost with the account. Older servers send none.',
+    ),
     isSuspended: z.boolean().describe('The number then stays suspended for a year.'),
   })
   .meta({ id: 'Deletion' });
@@ -74,6 +77,7 @@ type Row = {
   discount: string;
   refund: string;
   paid_in: string;
+  penalties: string;
   balance: string;
   is_suspended: boolean;
   number: string | null;
@@ -106,6 +110,8 @@ export class LeavingController {
       case ${app}::text when 'customer' then discount_of(${id}) else 0 end::text as discount,
       case ${app}::text when 'captain' then refundable(${id}) else 0 end::text as refund,
       case ${app}::text when 'captain' then paid_in_left(${id}) else 0 end::text as paid_in,
+      case ${app}::text when 'captain' then (select coalesce(sum(amount), 0) from ride_penalties
+        where captain_id = ${id} and closed_at is null) else 0 end::text as penalties,
       coalesce((select -b.amount from ledger_accounts a join ledger_balances b on b.account_id = a.id
         where a.kind = 'captain_balance' and a.owner_id = ${id}), 0)::text as balance,
       is_customer_suspended(${id})
@@ -124,6 +130,7 @@ export class LeavingController {
         ...{ from: iso(blocked.from), answerBy: iso(blocked.answerBy), rideAt: iso(blocked.rideAt) },
       },
       discount: Number(amounts.discount),
+      penalties: Number(amounts.penalties),
       ...{
         refund,
         rest: paidIn - refund,

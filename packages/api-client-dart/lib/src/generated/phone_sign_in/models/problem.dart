@@ -21,6 +21,9 @@ class Problem {
 
     /// With ride_active: the ride that the customer has already.
     this.rideId,
+
+    /// With cancel_costs_more: what it costs now, in minor units.
+    this.costs,
     this.additionalProperties = const {},
   });
 
@@ -38,6 +41,7 @@ class Problem {
         ? DateTime.parse(json["waitsUntil"] as String).toUtc()
         : null,
     rideId: json.containsKey("rideId") ? json["rideId"] as String : null,
+    costs: json.containsKey("costs") ? _readJsonInteger(json["costs"]) : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -67,6 +71,9 @@ class Problem {
   /// With ride_active: the ride that the customer has already.
   final String? rideId;
 
+  /// With cancel_costs_more: what it costs now, in minor units.
+  final int? costs;
+
   static const _knownKeys = <String>{
     "type",
     "title",
@@ -77,6 +84,7 @@ class Problem {
     "triesLeft",
     "waitsUntil",
     "rideId",
+    "costs",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -94,6 +102,7 @@ class Problem {
     if (this.waitsUntil != null)
       "waitsUntil": this.waitsUntil?.toUtc().toIso8601String(),
     if (this.rideId != null) "rideId": this.rideId,
+    if (this.costs != null) "costs": this.costs,
   };
 }
 

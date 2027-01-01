@@ -110,6 +110,7 @@ export type WaitingReport = {
   ride: { id: string; number: string; to: string | null; price: number; received: number } & {
     discount: number;
     cashDue: number;
+    waiting: number;
   };
   /** What the captain says the customer paid. */
   amount: number;

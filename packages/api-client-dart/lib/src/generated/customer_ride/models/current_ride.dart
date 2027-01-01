@@ -3,6 +3,7 @@
 import 'cases.dart';
 import 'current_ride_ride.dart';
 import 'customer_suspension.dart';
+import 'ride_penalty.dart';
 
 class CurrentRide {
   const CurrentRide({
@@ -16,6 +17,15 @@ class CurrentRide {
 
     /// What waits for this customer. Older servers send none.
     this.cases,
+
+    /// What the next order collects, in cash.
+    this.owed,
+
+    /// «تكلّم معنا أولًا»: too many were not paid, and an order is refused with `penalties_open`.
+    this.mustTalk,
+
+    /// The oldest first, with those that were waived and not read.
+    this.penalties,
 
     /// Only while this customer cannot order.
     this.suspension,
@@ -36,6 +46,15 @@ class CurrentRide {
           : null,
       cases: json.containsKey("cases")
           ? Cases.fromJson(json["cases"] as Map<String, Object?>)
+          : null,
+      owed: json.containsKey("owed") ? _readJsonInteger(json["owed"]) : null,
+      mustTalk: json.containsKey("mustTalk") ? json["mustTalk"] as bool : null,
+      penalties: json.containsKey("penalties")
+          ? (json["penalties"] as List<Object?>)
+                .map(
+                  (item) => RidePenalty.fromJson(item as Map<String, Object?>),
+                )
+                .toList()
           : null,
       suspension: json.containsKey("suspension")
           ? CustomerSuspension.fromJson(
@@ -60,6 +79,15 @@ class CurrentRide {
   /// What waits for this customer. Older servers send none.
   final Cases? cases;
 
+  /// What the next order collects, in cash.
+  final int? owed;
+
+  /// «تكلّم معنا أولًا»: too many were not paid, and an order is refused with `penalties_open`.
+  final bool? mustTalk;
+
+  /// The oldest first, with those that were waived and not read.
+  final List<RidePenalty>? penalties;
+
   /// Only while this customer cannot order.
   final CustomerSuspension? suspension;
 
@@ -68,6 +96,9 @@ class CurrentRide {
     "ride",
     "discount",
     "cases",
+    "owed",
+    "mustTalk",
+    "penalties",
     "suspension",
   };
 
@@ -80,6 +111,10 @@ class CurrentRide {
     "ride": this.ride?.toJson(),
     if (this.discount != null) "discount": this.discount,
     if (this.cases != null) "cases": this.cases?.toJson(),
+    if (this.owed != null) "owed": this.owed,
+    if (this.mustTalk != null) "mustTalk": this.mustTalk,
+    if (this.penalties != null)
+      "penalties": this.penalties?.map((item) => item.toJson()).toList(),
     if (this.suspension != null) "suspension": this.suspension?.toJson(),
   };
 }

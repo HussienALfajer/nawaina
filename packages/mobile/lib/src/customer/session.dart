@@ -509,7 +509,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   void _take(Present present) {
     if (_isOver) return;
     kept.ahead = present.now.difference(clock.now());
-    if (cases.take(present.cases, discount: present.discount)) _tell();
+    final isNews = cases.take(present.cases, discount: present.discount);
+    if (cases.penalties.take(present.penalties, mustTalk: present.mustTalk) || isNews) _tell();
     if (present.suspension?.at != kept.suspension?.at) {
       unawaited(kept.keepSuspension(present.suspension));
       _tell();
@@ -552,8 +553,11 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   void _change(CustomerRide news) {
     final old = ride;
     final now = news.withWayOf(old);
-    if (now.wasGivenUp) {
-      // They did it themselves, so there is nothing to tell.
+    if (now.ending?.penalty case final penalty?) {
+      cases.penalties.meet(RidePenalty.fromJson(penalty.toJson()));
+    }
+    if (now.wasGivenUp && now.ending == null) {
+      // They did it themselves before anybody was on the way, so there is nothing to tell.
       kept
         ..ride = null
         ..withdrew = null;
@@ -576,6 +580,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
       // They were driven, so where they were found before is over.
       if (old?.stage == RideStage.inProgress || now.stage == RideStage.completed) _foundAt = null;
       unawaited(locate());
+      // What they owe now comes with this question.
+      if (now.ending != null) unawaited(_askRide());
     }
     _tell();
   }
@@ -702,8 +708,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
           hadRideAlready = ride?.stage.isOn ?? false;
         }
         if (problem.code == 'orders_paused') unawaited(_askHome());
-        // Its reason comes with the question about the ride.
-        if (problem.code == 'account_suspended') await _askRide();
+        // Its reason, and what is owed, come with the question about the ride.
+        if (const {'account_suspended', 'penalties_open'}.contains(problem.code)) await _askRide();
         refusal = Refused(problem);
         refused = sent;
         _keepBeating();
@@ -758,6 +764,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     if (_isOver || order?.key != sent.key) return;
     if (answer case final Failed<CustomerRide?> failed when isPassing(failed)) return;
     await kept.keepOrder(null);
+    // Somebody had accepted it long ago, and nothing is cancelled that costs something without a word about it.
+    if (answer case Got(value: final still?) when still.stage.isOn) _change(still);
     unawaited(askRides());
     _keepBeating();
     _tell();
@@ -765,7 +773,9 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
 
   // --- what a customer does to a ride. None of it is kept for later.
 
-  Future<Answer<CustomerRide>> cancel(String key) => _act((ride) => api.cancel(ride.id, key: key));
+  /// [shown] is what the page said it costs. A higher amount ends nothing (RIDE-41).
+  Future<Answer<CustomerRide>> cancel(String key, {required int shown}) =>
+      _act((ride) => api.cancel(ride.id, shown: shown, key: key));
 
   Future<Answer<HeldPrice>> proposeDestination(Place to) async =>
       _heard(await api.proposeDestination(ride!.id, to));

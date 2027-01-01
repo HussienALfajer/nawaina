@@ -11,6 +11,11 @@ class CitySettingsChangeNumbers {
     this.signInCodeMinutes,
     this.signInCodeTries,
     this.messagesPerNumberPerDay,
+    this.freeCancelMinutes,
+    this.captainLateMinutes,
+    this.waitingMinutePrice,
+    this.waitingMostMinutes,
+    this.penaltiesBeforeTalk,
     this.additionalProperties = const {},
   });
 
@@ -43,6 +48,21 @@ class CitySettingsChangeNumbers {
         messagesPerNumberPerDay: json.containsKey("messagesPerNumberPerDay")
             ? _readJsonInteger(json["messagesPerNumberPerDay"])
             : null,
+        freeCancelMinutes: json.containsKey("freeCancelMinutes")
+            ? _readJsonInteger(json["freeCancelMinutes"])
+            : null,
+        captainLateMinutes: json.containsKey("captainLateMinutes")
+            ? _readJsonInteger(json["captainLateMinutes"])
+            : null,
+        waitingMinutePrice: json.containsKey("waitingMinutePrice")
+            ? _readJsonInteger(json["waitingMinutePrice"])
+            : null,
+        waitingMostMinutes: json.containsKey("waitingMostMinutes")
+            ? _readJsonInteger(json["waitingMostMinutes"])
+            : null,
+        penaltiesBeforeTalk: json.containsKey("penaltiesBeforeTalk")
+            ? _readJsonInteger(json["penaltiesBeforeTalk"])
+            : null,
         additionalProperties: {
           for (final entry in json.entries)
             if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -67,6 +87,16 @@ class CitySettingsChangeNumbers {
 
   final int? messagesPerNumberPerDay;
 
+  final int? freeCancelMinutes;
+
+  final int? captainLateMinutes;
+
+  final int? waitingMinutePrice;
+
+  final int? waitingMostMinutes;
+
+  final int? penaltiesBeforeTalk;
+
   static const _knownKeys = <String>{
     "captainsPerRound",
     "offerSeconds",
@@ -77,6 +107,11 @@ class CitySettingsChangeNumbers {
     "signInCodeMinutes",
     "signInCodeTries",
     "messagesPerNumberPerDay",
+    "freeCancelMinutes",
+    "captainLateMinutes",
+    "waitingMinutePrice",
+    "waitingMostMinutes",
+    "penaltiesBeforeTalk",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -96,6 +131,16 @@ class CitySettingsChangeNumbers {
     if (this.signInCodeTries != null) "signInCodeTries": this.signInCodeTries,
     if (this.messagesPerNumberPerDay != null)
       "messagesPerNumberPerDay": this.messagesPerNumberPerDay,
+    if (this.freeCancelMinutes != null)
+      "freeCancelMinutes": this.freeCancelMinutes,
+    if (this.captainLateMinutes != null)
+      "captainLateMinutes": this.captainLateMinutes,
+    if (this.waitingMinutePrice != null)
+      "waitingMinutePrice": this.waitingMinutePrice,
+    if (this.waitingMostMinutes != null)
+      "waitingMostMinutes": this.waitingMostMinutes,
+    if (this.penaltiesBeforeTalk != null)
+      "penaltiesBeforeTalk": this.penaltiesBeforeTalk,
   };
 }
 

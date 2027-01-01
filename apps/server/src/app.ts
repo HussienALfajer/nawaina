@@ -14,6 +14,7 @@ import { ProblemError } from './http/problem.ts';
 import { requestId } from './http/request-id.ts';
 import { LedgerModule } from './ledger/daily-check.ts';
 import { MoneyModule } from './money/money.module.ts';
+import { PenaltiesModule } from './penalties/penalties.module.ts';
 import { PhoneModule } from './phone/sign-in.ts';
 import { RidesModule } from './rides/rides.module.ts';
 import { SafetyModule } from './safety/safety.module.ts';
@@ -36,6 +37,7 @@ import { WritingModule } from './writing/writing.module.ts';
     WritingModule,
     CallsModule,
     ComplaintsModule,
+    PenaltiesModule,
     SignalsModule,
     CaptainsModule,
     MoneyModule,

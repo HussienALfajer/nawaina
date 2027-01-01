@@ -17,6 +17,7 @@ import 'models/new_ride.dart' as models show NewRide;
 import 'models/quote.dart' as models show Quote;
 import 'models/ride.dart' as models show Ride;
 import 'models/ride_answer.dart' as models show RideAnswer;
+import 'models/ride_cancellation.dart' as models show RideCancellation;
 import 'models/ride_list.dart' as models show RideList;
 import 'models/street.dart' as models show Street;
 
@@ -405,7 +406,7 @@ class CustomerRideClient {
     };
   }
 
-  /// For an order without an answer. It may be kept until there is a connection.
+  /// For an order without an answer. It may be kept until there is a connection. A ride that would cost something by now stays.
   Future<GiveUpOrderResult> giveUpOrder({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -576,6 +577,7 @@ class CustomerRideClient {
     };
   }
 
+  /// With `cancel_costs_more` nothing was cancelled: it costs more than the page said, and `costs` says how much.
   Future<CancelRideResult> cancelRide({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -591,6 +593,7 @@ class CustomerRideClient {
 
     /// Made once per intention of the user and reused for every retry of it
     required String idempotencyKey,
+    required models.RideCancellation body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -604,11 +607,13 @@ class CustomerRideClient {
       _url,
       abortTrigger: abortTrigger,
     );
+    request.bodyBytes = convert.utf8.encode(convert.jsonEncode(body));
     request.headers.addAll(
       <String, Object?>{
         ...?options?.headers,
         'Accept': "application/json",
         "Idempotency-Key": idempotencyKey,
+        'Content-Type': "application/json",
       }.map((key, value) => MapEntry(key, value.toString())),
     );
     if (options?.followRedirects case final value?)

@@ -8,6 +8,8 @@ import 'balance_line_takes_back.dart';
 class BalanceLine {
   const BalanceLine({
     required this.id,
+
+    /// `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
     required this.kind,
 
     /// In minor units.
@@ -35,7 +37,7 @@ class BalanceLine {
     /// What a commission comes from.
     this.ride,
 
-    /// With `refund` and `discount`: the ride, and the complaint that gave money back.
+    /// With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.
     this.about,
 
     /// The first name of whoever corrected it or gave the cash back.
@@ -94,6 +96,7 @@ class BalanceLine {
 
   final String id;
 
+  /// `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
   final BalanceLineKind kind;
 
   /// In minor units.
@@ -122,7 +125,7 @@ class BalanceLine {
   /// What a commission comes from.
   final BalanceLineRide? ride;
 
-  /// With `refund` and `discount`: the ride, and the complaint that gave money back.
+  /// With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.
   final BalanceLineAbout? about;
 
   /// The first name of whoever corrected it or gave the cash back.

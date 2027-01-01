@@ -232,14 +232,19 @@ function OneReport({ report, person, onEnded, onAnswer }: OneReportProps) {
           </small>
         </span>
       </span>
-      <Pair name={<Text id="lockedPrice" />}>{amount(ride.price)}</Pair>
+      <Pair name={<Text id="lockedPrice" />}>{amount(ride.price - ride.waiting)}</Pair>
+      {ride.waiting > 0 && (
+        <Pair name={<Text id="ofWaiting" />}>
+          <Amount of={ride.waiting} />
+        </Pair>
+      )}
       {ride.discount > 0 && (
-        <>
-          <Pair name={<Text id="customersDiscount" />}>
-            <Amount of={-ride.discount} />
-          </Pair>
-          <Pair name={<Text id="wasDueInCash" />}>{amount(ride.cashDue)}</Pair>
-        </>
+        <Pair name={<Text id="customersDiscount" />}>
+          <Amount of={-ride.discount} />
+        </Pair>
+      )}
+      {(ride.discount > 0 || ride.waiting > 0) && (
+        <Pair name={<Text id="wasDueInCash" />}>{amount(ride.cashDue)}</Pair>
       )}
       <Pair name={<Text id="hePaid" />}>{amount(paid)}</Pair>
       <Pair name={<Text id="itsCommission" />}>{amount(commission)}</Pair>

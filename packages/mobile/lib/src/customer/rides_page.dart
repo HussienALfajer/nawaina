@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show RideSummary;
@@ -269,6 +270,7 @@ class RideOfBefore extends StatelessWidget {
     required this.onAgain,
     required this.onComplain,
     required this.onCase,
+    required this.onPenalty,
     required this.onLost,
     required this.onTeam,
     required this.onBack,
@@ -282,6 +284,7 @@ class RideOfBefore extends StatelessWidget {
   /// Leads to the page of one kind of complaint, and to the one that was written.
   final ValueChanged<String> onComplain;
   final ValueChanged<String> onCase;
+  final ValueChanged<String> onPenalty;
   final VoidCallback onLost;
   final VoidCallback onTeam;
   final VoidCallback onBack;
@@ -292,6 +295,8 @@ class RideOfBefore extends StatelessWidget {
     final phone = session.kept.home?.supportPhone;
     final received = ride.received;
     final isPaid = _isPaid(ride);
+    final bill = billOfSummary(ride);
+    final penalty = session.cases.penalties.all.where((one) => one.ride.id == ride.id).firstOrNull;
     final cases = session.cases;
     final (complaint, lost, canHelp) = (cases.ofRide(ride), cases.lostOf(ride), cases.canHelp(ride));
     final isStillLost = lost != null && !const {'not_found', 'returned'}.contains(lost.state.toJson());
@@ -323,8 +328,11 @@ class RideOfBefore extends StatelessWidget {
                   why.toJson() == 'customer_wants_out' ? texts.youWantedOut : texts.carBroke,
                 ),
               if (isPaid) ...[
-                NameAndValue(texts.price, amount(ride.price)),
-                if (ride.discount case final its?) NameAndValue(texts.discountFromTeam, minus(its.used)),
+                NameAndValue(texts.price, amount(bill.price)),
+                if (bill.waiting > 0) NameAndValue(texts.waitingWord, plus(bill.waiting)),
+                if (bill.discount > 0) NameAndValue(texts.discountFromTeam, minus(bill.discount)),
+                if (bill.penalties > 0)
+                  NameAndValue(texts.penaltyForCaptains(max(1, bill.count)), plus(bill.penalties)),
               ],
               if (received != null) NameAndValue(texts.captainReceived, amount(received)),
               // What the captain wrote stays (F012), and what we found stands under it.
@@ -333,6 +341,18 @@ class RideOfBefore extends StatelessWidget {
             ],
           ),
         ),
+        if (penalty != null)
+          LineRow(
+            icon: LookIcons.cash,
+            isAlone: true,
+            title: texts.penaltyOfRide(amount(penalty.amount)),
+            text: switch (penalty.state.toJson()) {
+              'objected' => texts.lookAtObjection,
+              'waived' => texts.youPayNothing,
+              _ => texts.cashWithNext,
+            },
+            onPress: () => onPenalty(penalty.id),
+          ),
         if (complaint != null)
           LineComes(
             key: ValueKey('complaint ${complaint.id}'),

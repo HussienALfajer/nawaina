@@ -13,8 +13,9 @@ import '../choices.dart';
 import '../field.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
-import '../look_icon.dart';
 import '../notice.dart';
+import '../penalties/bill.dart';
+import '../penalties/rules_sheet.dart';
 import '../press_motion.dart';
 import '../pressable.dart';
 import '../pull.dart';
@@ -56,6 +57,7 @@ class OrderPage extends StatefulWidget {
     required this.onChange,
     required this.onFrom,
     required this.onTo,
+    required this.onTalk,
     required this.onBack,
     this.isFinding = false,
     super.key,
@@ -69,6 +71,9 @@ class OrderPage extends StatefulWidget {
   final ValueChanged<OrderDraft> onChange;
   final VoidCallback onFrom;
   final VoidCallback onTo;
+
+  /// Too much is not paid: they talk to us first.
+  final VoidCallback onTalk;
   final VoidCallback onBack;
 
   @override
@@ -192,6 +197,8 @@ class _OrderPageState extends State<OrderPage> {
         });
       case 'account_suspended':
         setState(() => _said = texts.cannotOrderSuspended);
+      case 'penalties_open':
+        widget.onTalk();
       case 'ride_active' || 'signed_out':
         break;
       default:
@@ -219,6 +226,8 @@ class _OrderPageState extends State<OrderPage> {
     final texts = Texts.of(context);
     final OrderPage(:session, :draft) = widget;
     final offer = _offers[draft.type];
+    // Beside the price stands something else that is paid with it.
+    final due = offer != null && offer.bill.penalties > 0;
     final paused = session.kept.home?.ordersPaused;
     final failed = _failure;
     final (problem, missing) = _problem(texts, failed);
@@ -305,13 +314,16 @@ class _OrderPageState extends State<OrderPage> {
           else
             one(
               _Cars(
+                hasDue: due,
                 offers: _offers,
                 chosen: draft.type,
                 isNew: !_isAsking,
                 onChoose: (type) => widget.onChange(draft.but(type: type)),
               ),
             ),
-          if (offer?.discount case final its? when its.used > 0)
+          if (due)
+            LineComes(key: const ValueKey('due'), child: _Due(offer.bill))
+          else if (offer?.discount case final its? when its.used > 0)
             LineComes(
               child: DiscountCard(
                 key: const ValueKey('discount'),
@@ -334,22 +346,12 @@ class _OrderPageState extends State<OrderPage> {
                   icon: LookIcons.messages,
                   onPress: _note,
                 ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
-                    children: [
-                      LookIcon(LookIcons.cash, colour: coloursOf(context).ink, size: 19),
-                      Flexible(
-                        child: Text(
-                          texts.cashFinal,
-                          style: LookType.office.copyWith(color: coloursOf(context).ink),
-                        ),
-                      ),
-                    ],
+                if (offer?.terms case final terms?)
+                  Pill(
+                    text: texts.whenDearer,
+                    icon: LookIcons.information,
+                    onPress: () => unawaited(showPriceRules(context, terms)),
                   ),
-                ),
               ],
             ),
           ),
@@ -407,6 +409,50 @@ class _OrderPageState extends State<OrderPage> {
       children: (context) => [_NoteForm(widget.draft.note)],
     );
     if (note != null) widget.onChange(widget.draft.but(note: note));
+  }
+}
+
+/// What is paid in the car, and what it is for, before anybody orders (MON-21).
+class _Due extends StatelessWidget {
+  const _Due(this.bill);
+  final Bill bill;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = Texts.of(context);
+    final colours = coloursOf(context);
+    return MergeSemantics(
+      child: PaperCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: LookSpace.close,
+              children: [
+                Text(texts.youPayCash, style: LookType.strong.copyWith(color: colours.ink)),
+                Rolling(
+                  bill.due,
+                  from: bill.due,
+                  style: LookType.cardTitle.copyWith(color: colours.ink),
+                  end: currency,
+                  endStyle: LookType.small.copyWith(color: colours.soft),
+                ),
+              ],
+            ),
+            Text(
+              [
+                texts.dueForRide(digits(bill.price)),
+                texts.duePenalty(digits(bill.penalties), max(1, bill.count)),
+                if (bill.discount > 0) texts.dueDiscount(digits(bill.discount)),
+              ].join(),
+              style: LookType.small.copyWith(color: colours.soft),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -478,8 +524,16 @@ class _Ground extends StatelessWidget {
 
 /// The two kinds of car with their prices. The chosen one drives by, and its price grows.
 class _Cars extends StatelessWidget {
-  const _Cars({required this.offers, required this.chosen, required this.isNew, required this.onChoose});
+  const _Cars({
+    required this.hasDue,
+    required this.offers,
+    required this.chosen,
+    required this.isNew,
+    required this.onChoose,
+  });
 
+  /// The sum of everything stands below, so a car says its own price.
+  final bool hasDue;
   final Map<CarType, HeldPrice> offers;
   final CarType chosen;
   final bool isNew;
@@ -505,7 +559,7 @@ class _Cars extends StatelessWidget {
               Pressable(
                 label: [
                   carWord(texts, type),
-                  if (offer.cash == offer.price)
+                  if (hasDue || offer.cash == offer.price)
                     amount(offer.price)
                   else
                     texts.payInsteadOf(amount(offer.cash), amount(offer.price)),
@@ -538,7 +592,11 @@ class _Cars extends StatelessWidget {
                               type == CarType.taxi ? texts.taxiWhat : texts.privateWhat,
                               style: LookType.office.copyWith(color: colours.soft),
                             ),
-                            if (isLarge) _price(offer, colours, isChosen: type == chosen),
+                            if (isLarge)
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _price(texts, offer, colours, isChosen: type == chosen),
+                              ),
                           ],
                         ),
                       ),
@@ -547,7 +605,7 @@ class _Cars extends StatelessWidget {
                           scale: type == chosen ? 1.18 : .82,
                           duration: isStill ? Duration.zero : LookMotion.pressEnds,
                           curve: spring,
-                          child: _price(offer, colours, isChosen: type == chosen, isEndBelow: true),
+                          child: _price(texts, offer, colours, isChosen: type == chosen, isEndBelow: true),
                         ),
                     ],
                   ),
@@ -558,20 +616,21 @@ class _Cars extends StatelessWidget {
     );
   }
 
-  static Widget _price(
+  Widget _price(
+    Texts texts,
     HeldPrice offer,
     LookColours colours, {
     required bool isChosen,
     bool isEndBelow = false,
   }) {
     final cash = Rolling(
-      offer.cash,
+      hasDue ? offer.price : offer.cash,
       style: LookType.cardTitle.copyWith(color: isChosen ? colours.ink : colours.soft, height: 1.2),
-      end: currency,
+      end: hasDue || offer.cash != offer.price ? currency : texts.inCashShort(currency),
       isEndBelow: isEndBelow,
       endStyle: LookType.small.copyWith(color: colours.soft),
     );
-    if (offer.cash == offer.price) return cash;
+    if (hasDue || offer.cash == offer.price) return cash;
     return Column(
       crossAxisAlignment: isEndBelow ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [

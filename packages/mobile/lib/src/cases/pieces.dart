@@ -11,6 +11,7 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../notice.dart';
+import '../penalties/words.dart' show penaltyClosed;
 import '../syrian_time.dart';
 import '../theme.dart';
 import 'case_keeper.dart';
@@ -35,6 +36,7 @@ String caseFailure(Texts texts, Failed<Object?> failed) => switch (failed) {
   },
   Refused(:final problem) when problem.code == 'amount_not_allowed' && problem.reason == 'whole_tens' =>
     texts.endsWithZero,
+  Refused(:final problem) when problem.code == 'penalty_closed' => penaltyClosed(texts, problem.reason),
   _ => failureText(texts, failed),
 };
 

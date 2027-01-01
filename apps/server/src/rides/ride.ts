@@ -128,16 +128,17 @@ export const withMark = (ride: Pick<Ride, 'marks'>, ...marks: string[]) => [
   ...new Set([...ride.marks, ...marks]),
 ];
 
-/** The price that counts now, with the quote that everything of this ride is measured by. */
+/** The price that counts now, and what the tariff alone says of it: every price after the start holds the waiting. */
 export async function priceNow(db: Kysely<DB>, rideId: string) {
   const row = await db
     .selectFrom('ride_prices')
-    .select(['id', 'price'])
+    .select(['id', 'price', 'waiting'])
     .where('ride_id', '=', rideId)
     .orderBy('id', 'desc')
     .limit(1)
     .executeTakeFirstOrThrow();
-  return { id: row.id, price: Number(row.price) };
+  const [price, waiting] = [Number(row.price), Number(row.waiting)];
+  return { id: row.id, price, waiting, fare: price - waiting };
 }
 
 /**

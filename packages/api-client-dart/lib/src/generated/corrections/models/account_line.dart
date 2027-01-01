@@ -9,6 +9,8 @@ import 'account_line_takes_back.dart';
 class AccountLine {
   const AccountLine({
     required this.id,
+
+    /// `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
     required this.kind,
 
     /// In minor units.
@@ -36,7 +38,7 @@ class AccountLine {
     /// What a commission comes from.
     this.ride,
 
-    /// With `refund` and `discount`: the ride, and the complaint that gave money back.
+    /// With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.
     this.about,
 
     /// The first name of whoever corrected it or gave the cash back.
@@ -108,6 +110,7 @@ class AccountLine {
 
   final String id;
 
+  /// `penalty`: below zero it went on to another captain, whose customer paid it here in cash.
   final AccountLineKind kind;
 
   /// In minor units.
@@ -136,7 +139,7 @@ class AccountLine {
   /// What a commission comes from.
   final AccountLineRide? ride;
 
-  /// With `refund` and `discount`: the ride, and the complaint that gave money back.
+  /// With `refund`, `discount` and `penalty`: the ride, and the complaint that gave money back.
   final AccountLineAbout? about;
 
   /// The first name of whoever corrected it or gave the cash back.

@@ -13,6 +13,8 @@ type Props = {
   /** Before them, reasons that already stand in words. */
   named?: string[];
   children?: ReactNode;
+  /** What has to be read last, right above the button. */
+  last?: ReactNode;
   go: TextId;
   isDanger?: boolean;
   /** Whose words the own reason is, and how long it may be. */
@@ -30,8 +32,14 @@ type Props = {
 
 /** One question in a sheet, with what it needs for an answer. */
 export function Question(props: Props) {
-  const { text, reasons, named = [], children, go, isDanger = false, missing, isBusy, failure, onGo } = props;
-  const { own = 'ownWords', most, explain = failureText, missingWords = 'needsReasonOrWords' } = props;
+  const { text, reasons, named = [], children, last, go, isDanger = false, isBusy, failure, onGo } = props;
+  const {
+    missing,
+    own = 'ownWords',
+    most,
+    explain = failureText,
+    missingWords = 'needsReasonOrWords',
+  } = props;
   const [reason, setReason] = useState('');
   const online = useOnline();
   return (
@@ -48,6 +56,7 @@ export function Question(props: Props) {
           onChange={setReason}
         />
       )}
+      {last}
       {failure && <Notice kind="error">{explain(failure)}</Notice>}
       <Button
         kind={isDanger ? 'danger' : 'main'}

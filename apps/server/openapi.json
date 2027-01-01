@@ -16619,7 +16619,7 @@
           },
           "isCollecting": {
             "type": "boolean",
-            "description": "A ride that is on collects it. Until its end nobody can object."
+            "description": "A ride that is on collects it. Until its end nobody can object. A captain always reads false."
           },
           "isNews": {
             "type": "boolean",
@@ -17742,6 +17742,12 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "In minor units."
+          },
+          "waiting": {
+            "description": "What of the price is for waiting.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "cashDue": {
             "type": "integer",
@@ -23771,6 +23777,28 @@
             "maximum": 9007199254740991,
             "description": "So long cancelling is free."
           },
+          "lateMinutes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Later than promised by more than this costs the customer nothing."
+          },
+          "nearMetres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "So near the car has to stand."
+          },
+          "nearerMetres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "And so much nearer it has to come before a cancellation costs anything."
+          },
+          "isPlaceFaked": {
+            "type": "boolean",
+            "description": "During this ride the system of the phone said that a program made the place up."
+          },
           "calls": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -23790,6 +23818,10 @@
           "waitedSeconds",
           "freeMinutes",
           "freeCancelMinutes",
+          "lateMinutes",
+          "nearMetres",
+          "nearerMetres",
+          "isPlaceFaked",
           "calls",
           "answeredCalls"
         ]
@@ -24528,6 +24560,10 @@
             "nullable": true,
             "description": "Why it was waived.",
             "type": "string"
+          },
+          "isDecided": {
+            "type": "boolean",
+            "description": "Somebody decided an objection to it."
           }
         },
         "required": [
@@ -24539,7 +24575,8 @@
           "at",
           "ride",
           "captain",
-          "reason"
+          "reason",
+          "isDecided"
         ]
       },
       "SuspendingCustomer": {
@@ -29562,6 +29599,12 @@
             "maximum": 9007199254740991,
             "description": "What the ride used of a discount."
           },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the price holds for the minutes that the captain waited."
+          },
           "cashDue": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -29581,6 +29624,7 @@
           "to",
           "price",
           "discount",
+          "waiting",
           "cashDue",
           "received"
         ]

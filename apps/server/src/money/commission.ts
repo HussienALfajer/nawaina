@@ -153,11 +153,11 @@ export async function earningsOf(
   }>`
     with mine as (
       select r.id, r.to_name, r.state_since,
-        -- What the captain reported counts until somebody of the team says no.
-        -- What belongs to another captain is not theirs.
+        -- What the captain reported counts until somebody of the team says no. What belongs to another captain is not
+        -- theirs, whichever of the two it is.
         coalesce((select n.amount from non_payment_reports n where n.ride_id = r.id and n.state <> 'refused'),
-          r.received - (select coalesce(sum(p.amount), 0) from ride_penalties p
-            where p.collected_by = r.id and p.captain_id <> r.captain_id)) as received,
+          r.received) - (select coalesce(sum(p.amount), 0) from ride_penalties p
+            where p.collected_by = r.id and p.captain_id <> r.captain_id) as received,
         -- A ride from before the commission belongs to the day on which it was ordered.
         coalesce(c.day, (r.created_at at time zone 'Asia/Damascus')::date) as day,
         coalesce(t.is_waived, true) as is_free,

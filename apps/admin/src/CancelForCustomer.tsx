@@ -90,7 +90,33 @@ function Ask({ rideId: id, again, onEnded, say, onDone }: AskProps) {
       explain={(why) =>
         why.problem?.code === 'transition_refused' ? <Text id="cannotCancelNow" /> : failureText(why)
       }
-      missing={!data && <Text id="whatHePays" />}
+      missing={
+        !data ? <Text id="whatHePays" /> : !data.isPossible ? <Text id="cannotCancelNow" /> : undefined
+      }
+      last={
+        <>
+          <b role="status">
+            {!data ? (
+              cost.failure ? (
+                failureText(cost.failure)
+              ) : (
+                <Text id="whatHePays" />
+              )
+            ) : !data.isPossible ? (
+              <Text id="cannotCancelNow" />
+            ) : data.costs > 0 ? (
+              <Text id="hePays" values={{ amount: amount(data.costs) }} />
+            ) : (
+              <Text id="hePaysNothing" />
+            )}
+          </b>
+          {isDearer && !failure && data && data.costs > 0 && (
+            <Notice kind="warning">
+              <Text id="costsMoreNow" values={{ amount: amount(data.costs) }} />
+            </Notice>
+          )}
+        </>
+      }
       onGo={save}
     >
       <div className="text-line">
@@ -114,26 +140,6 @@ function Ask({ rideId: id, again, onEnded, say, onDone }: AskProps) {
           ))}
         </select>
       </div>
-      <b role="status">
-        {!data ? (
-          cost.failure ? (
-            failureText(cost.failure)
-          ) : (
-            <Text id="whatHePays" />
-          )
-        ) : !data.isPossible ? (
-          <Text id="cannotCancelNow" />
-        ) : data.costs > 0 ? (
-          <Text id="hePays" values={{ amount: amount(data.costs) }} />
-        ) : (
-          <Text id="hePaysNothing" />
-        )}
-      </b>
-      {isDearer && !failure && data && data.costs > 0 && (
-        <Notice kind="warning">
-          <Text id="costsMoreNow" values={{ amount: amount(data.costs) }} />
-        </Notice>
-      )}
     </Question>
   );
 }

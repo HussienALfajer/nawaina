@@ -200,13 +200,16 @@ class CustomerRide with WithBill {
     final its = cancelling;
     if (its == null) return (costs: 0, why: null);
     if (now.isBefore(its.freeUntil)) return (costs: 0, why: FreeBecause.justAccepted);
-    if (isTooLate(now)) return (costs: 0, why: FreeBecause.late);
+    if (isTooLate(now) || cameLate) return (costs: 0, why: FreeBecause.late);
     return switch (its.why?.toJson()) {
       'not_nearer' => (costs: 0, why: FreeBecause.notNearer),
       null || 'just_accepted' || 'late' => (costs: its.penalty, why: null),
       _ => (costs: 0, why: null),
     };
   }
+
+  /// The car stands there, and it came so late that nobody owes anything for this ride.
+  bool get cameLate => cancelling?.lateFrom == null && cancelling?.why?.toJson() == 'late';
 
   /// The captain is later than promised by more than what is usual.
   bool isTooLate(DateTime now) => !(cancelling?.lateFrom?.isAfter(now) ?? true);

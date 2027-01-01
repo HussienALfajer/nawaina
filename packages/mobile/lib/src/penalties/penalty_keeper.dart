@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:nawaina_api_client/nawaina_api_client.dart' show RidePenalty;
+import 'package:uuid/uuid.dart';
 
 import '../api.dart';
 import '../cases/case_keeper.dart';
@@ -20,6 +21,7 @@ class PenaltyKeeper {
   /// What the server answered about a single one.
   final _answered = <String, RidePenalty>{};
   final _read = <String>{};
+  final _reading = <String>{};
 
   // --- what there is
 
@@ -141,10 +143,12 @@ class PenaltyKeeper {
   /// How it ended was seen, so the first page says no more about it.
   Future<void> read(String id) async {
     final one = news.where((one) => one.id == id).firstOrNull;
-    if (one == null) return;
-    final what = 'read $id ${_newsOf(one)}';
-    final answer = await _cases.send(what, what, (key) => _api.readPenalty(id, key: key));
-    if (answer is Got<RidePenalty>) _read.add(_newsOf(one));
+    // The page asks for it each time that it is drawn. One that was refused once is not asked for again.
+    if (one == null || !_reading.add(_newsOf(one))) return;
+    final answer = _cases.heard(await _api.readPenalty(id, key: const Uuid().v4()));
+    if (answer is NotReachable) _reading.remove(_newsOf(one));
+    if (answer is! Got<RidePenalty>) return;
+    _read.add(_newsOf(one));
     _cases.tellIfOn();
   }
 }

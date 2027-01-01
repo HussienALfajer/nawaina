@@ -265,7 +265,12 @@ class _WordsState extends State<_Words> {
               ),
             ),
           ] else
-            part(SaidByOther(title: texts.whatHappenedAtPickup, text: texts.hearYouPenalty(one.name))),
+            part(
+              SaidByOther(
+                title: isNoShow(one) ? texts.whatHappenedAtPickup : texts.whatHappenedOnWay,
+                text: texts.hearYouPenalty(one.name),
+              ),
+            ),
           if (until != null && hasLargeText(context)) part(Say(until)),
           part(
             Named(

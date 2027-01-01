@@ -91,7 +91,7 @@ test('AC-12 somebody who did not come objects: from the list to the decision tha
   await expect(main(page)).toContainText(words);
   await expect(main(page)).toContainText(/السيارة على بعد \d+ م/);
   await expect(main(page)).toContainText(/انتظرت، والمطلوب 5:00\s*6:0\d/);
-  await expect(main(page)).toContainText(/اتصل الكابتن بالزبون\s*لا/);
+  await expect(main(page)).toContainText(/اتصل الكابتن بالزبون\s*لم يتصل من التطبيق/);
   await expect(main(page)).toContainText(/اعتراضات الزبون قبلها\s*لا شيء/);
   await expect(main(page)).toContainText('لا يُطلب من الزبون حتى تقرر.');
 
@@ -129,7 +129,7 @@ test('AC-12 a late cancellation stays owed, and the log says who read the chat a
   const owner = await inside('owner', `/complaints/objection/${penalty.id}`, 'سليم المجرّب');
   const number = await numberOf(nawaina, owner, penalty.id);
   await expect(main(page)).toContainText('يقول الزبون إن الإلغاء ليس ذنبه');
-  await expect(main(page)).toContainText(/الإلغاء، وهو مجاني خلال دقيقتين\s*بعد 3 دقائق/);
+  await expect(main(page)).toContainText(/الإلغاء، وهو مجاني خلال دقيقتين\s*بعد 3:0\d دقيقة/);
   await expect(main(page)).toContainText('الموعد الذي رآه الزبون');
   await button(page, 'افتح المحادثة').click();
   await expect(main(page)).toContainText('لم يكتبا شيئًا.');
@@ -288,12 +288,12 @@ test('AC-17 a number that makes a ride dearer starts at midnight, and the page s
     ['عدد التعويضات التي توقف الطلب', '3'],
     ['ينتظر الكابتن الزبون مجانًا', '5'],
     ['سعر كل دقيقة بعدها', '5'],
-    ['أكثر ما يُحسب من الدقائق', '14'],
+    ['أكثر ما يُحسب من الدقائق', '15'],
   ] as const) {
     await expect(field(page, name)).toHaveValue(value);
   }
-  await expect(main(page)).toContainText('تلغي مجانًا خلال دقيقتين من القبول');
-  await expect(main(page)).toContainText('10 ل.س كل دقيقتين، ولا يزيد عن 70 ل.س');
+  await expect(main(page)).toContainText('الإلغاء مجاني خلال دقيقتين بعد القبول. بعدها تدفع تعويضًا للكابتن');
+  await expect(main(page)).toContainText('10 ل.س كل دقيقتين. لا يزيد الانتظار عن 70 ل.س');
   await field(page, 'سعر كل دقيقة بعدها').fill('10');
   await expect(main(page)).toContainText('يبدأ عند منتصف الليل');
   await button(page, 'احفظ').click();

@@ -528,6 +528,11 @@ class OfferPage extends StatelessWidget {
     final isLarge = hasLargeText(context);
     final here = session.here;
     final bill = offer.bill;
+    final stays = switch (offer.commission) {
+      null => null,
+      // Cash that was owed to this captain stays theirs too.
+      final its => WhatStays(price: offer.price + bill.own, its: its, standing: session.purse.standing),
+    };
     final free = Text(
       texts.refusingIsFree,
       textAlign: TextAlign.center,
@@ -589,8 +594,7 @@ class OfferPage extends StatelessWidget {
                           endStyle: LookType.strong.copyWith(color: colours.ink),
                         ),
                       ),
-                      if (offer.commission case final its?)
-                        WhatStays(price: offer.price, its: its, standing: session.purse.standing),
+                      if (stays != null && bill.penalties == 0) stays,
                     ],
                   ),
                 ),
@@ -604,6 +608,8 @@ class OfferPage extends StatelessWidget {
             if (bill.own > 0) texts.withOwnPenalty(amount(bill.own)),
           ])
             one(Text(words, style: LookType.driving.copyWith(color: colours.ink, height: 1.35))),
+          // What is in the large sum comes first, and then what stays of it.
+          if (stays != null && bill.penalties > 0) one(stays),
           if (bill.discount > 0) one(CashAndBalance(bill)),
           // Large letters need the room: where it goes comes before its picture.
           if (!isLarge)

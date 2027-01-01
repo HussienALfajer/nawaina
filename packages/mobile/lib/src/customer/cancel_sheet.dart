@@ -38,14 +38,22 @@ class _Ask extends ChangeNotifier {
   Failed<CustomerRide>? failure;
   bool _isOver = false;
 
-  /// What our server said when it refused: it costs more than this page had shown.
-  int? _told;
-  bool get isDearer => _told != null;
+  /// What our server said when it refused: it costs more than this page had shown. It holds until the next state of the
+  /// ride, which says it itself.
+  ({int costs, CustomerRide? of})? _told;
+  bool isDearer = false;
 
-  CustomerRide? get ride => session.ride;
+  /// What was on the page when the customer pressed. Nothing on it moves from then on, also while the sheet closes.
+  ({CustomerRide? ride, DateTime at})? _pressed;
+
+  CustomerRide? get ride => _pressed == null ? session.ride : _pressed!.ride;
+  DateTime get now => _pressed?.at ?? session.now;
   bool get isSearch => ride?.stage == RideStage.searching;
   bool get isUnheard => !isSearch && (session.isOffline || failure is NotReachable);
-  int get costs => max(_told ?? 0, ride?.costOfCancelling(session.now).costs ?? 0);
+  int get costs => max(
+    _told != null && identical(_told!.of, session.ride) ? _told!.costs : 0,
+    ride?.costOfCancelling(now).costs ?? 0,
+  );
 
   String title(Texts texts) => isSearch
       ? texts.cancelOrderQuestion
@@ -59,15 +67,18 @@ class _Ask extends ChangeNotifier {
   Future<bool> send(int shown) async {
     isSending = true;
     failure = null;
+    _pressed = (ride: session.ride, at: session.now);
     notifyListeners();
     final answer = await session.cancel(_intention.keyFor('${ride?.id} $shown'), shown: shown);
     if (_isOver) return false;
     isSending = false;
+    if (answer is! Got) _pressed = null;
     switch (answer) {
       case Got():
         break;
       case Refused(:final problem) when problem.code == 'cancel_costs_more':
-        _told = problem.costs;
+        _told = (costs: problem.costs ?? 0, of: session.ride);
+        isDearer = true;
       case final Failed<CustomerRide> failed:
         failure = failed;
     }
@@ -176,7 +187,7 @@ class _CancelState extends State<_Cancel> {
               texts.cancelOnWay(name),
             texts.heGetsAll,
           ].join(' ')
-        : switch (ride.costOfCancelling(ask.session.now).why) {
+        : switch (ride.costOfCancelling(ask.now).why) {
             FreeBecause.justAccepted => texts.cancelFreeWhat(syrianTime(ride.cancelling!.freeUntil)),
             FreeBecause.late => texts.cancelLateWhat(name),
             FreeBecause.notNearer => texts.cancelFreeFar,

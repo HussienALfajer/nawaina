@@ -68,19 +68,20 @@ await run(async ({ signIn }) => {
     { question: 'Password', hidden: true },
     { question: 'Code from the phone' },
   ]);
-  const { old, startsAt } = await signIn.prove(
+  const { old, startsAt, isSame } = await signIn.prove(
     { email, password, code },
     randomUUID(),
     async (db, person) => {
       const by = { staffId: person.id, channel: 'command' } as const;
       if (!(await may(db, person.role, 'changeSettings'))) {
         await writeLog(db, { action: 'refused', permission: 'changeSettings', ...by });
-        return { old: undefined, startsAt: null };
+        return { old: undefined, startsAt: null, isSame: false };
       }
       await lockSetting(db, name);
       const before = await settingAt(db, name);
       const change = { name, value: value as never, madeBy: person.id, reason: options.reason };
       const saved = await saveSetting(db, change);
+      if (!saved) return { old: before, startsAt: null, isSame: true };
       await writeLog(db, {
         action: 'setting_changed',
         setting: name,
@@ -89,10 +90,11 @@ await run(async ({ signIn }) => {
         reason: options.reason,
         ...by,
       });
-      return { old: before, startsAt: saved?.startsAt ?? null };
+      return { old: before, startsAt: saved.startsAt, isSame: false };
     },
   );
   if (old === undefined) throw new Mistake('This account may not change settings. Nothing was changed.');
+  if (isSame) return console.log(`✓ ${name} is ${say(value)} already, or will be. Nothing was changed.`);
   const since = startsAt?.toLocaleString('en-GB', { timeZone: 'Asia/Damascus' });
   // INV-8: what makes a ride dearer is announced before it counts.
   if (since) console.log(`✓ ${name} is ${say(old)} and will be ${say(value)} from ${since} in Syria on.`);

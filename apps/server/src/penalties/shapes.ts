@@ -65,7 +65,11 @@ export const Penalty = z
     why: z.enum(['cancelled', 'no_show']),
     amount: Money,
     state: z.enum(['open', 'objected', 'paid', 'waived', 'lapsed']),
-    isCollecting: z.boolean().describe('A ride that is on collects it. Until its end nobody can object.'),
+    isCollecting: z
+      .boolean()
+      .describe(
+        'A ride that is on collects it. Until its end nobody can object. A captain always reads false.',
+      ),
     isNews: z.boolean().describe('It was decided or has ended, and was not read here since.'),
     reason: z.string().nullable().describe('Why it was waived, as the team wrote it.'),
     madeAt: Moment,
@@ -125,7 +129,7 @@ type Json<Shape extends z.ZodType> = z.infer<Shape> | null;
 const isNews = (side: Side) => sql`coalesce(greatest(x.closed_at, o.closed_at)
   > coalesce(${sql.ref(`x.${side}_read_at`)}, '-infinity'), false)`;
 const penaltyAs = (side: Side) => sql<Penalty>`json_build_object('id', x.id, 'why', x.why, 'amount', x.amount,
-  'state', x.state, 'isCollecting', x.state = 'open' and x.collected_by is not null, 'isNews', ${isNews(side)},
+  'state', x.state, 'isCollecting', ${side === 'customer' ? sql`x.state = 'open' and x.collected_by is not null` : sql`false`}, 'isNews', ${isNews(side)},
   'reason', x.reason, 'madeAt', ${at(sql`x.made_at`)}, 'name', (
     ${side === 'customer' ? sql`select first_name from captains where id = x.captain_id` : sql`select first_name from customers where id = x.customer_id`}),
   'ride', json_build_object('id', y.id, 'number', 'N-' || y.number),

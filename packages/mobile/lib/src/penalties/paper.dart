@@ -85,7 +85,7 @@ class _Dot extends StatelessWidget {
           height: 12,
           decoration: BoxDecoration(
             color: colours.warn,
-            borderRadius: const BorderRadius.all(Radius.circular(3)),
+            borderRadius: const BorderRadius.all(LookCorner.goal),
           ),
         ),
       ),

@@ -14,7 +14,7 @@ class RideEnding2Penalty {
     required this.amount,
     required this.state,
 
-    /// A ride that is on collects it. Until its end nobody can object.
+    /// A ride that is on collects it. Until its end nobody can object. A captain always reads false.
     required this.isCollecting,
 
     /// It was decided or has ended, and was not read here since.
@@ -70,7 +70,7 @@ class RideEnding2Penalty {
 
   final RideEnding2PenaltyState state;
 
-  /// A ride that is on collects it. Until its end nobody can object.
+  /// A ride that is on collects it. Until its end nobody can object. A captain always reads false.
   final bool isCollecting;
 
   /// It was decided or has ended, and was not read here since.

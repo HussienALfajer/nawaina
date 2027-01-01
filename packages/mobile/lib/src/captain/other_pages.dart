@@ -247,11 +247,13 @@ class RideOfCaptain extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: LookSpace.tight,
             children: [
-              if (_isPaid(ride) && received != null) NameAndValue(texts.received, amount(received)),
+              // First what the cash was for, then the cash, and then what became of it.
               if (_isPaid(ride) && received != bill.price)
                 NameAndValue(texts.lockedPrice, amount(bill.price)),
               if (_isPaid(ride) && bill.waiting > 0) NameAndValue(texts.waitingWord, plus(bill.waiting)),
               if (_isPaid(ride) && bill.own > 0) NameAndValue(texts.ownPenalty, plus(bill.own)),
+              if (_isPaid(ride) && bill.moved > 0) NameAndValue(texts.penaltyOfOther, plus(bill.moved)),
+              if (_isPaid(ride) && received != null) NameAndValue(texts.received, amount(received)),
               if (_isPaid(ride) && added > 0) NameAndValue(texts.addedToBalance, amount(added)),
               if (_isPaid(ride) && bill.moved > 0) NameAndValue(texts.weMovePenalty, minus(bill.moved)),
               if (_isPaid(ride) && received != null)

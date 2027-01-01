@@ -14,6 +14,9 @@ class CaseRide {
     /// In minor units.
     required this.price,
 
+    /// What of the price is for waiting.
+    this.waiting,
+
     /// The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.
     required this.cashDue,
     this.additionalProperties = const {},
@@ -38,6 +41,9 @@ class CaseRide {
           ? null
           : DateTime.parse(json["endedAt"] as String).toUtc(),
       price: _readJsonInteger(json["price"]),
+      waiting: json.containsKey("waiting")
+          ? _readJsonInteger(json["waiting"])
+          : null,
       cashDue: _readJsonInteger(json["cashDue"]),
       additionalProperties: {
         for (final entry in json.entries)
@@ -61,6 +67,9 @@ class CaseRide {
   /// In minor units.
   final int price;
 
+  /// What of the price is for waiting.
+  final int? waiting;
+
   /// The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.
   final int cashDue;
 
@@ -72,6 +81,7 @@ class CaseRide {
     "startedAt",
     "endedAt",
     "price",
+    "waiting",
     "cashDue",
   };
 
@@ -87,6 +97,7 @@ class CaseRide {
     "startedAt": this.startedAt?.toUtc().toIso8601String(),
     "endedAt": this.endedAt?.toUtc().toIso8601String(),
     "price": this.price,
+    if (this.waiting != null) "waiting": this.waiting,
     "cashDue": this.cashDue,
   };
 }

@@ -1270,7 +1270,7 @@ export type RidePenalty = {
     amount: number;
     state: 'open' | 'objected' | 'paid' | 'waived' | 'lapsed';
     /**
-     * A ride that is on collects it. Until its end nobody can object.
+     * A ride that is on collects it. Until its end nobody can object. A captain always reads false.
      */
     isCollecting: boolean;
     /**
@@ -1695,6 +1695,10 @@ export type CaseRide = {
      * In minor units.
      */
     price: number;
+    /**
+     * What of the price is for waiting.
+     */
+    waiting?: number;
     /**
      * The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.
      */
@@ -3820,6 +3824,22 @@ export type ObjectionFacts = {
      */
     freeCancelMinutes: number;
     /**
+     * Later than promised by more than this costs the customer nothing.
+     */
+    lateMinutes: number;
+    /**
+     * So near the car has to stand.
+     */
+    nearMetres: number;
+    /**
+     * And so much nearer it has to come before a cancellation costs anything.
+     */
+    nearerMetres: number;
+    /**
+     * During this ride the system of the phone said that a program made the place up.
+     */
+    isPlaceFaked: boolean;
+    /**
      * How often the captain called the customer in the app.
      */
     calls: number;
@@ -4096,6 +4116,10 @@ export type CustomerPenalty = {
      * Why it was waived.
      */
     reason: string | null;
+    /**
+     * Somebody decided an objection to it.
+     */
+    isDecided: boolean;
 };
 
 export type SuspendingCustomer = {
@@ -5951,6 +5975,10 @@ export type ReportedRide = {
      * What the ride used of a discount.
      */
     discount: number;
+    /**
+     * What the price holds for the minutes that the captain waited.
+     */
+    waiting: number;
     /**
      * The price less the discount: what the amount is compared with.
      */

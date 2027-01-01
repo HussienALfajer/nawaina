@@ -170,7 +170,7 @@ class _PenaltyClient extends MockClient {
     final name = Cases.nameOf(request);
     final isOurs =
         request.url.path.contains('/penalties/') ||
-        const {'POST rides', 'POST rides/ID/cancel'}.contains(name);
+        const {'POST rides', 'POST rides/ID/cancel', 'POST rides/give-up'}.contains(name);
     if (!isOurs) return others.send(request);
     if (world.isCut) throw const SocketException('cut');
     final bytes = await request.finalize().toBytes();
@@ -261,6 +261,15 @@ class CustomerPenalties extends CustomerCases with Penalties {
     return isFree || isLate || !isNearer ? 0 : rideTerms['penalty'] as int;
   }
 
+  /// In the order of the server.
+  String? get _whyFree {
+    if (costs > 0) return null;
+    final free = Duration(minutes: rideTerms['freeCancelMinutes'] as int);
+    if (moment.difference(_step('accepted')!) < free) return 'just_accepted';
+    final came = _step('arrived') ?? moment;
+    return came.difference(_promised!) > const Duration(minutes: 5) ? 'late' : 'not_nearer';
+  }
+
   void ends({
     required String state,
     required String by,
@@ -278,6 +287,9 @@ class CustomerPenalties extends CustomerCases with Penalties {
   @override
   (int, Object?)? answerTo(String name, Json body) {
     switch (name) {
+      case 'POST rides/give-up' when ride != null && costs > 0:
+        // It would cost something by now, so it stays.
+        return (200, {'ride': _dressed(ride!)});
       case 'POST rides':
         final unpaid = penalties.where((one) => const {'open', 'objected'}.contains(one['state'])).length;
         if (unpaid >= limit && !isAllowed) return refusal(409, {'code': 'penalties_open'});
@@ -295,13 +307,7 @@ class CustomerPenalties extends CustomerCases with Penalties {
         if (now > (body['shownPenalty'] as int? ?? 0)) {
           return refusal(409, {'code': 'cancel_costs_more', 'costs': now});
         }
-        final why = now > 0
-            ? null
-            : !isNearer
-            ? 'not_nearer'
-            : moment.isAfter(_promised!)
-            ? 'late'
-            : 'just_accepted';
+        final why = _whyFree;
         ends(state: 'cancelled', by: 'customer', isPaid: now > 0, why: why);
         return (200, added('GET rides/ID', ride!));
     }
@@ -340,7 +346,7 @@ class CustomerPenalties extends CustomerCases with Penalties {
           ? null
           : {
               ...{'costs': costs, 'penalty': rideTerms['penalty']},
-              'why': costs > 0 ? null : (isNearer ? 'just_accepted' : 'not_nearer'),
+              'why': _whyFree,
               'freeUntil': time(accepted!.add(Duration(minutes: rideTerms['freeCancelMinutes'] as int))),
               'lateFrom': arrived == null ? time(_promised!.add(const Duration(minutes: 5))) : null,
             },

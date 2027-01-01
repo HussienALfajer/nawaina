@@ -5590,10 +5590,10 @@ class TextsAr extends Texts {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count تعويض لكباتن',
-      many: '$count تعويضًا لكباتن',
-      few: '$count تعويضات لكباتن',
-      two: 'تعويضان لكباتن',
+      other: 'عن $count تعويض لكباتن',
+      many: 'عن $count تعويضًا لكباتن',
+      few: 'عن $count تعويضات لكباتن',
+      two: 'عن تعويضين لكباتن',
       one: 'تعويض لكابتن سابق',
     );
     return '، و$amount $_temp0';
@@ -5691,13 +5691,13 @@ class TextsAr extends Texts {
   }
 
   @override
-  String heMayLeave(String name, String amount) {
-    return 'يستطيع $name أن يذهب، وتدفع له $amount.';
+  String heMayLeaveFree(String name) {
+    return 'يستطيع $name أن يذهب، ولا تدفع له شيئًا.';
   }
 
   @override
-  String topIs(String most) {
-    return 'أعلاه $most.';
+  String heMayLeave(String name, String amount) {
+    return 'يستطيع $name أن يذهب، وتدفع له $amount.';
   }
 
   @override
@@ -5785,12 +5785,12 @@ class TextsAr extends Texts {
 
   @override
   String cancelNotNowHere(String name) {
-    return 'لا يوجد إنترنت، و$name ما زال ينتظرك.';
+    return '$name ما زال ينتظرك.';
   }
 
   @override
   String cancelNotNowWay(String name) {
-    return 'لا يوجد إنترنت، و$name ما زال في الطريق.';
+    return '$name ما زال في الطريق إليك.';
   }
 
   @override
@@ -5857,6 +5857,11 @@ class TextsAr extends Texts {
   String get stepCancelled => 'ألغيت الرحلة';
 
   @override
+  String stepCancelledJustAfter(String minutes) {
+    return 'ألغيتها بعد أكثر من $minutes';
+  }
+
+  @override
   String stepCancelledAfter(String minutes) {
     return 'ألغيتها بعد $minutes';
   }
@@ -5888,8 +5893,17 @@ class TextsAr extends Texts {
   String get notTrueObject => 'هذا غير صحيح، أعترض';
 
   @override
-  String penaltyReaches(String amount) {
-    return 'يصل تعويض $amount إلى صاحبه. لم يبق عليك شيء.';
+  String get nothingLeftOnYou => 'لم يبق عليك شيء.';
+
+  @override
+  String penaltyReaches(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تصل تعويضات $amount إلى أصحابها.',
+      one: 'يصل تعويض $amount إلى صاحبه.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6376,6 +6390,9 @@ class TextsAr extends Texts {
   String askAboutPenalty(String number) {
     return 'نسألك عن تعويض رحلة $number';
   }
+
+  @override
+  String get whatHappenedOnWay => 'ماذا حدث في الطريق إليه؟';
 
   @override
   String get whatHappenedAtPickup => 'ماذا حدث عند مكان الالتقاء؟';

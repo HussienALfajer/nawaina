@@ -21,6 +21,9 @@ class CustomerPenalty {
 
     /// Why it was waived.
     required this.reason,
+
+    /// Somebody decided an objection to it.
+    required this.isDecided,
     this.additionalProperties = const {},
   });
 
@@ -38,6 +41,7 @@ class CustomerPenalty {
       ride: PenaltyRide.fromJson(json["ride"] as Map<String, Object?>),
       captain: json["captain"] as String,
       reason: json["reason"] as String?,
+      isDecided: json["isDecided"] as bool,
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -66,6 +70,9 @@ class CustomerPenalty {
   /// Why it was waived.
   final String? reason;
 
+  /// Somebody decided an objection to it.
+  final bool isDecided;
+
   static const _knownKeys = <String>{
     "id",
     "why",
@@ -76,6 +83,7 @@ class CustomerPenalty {
     "ride",
     "captain",
     "reason",
+    "isDecided",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -92,6 +100,7 @@ class CustomerPenalty {
     "ride": this.ride.toJson(),
     "captain": this.captain,
     "reason": this.reason,
+    "isDecided": this.isDecided,
   };
 }
 

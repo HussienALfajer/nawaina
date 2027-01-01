@@ -4,7 +4,7 @@ import { acceptedFrom, rideFor, startedAfter } from '@nawaina/test-environment/p
 import { ask } from '@nawaina/test-environment/phones';
 import { changeSetting, good, order, quoteFor, setAtWork } from '@nawaina/test-environment/rides';
 import { letTheWorldAge } from '@nawaina/test-environment/signals';
-import { send } from '@nawaina/test-environment/staff';
+import { atTheStartOfACode, changingCode, command, openAccount, send } from '@nawaina/test-environment/staff';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type Penalties, startPenalties } from './world.ts';
 
@@ -111,4 +111,25 @@ test('AC-17 MON-5 a price made before keeps the old numbers, a new one has the n
   expect(good(await quoteFor(nawaina, cheap.customer)).terms).toMatchObject({ minutePrice: 2_00 });
   const ride = await acceptedFrom(nawaina, cheap);
   expect(await rideFor(nawaina, cheap.customer, ride)).toMatchObject({ terms: { minutePrice: 2_00 } });
+});
+
+test('a command that says what stands there already changes nothing and writes no line in the log', async () => {
+  const { nawaina } = world;
+  const lines = () =>
+    nawaina.query(
+      `select id from audit_log where action = 'setting_changed' and subject = 'freeCancelMinutes'`,
+    );
+  const before = await lines();
+  const value = (await read()).freeCancelMinutes?.value;
+  await atTheStartOfACode();
+  const { email, password, secret } = await openAccount(nawaina);
+  const { code, output } = await command(
+    nawaina,
+    'setting',
+    ['freeCancelMinutes', String(value), '--reason', 'تجربة'],
+    `${email}\n${password}\n${changingCode(secret)}\n`,
+  );
+  expect(code, output).toBe(0);
+  expect(output).toContain('Nothing was changed');
+  expect(await lines()).toEqual(before);
 });

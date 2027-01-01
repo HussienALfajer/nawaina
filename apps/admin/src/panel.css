@@ -3696,6 +3696,7 @@ button.alarm-bar {
 
 .case-map > .city-map {
   block-size: 200px;
+  min-block-size: 0;
 }
 
 .bubble.quoted {

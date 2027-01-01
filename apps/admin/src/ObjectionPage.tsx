@@ -117,7 +117,6 @@ function One({ objection, again, onEnded }: OneProps) {
   );
 }
 
-const minutesIn = (milliseconds: number) => counted('minute', Math.max(1, Math.round(milliseconds / MINUTE)));
 /** 5:12, as a clock that somebody waited by. */
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -125,6 +124,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 function WhereTheCarWas({ objection }: { objection: Objection }) {
   const { why, ride, facts, customerBefore, captainNoShows, captainRides, now } = objection;
   const { metres, metresBefore, car, waitedSeconds, freeMinutes, freeCancelMinutes } = facts;
+  const { lateMinutes, nearMetres, nearerMetres, isPlaceFaked } = facts;
   const names = useNames();
   // The page is read every few seconds, and the view must stay where somebody moved it.
   const way = JSON.stringify(car ? [ride.from, car] : [ride.from]);
@@ -155,6 +155,23 @@ function WhereTheCarWas({ objection }: { objection: Objection }) {
             <Text id="cameNoNearer" values={{ metres }} />
           )}
         </b>
+        <small className="quiet">
+          <Text
+            id={isNoShow ? 'hasToBeNear' : 'hasToComeNearer'}
+            values={{ metres: isNoShow ? nearMetres : nearerMetres }}
+          />
+        </small>
+        {isPlaceFaked && (
+          <Notice kind="warning">
+            <Text id="placeWasFaked" />
+          </Notice>
+        )}
+        <Pair name={<Text id="promisedTime" values={{ late: counted('minute', lateMinutes) }} />}>
+          <Text
+            id={reached < MINUTE ? 'promiseKept' : 'promiseBroken'}
+            values={{ time: when(ride.promisedAt, today), late: clock(Math.round(reached / 1_000)) }}
+          />
+        </Pair>
         {isNoShow ? (
           <>
             <Pair name={<Text id="carArrived" />}>
@@ -190,13 +207,7 @@ function WhereTheCarWas({ objection }: { objection: Objection }) {
                 )
               }
             >
-              <Text id="afterSoLong" values={{ time: minutesIn(since) }} />
-            </Pair>
-            <Pair name={<Text id="promisedTime" />}>
-              <Text
-                id={reached < MINUTE ? 'promiseKept' : 'promiseBroken'}
-                values={{ time: when(ride.promisedAt, today), late: minutesIn(reached) }}
-              />
+              <Text id="afterSoLong" values={{ time: clock(Math.round(since / 1_000)) }} />
             </Pair>
           </>
         )}

@@ -12,6 +12,9 @@ class ReportedRide {
     /// What the ride used of a discount.
     required this.discount,
 
+    /// What the price holds for the minutes that the captain waited.
+    required this.waiting,
+
     /// The price less the discount: what the amount is compared with.
     required this.cashDue,
 
@@ -30,6 +33,7 @@ class ReportedRide {
       to: json["to"] as String?,
       price: _readJsonInteger(json["price"]),
       discount: _readJsonInteger(json["discount"]),
+      waiting: _readJsonInteger(json["waiting"]),
       cashDue: _readJsonInteger(json["cashDue"]),
       received: _readJsonInteger(json["received"]),
       additionalProperties: {
@@ -51,6 +55,9 @@ class ReportedRide {
   /// What the ride used of a discount.
   final int discount;
 
+  /// What the price holds for the minutes that the captain waited.
+  final int waiting;
+
   /// The price less the discount: what the amount is compared with.
   final int cashDue;
 
@@ -63,6 +70,7 @@ class ReportedRide {
     "to",
     "price",
     "discount",
+    "waiting",
     "cashDue",
     "received",
   };
@@ -77,6 +85,7 @@ class ReportedRide {
     "to": this.to,
     "price": this.price,
     "discount": this.discount,
+    "waiting": this.waiting,
     "cashDue": this.cashDue,
     "received": this.received,
   };

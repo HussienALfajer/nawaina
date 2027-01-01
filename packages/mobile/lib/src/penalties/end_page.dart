@@ -161,6 +161,9 @@ class CustomerEnded extends StatelessWidget {
               ? texts.stepCancelled
               : after < 1
               ? texts.stepCancelledSoon
+              // Whole minutes alone would say that it was still free.
+              : after == ride.terms?.freeCancelMinutes
+              ? texts.stepCancelledJustAfter(texts.minutes(after))
               : texts.stepCancelledAfter(texts.minutes(after)),
           decides,
         ),

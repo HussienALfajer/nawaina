@@ -332,6 +332,7 @@ void main() {
       // What belongs to somebody else is not what this captain received today.
       expect(screen(tester), isNot(contains('210')));
       await press(tester, 'مستشفى الحكمة التخصصي');
+      expect(valueOf(tester, 'تعويض لكابتن آخر'), contains('50'));
       expect(valueOf(tester, 'ننقل التعويض لصاحبه'), contains('50'));
       expect(valueOf(tester, 'بقي لك'), '144 ل.س');
       await app.back();
@@ -345,6 +346,8 @@ void main() {
       await app.getOrder(160_00, cutOf(160_00));
       expect(says(tester, '210'), isTrue);
       expect(screen(tester), contains('منها 50 ل.س تعويضك من رحلة سابقة'));
+      // The same sum as after the ride.
+      expect(screen(tester), contains('يبقى لك 194'));
       await app.drive();
       expect(valueOf(tester, 'تعويضك من رحلة سابقة'), contains('50'));
       expect(screen(tester), isNot(contains('ننقل التعويض')));

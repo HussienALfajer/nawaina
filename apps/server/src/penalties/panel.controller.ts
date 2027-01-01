@@ -66,6 +66,14 @@ const ObjectionPage = z
         waitedSeconds: z.int().nullable().describe('From the arrival to the end.'),
         freeMinutes: z.int().describe('So long the captain has to wait.'),
         freeCancelMinutes: z.int().describe('So long cancelling is free.'),
+        lateMinutes: z.int().describe('Later than promised by more than this costs the customer nothing.'),
+        nearMetres: z.int().describe('So near the car has to stand.'),
+        nearerMetres: z
+          .int()
+          .describe('And so much nearer it has to come before a cancellation costs anything.'),
+        isPlaceFaked: z
+          .boolean()
+          .describe('During this ride the system of the phone said that a program made the place up.'),
         calls: z.int().describe('How often the captain called the customer in the app.'),
         answeredCalls: z.int(),
       })
@@ -398,6 +406,12 @@ async function objectionPage(db: Kysely<DB>, id: string): Promise<ObjectionPage>
       sql<Date>`clock_timestamp()`.as('now'),
       sql<string>`price_of(r.id)`.as('price'),
       sql<number>`setting_at('freeCancelMinutes', q.created_at)::int`.as('free_cancel_minutes'),
+      sql<number>`setting_at('captainLateMinutes', q.created_at)::int`.as('late_minutes'),
+      sql<number>`setting_at('nearMetres', q.created_at)::int`.as('near_metres'),
+      sql<number>`setting_at('carNearerMetres', q.created_at)::int`.as('nearer_metres'),
+      // It is noted once in an hour at most.
+      sql<boolean>`exists (select from signal_facts f where f.captain_id = p.captain_id and f.is_faked
+        and f.at between p.accepted_at - interval '1 hour' and r.state_since)`.as('is_faked'),
       sql<boolean>`p.state = 'objected' and o.due_at <= clock_timestamp()`.as('is_late'),
       sql<boolean>`coalesce(o.answer is null and o.answer_until <= clock_timestamp(), false)`.as('is_over'),
       sql<number | null>`(select round((e.details ->> 'metres')::float8)::int from ride_events e
@@ -447,6 +461,8 @@ async function objectionPage(db: Kysely<DB>, id: string): Promise<ObjectionPage>
     facts: {
       ...{ metres: row.metres, metresBefore: row.metres_before, car: row.car, waitedSeconds: row.waited },
       ...{ freeMinutes: row.free_minutes ?? 0, freeCancelMinutes: row.free_cancel_minutes },
+      ...{ lateMinutes: row.late_minutes, nearMetres: row.near_metres, nearerMetres: row.nearer_metres },
+      isPlaceFaked: row.is_faked,
       ...{ calls: row.calls, answeredCalls: row.answered_calls },
     },
     ...{ customerBefore: row.customer_before, captainNoShows: row.no_shows, captainRides: row.captain_rides },

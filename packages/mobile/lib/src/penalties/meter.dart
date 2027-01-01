@@ -34,6 +34,7 @@ class WaitingMeter extends StatelessWidget {
     required this.now,
     required this.name,
     required this.isCustomer,
+    this.isFreeToLeave = false,
     super.key,
   });
 
@@ -46,6 +47,9 @@ class WaitingMeter extends StatelessWidget {
   /// Of the captain.
   final String name;
   final bool isCustomer;
+
+  /// The captain came too late to get anything when nobody comes.
+  final bool isFreeToLeave;
 
   @override
   Widget build(BuildContext context) {
@@ -77,9 +81,9 @@ class WaitingMeter extends StatelessWidget {
               texts.notMoreThan(most)
             else
               isForTwo ? texts.growsUntil(amount(step), most) : texts.growsEachUntil(amount(step), most),
-            texts.heMayLeave(name, amount(terms.penalty)),
+            isFreeToLeave ? texts.heMayLeaveFree(name) : texts.heMayLeave(name, amount(terms.penalty)),
           ].join(' ')
-        : [if (isAtTop) texts.notMoreNow else texts.topIs(most), texts.yoursIfHeSits].join(' ');
+        : [if (isAtTop) texts.notMoreNow else texts.notMoreThan(most), texts.yoursIfHeSits].join(' ');
     final left = ((free - waited).inSeconds / 60).ceil().clamp(1, terms.freeMinutes);
     return Semantics(
       container: true,

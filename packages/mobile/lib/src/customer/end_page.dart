@@ -289,6 +289,12 @@ class _EndPageState extends State<EndPage> {
     );
   }
 
+  /// Nothing waits beside what this ride collected.
+  bool get _isQuits {
+    final penalties = widget.session.cases.penalties;
+    return penalties.objected.isEmpty && penalties.open.every((one) => one.isCollecting);
+  }
+
   /// What changes the cash beside the price, as on every page before.
   static List<(String, String)> _besidePrice(Texts texts, Bill bill) => [
     if (bill.waiting > 0) (texts.waitingWord, plus(bill.waiting)),
@@ -358,7 +364,10 @@ class _EndPageState extends State<EndPage> {
           if (received != ride.cash) _otherAmount(texts),
           if (ride.bill.penalties > 0 && received >= ride.cash)
             Text(
-              texts.penaltyReaches(amount(ride.bill.penalties)),
+              [
+                texts.penaltyReaches(max(1, ride.bill.count), amount(ride.bill.penalties)),
+                if (_isQuits) texts.nothingLeftOnYou,
+              ].join(' '),
               textAlign: TextAlign.center,
               style: LookType.strong.copyWith(color: LookColours.day.onBrand),
             ),

@@ -764,6 +764,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     if (_isOver || order?.key != sent.key) return;
     if (answer case final Failed<CustomerRide?> failed when isPassing(failed)) return;
     await kept.keepOrder(null);
+    // Somebody had accepted it long ago, and nothing is cancelled that costs something without a word about it.
+    if (answer case Got(value: final still?) when still.stage.isOn) _change(still);
     unawaited(askRides());
     _keepBeating();
     _tell();

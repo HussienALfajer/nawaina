@@ -22,6 +22,18 @@ class ObjectionFacts {
     /// So long cancelling is free.
     required this.freeCancelMinutes,
 
+    /// Later than promised by more than this costs the customer nothing.
+    required this.lateMinutes,
+
+    /// So near the car has to stand.
+    required this.nearMetres,
+
+    /// And so much nearer it has to come before a cancellation costs anything.
+    required this.nearerMetres,
+
+    /// During this ride the system of the phone said that a program made the place up.
+    required this.isPlaceFaked,
+
     /// How often the captain called the customer in the app.
     required this.calls,
     required this.answeredCalls,
@@ -54,6 +66,10 @@ class ObjectionFacts {
           : _readJsonInteger(json["waitedSeconds"]),
       freeMinutes: _readJsonInteger(json["freeMinutes"]),
       freeCancelMinutes: _readJsonInteger(json["freeCancelMinutes"]),
+      lateMinutes: _readJsonInteger(json["lateMinutes"]),
+      nearMetres: _readJsonInteger(json["nearMetres"]),
+      nearerMetres: _readJsonInteger(json["nearerMetres"]),
+      isPlaceFaked: json["isPlaceFaked"] as bool,
       calls: _readJsonInteger(json["calls"]),
       answeredCalls: _readJsonInteger(json["answeredCalls"]),
       additionalProperties: {
@@ -81,6 +97,18 @@ class ObjectionFacts {
   /// So long cancelling is free.
   final int freeCancelMinutes;
 
+  /// Later than promised by more than this costs the customer nothing.
+  final int lateMinutes;
+
+  /// So near the car has to stand.
+  final int nearMetres;
+
+  /// And so much nearer it has to come before a cancellation costs anything.
+  final int nearerMetres;
+
+  /// During this ride the system of the phone said that a program made the place up.
+  final bool isPlaceFaked;
+
   /// How often the captain called the customer in the app.
   final int calls;
 
@@ -93,6 +121,10 @@ class ObjectionFacts {
     "waitedSeconds",
     "freeMinutes",
     "freeCancelMinutes",
+    "lateMinutes",
+    "nearMetres",
+    "nearerMetres",
+    "isPlaceFaked",
     "calls",
     "answeredCalls",
   };
@@ -108,6 +140,10 @@ class ObjectionFacts {
     "waitedSeconds": this.waitedSeconds,
     "freeMinutes": this.freeMinutes,
     "freeCancelMinutes": this.freeCancelMinutes,
+    "lateMinutes": this.lateMinutes,
+    "nearMetres": this.nearMetres,
+    "nearerMetres": this.nearerMetres,
+    "isPlaceFaked": this.isPlaceFaked,
     "calls": this.calls,
     "answeredCalls": this.answeredCalls,
   };

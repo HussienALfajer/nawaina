@@ -73,6 +73,7 @@ const CustomerFile = z
             ride: z.object({ id: z.uuid(), number: z.string() }).meta({ id: 'PenaltyRide' }),
             captain: z.string().describe('The first name.'),
             reason: z.string().nullable().describe('Why it was waived.'),
+            isDecided: z.boolean().describe('Somebody decided an objection to it.'),
           })
           .meta({ id: 'CustomerPenalty' }),
       )
@@ -361,7 +362,8 @@ async function penaltiesOf(
       where a.customer_id = ${customerId} and a.ended_at is null) as allowance,
     (select coalesce(json_agg(json_build_object('id', p.id, 'why', p.why, 'amount', p.amount, 'state', p.state,
         'isCollecting', p.state = 'open' and p.collected_by is not null, 'at', ${at(sql`p.made_at`)},
-        'ride', json_build_object('id', r.id, 'number', 'N-' || r.number), 'captain', k.first_name, 'reason', p.reason)
+        'ride', json_build_object('id', r.id, 'number', 'N-' || r.number), 'captain', k.first_name, 'reason', p.reason,
+        'isDecided', exists (select from penalty_objections o where o.penalty_id = p.id and o.decision is not null))
         order by p.closed_at desc nulls first, p.made_at desc), '[]')
       from (select * from ride_penalties where customer_id = ${customerId}
         order by closed_at desc nulls first, made_at desc limit ${FOUND}) p

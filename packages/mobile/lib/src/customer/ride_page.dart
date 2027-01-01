@@ -576,13 +576,9 @@ class _RidePageState extends State<RidePage> {
                                         now: session.now,
                                         name: captain?.firstName ?? texts.theCaptain,
                                         isCustomer: true,
+                                        isFreeToLeave: ride.cameLate,
                                       ),
-                                      NameAndValue(
-                                        texts.priceNow,
-                                        texts.inCash(
-                                          amount(ride.bill.withWaiting(ride.waitingAt(session.now)).due),
-                                        ),
-                                      ),
+                                      ..._now(texts, ride.bill.withWaiting(ride.waitingAt(session.now))),
                                     ],
                                   ),
                                 )
@@ -605,6 +601,11 @@ class _RidePageState extends State<RidePage> {
       ),
     );
   }
+
+  /// While the wait grows. Its own part stands in the meter above, and what else changes the sum stands here.
+  List<Widget> _now(Texts texts, Bill bill) => bill.discount == 0 && bill.penalties == 0
+      ? [NameAndValue(texts.priceNow, texts.inCash(amount(bill.due)))]
+      : billOf(texts, bill, sum: texts.priceNow);
 
   Widget _who(BuildContext context, Texts texts, RideCaptain captain, {required bool hasPlate}) {
     final colours = coloursOf(context);

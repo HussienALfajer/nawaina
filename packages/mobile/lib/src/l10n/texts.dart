@@ -9145,7 +9145,7 @@ abstract class Texts {
   /// No description provided for @duePenalty.
   ///
   /// In ar, this message translates to:
-  /// **'، و{amount} {count, plural, =1{تعويض لكابتن سابق} =2{تعويضان لكباتن} few{{count} تعويضات لكباتن} many{{count} تعويضًا لكباتن} other{{count} تعويض لكباتن}}'**
+  /// **'، و{amount} {count, plural, =1{تعويض لكابتن سابق} =2{عن تعويضين لكباتن} few{عن {count} تعويضات لكباتن} many{عن {count} تعويضًا لكباتن} other{عن {count} تعويض لكباتن}}'**
   String duePenalty(String amount, int count);
 
   /// No description provided for @dueDiscount.
@@ -9286,17 +9286,17 @@ abstract class Texts {
   /// **'لا يزيد عن {most}.'**
   String notMoreThan(String most);
 
+  /// No description provided for @heMayLeaveFree.
+  ///
+  /// In ar, this message translates to:
+  /// **'يستطيع {name} أن يذهب، ولا تدفع له شيئًا.'**
+  String heMayLeaveFree(String name);
+
   /// No description provided for @heMayLeave.
   ///
   /// In ar, this message translates to:
   /// **'يستطيع {name} أن يذهب، وتدفع له {amount}.'**
   String heMayLeave(String name, String amount);
-
-  /// No description provided for @topIs.
-  ///
-  /// In ar, this message translates to:
-  /// **'أعلاه {most}.'**
-  String topIs(String most);
 
   /// No description provided for @yoursIfHeSits.
   ///
@@ -9427,13 +9427,13 @@ abstract class Texts {
   /// No description provided for @cancelNotNowHere.
   ///
   /// In ar, this message translates to:
-  /// **'لا يوجد إنترنت، و{name} ما زال ينتظرك.'**
+  /// **'{name} ما زال ينتظرك.'**
   String cancelNotNowHere(String name);
 
   /// No description provided for @cancelNotNowWay.
   ///
   /// In ar, this message translates to:
-  /// **'لا يوجد إنترنت، و{name} ما زال في الطريق.'**
+  /// **'{name} ما زال في الطريق إليك.'**
   String cancelNotNowWay(String name);
 
   /// No description provided for @callToCancel.
@@ -9538,6 +9538,12 @@ abstract class Texts {
   /// **'ألغيت الرحلة'**
   String get stepCancelled;
 
+  /// No description provided for @stepCancelledJustAfter.
+  ///
+  /// In ar, this message translates to:
+  /// **'ألغيتها بعد أكثر من {minutes}'**
+  String stepCancelledJustAfter(String minutes);
+
   /// No description provided for @stepCancelledAfter.
   ///
   /// In ar, this message translates to:
@@ -9592,11 +9598,17 @@ abstract class Texts {
   /// **'هذا غير صحيح، أعترض'**
   String get notTrueObject;
 
+  /// No description provided for @nothingLeftOnYou.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يبق عليك شيء.'**
+  String get nothingLeftOnYou;
+
   /// No description provided for @penaltyReaches.
   ///
   /// In ar, this message translates to:
-  /// **'يصل تعويض {amount} إلى صاحبه. لم يبق عليك شيء.'**
-  String penaltyReaches(String amount);
+  /// **'{count, plural, =1{يصل تعويض {amount} إلى صاحبه.} other{تصل تعويضات {amount} إلى أصحابها.}}'**
+  String penaltyReaches(int count, String amount);
 
   /// No description provided for @penaltiesOnYou.
   ///
@@ -10317,6 +10329,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'نسألك عن تعويض رحلة {number}'**
   String askAboutPenalty(String number);
+
+  /// No description provided for @whatHappenedOnWay.
+  ///
+  /// In ar, this message translates to:
+  /// **'ماذا حدث في الطريق إليه؟'**
+  String get whatHappenedOnWay;
 
   /// No description provided for @whatHappenedAtPickup.
   ///

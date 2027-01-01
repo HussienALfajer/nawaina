@@ -26,6 +26,7 @@ const CaseRide = z
     startedAt: Moment.nullable(),
     endedAt: Moment.nullable(),
     price: Money,
+    waiting: Money.optional().describe('What of the price is for waiting.'),
     cashDue: Money.describe(
       'The price less the discount, with the penalties that were collected. Nothing, when the ride ended in another way than completed.',
     ),
@@ -136,7 +137,7 @@ const rideIn = (r: Ref) => sql`json_build_object('id', ${r}.id, 'number', 'N-' |
   'startedAt', (select ${at(sql`max(e.happened_at)`)} from ride_events e
     where e.ride_id = ${r}.id and e.to_state = 'in_progress'),
   'endedAt', case when ${r}.ended_by is not null then ${at(sql`${r}.state_since`)} end,
-  'price', price_of(${r}.id), 'cashDue', cash_due(${r}.id))`;
+  'price', price_of(${r}.id), 'waiting', price_of(${r}.id) - fare_now(${r}.id), 'cashDue', cash_due(${r}.id))`;
 
 /** The answer to a captain is written to them alone: the customer hears nothing of it. */
 const isTold = (side: Side) => sql`(x.side = ${side} or x.side = 'customer')`;

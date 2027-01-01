@@ -127,6 +127,37 @@ void main() {
       expect(screen(tester), contains('موعده، ولم يصل'));
     });
 
+    testWidgets('AC-1 a captain who came too late gets nothing, also while he waits', (tester) async {
+      final world = await opened(tester);
+      await orders(tester, world);
+      await passes(tester, world, const Duration(minutes: 10));
+      world.arrive();
+      await passes(tester, world, const Duration(minutes: 6));
+      expect(screen(tester), contains('الإلغاء مجاني لأنه تأخر'), reason: screen(tester));
+      expect(screen(tester), contains('يستطيع أحمد أن يذهب، ولا تدفع له شيئًا.'));
+      expect(screen(tester), isNot(contains('تدفع له 50')));
+      await press(tester, 'ألغِ الرحلة');
+      expect(screen(tester), contains('تأخر أحمد عن موعده، فلا تدفع شيئًا.'));
+      await press(tester, _yes);
+      expect(world.lastBody(_cancel), {'shownPenalty': 0});
+      expect(world.penalties, isEmpty);
+    });
+
+    testWidgets('AC-1 from the press on the sheet says the same until it is gone', (tester) async {
+      final world = await opened(tester);
+      await orders(tester, world);
+      await passes(tester, world, const Duration(minutes: 3));
+      await press(tester, 'ألغِ الرحلة');
+      await tester.tap(shows(_yes).last);
+      for (var at = 0; at < 30; at += 1) {
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(screen(tester), isNot(contains('الإلغاء مجاني')), reason: 'after ${at * 20} ms');
+        expect(screen(tester), isNot(contains('تدفع 0')));
+      }
+      await wait(tester, 1000);
+      expect(world.ride!['state'], 'cancelled');
+    });
+
     testWidgets('AC-1 a car that came no nearer costs nothing either', (tester) async {
       final world = await opened(tester, having: (world) => world.isNearer = false);
       await orders(tester, world);
@@ -318,6 +349,29 @@ void main() {
       expect(screen(tester), isNot(contains('سجّل الكابتن مبلغًا')));
     });
 
+    testWidgets('AC-8 two of them are told as two, and one that we look at stays open at the end', (
+      tester,
+    ) async {
+      final world = await opened(
+        tester,
+        having: (world) => world
+          ..owe(ride: 'N-1010')
+          ..owe(ride: 'N-1011'),
+      );
+      await toPrice(tester);
+      expect(screen(tester), contains('160 للرحلة، و100 عن تعويضين لكباتن'));
+      await pull(tester);
+      world.accept();
+      await wait(tester, 3300);
+      world.owe(ride: 'N-1012', state: 'objected');
+      world.start();
+      await wait(tester, 3300);
+      world.finish();
+      await wait(tester, 4000);
+      expect(screen(tester), contains('تصل تعويضات 100 ل.س إلى أصحابها.'), reason: screen(tester));
+      expect(screen(tester), isNot(contains('لم يبق عليك شيء.')));
+    });
+
     testWidgets('AC-10 a discount comes off the price alone', (tester) async {
       await opened(
         tester,
@@ -333,9 +387,21 @@ void main() {
       tester,
     ) async {
       final world = await opened(tester);
-      await orders(tester, world);
+      await toPrice(tester);
+      world.losesAnswerTo = 'POST rides';
+      await pull(tester);
+      world.isCut = true;
+      await wait(tester, 130_000);
+      // Meanwhile a captain is on the way, and nobody here knows it.
+      world.accept();
       await passes(tester, world, const Duration(minutes: 3));
-      expect(screen(tester), contains('إن ألغيت الآن تدفع 50 ل.س'));
+      await press(tester, 'ألغِ الطلب');
+      await wait(tester, 2000);
+      world.isCut = false;
+      await wait(tester, 8000);
+      expect(world.to('POST rides/give-up'), isNotEmpty);
+      expect(world.ride!['state'], 'accepted');
+      expect(screen(tester), contains('إن ألغيت الآن تدفع 50 ل.س'), reason: screen(tester));
     });
 
     testWidgets('AC-13 three unpaid ones lead to a talk, and not to an order', (tester) async {
@@ -355,7 +421,7 @@ void main() {
       expect(screen(tester), contains('3 تعويضات لم تُدفع'));
       // The price is still answered.
       await toPrice(tester);
-      expect(screen(tester), contains('و150 3 تعويضات لكباتن'), reason: screen(tester));
+      expect(screen(tester), contains('و150 عن 3 تعويضات لكباتن'), reason: screen(tester));
       await pull(tester);
       await wait(tester, 1500);
       expect(world.ride, isNull);
@@ -504,6 +570,18 @@ void main() {
       await press(tester, 'أرسل الاعتراض');
       expect(world.lastBody(_object), {'words': 'تأخر عن موعده'});
       expect(world.penalties.single['state'], 'objected');
+    });
+
+    testWidgets('what was seen is told once, also when our server refuses it', (tester) async {
+      final world = await opened(
+        tester,
+        having: (world) => world.turn(world.owe(), {'state': 'waived', 'isNews': true, 'reason': 'أول مرة.'}),
+      );
+      world.refusesPenalty['POST penalties/ID/read'] = (404, {'code': 'not_found'});
+      await press(tester, 'ألغينا تعويضًا كان عليك');
+      await wait(tester, 5000);
+      expect(screen(tester), contains('أول مرة.'));
+      expect(world.requested('POST penalties/ID/read'), hasLength(1));
     });
 
     testWidgets('AC-14 what our team waived without an objection is said too', (tester) async {

@@ -1,9 +1,9 @@
 // S-028, AC-8 to AC-10: the next ride collects a penalty, and the captain who was let down gets all of it. Sentences 8
 // to 10 of what the owner approved.
 import { randomUUID } from 'node:crypto';
-import { offered, ratesAre } from '@nawaina/test-environment/commission';
+import { offered, ratesAre, setTerms, standingOf } from '@nawaina/test-environment/commission';
 import { complain, complained, complaintAt, discountOf } from '@nawaina/test-environment/complaints';
-import { report, statementOf } from '@nawaina/test-environment/corrections';
+import { report, reportOf, statementOf } from '@nawaina/test-environment/corrections';
 import {
   acceptedFrom,
   type Cash,
@@ -173,7 +173,9 @@ test('AC-8 with the same captain nothing is posted, and the penalty is paid', as
   await setAtWork(nawaina, two.captain, false);
   const ride = await driven(nawaina, two, { received: 210_00 });
   expect(ride.cash).toEqual(of210);
-  const listed = good(await ask(nawaina, 'GET', 'captain/rides', { token: two.captain.token }));
+  const listed = good(await ask(nawaina, 'GET', 'captain/rides', { token: two.captain.token })) as {
+    rides: unknown[];
+  };
   for (const shown of [await rideAt(nawaina, two.captain), listed.rides[0]]) {
     expect(shown).toMatchObject({ cash: of210, ownPenalties: 50_00 });
   }
@@ -203,6 +205,8 @@ test('AC-8 the database refuses a paid penalty without its entry, a second entry
   expect(await change(`state = 'paid'`)).not.toBe(nothing);
   expect(await change('amount = 1000')).not.toBe(nothing);
   expect(await change(`collected_by = ride_id`)).not.toBe(nothing);
+  // Only with the account of one of the two.
+  expect(await change(`state = 'lapsed'`)).not.toBe(nothing);
   await driven(nawaina, two);
   expect(await codeOf(post(50_00))).not.toBe(nothing);
   for (const set of [`state = 'open'`, `state = 'waived'`, `collected_by = null`]) {
@@ -334,6 +338,44 @@ test('AC-10 a complaint about too much compares with all the cash, and a report 
   });
   expect((await report(nawaina, two.captain, id, 180_00)).status).toBe(400);
   good(await report(nawaina, two.captain, id, 170_00));
+  // Whoever decides reads the same sum, in its parts.
+  expect((await reportOf(nawaina, world.support, id)).ride).toMatchObject({
+    ...{ price: 180_00, waiting: 20_00, discount: 0, cashDue: 180_00 },
+  });
+  // And what went on to the other captain stays no income of this one.
+  const earned = good(await ask(nawaina, 'GET', 'captain/earnings?period=day', { token: two.captain.token }));
+  expect(earned.received).toBe(170_00 - 50_00);
+});
+
+test('CAP-17 whoever has the cash of others past the margin gets no new ride, also in the free period', async () => {
+  const { nawaina, both, costs, balanceOf } = world;
+  await setTerms(nawaina, { isFree: true });
+  try {
+    await costs(160_00, 200_00);
+    const first = await both();
+    await cancelledLate(nawaina, first);
+    await costs(160_00);
+    const two = { captain: await newCaptain(nawaina), customer: first.customer };
+    expect(await standingOf(nawaina, two.captain)).toMatchObject({ state: 'free' });
+    await driven(nawaina, two);
+    // Nothing for us, and 200 that belong to the other one.
+    expect(await balanceOf(two.captain)).toBe(-200_00);
+    expect(await standingOf(nawaina, two.captain)).toMatchObject({ state: 'paused' });
+    expect(await standingOf(nawaina, first.captain)).toMatchObject({ state: 'free' });
+  } finally {
+    await costs(160_00);
+    await setTerms(nawaina);
+  }
+});
+
+test('the captain who was let down hears of the cash when it was paid, and not that a ride has begun', async () => {
+  const { nawaina } = world;
+  const { first, two } = await afterPenalty();
+  const id = await startedAfter(nawaina, two);
+  expect(await penaltiesAt(nawaina, first.captain)).toMatchObject([{ state: 'open', isCollecting: false }]);
+  good(await act(nawaina, two.captain, id, 'finish', { place: THERE, received: 210_00 }));
+  await setAtWork(nawaina, two.captain, false);
+  expect(await penaltiesAt(nawaina, first.captain)).toMatchObject([{ state: 'paid' }]);
 });
 
 test('AC-10 getting out midway with a discount and a waiting of 20 costs 20', async () => {

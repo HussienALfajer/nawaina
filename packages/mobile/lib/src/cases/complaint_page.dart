@@ -342,7 +342,11 @@ class _AskedState extends State<_Asked> {
                 spacing: LookSpace.tight,
                 children: [
                   if (times case (final day, final hours)) NameAndValue(day, hours),
-                  if (!who.isCustomer) NameAndValue(texts.lockedPrice, amount(ride.price)),
+                  if (!who.isCustomer) ...[
+                    NameAndValue(texts.lockedPrice, amount(ride.price - (ride.waiting ?? 0))),
+                    if (ride.waiting case final waiting? when waiting > 0)
+                      NameAndValue(texts.waitingWord, plus(waiting)),
+                  ],
                   if (!who.isCustomer && ride.cashDue != ride.price)
                     NameAndValue(texts.hadToPayCash, amount(ride.cashDue)),
                   NameAndValue(texts.rideNumber, ride.number, isLtr: true),
@@ -486,7 +490,7 @@ class _Decided extends StatelessWidget {
                 children: [
                   NameAndValue(texts.rideNumber, ride.number, isLtr: true),
                   if (!who.isCustomer) ...[
-                    if (ride.cashDue == ride.price)
+                    if (ride.cashDue == ride.price && (ride.waiting ?? 0) == 0)
                       NameAndValue(texts.lockedPrice, amount(ride.price))
                     else
                       NameAndValue(texts.hadToPayCash, amount(ride.cashDue)),

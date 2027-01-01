@@ -438,6 +438,8 @@ begin
         and decision = case new.state when 'open' then 'keep' when 'waived' then 'waive' end
     ) then
     perform public.refuse_a_penalty('objected');
+  elsif new.state = 'lapsed' and not (public.is_gone(old.customer_id) or public.is_gone(old.captain_id)) then
+    raise exception 'transition_refused' using errcode = 'NW001', detail = 'Both of them are still here';
   end if;
   new.closed_at := case when new.state in ('paid', 'waived', 'lapsed') then clock_timestamp() end;
   return new;
@@ -446,7 +448,20 @@ $$;
 create trigger ride_penalties_step before update or delete on ride_penalties
   for each row execute function check_a_penalty();
 create trigger ride_penalties_live after insert or update on ride_penalties
-  for each row execute function tell_both_sides();
+  for each row execute function tell_a_customer();
+-- That a ride collects it is no news for the captain: it would say when this customer is on their way.
+create function tell_who_was_let_down() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  perform pg_notify('live', new.captain_id::text);
+  return null;
+end
+$$;
+create trigger ride_penalties_begin_live after insert on ride_penalties
+  for each row execute function tell_who_was_let_down();
+create trigger ride_penalties_step_live after update on ride_penalties
+  for each row when (old.state <> new.state or old.captain_read_at is distinct from new.captain_read_at)
+  execute function tell_who_was_let_down();
 
 -- Objecting ------------------------------------------------------------------------------------------------
 
@@ -997,6 +1012,54 @@ begin
 end
 $$;
 
+-- As in 0015, with one more line: a free period takes no commission, but the cash for another captain is still in the
+-- hand of whoever collected it. So CAP-17 holds for what penalties took from a balance at any time.
+create or replace function is_paused(captain uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce((
+    select b.amount >= t.margin and last.amount > 0 and (not t.is_waived or last.kind = 'penalty_moved')
+      from public.ledger_accounts a join public.ledger_balances b on b.account_id = a.id
+        cross join public.terms_at() t
+        cross join lateral (
+          select l.amount, e.kind from public.ledger_lines l join public.ledger_entries e on e.id = l.entry_id
+          where l.account_id = a.id order by l.number desc limit 1
+        ) last
+      where a.kind = 'captain_balance' and a.owner_id = captain
+  ), false)
+$$;
+-- As in 0015, and a pause comes before the free period.
+create or replace function standing_of(captain uuid, out balance bigint, out covers integer, out state text)
+language sql stable set search_path = '' as $$
+  with mine as (
+    select k.vehicle_type, a.id as account, coalesce(-b.amount, 0) as balance
+    from public.captains k
+    left join public.ledger_accounts a on a.kind = 'captain_balance' and a.owner_id = k.id
+    left join public.ledger_balances b on b.account_id = a.id
+    where k.id = captain
+  ), usual as (
+    select m.*, t.is_waived, coalesce(
+      (select avg(c.amount) from (
+        select l.amount from public.ledger_lines l join public.ledger_entries e on e.id = l.entry_id
+        where l.account_id = m.account and e.kind = 'commission' order by l.number desc limit 20
+      ) c),
+      (select public.commission_of(min(r.minimum), t.rate, t.cap_ride, t.cap_day, t.cap_month)
+        from public.tariff_periods p join public.tariff_rates r on r.period_id = p.id
+        where p.tariff_id = public.tariff_at('azaz', clock_timestamp()) and r.vehicle_type = m.vehicle_type)
+    ) as cost
+    from mine m cross join public.terms_at() t
+  ), counted as (
+    select u.*, case when u.cost > 0 then least(floor(greatest(u.balance, 0) / u.cost), 100000)::integer end as covers
+    from usual u
+  )
+  select c.balance, c.covers, case
+      when public.is_paused(captain) then 'paused'
+      when c.is_waived then 'free'
+      when c.balance < 0 then 'belowZero'
+      when c.covers <= (public.setting_at('balanceWarningRides'))::text::integer then 'low'
+      else 'enough'
+    end
+  from counted c
+$$;
 -- The balances that the end of a ride changes, in the order of every other entry. Two rides that end at the same moment
 -- and hold each other's penalties would otherwise wait for each other.
 create function hold_the_balances_of(ride uuid) returns void

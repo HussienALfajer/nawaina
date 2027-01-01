@@ -23,10 +23,18 @@ const STATES: Record<CustomerPenalty['state'], { kind: Kind; words: TextId }> = 
   waived: { kind: 'quiet', words: 'penalty_isWaived' },
   lapsed: { kind: 'quiet', words: 'penalty_lapsed' },
 };
-type PenaltyStateProps = Pick<CustomerPenalty, 'state'> & { isCollecting?: boolean };
-export const PenaltyState = ({ state, isCollecting = false }: PenaltyStateProps) => (
+type PenaltyStateProps = Pick<CustomerPenalty, 'state'> & { isCollecting?: boolean; isDecided?: boolean };
+export const PenaltyState = ({ state, isCollecting = false, isDecided = false }: PenaltyStateProps) => (
   <Pill kind={isCollecting ? 'info' : STATES[state].kind}>
-    <Text id={isCollecting ? 'penalty_collecting' : STATES[state].words} />
+    <Text
+      id={
+        isCollecting
+          ? 'penalty_collecting'
+          : isDecided && state === 'waived'
+            ? 'penalty_isWaivedAfter'
+            : STATES[state].words
+      }
+    />
   </Pill>
 );
 
@@ -116,13 +124,16 @@ export function PenaltiesOfCustomer({ customer, mayDecide, again, onEnded, say }
                     {one.reason && <small className="as-written">{one.reason}</small>}
                   </span>
                   {one.state === 'objected' && mayDecide ? (
-                    <button
-                      type="button"
-                      className="small-button plain"
-                      onClick={() => goTo(`/complaints/objection/${one.id}`)}
-                    >
-                      <Text id="penalty_objected" />
-                    </button>
+                    <>
+                      <PenaltyState {...one} />
+                      <button
+                        type="button"
+                        className="small-button plain"
+                        onClick={() => goTo(`/complaints/objection/${one.id}`)}
+                      >
+                        <Text id="openObjection" />
+                      </button>
+                    </>
                   ) : one.state === 'open' && !one.isCollecting ? (
                     <button
                       type="button"
@@ -194,7 +205,13 @@ export function PenaltiesOfCustomer({ customer, mayDecide, again, onEnded, say }
             key={open === 'allow' ? open : open.id}
             text={
               open === 'allow' ? (
-                <Text id="allowOneAsk" values={{ amount: amount(owed) }} />
+                <>
+                  {owed > 0 ? (
+                    <Text id="allowOneAsk" values={{ amount: amount(owed) }} />
+                  ) : (
+                    <Text id="allowOneFree" />
+                  )}
+                </>
               ) : (
                 <Text id="forgiveWhat" />
               )

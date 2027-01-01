@@ -38,7 +38,7 @@ bool hasStayed(Commission? its, Report report) => report.isRefused && givenBack(
 /// What a ride brought in the sums: what was reported counts until somebody refuses it, and what went on to another
 /// captain was never this one's.
 int keptFrom(RideSummary ride, Report? report) =>
-    report == null || report.isRefused ? (ride.received ?? 0) - billOfSummary(ride).moved : report.amount;
+    (report == null || report.isRefused ? ride.received ?? 0 : report.amount) - billOfSummary(ride).moved;
 
 class Reports {
   Reports(this._session);

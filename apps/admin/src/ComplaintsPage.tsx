@@ -1,5 +1,5 @@
-import type { ComplaintRow, LostItemRow } from '@nawaina/api-client';
-import { useOnline } from '@nawaina/web';
+import type { ComplaintRow, LostItemRow, ObjectionRow } from '@nawaina/api-client';
+import { amount, useOnline } from '@nawaina/web';
 import type { ReactNode } from 'react';
 import { useComplaints } from './complaints.ts';
 import type { PersonalPageProps } from './pages.ts';
@@ -42,7 +42,27 @@ export const LostState = ({ state }: { state: LostItemRow['state'] }) => (
   </Pill>
 );
 
+const ClosedCase = () => (
+  <Pill kind="good">
+    <Text id="complaintClosed" />
+  </Pill>
+);
+
 type Row = { id: string; cells: ReactNode[] };
+const objectionRow = (one: ObjectionRow, now: string): Row => ({
+  id: one.id,
+  cells: [
+    <RowLink key="what" to={`/complaints/objection/${one.id}`}>
+      <b>
+        <Text id="objectionTo" values={{ amount: amount(one.amount) }} />
+      </b>
+      <small>{one.number}</small>
+    </RowLink>,
+    one.name,
+    <bdi key="ride">{one.ride}</bdi>,
+    one.state === 'closed' ? <ClosedCase key="due" /> : <Due key="due" {...one} now={now} />,
+  ],
+});
 const complaintRow = (one: ComplaintRow, now: string): Row => ({
   id: one.id,
   cells: [
@@ -55,9 +75,7 @@ const complaintRow = (one: ComplaintRow, now: string): Row => ({
     one.side === 'captain' ? <Text key="who" id="aCaptain" values={{ name: one.name }} /> : one.name,
     <bdi key="ride">{one.ride}</bdi>,
     one.state === 'closed' ? (
-      <Pill key="due" kind="good">
-        <Text id="complaintClosed" />
-      </Pill>
+      <ClosedCase key="due" />
     ) : (
       <span key="due" className="state-cell">
         <Due {...one} now={now} />
@@ -91,13 +109,26 @@ export function ComplaintsPage(_: PersonalPageProps) {
   const online = useOnline();
   const rows: Row[] = [];
   if (data) {
-    const { now, complaints, lostItems } = data;
+    const { now, complaints, lostItems, objections } = data;
+    // Both have a word of ours that is due, so they stand in one order.
+    const cases = [
+      ...complaints.map((one) => ({ ...one, row: complaintRow(one, now) })),
+      ...objections.map((one) => ({ ...one, row: objectionRow(one, now) })),
+    ];
+    const byTime = (one: string | null, other: string | null) =>
+      Date.parse(one ?? now) - Date.parse(other ?? now);
     const isOver = ({ state }: LostItemRow) => state === 'returned' || state === 'not_found';
     rows.push(
       ...lostItems.filter(({ state }) => state === 'late').map(lostRow),
-      ...complaints.filter(({ state }) => state !== 'closed').map((one) => complaintRow(one, now)),
+      ...cases
+        .filter(({ state }) => state !== 'closed')
+        .sort((one, other) => byTime(one.answerBy, other.answerBy))
+        .map(({ row }) => row),
       ...lostItems.filter((one) => one.state !== 'late' && !isOver(one)).map(lostRow),
-      ...complaints.filter(({ state }) => state === 'closed').map((one) => complaintRow(one, now)),
+      ...cases
+        .filter(({ state }) => state === 'closed')
+        .sort((one, other) => byTime(other.closedAt, one.closedAt))
+        .map(({ row }) => row),
       ...lostItems.filter(isOver).map(lostRow),
     );
   }

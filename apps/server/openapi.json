@@ -13849,6 +13849,16 @@
                   "description": "S-207. With everything that was done about one.",
                   "type": "string"
                 },
+                "objection": {
+                  "description": "T-31. With everything that was done about one.",
+                  "type": "string"
+                },
+                "minutesAgo": {
+                  "description": "With ride_cancelled: so long before, the customer had called.",
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
                 "signal": {
                   "description": "G-12. With everything that was done about one.",
                   "type": "string"
@@ -13858,7 +13868,7 @@
                   "type": "string"
                 },
                 "amount": {
-                  "description": "With a settlement, a payout or a correction: in minor units.",
+                  "description": "With a settlement, a payout, a correction, a penalty or a ride that was cancelled: in minor units.",
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
@@ -15245,46 +15255,46 @@
             "type": "object",
             "properties": {
               "captainsPerRound": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "offerSeconds": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "searchSeconds": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "pickupMaxMetres": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "noShowMinutes": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "startCodeTries": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "signInCodeMinutes": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "signInCodeTries": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "messagesPerNumberPerDay": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "freeCancelMinutes": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "captainLateMinutes": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "waitingMinutePrice": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "waitingMostMinutes": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               },
               "penaltiesBeforeTalk": {
-                "$ref": "#/components/schemas/SettingValue"
+                "$ref": "#/components/schemas/CitySettingValue"
               }
             },
             "required": [
@@ -15356,7 +15366,7 @@
           "ordersPaused"
         ]
       },
-      "SettingValue": {
+      "CitySettingValue": {
         "type": "object",
         "properties": {
           "value": {
@@ -15373,12 +15383,23 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "next": {
+            "type": "object",
+            "nullable": true,
+            "description": "Saved, and not counting yet: what makes a ride dearer begins at the next midnight in Syria.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextSettingValue"
+              }
+            ]
           }
         },
         "required": [
           "value",
           "least",
-          "most"
+          "most",
+          "next"
         ]
       },
       "NextSettingValue": {
@@ -19856,6 +19877,11 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
           "amount": {
             "type": "integer",
             "minimum": -9007199254740991,
@@ -19878,6 +19904,7 @@
         },
         "required": [
           "id",
+          "customerId",
           "amount",
           "state",
           "hasObjection"
@@ -22981,11 +23008,23 @@
             "maximum": 9007199254740991,
             "description": "In minor units."
           },
+          "waiting": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What of the price is for waiting."
+          },
+          "penalties": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "What the cash held for captains who were let down before."
+          },
           "cashDue": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
-            "description": "The price less the discount, or nothing for a ride that was not completed."
+            "description": "The price less the discount, with the penalties. Nothing for a ride that was not completed."
           },
           "discount": {
             "type": "integer",
@@ -23016,6 +23055,8 @@
           "startedAt",
           "endedAt",
           "price",
+          "waiting",
+          "penalties",
           "cashDue",
           "discount",
           "received",
@@ -28894,6 +28935,31 @@
           "topUpMax",
           "topUpsOpen",
           "hasBegun"
+        ]
+      },
+      "SettingValue": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "least": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "most": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "value",
+          "least",
+          "most"
         ]
       },
       "AgentSettingsChange": {

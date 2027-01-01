@@ -105,7 +105,11 @@ const ComplaintPage = z
         startedAt: Moment.nullable(),
         endedAt: Moment.nullable(),
         price: Money,
-        cashDue: Money.describe('The price less the discount, or nothing for a ride that was not completed.'),
+        waiting: Money.describe('What of the price is for waiting.'),
+        penalties: Money.describe('What the cash held for captains who were let down before.'),
+        cashDue: Money.describe(
+          'The price less the discount, with the penalties. Nothing for a ride that was not completed.',
+        ),
         discount: Money.describe('What the ride used of a discount.'),
         received: Money.nullable().describe('What the captain entered.'),
         line: z.array(CityPlace),
@@ -585,6 +589,8 @@ async function complaintPage(db: Kysely<DB>, id: string, person: Person): Promis
         sql<Date | null>`(select max(happened_at) from ride_events
           where ride_id = r.id and to_state = 'in_progress')`.as('started_at'),
         sql<string>`price_of(r.id)`.as('price'),
+        sql<string>`price_of(r.id) - fare_now(r.id)`.as('waiting'),
+        sql<string>`case when r.state = 'completed' then penalties_on(r.id) else 0 end`.as('penalties'),
         sql<string>`cash_due(r.id)`.as('due'),
         sql<string>`coalesce((select used from ride_discounts where ride_id = r.id), 0)`.as('discount'),
         sql<{ coordinates: [number, number][] }>`(select st_asgeojson(q.line)::json from ride_prices p
@@ -654,6 +660,7 @@ async function complaintPage(db: Kysely<DB>, id: string, person: Person): Promis
       ...{ id: row.ride_id, number: numberOf(row.ride), state: row.ride_state as State },
       ...{ from: { ...row.from, name: row.from_name }, to: { ...row.to, name: row.to_name } },
       ...{ startedAt: iso(row.started_at), endedAt: row.ended_by && row.state_since.toISOString() },
+      ...{ waiting: toAmount(row.waiting), penalties: toAmount(row.penalties) },
       ...{ price: toAmount(row.price), cashDue: toAmount(row.due), discount: toAmount(row.discount) },
       ...{ received: row.received === null ? null : toAmount(row.received), line: lineIn(row.line) },
     },

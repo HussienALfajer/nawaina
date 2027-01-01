@@ -1,4 +1,4 @@
-import { type AdminRide, readLandmarks, readRide, showNumber, writePassedOn } from '@nawaina/api-client';
+import { type AdminRide, readRide, showNumber, writePassedOn } from '@nawaina/api-client';
 import {
   amount,
   Button,
@@ -13,10 +13,12 @@ import {
   timeAgo,
   useOnline,
 } from '@nawaina/web';
-import { CityMap, type NamedPoint, type Point } from '@nawaina/web/map';
+import { CityMap, type Point } from '@nawaina/web/map';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { goTo } from './address.ts';
+import { CancelForCustomer } from './CancelForCustomer.tsx';
 import { GiveCommissionBack } from './correcting.tsx';
+import { useNames } from './names.ts';
 import type { OnePageProps } from './pages.ts';
 import {
   Avatar,
@@ -27,8 +29,9 @@ import {
   PhoneNumber,
   useToast,
 } from './parts.tsx';
+import { PenaltyState } from './penalties.tsx';
 import { Question } from './Question.tsx';
-import { ask, failureText, hasFailed } from './request.tsx';
+import { failureText } from './request.tsx';
 import { AGAIN_AFTER, counted, inPounds, isFree, isRunning, placeName, RideState } from './rides.tsx';
 import { isText, Text, type TextId, textOf } from './texts.ts';
 import { useLastAnswer } from './use-last-answer.ts';
@@ -57,7 +60,7 @@ export function RidePage({ id, person, onTitle, onEnded }: OnePageProps) {
           <Ride
             ride={data}
             mayCorrect={person.permissions.includes('correctBalances')}
-            {...{ again, onEnded }}
+            {...{ person, again, onEnded }}
           />
         </>
       ) : failure?.problem?.code === 'not_found' ? (
@@ -81,19 +84,8 @@ export function RidePage({ id, person, onTitle, onEnded }: OnePageProps) {
   );
 }
 
-/** The approved names, which everybody may read. Without them the map still shows the way. */
-function useNames() {
-  const [names, setNames] = useState<NamedPoint[]>();
-  useEffect(() => {
-    ask((signal) => readLandmarks({ signal })).then((answer) => {
-      if (!hasFailed(answer)) setNames(answer.landmarks);
-    });
-  }, []);
-  return names;
-}
-
 type RideProps = { ride: AdminRide; mayCorrect: boolean; again: () => Promise<void>; onEnded: () => void };
-function Ride({ ride, mayCorrect, again, onEnded }: RideProps) {
+function Ride({ ride, mayCorrect, person, again, onEnded }: RideProps & Pick<OnePageProps, 'person'>) {
   const names = useNames();
   const { say, toast } = useToast();
   const { line, from, to } = ride;
@@ -154,6 +146,7 @@ function Ride({ ride, mayCorrect, again, onEnded }: RideProps) {
           {ride.commission && (
             <Commission {...{ ride, commission: ride.commission, mayCorrect, again, onEnded }} onDone={say} />
           )}
+          {ride.penalty && <PenaltyOfRide penalty={ride.penalty} person={person} />}
           <Between {...{ ride, again, onEnded, say }}>
             <div className="card people">
               <Person ride={ride} whose="customer" onShown={say} onEnded={onEnded} />
@@ -168,6 +161,9 @@ function Ride({ ride, mayCorrect, again, onEnded }: RideProps) {
               )}
             </div>
           </Between>
+          {person.permissions.includes('answerPeople') && (
+            <CancelForCustomer {...{ ride, again, onEnded, say }} />
+          )}
           {ride.note && (
             <Notice kind="information">
               <Text id="noteForCaptain" />: <bdi>{ride.note}</bdi>
@@ -231,14 +227,15 @@ const Pair = ({ label, value, isTotal }: { label: ReactNode; value: ReactNode; i
 
 /** Its lines add up to the price, because somebody may calculate them again on the phone with a customer. */
 function Price({ ride }: { ride: AdminRide }) {
-  const { tariff, prices, price, discount, received, vehicleType } = ride;
+  const { tariff, prices, cash, discount, received, vehicleType } = ride;
+  const { waiting, penalties } = cash;
   const { opening, inside, outside, minutes, minutesAmount, minimum } = tariff;
   const km = (metres: number) => Math.round(metres / 100) / 10;
   const whole = (minor: number) => Math.round(minor / 100) * 100;
   const sum = [opening, inside.amount, outside.amount, minutesAmount].map(whole).reduce((a, b) => a + b);
   const isMinimum = tariff.price === minimum && sum < minimum;
   const rounding = isMinimum ? 0 : tariff.price - sum;
-  const last = prices.at(-1);
+  const isStopped = prices.some(({ why }) => why === 'stopped');
   const first = prices[0];
   // From left to right inside the sentence, or the sign goes behind its number.
   const sign = (minor: number) => (
@@ -285,19 +282,23 @@ function Price({ ride }: { ride: AdminRide }) {
         {isFree(ride) ? (
           <Pair isTotal label={<Text id="due" />} value={<Text id="nothingDue" />} />
         ) : (
-          last?.why === 'stopped' && (
+          isStopped && (
             <>
-              <Pair isTotal label={<Text id="stoppedPrice" />} value={amount(price)} />
+              <Pair isTotal label={<Text id="stoppedPrice" />} value={amount(cash.price)} />
               <small className="quiet">
                 <Text id="stoppedPriceWhat" />
               </small>
             </>
           )
         )}
-        {discount > 0 && (
+        {!isFree(ride) && (
           <>
-            <Pair label={<Text id="customersDiscount" />} value={sign(-discount)} />
-            <Pair isTotal label={<Text id="cashOfRide" />} value={amount(price - discount)} />
+            {waiting > 0 && <Pair label={<Text id="ofWaiting" />} value={sign(waiting)} />}
+            {discount > 0 && <Pair label={<Text id="customersDiscount" />} value={sign(-discount)} />}
+            {penalties > 0 && <Pair label={<Text id="ofEarlierCaptains" />} value={sign(penalties)} />}
+            {(waiting > 0 || discount > 0 || penalties > 0) && (
+              <Pair isTotal label={<Text id="cashOfRide" />} value={amount(cash.due)} />
+            )}
           </>
         )}
         {received !== null && <Pair label={<Text id="receivedCash" />} value={amount(received)} />}
@@ -312,6 +313,39 @@ function Price({ ride }: { ride: AdminRide }) {
         </small>
       </div>
     </Section>
+  );
+}
+
+/** What the customer owes the captain of this ride. What is done about it stands where it belongs. */
+function PenaltyOfRide({
+  penalty,
+  person,
+}: { penalty: NonNullable<AdminRide['penalty']> } & Pick<OnePageProps, 'person'>) {
+  const may = (permission: OnePageProps['person']['permissions'][number]) =>
+    person.permissions.includes(permission);
+  return (
+    <div className="card roomy">
+      <Pair label={<Text id="penaltyForCaptain" />} value={amount(penalty.amount)} />
+      <PenaltyState state={penalty.state} />
+      {penalty.hasObjection && may('decideComplaints') && (
+        <button
+          type="button"
+          className="small-button plain"
+          onClick={() => goTo(`/complaints/objection/${penalty.id}`)}
+        >
+          <Text id="openObjection" />
+        </button>
+      )}
+      {may('suspendCustomers') && (
+        <button
+          type="button"
+          className="small-button plain"
+          onClick={() => goTo(`/customers/${penalty.customerId}`)}
+        >
+          <Text id="openCustomerFile" />
+        </button>
+      )}
+    </div>
   );
 }
 

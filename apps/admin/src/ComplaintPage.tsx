@@ -5,7 +5,6 @@ import {
   closeComplaint,
   readComplaintChat,
   readComplaintPage,
-  readLandmarks,
   refundComplaint,
   refuseCorrection,
   type StaffPerson,
@@ -13,7 +12,7 @@ import {
   withdrawCorrection,
 } from '@nawaina/api-client';
 import { amount, Button, digits, Icon, Nothing, Notice, Sheet, useOnline } from '@nawaina/web';
-import { CityMap, type NamedPoint, type Point } from '@nawaina/web/map';
+import { CityMap, type Point } from '@nawaina/web/map';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { goTo } from './address.ts';
 import { Between } from './Between.tsx';
@@ -23,10 +22,11 @@ import { useCorrecting } from './correcting.tsx';
 import { useDecisions } from './decisions.ts';
 import { inThousands } from './hand-over.tsx';
 import { Amount, AmountField, CURRENCY_OF_SYRIA, Pair, when } from './money.tsx';
+import { useNames } from './names.ts';
 import type { OnePageProps } from './pages.ts';
 import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, Pill, useToast } from './parts.tsx';
 import { isReason, Question, Reasons } from './Question.tsx';
-import { ask, type Failure, failureText, hasFailed } from './request.tsx';
+import { type Failure, failureText } from './request.tsx';
 import { AGAIN_AFTER, placeName } from './rides.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
 import { useLastAnswer } from './use-last-answer.ts';
@@ -234,20 +234,9 @@ function WhatTheySay({ complaint, again, onEnded, say }: Shared) {
   );
 }
 
-/** The approved names, which everybody may read. Without them the map still shows the way. */
-function useNames() {
-  const [names, setNames] = useState<NamedPoint[]>();
-  useEffect(() => {
-    ask((signal) => readLandmarks({ signal })).then((answer) => {
-      if (!hasFailed(answer)) setNames(answer.landmarks);
-    });
-  }, []);
-  return names;
-}
-
 function TheRide({ complaint }: { complaint: Complaint }) {
   const { side, ride, paid, before, own, customer, captain, now } = complaint;
-  const { from, to, line, startedAt, endedAt, price, cashDue, discount, received } = ride;
+  const { from, to, line, startedAt, endedAt, price, waiting, penalties, cashDue, discount, received } = ride;
   const names = useNames();
   // The page is read every few seconds, and the view must stay where somebody moved it.
   const way = JSON.stringify([from, line, to]);
@@ -274,13 +263,23 @@ function TheRide({ complaint }: { complaint: Complaint }) {
             endedAt && when(endedAt, today)
           )}
         </Pair>
-        <Pair name={<Text id="lockedPrice" />}>{amount(price)}</Pair>
+        <Pair name={<Text id="lockedPrice" />}>{amount(price - waiting)}</Pair>
+        {waiting > 0 && (
+          <Pair name={<Text id="ofWaiting" />}>
+            <Amount of={waiting} />
+          </Pair>
+        )}
         {discount > 0 && (
           <Pair name={<Text id="customersDiscount" />}>
             <Amount of={-discount} />
           </Pair>
         )}
-        {(discount > 0 || !isCompleted) && (
+        {penalties > 0 && (
+          <Pair name={<Text id="ofEarlierCaptains" />}>
+            <Amount of={penalties} />
+          </Pair>
+        )}
+        {(cashDue !== price || waiting > 0 || !isCompleted) && (
           <Pair name={<Text id="wasDueInCash" />}>
             {isCompleted ? amount(cashDue) : <Text id="nothingRideStopped" />}
           </Pair>
@@ -593,10 +592,13 @@ function Refund({ complaint, said, again, onEnded, say, onDone }: SheetProps & {
         </Notice>
       )}
       <Reasons
-        // With a discount the price itself was too much already.
-        choices={(['why_crowded', ride.discount > 0 ? 'why_tookMoreCash' : 'why_tookMore'] as const).map(
-          (one) => textOf(one),
-        )}
+        // With a discount the price itself was too much already, and with a penalty or a waiting it was not.
+        choices={(
+          [
+            'why_crowded',
+            ride.cashDue !== ride.price - ride.waiting ? 'why_tookMoreCash' : 'why_tookMore',
+          ] as const
+        ).map((one) => textOf(one))}
         own="reasonForBoth"
         most={MOST}
         reason={reason}

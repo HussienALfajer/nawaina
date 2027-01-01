@@ -54,7 +54,7 @@ const Value = z
         'Saved, and not counting yet: what makes a ride dearer begins at the next midnight in Syria.',
       ),
   })
-  .meta({ id: 'SettingValue' });
+  .meta({ id: 'CitySettingValue' });
 const CitySettings = z
   .object({
     numbers: z.object(each(() => Value)),

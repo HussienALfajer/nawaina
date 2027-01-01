@@ -6,6 +6,7 @@ import 'admin_ride_penalty2_state.dart';
 class AdminRidePenalty2 {
   const AdminRidePenalty2({
     required this.id,
+    required this.customerId,
 
     /// In minor units.
     required this.amount,
@@ -17,6 +18,7 @@ class AdminRidePenalty2 {
   factory AdminRidePenalty2.fromJson(Map<String, Object?> json) =>
       AdminRidePenalty2(
         id: json["id"] as String,
+        customerId: json["customerId"] as String,
         amount: _readJsonInteger(json["amount"]),
         state: AdminRidePenalty2State.fromJson(json["state"]),
         hasObjection: json["hasObjection"] as bool,
@@ -28,6 +30,8 @@ class AdminRidePenalty2 {
 
   final String id;
 
+  final String customerId;
+
   /// In minor units.
   final int amount;
 
@@ -35,7 +39,13 @@ class AdminRidePenalty2 {
 
   final bool hasObjection;
 
-  static const _knownKeys = <String>{"id", "amount", "state", "hasObjection"};
+  static const _knownKeys = <String>{
+    "id",
+    "customerId",
+    "amount",
+    "state",
+    "hasObjection",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -43,6 +53,7 @@ class AdminRidePenalty2 {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "id": this.id,
+    "customerId": this.customerId,
     "amount": this.amount,
     "state": this.state.toJson(),
     "hasObjection": this.hasObjection,

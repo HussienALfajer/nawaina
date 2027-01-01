@@ -235,11 +235,18 @@ export async function readLog(
       join.on('x.id', '=', sql<string>`coalesce(c.complaint_id, (l.new->>'complaint')::uuid)`),
     )
     .leftJoin('lost_items as i', (join) => join.on('i.id', '=', sql<string>`(l.new->>'item')::uuid`))
+    .leftJoin('ride_penalties as p', (join) => join.on('p.id', '=', sql<string>`(l.new->>'penalty')::uuid`))
+    .leftJoin('penalty_objections as o', 'o.penalty_id', 'p.id')
     .leftJoin('signals as s', (join) => join.on('s.id', '=', sql<string>`(l.new->>'signal')::uuid`))
     .leftJoin('rides as r', (join) =>
-      join.on('r.id', '=', sql<string>`coalesce(c.ride_id, x.ride_id, i.ride_id)`),
+      join.on(
+        'r.id',
+        '=',
+        sql<string>`coalesce(c.ride_id, x.ride_id, i.ride_id, p.ride_id,
+        case when l.action = 'ride_cancelled' then l.subject::uuid end)`,
+      ),
     )
-    .select(['x.number as complaint', 'i.is_found', 's.short_number as signal'])
+    .select(['x.number as complaint', 'i.is_found', 's.short_number as signal', 'o.number as objection'])
     .select(['c.reason as corrected_why', 'c.amount as corrected', 'n.words'])
     .select(['c.kind as corrected_kind', 'h.kind as handed', 'r.number as corrected_ride'])
     .select(['a.short_number as application', 'k.short_number as captain'])

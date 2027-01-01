@@ -17,6 +17,7 @@ import { LogPage } from './LogPage.tsx';
 import { LostItemPage } from './LostItemPage.tsx';
 import { MoneyPage } from './MoneyPage.tsx';
 import { NowPage } from './NowPage.tsx';
+import { ObjectionPage } from './ObjectionPage.tsx';
 import { PlacesPage } from './PlacesPage.tsx';
 import { PricesPage } from './PricesPage.tsx';
 import { RidePage } from './RidePage.tsx';
@@ -76,6 +77,7 @@ const PAGES: Page[] = [
     Content: ComplaintsPage,
     Ones: [
       { under: 'lost/', name: 'lostItem', Content: LostItemPage },
+      { under: 'objection/', name: 'objection', Content: ObjectionPage },
       { name: 'complaint', Content: ComplaintPage },
     ],
   },

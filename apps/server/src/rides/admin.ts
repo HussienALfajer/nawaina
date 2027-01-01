@@ -87,6 +87,7 @@ const AdminRide = z
     penalty: z
       .object({
         id: z.uuid(),
+        customerId: z.uuid(),
         amount: Money,
         state: z.enum(['open', 'objected', 'paid', 'waived', 'lapsed']),
         hasObjection: z.boolean(),
@@ -337,7 +338,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           cashOf.as('cash'),
           sql<
             AdminRide['penalty']
-          >`(select json_build_object('id', p.id, 'amount', p.amount, 'state', p.state,
+          >`(select json_build_object('id', p.id, 'customerId', p.customer_id, 'amount', p.amount, 'state', p.state,
               'hasObjection', exists (select from penalty_objections o where o.penalty_id = p.id))
             from ride_penalties p where p.ride_id = r.id)`.as('penalty'),
           sql<AdminRide['report']>`(select json_build_object('state', n.state, 'amount', n.amount)
@@ -474,14 +475,16 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           at: created_at.toISOString(),
         })),
         events: events.map((event) => {
-          const { reason, price, received } = event.details as {
+          const { reason, price, received, byTeam } = event.details as {
+            byTeam?: boolean;
             reason?: string;
             price?: number;
             received?: number;
           };
           return {
             id: event.id,
-            kind: event.kind,
+            // For a customer who called us.
+            kind: event.kind === 'cancelled' && byTeam ? 'cancelled_by_team' : event.kind,
             by: event.made_by as 'system',
             at: event.happened_at.toISOString(),
             receivedAt: event.received_at.toISOString(),

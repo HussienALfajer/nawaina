@@ -100,6 +100,7 @@ const STOPPED: AdminRide = {
   ...{ id: idOf(1), number: 'N-1041', version: 9, state: 'completed', createdAt: at(0), vehicleType: 'taxi' },
   ...{ from: HERE, to: THERE, note: 'عند الباب الخلفي', price: 120_00, received: 120_00, endedBy: 'captain' },
   discount: 0,
+  ...{ cash: { price: 120_00, waiting: 0, discount: 0, penalties: 0, due: 120_00 }, penalty: null },
   ...{ commission: { amount: 12_00, state: 'taken', needsSecond: false }, report: null },
   ...{ stopReason: 'customer_wants_out', isStopDisputed: true },
   marks: ['code_wrong_offline', 'place_unsure', 'reason_disputed', 'a_later_one'],

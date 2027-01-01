@@ -291,6 +291,14 @@ export type LogPage = {
          */
         complaint?: string;
         /**
+         * T-31. With everything that was done about one.
+         */
+        objection?: string;
+        /**
+         * With ride_cancelled: so long before, the customer had called.
+         */
+        minutesAgo?: number;
+        /**
          * G-12. With everything that was done about one.
          */
         signal?: string;
@@ -299,7 +307,7 @@ export type LogPage = {
          */
         whose?: string;
         /**
-         * With a settlement, a payout or a correction: in minor units.
+         * With a settlement, a payout, a correction, a penalty or a ride that was cancelled: in minor units.
          */
         amount?: number;
         /**
@@ -747,20 +755,20 @@ export type ApprovedCityArea = {
 
 export type CitySettings = {
     numbers: {
-        captainsPerRound: SettingValue;
-        offerSeconds: SettingValue;
-        searchSeconds: SettingValue;
-        pickupMaxMetres: SettingValue;
-        noShowMinutes: SettingValue;
-        startCodeTries: SettingValue;
-        signInCodeMinutes: SettingValue;
-        signInCodeTries: SettingValue;
-        messagesPerNumberPerDay: SettingValue;
-        freeCancelMinutes: SettingValue;
-        captainLateMinutes: SettingValue;
-        waitingMinutePrice: SettingValue;
-        waitingMostMinutes: SettingValue;
-        penaltiesBeforeTalk: SettingValue;
+        captainsPerRound: CitySettingValue;
+        offerSeconds: CitySettingValue;
+        searchSeconds: CitySettingValue;
+        pickupMaxMetres: CitySettingValue;
+        noShowMinutes: CitySettingValue;
+        startCodeTries: CitySettingValue;
+        signInCodeMinutes: CitySettingValue;
+        signInCodeTries: CitySettingValue;
+        messagesPerNumberPerDay: CitySettingValue;
+        freeCancelMinutes: CitySettingValue;
+        captainLateMinutes: CitySettingValue;
+        waitingMinutePrice: CitySettingValue;
+        waitingMostMinutes: CitySettingValue;
+        penaltiesBeforeTalk: CitySettingValue;
     };
     supportPhone: string | null;
     policePhone: string | null;
@@ -773,10 +781,14 @@ export type CitySettings = {
     } | null;
 };
 
-export type SettingValue = {
+export type CitySettingValue = {
     value: number;
     least: number;
     most: number;
+    /**
+     * Saved, and not counting yet: what makes a ride dearer begins at the next midnight in Syria.
+     */
+    next: NextSettingValue | null;
 };
 
 export type NextSettingValue = {
@@ -2512,6 +2524,7 @@ export type AdminRide = {
 
 export type AdminRidePenalty = {
     id: string;
+    customerId: string;
     /**
      * In minor units.
      */
@@ -3538,7 +3551,15 @@ export type ComplaintRide = {
      */
     price: number;
     /**
-     * The price less the discount, or nothing for a ride that was not completed.
+     * What of the price is for waiting.
+     */
+    waiting: number;
+    /**
+     * What the cash held for captains who were let down before.
+     */
+    penalties: number;
+    /**
+     * The price less the discount, with the penalties. Nothing for a ride that was not completed.
      */
     cashDue: number;
     /**
@@ -5660,6 +5681,12 @@ export type AgentSettings = {
     topUpMax: SettingValue;
     topUpsOpen: boolean;
     hasBegun: boolean;
+};
+
+export type SettingValue = {
+    value: number;
+    least: number;
+    most: number;
 };
 
 /**

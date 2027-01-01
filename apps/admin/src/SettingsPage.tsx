@@ -4,19 +4,22 @@ import {
   changeCitySettings,
   readCitySettings,
 } from '@nawaina/api-client';
-import { Button, Notice, Sheet, shake, useOnline } from '@nawaina/web';
+import { amount, Button, Notice, Sheet, shake, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useKept } from './kept.ts';
 import type { PageProps } from './pages.ts';
 import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
 import { failureText } from './request.tsx';
+import { counted } from './rides.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
 import { decimalOf, digitsOf, latin } from './typed.ts';
 import { useLastAnswer } from './use-last-answer.ts';
 import { useSend } from './use-send.ts';
 
 type NumberName = keyof CitySettings['numbers'];
-type Line = { name: NumberName; label: TextId; unit?: TextId; below?: TextId };
+/** Which way a number makes a ride dearer. Then it counts from the next midnight on (INV-8). */
+type Dearer = 'higher' | 'lower';
+type Line = { name: NumberName; label: TextId; unit?: TextId; below?: TextId; dearer?: Dearer };
 
 /** In the order of the approved drawing. */
 const SECTIONS: { title: TextId; lines: Line[] }[] = [
@@ -30,11 +33,24 @@ const SECTIONS: { title: TextId; lines: Line[] }[] = [
     ],
   },
   {
-    title: 'waitingAndStart',
+    title: 'cancelling',
     lines: [
-      { name: 'noShowMinutes', label: 'noShowMinutes', unit: 'minutes' },
-      { name: 'startCodeTries', label: 'startCodeTries', below: 'startCodeTriesWhat' },
+      { name: 'freeCancelMinutes', label: 'freeCancelMinutes', unit: 'minutes', dearer: 'lower' },
+      { name: 'captainLateMinutes', label: 'captainLateMinutes', unit: 'minutes', dearer: 'higher' },
+      { name: 'penaltiesBeforeTalk', label: 'penaltiesBeforeTalk', below: 'penaltiesBeforeTalkWhat' },
     ],
+  },
+  {
+    title: 'waitingAtCustomer',
+    lines: [
+      { name: 'noShowMinutes', label: 'noShowMinutes', unit: 'minutes', dearer: 'lower' },
+      { name: 'waitingMinutePrice', label: 'waitingMinutePrice', unit: 'inSyrianPounds', dearer: 'higher' },
+      { name: 'waitingMostMinutes', label: 'waitingMostMinutes', unit: 'minutes', dearer: 'higher' },
+    ],
+  },
+  {
+    title: 'startCode',
+    lines: [{ name: 'startCodeTries', label: 'startCodeTries', below: 'startCodeTriesWhat' }],
   },
   {
     title: 'signInCode',
@@ -50,8 +66,9 @@ const SECTIONS: { title: TextId; lines: Line[] }[] = [
 ];
 const NAMES = SECTIONS.flatMap(({ lines }) => lines.map(({ name }) => name));
 
-/** The server counts in metres; people here say kilometres. */
-const scaleOf = (name: NumberName) => (name === 'pickupMaxMetres' ? 1_000 : 1);
+/** The server counts in metres and minor units; people here say kilometres and pounds. */
+const SCALES: Partial<Record<NumberName, number>> = { pickupMaxMetres: 1_000, waitingMinutePrice: 100 };
+const scaleOf = (name: NumberName) => SCALES[name] ?? 1;
 const shownAs = (name: NumberName, value: number) => String(value / scaleOf(name));
 /** What was typed as the server counts, or nothing when it is no such number. */
 const countOf = (name: NumberName, typed: string): number | undefined => {
@@ -60,7 +77,7 @@ const countOf = (name: NumberName, typed: string): number | undefined => {
   return Number.isInteger(value) ? value : undefined;
 };
 const typedNumber = (name: NumberName, typed: string) =>
-  scaleOf(name) === 1 ? digitsOf(typed, 4) : decimalOf(typed, 3);
+  name !== 'pickupMaxMetres' ? digitsOf(typed, 4) : decimalOf(typed, 3);
 
 export function SettingsPage({ onEnded }: PageProps) {
   const send = useCallback((signal: AbortSignal) => readCitySettings({ signal }), []);
@@ -83,6 +100,11 @@ export function SettingsPage({ onEnded }: PageProps) {
   );
 }
 
+/** What was saved last, also when it counts only from midnight on: otherwise nobody could take that back. */
+const lastSaved = ({ value, next }: CitySettings['numbers'][NumberName]) => next?.value ?? value;
+const isDearer = (way: Dearer | undefined, value: number, now: number) =>
+  way === 'higher' ? value > now : way === 'lower' && value < now;
+
 /** The two numbers that phones call. */
 const PHONES = ['supportPhone', 'policePhone'] as const;
 type PhoneName = (typeof PHONES)[number];
@@ -99,7 +121,7 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
   const page = useRef<HTMLDivElement>(null);
 
   const savedOf = (name: NumberName | PhoneName) =>
-    isPhoneName(name) ? (settings[name] ?? '') : shownAs(name, settings.numbers[name].value);
+    isPhoneName(name) ? (settings[name] ?? '') : shownAs(name, lastSaved(settings.numbers[name]));
   const shown = (name: NumberName | PhoneName) => typed[name] ?? savedOf(name);
   const changed = [...NAMES, ...PHONES].filter((name) => shown(name) !== savedOf(name));
   const isNumberWrong = (name: NumberName) => {
@@ -142,7 +164,19 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
         names.filter((name) => now[name] !== typed[name]).map((name) => [name, now[name]]),
       );
     });
-    say(<Text id="settingsSaved" />);
+    const waits = NAMES.some((name) => name in numbers && saved.numbers[name].next);
+    say(<Text id={waits ? 'settingsSavedForMidnight' : 'settingsSaved'} />);
+  };
+  /** From when a number counts, where that is not at once. */
+  const fromWhen = ({ name, dearer }: Line) => {
+    const { value: now, next } = settings.numbers[name];
+    const value = countOf(name, shown(name));
+    if (next && value === next.value) {
+      return (
+        <Text id="nextAtMidnight" values={{ now: shownAs(name, now), next: shownAs(name, next.value) }} />
+      );
+    }
+    return value !== undefined && isDearer(dearer, value, now) && <Text id="beginsAtMidnight" />;
   };
 
   return (
@@ -150,12 +184,12 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
       <div className="sections" ref={page}>
         {SECTIONS.map(({ title, lines }) => (
           <Section key={title} title={title}>
-            {lines.map(({ name, label, unit, below }) => (
+            {lines.map(({ name, label, unit, below, dearer }) => (
               <SettingLine
                 key={name}
                 label={label}
                 unit={unit}
-                below={below && <Text id={below} />}
+                below={fromWhen({ name, label, dearer }) || (below && <Text id={below} />)}
                 value={shown(name)}
                 onChange={(value) => type(name, typedNumber(name, value))}
                 wrong={
@@ -173,6 +207,15 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
             ))}
           </Section>
         ))}
+        <Section title="whatCustomerReads">
+          {NAMES.some(isNumberWrong) ? (
+            <p className="quiet">
+              <Text id="completeTheNumbers" />
+            </p>
+          ) : (
+            <WhatCustomerReads of={(name) => countOf(name, shown(name)) ?? 0} />
+          )}
+        </Section>
         <Section title="supportNumber">
           <SettingLine
             label="supportPhone"
@@ -229,6 +272,40 @@ function AllSettings({ first, onEnded }: PageProps & { first: CitySettings }) {
         </section>
       )}
       {toast}
+    </>
+  );
+}
+
+/** So little is the least that anybody pays in cash, in minor units. */
+const NOTE = 10_00;
+/** The sentences of the two apps, with the numbers that stand in the fields now. */
+function WhatCustomerReads({ of }: { of: (name: NumberName) => number }) {
+  const [free, wait] = [of('freeCancelMinutes'), of('noShowMinutes')];
+  const [price, most] = [of('waitingMinutePrice'), of('waitingMostMinutes')];
+  const step =
+    price % NOTE === 0
+      ? textOf('step_eachMinute', { amount: amount(price) })
+      : NOTE % price === 0
+        ? textOf('step_eachMinutes', { amount: amount(NOTE), time: counted('minute', NOTE / price) })
+        : textOf('step_rounded', { amount: amount(price) });
+  return (
+    <>
+      <p>
+        {free > 0 ? (
+          <Text id="reads_cancel" values={{ time: counted('minute', free) }} />
+        ) : (
+          <Text id="reads_cancelNever" />
+        )}
+      </p>
+      <p>
+        <Text
+          id="reads_wait"
+          values={{
+            ...{ free: counted('minute', wait), step },
+            most: amount(Math.floor((most * price) / NOTE) * NOTE),
+          }}
+        />
+      </p>
     </>
   );
 }

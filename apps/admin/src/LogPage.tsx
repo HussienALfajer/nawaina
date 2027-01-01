@@ -16,6 +16,7 @@ import { CURRENCY_OF_SYRIA, lastFreeDay, Rate, startOf, TermValue } from './mone
 import type { PageProps } from './pages.ts';
 import { Avatar, LoadingTable, NotOpened, OfflineBar, TableOf } from './parts.tsx';
 import { ask, hasFailed } from './request.tsx';
+import { counted } from './rides.tsx';
 import { isText, Text, textOf } from './texts.ts';
 import { useLastAnswer } from './use-last-answer.ts';
 import { momentOf } from './versions.tsx';
@@ -157,20 +158,25 @@ const Who = ({ line: { who } }: { line: Line }) =>
     <Text id="onServer" />
   );
 
+const SETTINGS_IN_MONEY = ['manualEntryLimit', 'topUpMax', 'waitingMinutePrice'];
 const named = (id: string | undefined): ReactNode => (id && isText(id) ? <Text id={id} /> : id);
 const shownValue = (setting: string | undefined, value: number | undefined, text: string | undefined) => {
   if (value === undefined) return text ? named(text) : <Text id="nothing" />;
   if (setting === 'agentShare') return <Rate of={value} />;
-  return setting === 'manualEntryLimit' || setting === 'topUpMax' ? amount(value) : value;
+  return setting && SETTINGS_IN_MONEY.includes(setting) ? amount(value) : value;
 };
 
 /** Some actions have more than one sentence. */
-function sentenceOf({ action, reason, whose, isOn, complaint, signal }: Line): string {
+function sentenceOf({ action, reason, whose, isOn, complaint, signal, objection, minutesAgo }: Line): string {
   if (action === 'setting_changed' && !reason) return 'setting_changed_here';
   if (action === 'number_shown' && whose === 'captain') return 'number_shown_captain';
   if (action === 'alarm_number_shown' && whose === 'captain') return 'alarm_number_shown_captain';
   if (action === 'permission_changed') return isOn ? 'permission_on' : 'permission_off';
   if (action === 'ride_chat_read' && complaint) return 'complaint_chat_read';
+  if (action === 'ride_chat_read' && objection) return 'objection_chat_read';
+  // Without an objection somebody was simply forgiven.
+  if (action === 'penalty_waived' && objection) return 'penalty_cancelled';
+  if (action === 'ride_cancelled' && minutesAgo) return 'ride_cancelled_before';
   if (action === 'lost_item_answered' && isOn === false) return 'lost_item_not_found';
   if (action === 'captain_warned' && signal) return 'captain_warned_signal';
   // The word of the state has this name already.
@@ -190,7 +196,7 @@ function Corrected({ kind, of, ride, complaint }: CorrectedProps) {
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
   const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
-  const { changed, share, terms, corrected, complaint, signal } = line;
+  const { changed, share, terms, corrected, complaint, signal, objection, minutesAgo } = line;
   const shareWas = (value: number | null) =>
     value === null ? <Text id="sameForAll" /> : <Rate of={value} />;
   const sentence = sentenceOf(line);
@@ -225,6 +231,10 @@ function What({ line }: { line: Line }) {
             ride,
             complaint,
             signal,
+            objection,
+            // Of a ride that was cancelled for somebody who called.
+            time: minutesAgo !== undefined && counted('minute', minutesAgo),
+            pays: of ? <Text id="hePays" values={{ amount: amount(of) }} /> : <Text id="hePaysNothing" />,
             startsAt: startsAt && momentOf(startsAt),
             parts: changed
               ?.map((part) => `part_${part}`)

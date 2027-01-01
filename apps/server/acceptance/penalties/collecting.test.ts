@@ -2,7 +2,7 @@
 // to 10 of what the owner approved.
 import { randomUUID } from 'node:crypto';
 import { offered, ratesAre } from '@nawaina/test-environment/commission';
-import { complain, complained, discountOf } from '@nawaina/test-environment/complaints';
+import { complain, complained, complaintAt, discountOf } from '@nawaina/test-environment/complaints';
 import { report, statementOf } from '@nawaina/test-environment/corrections';
 import {
   acceptedFrom,
@@ -328,6 +328,10 @@ test('AC-10 a complaint about too much compares with all the cash, and a report 
   });
   const complaint = await complained(nawaina, two.customer, id, { paid: 260_00 });
   expect(complaint.ride).toMatchObject({ price: 180_00, cashDue: 230_00 });
+  // The team reads the parts of it.
+  expect((await complaintAt(nawaina, world.support, complaint.id)).ride).toMatchObject({
+    ...{ price: 180_00, waiting: 20_00, penalties: 50_00, cashDue: 230_00 },
+  });
   expect((await report(nawaina, two.captain, id, 180_00)).status).toBe(400);
   good(await report(nawaina, two.captain, id, 170_00));
 });

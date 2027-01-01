@@ -32,6 +32,7 @@ import {
   Penalty,
   PenaltyCount,
   penaltiesFor,
+  ownPenaltiesOf,
   penaltyCountOf,
   promisedOf,
   RideTerms,
@@ -76,6 +77,10 @@ const Discounted = {
 const InCash = {
   cash: Cash.nullish().describe('What is paid, in its parts.'),
   penaltyCount: PenaltyCount.nullish(),
+};
+/** For a captain alone: nothing leaves their balance for these. */
+const OwnPenalties = {
+  ownPenalties: Money.nullish().describe('What of the penalties in the cash belongs to this very captain.'),
 };
 const Promised = { terms: RideTerms.nullish().describe('Null for a price from before there were any.') };
 export const NamedPlace = CityPlace.extend({
@@ -260,6 +265,7 @@ export const CaptainRide = z
     ...Both,
     payment: Payment,
     customer: RideCustomer,
+    ...OwnPenalties,
     line: z.array(CityPlace).optional().describe(`The way of the ride. ${ONCE}`),
     turns: z.array(RideTurn).optional().describe(ONCE),
     priceAlong: z
@@ -300,6 +306,7 @@ export const Offer = z
     price: Money,
     ...Discounted,
     ...InCash,
+    ...OwnPenalties,
     payment: Payment,
     metres: z.int(),
     minutes: z.int(),
@@ -386,6 +393,7 @@ export const RideSummary = z
     ...Rated,
     ...Discounted,
     ...InCash,
+    ...OwnPenalties,
     helpUntil: Moment.nullish().describe(
       'Until then this person can complain about it, and a customer ask for a forgotten thing.',
     ),
@@ -569,6 +577,7 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
       ...([
         cashOf.as('cash'),
         penaltyCountOf.as('penalty_count'),
+        ownPenaltiesOf(sql`r.captain_id`).as('own_penalties'),
         termsOf.as('terms'),
         promisedOf.as('promised_at'),
         waitingOf.as('waiting'),
@@ -657,6 +666,7 @@ function forCustomer(row: CustomerRow, secrets: Secrets): Ride {
 const forCaptain = (row: Row): CaptainRide => ({
   ...both(row, 'captain'),
   payment: 'cash',
+  ownPenalties: Number(row.own_penalties),
   customer: { firstName: row.customer_name, rides: row.customer_rides, rating: row.customer_rating },
   line: lineIn(row.line),
   turns: row.turns as unknown as Turn[],
@@ -774,6 +784,7 @@ export async function listRides(
         discountOf(side).as('discount'),
         cashOf.as('cash'),
         penaltyCountOf.as('penalty_count'),
+        ownPenaltiesOf(sql`r.captain_id`).as('own_penalties'),
         helpUntil.as('help_until'),
         complaintBy(side).as('complaint'),
         lostItemFor(side).as('lost_item'),
@@ -815,6 +826,7 @@ export async function listRides(
         ? {
             ...{ commission: row.commission, report: row.report },
             reportUntil: row.report_until?.toISOString() ?? null,
+            ownPenalties: Number(row.own_penalties),
           }
         : { commission: null }),
       ...{ myRating: row.my_rating, rateUntil: row.rate_until?.toISOString() ?? null },
@@ -871,7 +883,11 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           t.terms_id, o.room_day, o.room_month)
         from ride_quotes t where t.id = r.quote_id and o.day is not null)`.as('commission'),
       discountOf('captain').as('discount'),
-      ...([cashOf.as('cash'), penaltyCountOf.as('penalty_count')] as const),
+      ...([
+        cashOf.as('cash'),
+        penaltyCountOf.as('penalty_count'),
+        ownPenaltiesOf(sql`${captainId}`).as('own_penalties'),
+      ] as const),
     ])
     .where('o.captain_id', '=', captainId)
     .orderBy('o.sent_at', 'desc')
@@ -923,6 +939,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           },
           ...{ commission: offer.commission, discount: offer.discount },
           ...{ cash: offer.cash, penaltyCount: offer.penalty_count },
+          ownPenalties: Number(offer.own_penalties),
         }
       : null,
     lastOffer:

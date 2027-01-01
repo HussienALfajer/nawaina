@@ -92,6 +92,9 @@ class CaptainRide {
     required this.payment,
     required this.customer,
 
+    /// What of the penalties in the cash belongs to this very captain.
+    this.ownPenalties,
+
     /// The way of the ride. The open connection leaves it out while it is the one it sent before.
     this.line,
 
@@ -234,6 +237,11 @@ class CaptainRide {
           : null,
       payment: WorkRidePayment.fromJson(json["payment"]),
       customer: RideCustomer.fromJson(json["customer"] as Map<String, Object?>),
+      ownPenalties: json.containsKey("ownPenalties")
+          ? json["ownPenalties"] == null
+                ? null
+                : _readJsonInteger(json["ownPenalties"])
+          : null,
       line: json.containsKey("line")
           ? (json["line"] as List<Object?>)
                 .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
@@ -361,6 +369,9 @@ class CaptainRide {
 
   final RideCustomer customer;
 
+  /// What of the penalties in the cash belongs to this very captain.
+  final int? ownPenalties;
+
   /// The way of the ride. The open connection leaves it out while it is the one it sent before.
   final List<CityPlace>? line;
 
@@ -419,6 +430,7 @@ class CaptainRide {
     "rateUntil",
     "payment",
     "customer",
+    "ownPenalties",
     "line",
     "turns",
     "priceAlong",
@@ -467,6 +479,7 @@ class CaptainRide {
       "rateUntil": this.rateUntil?.toUtc().toIso8601String(),
     "payment": this.payment.toJson(),
     "customer": this.customer.toJson(),
+    if (this.ownPenalties != null) "ownPenalties": this.ownPenalties,
     if (this.line != null)
       "line": this.line?.map((item) => item.toJson()).toList(),
     if (this.turns != null)

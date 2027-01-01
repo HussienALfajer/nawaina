@@ -32,6 +32,9 @@ class Offer {
 
     /// How many penalties the cash holds.
     this.penaltyCount,
+
+    /// What of the penalties in the cash belongs to this very captain.
+    this.ownPenalties,
     required this.payment,
     required this.metres,
     required this.minutes,
@@ -76,6 +79,11 @@ class Offer {
           ? json["penaltyCount"] == null
                 ? null
                 : _readJsonInteger(json["penaltyCount"])
+          : null,
+      ownPenalties: json.containsKey("ownPenalties")
+          ? json["ownPenalties"] == null
+                ? null
+                : _readJsonInteger(json["ownPenalties"])
           : null,
       payment: WorkOfferPayment.fromJson(json["payment"]),
       metres: _readJsonInteger(json["metres"]),
@@ -127,6 +135,9 @@ class Offer {
   /// How many penalties the cash holds.
   final int? penaltyCount;
 
+  /// What of the penalties in the cash belongs to this very captain.
+  final int? ownPenalties;
+
   final WorkOfferPayment payment;
 
   final int metres;
@@ -157,6 +168,7 @@ class Offer {
     "discount",
     "cash",
     "penaltyCount",
+    "ownPenalties",
     "payment",
     "metres",
     "minutes",
@@ -183,6 +195,7 @@ class Offer {
     if (this.discount != null) "discount": this.discount?.toJson(),
     if (this.cash != null) "cash": this.cash?.toJson(),
     if (this.penaltyCount != null) "penaltyCount": this.penaltyCount,
+    if (this.ownPenalties != null) "ownPenalties": this.ownPenalties,
     "payment": this.payment.toJson(),
     "metres": this.metres,
     "minutes": this.minutes,

@@ -60,7 +60,9 @@ test('AC-8 MON-21 home, price, offer, both pages of the cash and the receipt say
   const quote = good(await quoteFor(nawaina, two.customer));
   expect(quote).toMatchObject({ price: 160_00, cash: of210 });
   const { rideId, offer } = await offered(nawaina, two);
-  expect(offer).toMatchObject({ price: 160_00, cash: of210, commission: { amount: 16_00 } });
+  expect(offer).toMatchObject({
+    ...{ price: 160_00, cash: of210, ownPenalties: 0, commission: { amount: 16_00 } },
+  });
   good(await cancel(nawaina, two.customer, rideId));
   good(await setAtWork(nawaina, two.captain, false));
   // Cancelled before anybody came: it is still owed, and nothing was added.
@@ -164,8 +166,17 @@ test('AC-8 with the same captain nothing is posted, and the penalty is paid', as
   const { nawaina, both, balanceOf, movedFor } = world;
   const two = await both();
   const penalty = await didNotCome(nawaina, two);
+  // Before, during and after it the captain reads that this money is their own.
+  const { rideId, offer } = await offered(nawaina, two);
+  expect(offer).toMatchObject({ cash: of210, ownPenalties: 50_00 });
+  good(await cancel(nawaina, two.customer, rideId));
+  await setAtWork(nawaina, two.captain, false);
   const ride = await driven(nawaina, two, { received: 210_00 });
   expect(ride.cash).toEqual(of210);
+  const listed = good(await ask(nawaina, 'GET', 'captain/rides', { token: two.captain.token }));
+  for (const shown of [await rideAt(nawaina, two.captain), listed.rides[0]]) {
+    expect(shown).toMatchObject({ cash: of210, ownPenalties: 50_00 });
+  }
   expect((await movedFor(penalty.id)).entries).toBe(0);
   expect(await balanceOf(two.captain)).toBe(-16_00);
   expect(await owedBy(nawaina, two.customer)).toMatchObject({ owed: 0 });

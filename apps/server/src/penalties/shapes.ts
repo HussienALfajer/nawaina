@@ -1,6 +1,6 @@
 // What phones see of waiting, cancelling and penalties (S-028). The database works all of it out (0022), so that both
 // phones, the receipt and the panel say the same.
-import { type Kysely, sql } from 'kysely';
+import { type Kysely, type RawBuilder, sql } from 'kysely';
 import { z } from 'zod';
 import { at, type Side } from '../complaints/cases.ts';
 import type { DB } from '../database/schema.generated.ts';
@@ -145,6 +145,8 @@ const PENALTIES = sql`ride_penalties x join rides y on y.id = x.ride_id
 export const cashOf = sql<Cash>`cash_now(r.id)`;
 export const penaltyCountOf = sql<number>`(
   select count(*)::int from ride_penalties where collected_by = r.id)`;
+export const ownPenaltiesOf = (captain: RawBuilder<unknown>) => sql<string>`(
+  select coalesce(sum(amount), 0)::text from ride_penalties where collected_by = r.id and captain_id = ${captain})`;
 export const termsOf = sql<Json<typeof RideTerms>>`terms_of(r.quote_id)`;
 export const promisedOf = sql<Date | null>`(select promised_at from promise_of(r.id))`;
 export const cancellingOf = sql<Json<typeof Cancelling>>`(

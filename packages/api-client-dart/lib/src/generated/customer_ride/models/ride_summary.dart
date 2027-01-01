@@ -63,6 +63,9 @@ class RideSummary {
     /// How many penalties the cash holds.
     this.penaltyCount,
 
+    /// What of the penalties in the cash belongs to this very captain.
+    this.ownPenalties,
+
     /// Until then this person can complain about it, and a customer ask for a forgotten thing.
     this.helpUntil,
 
@@ -162,6 +165,11 @@ class RideSummary {
                 ? null
                 : _readJsonInteger(json["penaltyCount"])
           : null,
+      ownPenalties: json.containsKey("ownPenalties")
+          ? json["ownPenalties"] == null
+                ? null
+                : _readJsonInteger(json["ownPenalties"])
+          : null,
       helpUntil: json.containsKey("helpUntil")
           ? json["helpUntil"] == null
                 ? null
@@ -246,6 +254,9 @@ class RideSummary {
   /// How many penalties the cash holds.
   final int? penaltyCount;
 
+  /// What of the penalties in the cash belongs to this very captain.
+  final int? ownPenalties;
+
   /// Until then this person can complain about it, and a customer ask for a forgotten thing.
   final DateTime? helpUntil;
 
@@ -279,6 +290,7 @@ class RideSummary {
     "discount",
     "cash",
     "penaltyCount",
+    "ownPenalties",
     "helpUntil",
     "complaint",
     "lostItem",
@@ -316,6 +328,7 @@ class RideSummary {
     if (this.discount != null) "discount": this.discount?.toJson(),
     if (this.cash != null) "cash": this.cash?.toJson(),
     if (this.penaltyCount != null) "penaltyCount": this.penaltyCount,
+    if (this.ownPenalties != null) "ownPenalties": this.ownPenalties,
     if (this.helpUntil != null)
       "helpUntil": this.helpUntil?.toUtc().toIso8601String(),
     if (this.complaint != null) "complaint": this.complaint?.toJson(),

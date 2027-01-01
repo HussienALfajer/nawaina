@@ -17371,6 +17371,13 @@
             "maximum": 9007199254740991,
             "description": "How many penalties the cash holds."
           },
+          "ownPenalties": {
+            "description": "What of the penalties in the cash belongs to this very captain.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "helpUntil": {
             "description": "Until then this person can complain about it, and a customer ask for a forgotten thing.",
             "nullable": true,
@@ -18268,6 +18275,13 @@
             "maximum": 9007199254740991,
             "description": "How many penalties the cash holds."
           },
+          "ownPenalties": {
+            "description": "What of the penalties in the cash belongs to this very captain.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "payment": {
             "type": "string",
             "enum": [
@@ -18665,6 +18679,13 @@
           },
           "customer": {
             "$ref": "#/components/schemas/RideCustomer"
+          },
+          "ownPenalties": {
+            "description": "What of the penalties in the cash belongs to this very captain.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "line": {
             "description": "The way of the ride. The open connection leaves it out while it is the one it sent before.",

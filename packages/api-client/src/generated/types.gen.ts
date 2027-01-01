@@ -1534,6 +1534,10 @@ export type RideSummary = {
      */
     penaltyCount?: number | null;
     /**
+     * What of the penalties in the cash belongs to this very captain.
+     */
+    ownPenalties?: number | null;
+    /**
      * Until then this person can complain about it, and a customer ask for a forgotten thing.
      */
     helpUntil?: string | null;
@@ -1905,6 +1909,10 @@ export type Offer = {
      * How many penalties the cash holds.
      */
     penaltyCount?: number | null;
+    /**
+     * What of the penalties in the cash belongs to this very captain.
+     */
+    ownPenalties?: number | null;
     payment: 'cash';
     metres: number;
     minutes: number;
@@ -2052,6 +2060,10 @@ export type CaptainRide = {
     rateUntil?: string | null;
     payment: 'cash';
     customer: RideCustomer;
+    /**
+     * What of the penalties in the cash belongs to this very captain.
+     */
+    ownPenalties?: number | null;
     /**
      * The way of the ride. The open connection leaves it out while it is the one it sent before.
      */

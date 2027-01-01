@@ -8,6 +8,7 @@ import '../api.dart' show ltr;
 import '../arrive.dart';
 import '../button.dart';
 import '../cases/cash_due.dart';
+import '../cases/pieces.dart' show minus, plus;
 import '../cases/complain_page.dart';
 import '../cases/on_home.dart';
 import '../choices.dart';
@@ -119,7 +120,9 @@ class CaptainRidesPage extends StatelessWidget {
                           place: session.typeOf(endOf(ride)),
                           title: placeText(texts, endOf(ride)),
                           text: _said(texts, ride),
-                          end: _isPaid(ride) ? amount(ride.received ?? cashDueOf(ride)) : null,
+                          end: _isPaid(ride)
+                              ? amount((ride.received ?? cashDueOf(ride)) - billOfSummary(ride).moved)
+                              : null,
                           state: _reported(context, ride),
                           onPress: () => onRide(ride),
                         ),
@@ -171,10 +174,7 @@ class _Day extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final paid = rides.where(_isPaid);
-    final sum = paid.fold(
-      0,
-      (sum, ride) => sum + receivedOf(ride.received, session.reports.of(ride.toJson())),
-    );
+    final sum = paid.fold(0, (sum, ride) => sum + keptFrom(ride, session.reports.of(ride.toJson())));
     final style = LookType.small.copyWith(color: coloursOf(context).soft);
     return MergeSemantics(
       child: Wrap(
@@ -217,11 +217,12 @@ class RideOfCaptain extends StatelessWidget {
     final received = ride.received;
     final its = Commission.of(ride.commission?.toJson());
     final report = session.reports.of(ride.toJson());
-    final (due, added) = (cashDueOf(ride), ride.discount?.used ?? 0);
+    final bill = billOfSummary(ride);
+    final (due, added) = (_isPaid(ride) ? bill.forRide : 0, ride.discount?.used ?? 0);
     final canReport = due > 0 && session.reports.canReport(ride.toJson());
     final complaint = session.cases.ofRide(ride);
     void paidLess() =>
-        unawaited(showPaidLess(context, session, rideId: ride.id, price: due, isWhole: due == ride.price));
+        unawaited(showPaidLess(context, session, rideId: ride.id, price: due, isWhole: due == bill.price));
     return PaperPage(
       top: PageTop(title: texts.rideOf(_timeOf(ride)), onBack: onBack),
       children: [
@@ -247,13 +248,16 @@ class RideOfCaptain extends StatelessWidget {
             spacing: LookSpace.tight,
             children: [
               if (_isPaid(ride) && received != null) NameAndValue(texts.received, amount(received)),
-              if (_isPaid(ride) && received != ride.price)
-                NameAndValue(texts.lockedPrice, amount(ride.price)),
+              if (_isPaid(ride) && received != bill.price)
+                NameAndValue(texts.lockedPrice, amount(bill.price)),
+              if (_isPaid(ride) && bill.waiting > 0) NameAndValue(texts.waitingWord, plus(bill.waiting)),
+              if (_isPaid(ride) && bill.own > 0) NameAndValue(texts.ownPenalty, plus(bill.own)),
               if (_isPaid(ride) && added > 0) NameAndValue(texts.addedToBalance, amount(added)),
+              if (_isPaid(ride) && bill.moved > 0) NameAndValue(texts.weMovePenalty, minus(bill.moved)),
               if (_isPaid(ride) && received != null)
                 if (its != null) ...[
                   NameAndValue(texts.ourCommission, commissionAfter(texts, its, report)),
-                  NameAndValue(texts.stayedYours, signed(received + added - cutOf(its, report))),
+                  NameAndValue(texts.stayedYours, signed(received - bill.moved + added - cutOf(its, report))),
                 ],
               if (ride.customer case final customer?) NameAndValue(texts.theCustomer, customer),
               NameAndValue(

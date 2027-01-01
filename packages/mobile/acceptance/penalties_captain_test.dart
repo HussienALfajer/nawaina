@@ -173,26 +173,27 @@ void main() {
       expect(valueOf(tester, 'استلمت'), '180 ل.س');
     });
 
-    testWidgets('AC-6 a waiting of 20: 180 in the hand, a commission of 18, and every step can be worked out', (
-      tester,
-    ) async {
-      final app = await opened(tester);
-      await app.toKhaled();
-      await app.atHisDoor();
-      await app.getsIn(after: const Duration(minutes: 9));
-      expect(screen(tester), contains('180 ل.س نقدًا'));
-      expect(screen(tester), contains('منها 20 ل.س بسبب الانتظار.'));
-      await app.toTheCash();
-      expect(valueOf(tester, 'السعر المقفل'), '160 ل.س');
-      expect(valueOf(tester, 'الانتظار'), contains('20'));
-      expect(valueOf(tester, 'عمولتنا من 180 ل.س'), contains('18'));
-      expect(valueOf(tester, 'يبقى لك'), '162 ل.س');
-      await press(tester, 'استلمت 180 ل.س');
-      await settle(tester, 2500);
-      expect(app.its.bodyOf(app.its.to(_finish).single)['received'], 180_00);
-      expect(valueOf(tester, 'بقي لك'), '162 ل.س');
-      expect(app.its.balance, 312_00 - 18_00);
-    });
+    testWidgets(
+      'AC-6 a waiting of 20: 180 in the hand, a commission of 18, and every step can be worked out',
+      (tester) async {
+        final app = await opened(tester);
+        await app.toKhaled();
+        await app.atHisDoor();
+        await app.getsIn(after: const Duration(minutes: 9));
+        expect(screen(tester), contains('180 ل.س نقدًا'));
+        expect(screen(tester), contains('منها 20 ل.س بسبب الانتظار.'));
+        await app.toTheCash();
+        expect(valueOf(tester, 'السعر المقفل'), '160 ل.س');
+        expect(valueOf(tester, 'الانتظار'), contains('20'));
+        expect(valueOf(tester, 'عمولتنا من 180 ل.س'), contains('18'));
+        expect(valueOf(tester, 'يبقى لك'), '162 ل.س');
+        await press(tester, 'استلمت 180 ل.س');
+        await settle(tester, 2500);
+        expect(app.its.bodyOf(app.its.to(_finish).single)['received'], 180_00);
+        expect(valueOf(tester, 'بقي لك'), '162 ل.س');
+        expect(app.its.balance, 312_00 - 18_00);
+      },
+    );
 
     testWidgets('AC-6 whoever gets out midway pays the way and the waiting, also without internet', (
       tester,
@@ -354,22 +355,23 @@ void main() {
       expect(app.its.balance, 312_00 - 16_00);
     });
 
-    testWidgets('AC-9 only the price was paid: one press, nothing leaves the balance, and nothing is missing', (
-      tester,
-    ) async {
-      final app = await opened(tester, having: (world) => world.others = 50_00);
-      await app.goToWork();
-      await app.getOrder(160_00, cutOf(160_00));
-      await app.drive();
-      await press(tester, 'استلمت مبلغًا آخر');
-      expect(screen(tester), contains('يبقى التعويض على خالد، ولا ينقص رصيدك بسببه'));
-      await press(tester, 'السعر فقط، 160 ل.س');
-      await settle(tester, 2500);
-      expect(app.its.bodyOf(app.its.to(_finish).single)['received'], 160_00);
-      expect(valueOf(tester, 'بقي لك'), '144 ل.س');
-      expect(screen(tester), isNot(contains('لم يدفع كاملًا')));
-      expect(app.its.balance, 312_00 - 16_00);
-    });
+    testWidgets(
+      'AC-9 only the price was paid: one press, nothing leaves the balance, and nothing is missing',
+      (tester) async {
+        final app = await opened(tester, having: (world) => world.others = 50_00);
+        await app.goToWork();
+        await app.getOrder(160_00, cutOf(160_00));
+        await app.drive();
+        await press(tester, 'استلمت مبلغًا آخر');
+        expect(screen(tester), contains('يبقى التعويض على خالد، ولا ينقص رصيدك بسببه'));
+        await press(tester, 'السعر فقط، 160 ل.س');
+        await settle(tester, 2500);
+        expect(app.its.bodyOf(app.its.to(_finish).single)['received'], 160_00);
+        expect(valueOf(tester, 'بقي لك'), '144 ل.س');
+        expect(screen(tester), isNot(contains('لم يدفع كاملًا')));
+        expect(app.its.balance, 312_00 - 16_00);
+      },
+    );
 
     testWidgets('AC-9 another amount is typed as before, and too little is compared with the price alone', (
       tester,
@@ -545,7 +547,8 @@ void main() {
             await complete(tester, 'cash');
             await press(tester, 'استلمت مبلغًا آخر');
             await complete(tester, 'cash-other');
-            await tester.tapAt(const Offset(180, 20));
+            // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
+            await tester.binding.handlePopRoute();
             await settle(tester, 600);
             await press(tester, 'استلمت 230 ل.س');
             await settle(tester, 4000);

@@ -5,11 +5,13 @@ import '../arrive.dart';
 import '../button.dart';
 import '../customer/pieces.dart';
 import '../customer/ride.dart';
+import '../customer/ride_page.dart' show Lands;
 import '../customer/turning.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
+import '../ticket.dart';
 import 'paper.dart';
 
 /// Nobody drove: what happened, minute by minute, and what it costs (RIDE-30, RIDE-31). For both sides.
@@ -29,7 +31,9 @@ class EndedPage extends StatelessWidget {
   final String title;
   final String text;
   final List<Minute> rows;
-  final String stubTitle;
+
+  /// Null as long as nobody knows what it costs. Then the paper has no stub.
+  final String? stubTitle;
   final String stubText;
   final int sum;
   final String? say;
@@ -57,7 +61,10 @@ class EndedPage extends StatelessWidget {
           ),
         ),
         ...notices,
-        StubPaper(title: stubTitle, text: stubText, sum: sum, children: [Minutes(rows)]),
+        if (stubTitle case final stubTitle?)
+          StubPaper(title: stubTitle, text: stubText, sum: sum, children: [Minutes(rows)])
+        else
+          Lands(child: BlankTicket(children: [Minutes(rows)])),
         if (say case final say?) part(Say(say)),
       ],
     ),

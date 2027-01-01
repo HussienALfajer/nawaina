@@ -5,6 +5,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show PaperWarning, R
 import '../customer/map_scene.dart';
 import '../customer/places.dart';
 import '../customer/ride.dart';
+import '../penalties/bill.dart';
 import '../writing/ride_talk.dart' show ChatOfRide, chatOfRide;
 import 'money/words.dart';
 
@@ -69,8 +70,9 @@ class Offer {
   /// What the team pays for the customer. It comes to the balance.
   RideDiscount? get discount => discountIn(json['discount']);
 
-  /// What the captain takes in cash.
-  int get cash => discount?.cash ?? price;
+  /// What the captain takes in cash, in its parts.
+  Bill get bill => Bill.of(json);
+  int get cash => bill.due;
   Commission? get commission => Commission.of(json['commission']);
   int get metres => json['metres'] as int;
   int get minutes => json['minutes'] as int;
@@ -85,9 +87,10 @@ class Offer {
 }
 
 /// A ride as the server shows it to its captain, and as this phone keeps it.
-class CaptainRide {
+class CaptainRide with WithBill {
   CaptainRide(this.json);
 
+  @override
   final Map<String, dynamic> json;
 
   String get id => json['id'] as String;
@@ -98,22 +101,44 @@ class CaptainRide {
   Place get from => Place.fromJson(json['from'] as Map<String, dynamic>);
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
   String? get note => json['note'] as String?;
+
+  /// Since the start it holds what the waiting cost (RIDE-22).
   int get price => json['price'] as int;
 
   /// What the team pays for the customer. It comes to the balance.
   RideDiscount? get discount => discountIn(json['discount']);
 
   /// What the captain takes in cash.
-  int get cash => discount?.cash ?? price;
+  int get cash => bill.due;
 
-  /// The same at another price, worked out here while there is no internet. The server says it again afterwards.
-  Map<String, dynamic> _at(int price) => {
-    'price': price,
-    if (discount case final its?)
-      'discount': () {
-        final used = min(its.fixed ?? its.used, price);
-        return {...its.toJson(), 'used': used, 'cash': price - used};
-      }(),
+  /// The same with another bill, worked out here while there is no internet. The server says it again afterwards.
+  Map<String, dynamic> _with(Bill next) => {
+    'price': next.price + next.waiting,
+    ...next.toJson(),
+    if (discount case final its?) 'discount': {...its.toJson(), 'used': next.discount, 'cash': next.due},
+  };
+
+  /// What the customer gets in for at this moment: then the wait is over, and is paid with the price.
+  Map<String, dynamic> _startedAt(DateTime moment) {
+    final cost = waitingAt(moment);
+    return {
+      ..._with(bill.withWaiting(cost)),
+      if (json['waiting'] case final Map<String, dynamic> its) 'waiting': {...its, 'amount': cost},
+      if (json['priceAlong'] case final List<dynamic> along)
+        'priceAlong': [
+          for (final point in along.cast<Map<String, dynamic>>())
+            {...point, 'price': (point['price'] as int) + cost},
+        ],
+    };
+  }
+
+  /// Later than promised by so much that the customer may cancel for nothing, and that nothing comes when nobody is
+  /// there (RIDE-41, RIDE-30). Until the arrival it is about this moment.
+  bool isLateAt(DateTime now) => switch ((promisedAt, terms)) {
+    (final promised?, final terms?) => (since(RideStage.arrived) ?? now).isAfter(
+      promised.add(Duration(minutes: terms.lateMinutes)),
+    ),
+    _ => false,
   };
 
   /// Null when nothing is taken because it did not end well, and from a server of before the commission.
@@ -263,26 +288,36 @@ class Step {
       case ('arrive', RideStage.accepted):
         return to(RideStage.arrived, {
           'toPickup': null,
-          'noShowAt': at.add(noShowAfter).toUtc().toIso8601String(),
+          'noShowAt': at
+              .add(ride.terms == null ? noShowAfter : Duration(minutes: ride.terms!.freeMinutes))
+              .toUtc()
+              .toIso8601String(),
         });
       case ('start', RideStage.arrived):
-        return to(RideStage.inProgress, {'noShowAt': null});
+        return to(RideStage.inProgress, {...ride._startedAt(at), 'noShowAt': null});
       case ('no-show', RideStage.arrived):
         return to(RideStage.noShow, {'endedBy': 'captain'});
       case ('stop', RideStage.inProgress) when body['reason'] == 'car_broken':
         return to(RideStage.cancelled, {
           'endedBy': 'captain',
-          ...ride._at(0),
+          ...ride._with(const Bill(price: 0, due: 0)),
           'stop': {'reason': 'car_broken', 'isDisputed': false},
         });
       case ('stop', RideStage.inProgress) when ride.stopReason == null:
         return ride.but({
-          ...ride._at(body['shownPrice'] as int),
+          // Only the way costs less now. The waiting stays as it was.
+          ...ride._with(
+            ride.bill.at(
+              max(0, (body['shownPrice'] as int) - ride.bill.waiting),
+              fixed: ride.discount?.fixed,
+            ),
+          ),
           'stop': {'reason': 'customer_wants_out', 'isDisputed': false},
         });
       case ('finish', RideStage.inProgress):
         return to(RideStage.completed, {
           'endedBy': 'captain',
+          ...ride._with(ride.bill.paidWith(body['received'] as int)),
           'receipt': {'price': ride.price, 'received': body['received'], 'at': at.toUtc().toIso8601String()},
         });
       default:

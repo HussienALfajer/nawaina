@@ -14,6 +14,7 @@ import '../../generated/look.dart';
 import '../../l10n/texts.dart';
 import '../../look_icon.dart';
 import '../../notice.dart';
+import '../../penalties/on_home.dart';
 import '../../safety/help.dart';
 import '../../syrian_time.dart';
 import '../../theme.dart';
@@ -33,6 +34,8 @@ class StopPage extends StatelessWidget {
     required this.onAppeal,
     required this.onHelp,
     required this.onCase,
+    required this.onPenalty,
+    required this.onBalance,
     super.key,
   });
   final CaptainSession session;
@@ -43,6 +46,8 @@ class StopPage extends StatelessWidget {
 
   /// Who is suspended still answers what a customer asks.
   final ValueChanged<String> onCase;
+  final ValueChanged<String> onPenalty;
+  final VoidCallback onBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -88,6 +93,7 @@ class StopPage extends StatelessWidget {
           ),
           one(Notice(kind: NoticeKind.error, text: texts.reasonSince(since, suspension.reason))),
           ...casesOnHome(context, session, onCase: onCase),
+          ...penaltiesOnHome(context, session, onOne: onPenalty, onAll: onBalance),
           if (waits) ...[
             one(
               Quote(

@@ -668,7 +668,8 @@ void main() {
       await wait(tester, 8000);
       await press(tester, 'ألغِ الرحلة');
       expect(screen(tester), contains('لا يصل الإلغاء الآن'));
-      await tester.tap(shows('نعم، ألغِ الرحلة').last, warnIfMissed: false);
+      // S-028: no button that could not do anything.
+      expect(shows('نعم، ألغِ الرحلة'), findsNothing);
       await wait(tester, 1000);
       world.isCut = false;
       await wait(tester, 10_000);
@@ -1089,7 +1090,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 20));
       expect(shows('إلى أين يا خالد؟').hitTestable(), findsNothing);
-      expect(screen(tester), contains('نقدًا، سعر نهائي'));
+      expect(screen(tester), contains('ل.س نقدًا'));
     });
 
     testWidgets('AC-11 the home page is usable before anything was answered', (tester) async {

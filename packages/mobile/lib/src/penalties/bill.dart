@@ -18,12 +18,14 @@ class Bill {
     this.waiting = 0,
     this.discount = 0,
     this.penalties = 0,
+    this.own = 0,
     this.count = 0,
   });
 
   /// From a price, an offer or a ride. Older servers know a price and a discount.
   factory Bill.of(Map<String, dynamic> json) {
     final price = json['price'] as int;
+    final own = json['ownPenalties'] as int? ?? 0;
     if (json['cash'] case final Map<String, dynamic> parts?) {
       final cash = RideCash.fromJson(parts);
       return Bill(
@@ -31,6 +33,7 @@ class Bill {
         waiting: cash.waiting,
         discount: cash.discount,
         penalties: cash.penalties,
+        own: own,
         count: json['penaltyCount'] as int? ?? 0,
         due: cash.due,
       );
@@ -52,11 +55,17 @@ class Bill {
   final int penalties;
   final int count;
 
+  /// What of them belongs to the captain who takes this cash.
+  final int own;
+
   /// All of it together.
   final int due;
 
   /// What is paid for this ride alone.
   int get forRide => due - penalties;
+
+  /// What goes from the balance of this captain to others.
+  int get moved => penalties - own;
   bool get isPriceAlone => waiting == 0 && discount == 0 && penalties == 0;
 
   Bill withWaiting(int now) => Bill(
@@ -64,9 +73,15 @@ class Bill {
     waiting: now,
     discount: discount,
     penalties: penalties,
+    own: own,
     count: count,
     due: due - waiting + now,
   );
+
+  /// So much was received. The ride comes first, and a penalty that is not paid whole waits for another ride. Of
+  /// several only the server knows which one was paid.
+  Bill paidWith(int received) =>
+      received >= due ? this : Bill(price: price, waiting: waiting, discount: discount, due: forRide);
 
   /// The same ride for another price, worked out here while there is no internet.
   Bill at(int fare, {int? fixed}) {
@@ -76,17 +91,16 @@ class Bill {
       waiting: waiting,
       discount: used,
       penalties: penalties,
+      own: own,
       count: count,
       due: fare - used + waiting + penalties,
     );
   }
 
+  /// As it stands in what the server says of a ride.
   Map<String, dynamic> toJson() => {
-    'price': price,
-    'waiting': waiting,
-    'discount': discount,
-    'penalties': penalties,
-    'due': due,
+    'cash': {'price': price, 'waiting': waiting, 'discount': discount, 'penalties': penalties, 'due': due},
+    ...{'penaltyCount': count, 'ownPenalties': own},
   };
 }
 

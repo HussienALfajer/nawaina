@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:nawaina_api_client/nawaina_api_client.dart' show RideSummary;
 
 import '../api.dart';
+import '../cases/cash_due.dart';
 import 'money/words.dart';
 import 'session.dart';
 
@@ -34,9 +35,10 @@ int cutOf(Commission its, Report? report) => givenBack(its, report) > 0 ? 0 : it
 /// How a report stands for whoever reads it. When the commission came back all the same, a no is history.
 bool hasStayed(Commission? its, Report report) => report.isRefused && givenBack(its, report) == 0;
 
-/// What a ride brought in the sums: what was reported counts until somebody refuses it.
-int receivedOf(int? entered, Report? report) =>
-    report == null || report.isRefused ? entered ?? 0 : report.amount;
+/// What a ride brought in the sums: what was reported counts until somebody refuses it, and what went on to another
+/// captain was never this one's.
+int keptFrom(RideSummary ride, Report? report) =>
+    report == null || report.isRefused ? (ride.received ?? 0) - billOfSummary(ride).moved : report.amount;
 
 class Reports {
   Reports(this._session);

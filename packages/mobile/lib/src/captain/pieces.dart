@@ -12,6 +12,7 @@ import '../customer/pieces.dart';
 import '../customer/places.dart';
 import '../customer/rolling.dart';
 import '../generated/look.dart';
+import '../customer/ride.dart' show RideStage;
 import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../pressable.dart';
@@ -595,6 +596,12 @@ class StillToGo extends StatelessWidget {
                   texts.arriveAt(syrianTime(session.now.add(Duration(minutes: minutes)))),
                   style: LookType.driving.copyWith(color: colours.soft, height: 1.25),
                 ),
+              if (ride.stage == RideStage.accepted)
+                if (ride.promisedAt case final promised?)
+                  Text(
+                    texts.promisedFor(syrianTime(promised)),
+                    style: LookType.driving.copyWith(color: colours.soft, height: 1.25),
+                  ),
             ],
           ),
         ],

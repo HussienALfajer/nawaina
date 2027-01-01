@@ -2326,12 +2326,6 @@ abstract class Texts {
   /// **'ملاحظة للكابتن'**
   String get noteForCaptain;
 
-  /// No description provided for @cashFinal.
-  ///
-  /// In ar, this message translates to:
-  /// **'نقدًا، سعر نهائي'**
-  String get cashFinal;
-
   /// No description provided for @cashToCaptain.
   ///
   /// In ar, this message translates to:
@@ -2727,18 +2721,6 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'{name} ينتظرك عند مكان الالتقاء. الإلغاء مجاني.'**
   String cancelRideHere(String name);
-
-  /// No description provided for @cancelDoesNotArrive.
-  ///
-  /// In ar, this message translates to:
-  /// **'لا يصل الإلغاء الآن، والكابتن ما زال في الطريق.'**
-  String get cancelDoesNotArrive;
-
-  /// No description provided for @cancelDoesNotArriveCall.
-  ///
-  /// In ar, this message translates to:
-  /// **'لا يصل الإلغاء الآن، والكابتن ما زال في الطريق. إن استعجلت فاتصل بنا.'**
-  String get cancelDoesNotArriveCall;
 
   /// No description provided for @yesCancelRide.
   ///
@@ -4101,24 +4083,6 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'اكتب الرمز وانطلق. نتأكد منه حين يعود الإنترنت.'**
   String get typeAndGo;
-
-  /// No description provided for @nobodyCame.
-  ///
-  /// In ar, this message translates to:
-  /// **'الزبون لم يأتِ'**
-  String get nobodyCame;
-
-  /// No description provided for @nobodyCameQuestion.
-  ///
-  /// In ar, this message translates to:
-  /// **'{name} لم يأتِ؟'**
-  String nobodyCameQuestion(String name);
-
-  /// No description provided for @nobodyCameWhat.
-  ///
-  /// In ar, this message translates to:
-  /// **'انتظره {minutes} على الأقل. بعدها تذهب ولا يؤثر هذا عليك.'**
-  String nobodyCameWhat(String minutes);
 
   /// No description provided for @leftToWait.
   ///
@@ -9538,12 +9502,6 @@ abstract class Texts {
   /// **'ألغاها فريقنا كما طلبت، ولا تدفع شيئًا.'**
   String get cancelledByTeam;
 
-  /// No description provided for @nobodyFoundFree.
-  ///
-  /// In ar, this message translates to:
-  /// **'لا تدفع شيئًا.'**
-  String get nobodyFoundFree;
-
   /// No description provided for @stepAccepted.
   ///
   /// In ar, this message translates to:
@@ -10054,12 +10012,6 @@ abstract class Texts {
   /// **'تعويض لكابتن آخر'**
   String get penaltyOfOther;
 
-  /// No description provided for @weAddDiscount.
-  ///
-  /// In ar, this message translates to:
-  /// **'نضيف خصم الزبون'**
-  String get weAddDiscount;
-
   /// No description provided for @weMovePenalty.
   ///
   /// In ar, this message translates to:
@@ -10107,18 +10059,6 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'سجّلنا أنك كنت هناك. لا يؤثر هذا عليك.'**
   String get weSawYouThere;
-
-  /// No description provided for @doNotDriveOn.
-  ///
-  /// In ar, this message translates to:
-  /// **'لا تكمل الطريق. لا يؤثر هذا عليك.'**
-  String get doNotDriveOn;
-
-  /// No description provided for @doesNotCount.
-  ///
-  /// In ar, this message translates to:
-  /// **'لا يؤثر هذا عليك.'**
-  String get doesNotCount;
 
   /// No description provided for @youAccepted.
   ///
@@ -10431,6 +10371,24 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'تعويض {amount} على هذه الرحلة'**
   String penaltyOfRide(String amount);
+
+  /// No description provided for @withOwnPenalty.
+  ///
+  /// In ar, this message translates to:
+  /// **'منها {amount} تعويضك من رحلة سابقة'**
+  String withOwnPenalty(String amount);
+
+  /// No description provided for @ownPenalty.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعويضك من رحلة سابقة'**
+  String get ownPenalty;
+
+  /// No description provided for @onlyNothing.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا شيء، لم يدفع التعويض'**
+  String get onlyNothing;
 }
 
 class _TextsDelegate extends LocalizationsDelegate<Texts> {

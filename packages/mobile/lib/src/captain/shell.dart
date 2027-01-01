@@ -27,6 +27,7 @@ import '../l10n/texts.dart';
 import '../leaving/leave_sheet.dart';
 import '../look_choice.dart';
 import '../notice.dart';
+import '../penalties/penalty_page.dart';
 import '../pressable.dart';
 import '../safety/help.dart';
 import '../sheet.dart';
@@ -81,6 +82,11 @@ class _Complain extends _Page {
 class _Case extends _Page {
   const _Case(this.caseId) : super('sub:case:$caseId');
   final String caseId;
+}
+
+class _Penalty extends _Page {
+  const _Penalty(this.penaltyId) : super('sub:penalty:$penaltyId');
+  final String penaltyId;
 }
 
 class _Car extends _Page {
@@ -608,6 +614,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
   });
 
   void _openCase(String id) => _open(_Case(id));
+  void _openPenalty(String id) => _open(_Penalty(id));
 
   /// In the place of the page in front: back from there leads to the ride, not to what was sent.
   void _instead(_Page page) => setState(() {
@@ -818,7 +825,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         onGoOn: session.closeRide,
         onStop: _endAndStop,
       ),
-      'end' => EndedPage(
+      'end' => CaptainEnded(
         session: session,
         ride: session.ride!,
         onGoOn: session.closeRide,
@@ -834,10 +841,13 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
         },
         onHelp: help,
         onCase: _openCase,
+        onPenalty: _openPenalty,
+        onBalance: openBalance,
       ),
       'idle' => IdlePage(
         session: session,
         onCase: _openCase,
+        onPenalty: _openPenalty,
         onRides: openRides,
         onBalance: openBalance,
         onHelp: help,
@@ -846,6 +856,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
       'off' => OffPage(
         session: session,
         onCase: _openCase,
+        onPenalty: _openPenalty,
         after: _after,
         onRides: openRides,
         onCar: openCar,
@@ -900,6 +911,12 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           balance: session.purse.money == null ? null : signed(session.purse.money!.balance),
           onBack: _back,
         ),
+        _Penalty(:final penaltyId) => PenaltyPage(
+          who: session,
+          id: penaltyId,
+          onTeam: () => _open(const _Team()),
+          onBack: _back,
+        ),
         _Car() => CarPage(
           session: session,
           onBack: _back,
@@ -939,6 +956,7 @@ class _CaptainShellState extends State<CaptainShell> with WidgetsBindingObserver
           onBack: _back,
           onHelp: () => _choose(CaptainTab.help),
           onCase: _openCase,
+          onPenalty: _openPenalty,
         ),
         _Earnings() => EarningsPage(session: session, onBack: _back),
         _Team() => TeamTalkPage(who: session, onBack: _back),

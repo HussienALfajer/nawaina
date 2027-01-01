@@ -19,15 +19,20 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
+import '../penalties/bill.dart';
+import '../penalties/meter.dart';
 import '../pressable.dart';
 import '../rows.dart';
 import '../safety/help.dart';
 import '../sheet.dart';
+import '../syrian_time.dart';
 import '../theme.dart';
 import '../ticket.dart';
 import '../writing/news_card.dart';
 import '../writing/write_button.dart';
+import 'money/calculation.dart' show ThinLine;
 import 'money/stays.dart';
+import 'money/words.dart';
 import 'pieces.dart';
 import 'session.dart';
 import 'work.dart';
@@ -213,6 +218,14 @@ class GoPage extends StatelessWidget {
             ..._troubles(context, session),
             if (session.hasNewDestination) _NewDestination(session: session, ride: ride),
             StillToGo(session: session, ride: ride),
+            if (ride.isLateAt(session.now))
+              LineComes(
+                key: const ValueKey('late'),
+                child: Notice(
+                  kind: NoticeKind.warning,
+                  text: texts.youAreLate(syrianTime(ride.promisedAt!), ride.name),
+                ),
+              ),
             Who(name: ride.name, more: Text(texts.nameWaitsAt(placeText(texts, ride.from)))),
             if (session.writing.ride.isOpen) CallOrWrite(onCall: onCall, onWrite: onTalk),
             if (ride.note case final note?) NoteOfCustomer(note),
@@ -224,6 +237,9 @@ class GoPage extends StatelessWidget {
     );
   }
 }
+
+/// What the captain chose at a door where nobody came.
+enum _Leaving { goes, calls, waits }
 
 /// At the door of the customer: the ride begins with the code that only the customer has.
 class ArrivedPage extends StatefulWidget {
@@ -271,28 +287,67 @@ class _ArrivedPageState extends State<ArrivedPage> {
 
   Future<void> _nobodyCame() async {
     final texts = Texts.of(context);
-    final CaptainRide(:name, :noShowAt) = widget.ride;
     final session = widget.session;
-    final goes = await _ask<bool>(
+    final name = widget.ride.name;
+    final what = await _ask<_Leaving>(
       context,
       session,
-      title: texts.nobodyCameQuestion(name),
-      children: (context) => [
-        Say(texts.nobodyCameWhat(texts.minutes(session.noShowMinutes))),
-        EverySecond(
-          builder: (context) {
-            final left = noShowAt?.difference(session.now) ?? Duration.zero;
-            return Button(
-              text: texts.nobodyCameGo,
-              missing: left > Duration.zero ? texts.leftToWait(clockOf(left)) : null,
-              onPress: () => Navigator.of(context).pop(true),
-            );
-          },
-        ),
-        Button(text: texts.iWait, kind: ButtonKind.quiet, onPress: () => Navigator.of(context).pop(false)),
-      ],
+      title: texts.didNameNotCome(name),
+      children: (context) {
+        final ride = session.ride ?? widget.ride;
+        void close(_Leaving what) => Navigator.of(context).pop(what);
+        return [
+          EverySecond(
+            builder: (context) {
+              final left = _leftToWait;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: LookSpace.close,
+                children: [
+                  for (final text in _whatFollows(texts, ride, isEarly: left > Duration.zero)) Say(text),
+                  Button(
+                    text: texts.nobodyCameGo,
+                    missing: left > Duration.zero ? texts.leftToWait(clockOf(left)) : null,
+                    onPress: () => close(_Leaving.goes),
+                  ),
+                ],
+              );
+            },
+          ),
+          if (session.writing.ride.isOpen)
+            Button(text: texts.callName(name), kind: ButtonKind.call, onPress: () => close(_Leaving.calls)),
+          Button(text: texts.iWait, kind: ButtonKind.quiet, onPress: () => close(_Leaving.waits)),
+        ];
+      },
     );
-    if ((goes ?? false) && mounted) await session.sayNobodyCame();
+    if (!mounted) return;
+    if (what == _Leaving.calls) widget.onCall();
+    if (what == _Leaving.goes) await session.sayNobodyCame();
+  }
+
+  Duration get _leftToWait => widget.ride.noShowAt?.difference(widget.session.now) ?? Duration.zero;
+
+  /// What leaving brings and what waiting brings, as far as the phone knows it. The server has the last word.
+  List<String> _whatFollows(Texts texts, CaptainRide ride, {required bool isEarly}) {
+    final session = widget.session;
+    final terms = ride.terms;
+    if (isEarly) {
+      return [texts.waitFirst(texts.minutes(terms?.freeMinutes ?? session.noShowMinutes))];
+    }
+    final cost = ride.waitingAt(session.now);
+    return [
+      if (terms == null)
+        texts.leaveWithoutPenalty
+      else if (session.isOffline || session.waitsFor(ride))
+        '${texts.leaveWithoutPenalty} ${texts.penaltyWhenOnline}'
+      else if (ride.isLateAt(session.now))
+        '${texts.leaveWithoutPenalty} ${texts.noPenaltyLateThere}'
+      else if (ride.waiting?.since == null || session.isTooFarFrom(ride.from))
+        '${texts.leaveWithoutPenalty} ${texts.noPenaltyPlace}'
+      else
+        texts.weRecordPenalty(amount(terms.penalty), ride.name),
+      if (cost > 0) texts.ifHeComesNow(amount(cost)) else if (ride.waiting?.since != null) texts.ifHeComes,
+    ];
   }
 
   @override
@@ -304,6 +359,8 @@ class _ArrivedPageState extends State<ArrivedPage> {
     final isRight = session.isCodeRight;
     final isShut = isRight || session.acting != null || _code.length == _length;
     final since = ride.since(RideStage.arrived);
+    final (terms, counts) = (ride.terms, ride.waiting?.since);
+    final hasNoMeter = terms != null && counts == null;
     final isLarge = hasLargeText(context);
     final news = session.writing.ride.news;
     final help = HelpButton(session, onPress: widget.onHelp);
@@ -348,7 +405,17 @@ class _ArrivedPageState extends State<ArrivedPage> {
                   : () => setState(() => _code = _code.substring(0, _code.length - 1)),
             ),
           ),
-          one(_Link(texts.nobodyCame, onPress: () => unawaited(_nobodyCame()))),
+          one(
+            EverySecond(
+              builder: (context) => _leftToWait > Duration.zero
+                  ? _Link(texts.nameDidNotCome(ride.name), onPress: () => unawaited(_nobodyCame()))
+                  : Button(
+                      text: texts.nobodyCameGo,
+                      kind: ButtonKind.secondary,
+                      onPress: () => unawaited(_nobodyCame()),
+                    ),
+            ),
+          ),
         ],
         children: [
           if (!isLarge) one(title),
@@ -375,12 +442,35 @@ class _ArrivedPageState extends State<ArrivedPage> {
           else if (session.isOffline)
             LineComes(
               key: const ValueKey('offline'),
-              child: Notice(kind: NoticeKind.offline, text: texts.typeAndGo),
+              child: Notice(
+                kind: NoticeKind.offline,
+                text: [
+                  texts.typeAndGo,
+                  if (hasNoMeter && session.waitsFor(ride)) texts.noChargeOffline,
+                ].join(' '),
+              ),
+            ),
+          if (hasNoMeter && !session.waitsFor(ride))
+            LineComes(
+              key: const ValueKey('no charge'),
+              child: Notice(kind: NoticeKind.information, text: texts.noChargeUnsure),
             ),
           ..._troubles(context, session),
           if (session.hasNewDestination) _NewDestination(session: session, ride: ride, hasButton: true),
           // With large text what went wrong stands where it is seen without scrolling.
           if (isLarge) one(title),
+          if (terms != null && counts != null)
+            one(
+              EverySecond(
+                builder: (context) => WaitingMeter(
+                  terms: terms,
+                  since: counts,
+                  now: session.now,
+                  name: ride.name,
+                  isCustomer: false,
+                ),
+              ),
+            ),
           one(
             PaperCard(
               child: Who(
@@ -388,13 +478,15 @@ class _ArrivedPageState extends State<ArrivedPage> {
                 end: session.writing.ride.isOpen
                     ? WriteButton(isSmall: true, isOnCard: true, onPress: widget.onTalk)
                     : null,
-                more: EverySecond(
-                  builder: (context) => Text(
-                    texts.waitingSince(
-                      clockOf(since == null ? Duration.zero : session.now.difference(since)),
-                    ),
-                  ),
-                ),
+                more: counts != null
+                    ? Text(placeText(texts, ride.from))
+                    : EverySecond(
+                        builder: (context) => Text(
+                          texts.waitingSince(
+                            clockOf(since == null ? Duration.zero : session.now.difference(since)),
+                          ),
+                        ),
+                      ),
               ),
             ),
           ),
@@ -530,6 +622,7 @@ class RidingPage extends StatelessWidget {
                 ),
               ),
             ),
+            if (ride.bill.waiting > 0) Say(texts.ofItWaiting(amount(ride.bill.waiting)), isCentred: true),
             if (isLarge) stopped,
           ],
         ),
@@ -570,7 +663,7 @@ class _NewDestination extends StatelessWidget {
                   Text(texts.nameChangedDestination(ride.name), style: LookType.driving.copyWith(color: ink)),
                   Text(placeText(texts, ride.to), style: LookType.captain.copyWith(color: ink)),
                   Text(texts.newPrice(amount(ride.price)), style: LookType.strong.copyWith(color: ink)),
-                  if (ride.discount case final its? when its.used > 0)
+                  if (ride.cash != ride.price)
                     Text(
                       ride.cash == 0 ? texts.withoutCash(ride.name) : texts.cashShouldBe(amount(ride.cash)),
                       style: LookType.strong.copyWith(color: ink),
@@ -608,12 +701,75 @@ class CashPage extends StatelessWidget {
   final VoidCallback onHelp;
 
   Future<void> _other(BuildContext context) async {
+    final texts = Texts.of(context);
+    // The one thing that is likely needs no typing: for the ride, and nothing for anybody else (MON-21).
+    final Bill(:penalties, :forRide) = ride.bill;
+    if (penalties > 0) {
+      final isPriceAlone = await showSheet<bool>(
+        context,
+        title: texts.howMuch,
+        children: (context) => [
+          Group(
+            children: [
+              LineRow(
+                icon: LookIcons.cash,
+                title: forRide == 0 ? texts.onlyNothing : texts.onlyThePrice(amount(forRide)),
+                text: texts.onlyThePriceWhat(ride.name),
+                onPress: () => Navigator.of(context).pop(true),
+              ),
+              LineRow(
+                icon: LookIcons.price,
+                title: texts.anotherAmount,
+                text: texts.anotherAmountWhat,
+                onPress: () => Navigator.of(context).pop(false),
+              ),
+            ],
+          ),
+        ],
+      );
+      if (isPriceAlone == null || !context.mounted) return;
+      if (isPriceAlone) return session.finish(forRide);
+    }
     final written = await showSheet<int>(
       context,
-      title: Texts.of(context).howMuch,
+      title: texts.howMuch,
       children: (context) => [_OtherAmount(price: ride.cash)],
     );
     if (written != null && context.mounted) await session.finish(written);
+  }
+
+  /// What is in the hand, what happens to the balance, and what stays, so that everything can be worked out again
+  /// (INV-4).
+  List<Widget> _slip(Texts texts) {
+    final bill = ride.bill;
+    final whole = bill.price + bill.waiting;
+    final its = ride.commission;
+    // What we take for a price that only this phone has worked out is known when it has arrived.
+    final isKnown = its != null && !session.waitsFor(ride);
+    return [
+      if (!bill.isPriceAlone) ...[
+        _PartOfSlip(texts.inYourHand),
+        NameAndValue(texts.lockedPrice, amount(bill.price)),
+        if (bill.waiting > 0) NameAndValue(texts.waitingWord, plus(bill.waiting)),
+        if (bill.discount > 0) NameAndValue(texts.discountOfCustomer, minus(bill.discount)),
+        if (bill.moved > 0) NameAndValue(texts.penaltyOfOther, plus(bill.moved)),
+        if (bill.own > 0) NameAndValue(texts.ownPenalty, plus(bill.own)),
+        if (bill.discount > 0 || bill.moved > 0 || isKnown) _PartOfSlip(texts.inYourBalance),
+        if (bill.discount > 0) NameAndValue(texts.discountToBalance, plus(bill.discount)),
+        if (bill.moved > 0) NameAndValue(texts.weMovePenalty, minus(bill.moved)),
+      ],
+      if (isKnown) ...[
+        NameAndValue(
+          bill.discount > 0 && bill.waiting == 0 && bill.penalties == 0
+              ? texts.commissionOfWhole
+              : texts.ourCommissionFrom(amount(whole)),
+          commissionWords(texts, its),
+        ),
+        const ThinLine(),
+        NameAndValue(texts.staysForYou, signed(whole + bill.own - its.amount), isLarge: true),
+      ] else if (its != null && !bill.isPriceAlone)
+        Say(texts.commissionComesLater),
+    ];
   }
 
   @override
@@ -688,17 +844,7 @@ class CashPage extends StatelessWidget {
                 ),
               ),
             ),
-            if (ride.discount case final its? when its.used > 0)
-              one(
-                BlankTicket(
-                  children: [
-                    NameAndValue(texts.lockedPrice, amount(ride.price)),
-                    NameAndValue(texts.discountToBalance, plus(its.used)),
-                    if (ride.commission case final cut? when cut.amount > 0)
-                      NameAndValue(texts.commissionOfWhole, minus(cut.amount)),
-                  ],
-                ),
-              ),
+            if (_slip(texts) case final rows when rows.isNotEmpty) one(BlankTicket(children: rows)),
             // The amount has to be seen whole beside the buttons that say it was received.
             if (canGoBack && isLarge) back,
           ],
@@ -706,6 +852,17 @@ class CashPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PartOfSlip extends StatelessWidget {
+  const _PartOfSlip(this.name);
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(name, style: LookType.strong.copyWith(color: coloursOf(context).ink)),
+  );
 }
 
 /// What the customer really gave, in whole pounds. One far above the price is asked about before it is sent.

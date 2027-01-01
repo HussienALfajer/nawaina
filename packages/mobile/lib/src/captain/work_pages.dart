@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show RideDiscount;
 
 import '../amount.dart';
 import '../api.dart';
@@ -21,6 +20,8 @@ import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../noon.dart';
 import '../notice.dart';
+import '../penalties/bill.dart';
+import '../penalties/on_home.dart';
 import '../pressable.dart';
 import '../rating/stars.dart';
 import '../safety/help.dart';
@@ -48,12 +49,16 @@ class OffPage extends StatefulWidget {
     required this.onPhotograph,
     required this.onHelp,
     required this.onCase,
+    required this.onPenalty,
     super.key,
   });
   final CaptainSession session;
 
   /// To a complaint that waits for the captain, or that was decided.
   final ValueChanged<String> onCase;
+
+  /// To a penalty that we ask this captain about.
+  final ValueChanged<String> onPenalty;
 
   final Duration after;
   final VoidCallback onRides;
@@ -142,6 +147,7 @@ class _OffPageState extends State<OffPage> {
               child: Notice(kind: kind, text: text),
             ),
           ...casesOnHome(context, session, onCase: widget.onCase),
+          ...penaltiesOnHome(context, session, onOne: widget.onPenalty, onAll: widget.onBalance),
           if (session.purse.aside != null) WaitingLine(session),
           if (session.office.papers.any((one) => one.isSaid))
             PaperNotices(office: session.office, onPhotograph: widget.onPhotograph),
@@ -256,6 +262,7 @@ class IdlePage extends StatelessWidget {
     required this.onRides,
     required this.onBalance,
     required this.onCase,
+    required this.onPenalty,
     required this.onPhotograph,
     required this.onHelp,
     super.key,
@@ -264,6 +271,9 @@ class IdlePage extends StatelessWidget {
 
   /// To a complaint that waits for the captain, or that was decided.
   final ValueChanged<String> onCase;
+
+  /// To a penalty that we ask this captain about.
+  final ValueChanged<String> onPenalty;
   final VoidCallback onHelp;
   final VoidCallback onBalance;
   final VoidCallback onRides;
@@ -279,7 +289,10 @@ class IdlePage extends StatelessWidget {
     final said = wordOf(texts, session.said);
     final isLow = isLowScreen(context);
     final hasPaper = session.office.papers.any((one) => one.isSaid);
-    final cases = casesOnHome(context, session, onCase: onCase);
+    final cases = [
+      ...casesOnHome(context, session, onCase: onCase),
+      ...penaltiesOnHome(context, session, onOne: onPenalty, onAll: onBalance),
+    ];
     final asks = session.purse.aside != null;
     final standing = session.purse.standing;
     final isStopped = standing?.isPaused ?? false;
@@ -458,7 +471,7 @@ class _Status extends StatelessWidget {
 /// Of a price that a discount takes something off: what comes into the hand, and what the team adds to the balance.
 class CashAndBalance extends StatelessWidget {
   const CashAndBalance(this.its, {super.key});
-  final RideDiscount its;
+  final Bill its;
 
   @override
   Widget build(BuildContext context) {
@@ -474,7 +487,7 @@ class CashAndBalance extends StatelessWidget {
         ],
       ),
     );
-    final (cash, balance) = (part(texts.youTakeCash, its.cash), part(texts.weAddToBalance, its.used));
+    final (cash, balance) = (part(texts.youTakeCash, its.due), part(texts.weAddToBalance, its.discount));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: LookSpace.close),
       decoration: BoxDecoration(
@@ -514,6 +527,7 @@ class OfferPage extends StatelessWidget {
     final isLow = isLowScreen(context);
     final isLarge = hasLargeText(context);
     final here = session.here;
+    final bill = offer.bill;
     final free = Text(
       texts.refusingIsFree,
       textAlign: TextAlign.center,
@@ -564,12 +578,14 @@ class OfferPage extends StatelessWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Rolling(
-                          offer.price,
+                          bill.penalties > 0 ? bill.due : offer.price,
                           style: (isLow ? LookType.orderPriceLow : LookType.orderPrice).copyWith(
                             color: colours.ink,
                           ),
                           // With a discount the two parts of it stand below.
-                          end: offer.cash == offer.price ? texts.inCashShort(currency) : currency,
+                          end: bill.penalties > 0 || bill.discount == 0
+                              ? texts.inCashShort(currency)
+                              : currency,
                           endStyle: LookType.strong.copyWith(color: colours.ink),
                         ),
                       ),
@@ -582,7 +598,13 @@ class OfferPage extends StatelessWidget {
               ],
             ),
           ),
-          if (offer.discount case final its? when its.used > 0) one(CashAndBalance(its)),
+          // Across the whole page, because beside the ring these words break.
+          for (final words in [
+            if (bill.moved > 0) texts.withPenalty(amount(bill.moved)),
+            if (bill.own > 0) texts.withOwnPenalty(amount(bill.own)),
+          ])
+            one(Text(words, style: LookType.driving.copyWith(color: colours.ink, height: 1.35))),
+          if (bill.discount > 0) one(CashAndBalance(bill)),
           // Large letters need the room: where it goes comes before its picture.
           if (!isLarge)
             one(

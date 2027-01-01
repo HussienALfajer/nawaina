@@ -1333,9 +1333,6 @@ class TextsAr extends Texts {
   String get noteForCaptain => 'ملاحظة للكابتن';
 
   @override
-  String get cashFinal => 'نقدًا، سعر نهائي';
-
-  @override
   String get cashToCaptain => 'نقدًا للكابتن';
 
   @override
@@ -1584,13 +1581,6 @@ class TextsAr extends Texts {
   String cancelRideHere(String name) {
     return '$name ينتظرك عند مكان الالتقاء. الإلغاء مجاني.';
   }
-
-  @override
-  String get cancelDoesNotArrive => 'لا يصل الإلغاء الآن، والكابتن ما زال في الطريق.';
-
-  @override
-  String get cancelDoesNotArriveCall =>
-      'لا يصل الإلغاء الآن، والكابتن ما زال في الطريق. إن استعجلت فاتصل بنا.';
 
   @override
   String get yesCancelRide => 'نعم، ألغِ الرحلة';
@@ -2397,19 +2387,6 @@ class TextsAr extends Texts {
 
   @override
   String get typeAndGo => 'اكتب الرمز وانطلق. نتأكد منه حين يعود الإنترنت.';
-
-  @override
-  String get nobodyCame => 'الزبون لم يأتِ';
-
-  @override
-  String nobodyCameQuestion(String name) {
-    return '$name لم يأتِ؟';
-  }
-
-  @override
-  String nobodyCameWhat(String minutes) {
-    return 'انتظره $minutes على الأقل. بعدها تذهب ولا يؤثر هذا عليك.';
-  }
 
   @override
   String leftToWait(String time) {
@@ -5856,9 +5833,6 @@ class TextsAr extends Texts {
   String get cancelledByTeam => 'ألغاها فريقنا كما طلبت، ولا تدفع شيئًا.';
 
   @override
-  String get nobodyFoundFree => 'لا تدفع شيئًا.';
-
-  @override
   String stepAccepted(String name) {
     return 'قبل $name رحلتك';
   }
@@ -6190,9 +6164,6 @@ class TextsAr extends Texts {
   String get penaltyOfOther => 'تعويض لكابتن آخر';
 
   @override
-  String get weAddDiscount => 'نضيف خصم الزبون';
-
-  @override
   String get weMovePenalty => 'ننقل التعويض لصاحبه';
 
   @override
@@ -6221,12 +6192,6 @@ class TextsAr extends Texts {
 
   @override
   String get weSawYouThere => 'سجّلنا أنك كنت هناك. لا يؤثر هذا عليك.';
-
-  @override
-  String get doNotDriveOn => 'لا تكمل الطريق. لا يؤثر هذا عليك.';
-
-  @override
-  String get doesNotCount => 'لا يؤثر هذا عليك.';
 
   @override
   String get youAccepted => 'قبلت الرحلة';
@@ -6455,4 +6420,15 @@ class TextsAr extends Texts {
   String penaltyOfRide(String amount) {
     return 'تعويض $amount على هذه الرحلة';
   }
+
+  @override
+  String withOwnPenalty(String amount) {
+    return 'منها $amount تعويضك من رحلة سابقة';
+  }
+
+  @override
+  String get ownPenalty => 'تعويضك من رحلة سابقة';
+
+  @override
+  String get onlyNothing => 'لا شيء، لم يدفع التعويض';
 }

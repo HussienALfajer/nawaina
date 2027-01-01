@@ -30,7 +30,7 @@ mixin Penalties {
   DateTime get moment;
   void told();
 
-  Json terms = {...startTerms};
+  Json rideTerms = {...startTerms};
   List<Json> penalties = [];
   final refusesPenalty = <String, (int, Json)>{};
   final _done = <String, (int, Object?)>{};
@@ -256,8 +256,8 @@ class CustomerPenalties extends CustomerCases with Penalties {
     if (accepted == null) return 0;
     final arrived = _step('arrived');
     final isLate = (arrived ?? moment).difference(_promised!) > const Duration(minutes: 5);
-    final isFree = moment.difference(accepted) < Duration(minutes: terms['freeCancelMinutes'] as int);
-    return isFree || isLate || !isNearer ? 0 : terms['penalty'] as int;
+    final isFree = moment.difference(accepted) < Duration(minutes: rideTerms['freeCancelMinutes'] as int);
+    return isFree || isLate || !isNearer ? 0 : rideTerms['penalty'] as int;
   }
 
   void ends({
@@ -269,7 +269,7 @@ class CustomerPenalties extends CustomerCases with Penalties {
   }) {
     change({'state': state, 'endedBy': by, 'code': null, 'searchEndsAt': null});
     final one = isPaid
-        ? owe(why: state == 'no_show' ? 'no_show' : 'cancelled', amount: terms['penalty'] as int)
+        ? owe(why: state == 'no_show' ? 'no_show' : 'cancelled', amount: rideTerms['penalty'] as int)
         : null;
     _ending = {'why': why, 'byTeam': byTeam, 'calls': 0, 'penalty': one};
   }
@@ -280,7 +280,7 @@ class CustomerPenalties extends CustomerCases with Penalties {
       case 'POST rides':
         final unpaid = penalties.where((one) => const {'open', 'objected'}.contains(one['state'])).length;
         if (unpaid >= limit && !isAllowed) return refusal(409, {'code': 'penalties_open'});
-        _told = {...terms};
+        _told = {...rideTerms};
         _ending = null;
         _waited = 0;
         _collected
@@ -326,7 +326,7 @@ class CustomerPenalties extends CustomerCases with Penalties {
       ...its,
       // As on the server: with the start the price holds the waiting.
       if (const {'in_progress', 'completed'}.contains(its['state'])) 'price': (its['price'] as int) + waiting,
-      ...{'cash': said, 'penaltyCount': _collected.length, 'terms': _told ?? terms},
+      ...{'cash': said, 'penaltyCount': _collected.length, 'terms': _told ?? rideTerms},
       'promisedAt': accepted == null ? null : time(_promised!),
       'waiting': arrived == null
           ? null
@@ -338,9 +338,9 @@ class CustomerPenalties extends CustomerCases with Penalties {
       'cancelling': !isOn
           ? null
           : {
-              ...{'costs': costs, 'penalty': terms['penalty']},
+              ...{'costs': costs, 'penalty': rideTerms['penalty']},
               'why': costs > 0 ? null : (isNearer ? 'just_accepted' : 'not_nearer'),
-              'freeUntil': time(accepted!.add(Duration(minutes: terms['freeCancelMinutes'] as int))),
+              'freeUntil': time(accepted!.add(Duration(minutes: rideTerms['freeCancelMinutes'] as int))),
               'lateFrom': arrived == null ? time(_promised!.add(const Duration(minutes: 5))) : null,
             },
       'ending': _ending == null ? null : {..._ending!, 'penalty': penalty == null ? null : known(penalty)},
@@ -376,7 +376,7 @@ class CustomerPenalties extends CustomerCases with Penalties {
         has: used,
         collected: ones.fold(0, (sum, one) => sum + (one['amount'] as int)),
       ),
-      ...{'penaltyCount': ones.length, 'terms': terms},
+      ...{'penaltyCount': ones.length, 'terms': rideTerms},
     };
   }
 }
@@ -445,7 +445,15 @@ class CaptainPenalties extends CaptainCases with Penalties {
               has: (its['discount'] as Json?)?['fixed'] as int? ?? 0,
               collected: _collected,
             ),
-      ...{'penaltyCount': _collected == 0 ? 0 : 1, 'ownPenalties': _ofThemOwn, 'terms': terms},
+      ...{'penaltyCount': _collected == 0 ? 0 : 1, 'ownPenalties': _ofThemOwn, 'terms': rideTerms},
+      'chat': {
+        ...{
+          'id': id(1088),
+          'isOpen': const {'accepted', 'arrived'}.contains(state),
+          'last': 0,
+        },
+        ...{'unread': 0, 'text': null},
+      },
       'promisedAt': _promised == null ? null : time(_promised!),
       'waiting': _arrived == null
           ? null
@@ -479,7 +487,7 @@ class CaptainPenalties extends CaptainCases with Penalties {
     super.ride = {
       for (final MapEntry(:key, :value) in now.entries)
         if (!const {
-          ...{'cash', 'penaltyCount', 'ownPenalties', 'terms', 'promisedAt', 'waiting', 'ending'},
+          ...{'cash', 'penaltyCount', 'ownPenalties', 'terms', 'promisedAt', 'waiting', 'ending', 'chat'},
         }.contains(key))
           key: switch (key) {
             'price' => (value as int) - has,

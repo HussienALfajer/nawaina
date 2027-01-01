@@ -5,7 +5,16 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Widget;
 import 'package:nawaina_api_client/nawaina_api_client.dart'
-    show AboutCaptain, CaptainCar, CaptainMoney, Cases, GivenRating, OwnRating, RideSummary, WorkSuspension;
+    show
+        AboutCaptain,
+        CaptainCar,
+        CaptainMoney,
+        Cases,
+        GivenRating,
+        OwnRating,
+        RidePenalty,
+        RideSummary,
+        WorkSuspension;
 import 'package:uuid/uuid.dart';
 
 import '../amount.dart';
@@ -912,6 +921,9 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
       _shown?.stage == RideStage.inProgress &&
       kept.steps.any((step) => step.what == 'start' && step.rideId == _shown!.id);
 
+  /// What the captain did to this ride has not arrived yet, so only the server knows what follows from it.
+  bool waitsFor(CaptainRide ride) => kept.steps.any((step) => step.rideId == ride.id);
+
   /// The last code was wrong: how many tries are left, and 0 when the customer has another one now.
   int? codeTriesLeft;
   int wrongCodes = 0;
@@ -1198,6 +1210,9 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
       'to',
       'price',
       'discount',
+      'cash',
+      'penaltyCount',
+      'ownPenalties',
       'createdAt',
       'endedBy',
       'myRating',
@@ -1227,7 +1242,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
       for (final ride in kept.rides)
         if (ride.id != without && ride.state.toJson() == 'completed' && isToday(ride)) ride,
     ];
-    final received = done.fold(0, (sum, one) => sum + receivedOf(one.received, reports.of(one.toJson())));
+    final received = done.fold(0, (sum, one) => sum + keptFrom(one, reports.of(one.toJson())));
     final taken = done.fold(
       0,
       (sum, one) =>
@@ -1289,8 +1304,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
 
   /// The end, or a stop before it, waits on this phone, and only the server says what it cost.
   bool waitsForCommissionOf(CaptainRide ride) =>
-      kept.steps.any((step) => step.rideId == ride.id) &&
-      (isOffline || kept.steps.length > 1 || kept.steps.single.what != 'finish');
+      waitsFor(ride) && (isOffline || kept.steps.length > 1 || kept.steps.single.what != 'finish');
 
   Future<void> askWork() => _askWork();
   void takeWork(Map<String, dynamic> work) => _take(work);
@@ -1310,6 +1324,9 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
 
     _takeAccount(Account.ofWork(work));
     if (work['cases'] case final Map<String, dynamic> json) cases.take(Cases.fromJson(json));
+    if (work['penalties'] case final List<dynamic> all) {
+      cases.penalties.take([for (final one in all) RidePenalty.fromJson(one as Map<String, dynamic>)]);
+    }
     if (work['money'] case final Map<String, dynamic> money) {
       final balance = purse.money?.balance;
       purse.take(CaptainMoney.fromJson(money), at);
@@ -1403,7 +1420,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
     final end = kept.rides.where((one) => one.id == lost.id).firstOrNull?.toJson();
     if (end == null || RideStage.of(end['state']).isOn) return;
     kept.ride = lost.but({
-      for (final part in const ['state', 'endedBy', 'price']) part: end[part],
+      for (final part in const ['state', 'endedBy', 'price', 'cash', 'penaltyCount', 'ownPenalties'])
+        part: end[part],
       if (end['stopReason'] case final reason?) 'stop': {'reason': reason, 'isDisputed': false},
       if (end['received'] case final received?) 'receipt': {'price': end['price'], 'received': received},
       'steps': [
@@ -1455,7 +1473,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
   static String _worth(CaptainRide ride) => [
     for (final part in const [
       ...['state', 'price', 'commission', 'to', 'stop', 'wrongCode', 'noShowAt', 'report', 'reportUntil'],
-      ...['myRating', 'rateUntil'],
+      ...['myRating', 'rateUntil', 'cash', 'waiting', 'ending', 'terms'],
     ])
       ride.json[part],
     ride.lineToPickup.length,

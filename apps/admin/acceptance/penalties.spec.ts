@@ -235,7 +235,7 @@ test('AC-14 «ألغِ عن الزبون» costs what it cost when the call came
   await dialog(page).getByText('لا يصل الإلغاء من هاتفه').click();
   await inDialog(page, 'ألغِ الرحلة').dblclick();
   await expect(main(page)).toContainText('ألغاها فريقنا عن الزبون');
-  await expect(main(page)).toContainText(/تعويض للكابتن\s*50 ل\.س/);
+  await expect(main(page)).toContainText(/تعويض للكابتن\s*50\sل\.س/);
   await expect(button(page, 'ألغِ عن الزبون')).toHaveCount(0);
   expect(await rideFor(nawaina, two.customer, id)).toMatchObject({
     ...{ state: 'cancelled', ending: { byTeam: true, penalty: { amount: 50_00 } } },
@@ -266,10 +266,10 @@ test('AC-6 AC-8 the page of a ride adds the waiting and a collected penalty to t
   const other = { ...two, captain: await newCaptain(nawaina) };
   const { id } = await driven(nawaina, other, { minutes: 9 });
   await inside('owner', `/rides/${id}`);
-  await expect(main(page)).toContainText(/السعر المقفل\s*160 ل\.س/);
-  await expect(main(page)).toContainText(/ثمن الانتظار\s*\+20 ل\.س/);
-  await expect(main(page)).toContainText(/تعويض لكابتن سابق\s*\+50 ل\.س/);
-  await expect(main(page)).toContainText(/على الزبون نقدًا\s*230 ل\.س/);
+  await expect(main(page)).toContainText(/السعر المقفل\s*160\sل\.س/);
+  await expect(main(page)).toContainText(/ثمن الانتظار\s*\+20\sل\.س/);
+  await expect(main(page)).toContainText(/تعويض لكابتن سابق\s*\+50\sل\.س/);
+  await expect(main(page)).toContainText(/على الزبون نقدًا\s*230\sل\.س/);
   await expect(main(page)).not.toContainText('السعر قبل تغيير الوجهة');
 });
 

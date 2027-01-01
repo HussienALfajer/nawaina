@@ -69,6 +69,15 @@ test('AC-17 whoever takes a change back before midnight, or lowers it, is not su
   expect((await read()).waitingMinutePrice).toMatchObject({ value: 3_00, next: null });
   await change({ waitingMinutePrice: 5_00 });
   await letMidnightCome();
+  // Taken back, and lowered afterwards: what was taken back does not come again at midnight.
+  await change({ waitingMinutePrice: 9_00 });
+  await change({ waitingMinutePrice: 5_00 });
+  await change({ waitingMinutePrice: 4_00 });
+  expect((await read()).waitingMinutePrice).toMatchObject({ value: 4_00, next: null });
+  await letMidnightCome();
+  expect((await read()).waitingMinutePrice).toMatchObject({ value: 4_00, next: null });
+  await change({ waitingMinutePrice: 5_00 });
+  await letMidnightCome();
 });
 
 test('AC-17 MON-5 a price made before keeps the old numbers, a new one has the new ones, and a lower one counts at once', async () => {

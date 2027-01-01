@@ -342,17 +342,26 @@ export async function changeSetting<Name extends keyof Settings>(
   }
 }
 
-/** A change that somebody saved and that does not count yet. Null when nothing will change. */
-export async function pendingOf<Name extends keyof Settings>(
+/** The last line that does not count yet, also when it only says again what stands now: somebody took a change back. */
+async function lineToCome<Name extends keyof Settings>(
   db: Kysely<DB>,
   name: Name,
-): Promise<{ value: Settings[Name]; startsAt: Date } | null> {
+): Promise<{ value: Settings[Name]; startsAt: Date; isSame: boolean } | null> {
   const { rows } = await sql<{ value: Settings[Name]; starts_at: Date; is_same: boolean }>`
     select value, effective_at as starts_at, value = setting_at(name) as is_same from setting_changes
     where name = ${name} and effective_at > clock_timestamp()
     order by effective_at desc, number desc limit 1`.execute(db);
   const [row] = rows;
-  return row && !row.is_same ? { value: row.value, startsAt: row.starts_at } : null;
+  return row ? { value: row.value, startsAt: row.starts_at, isSame: row.is_same } : null;
+}
+
+/** A change that somebody saved and that does not count yet. Null when nothing will change. */
+export async function pendingOf<Name extends keyof Settings>(
+  db: Kysely<DB>,
+  name: Name,
+): Promise<{ value: Settings[Name]; startsAt: Date } | null> {
+  const line = await lineToCome(db, name);
+  return line && !line.isSame ? { value: line.value, startsAt: line.startsAt } : null;
 }
 
 /**
@@ -367,8 +376,8 @@ export async function saveSetting<Name extends keyof Settings>(
 ): Promise<{ old: Settings[Name]; startsAt: Date | null } | null> {
   const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
   const old = await settingAt(db, name);
-  const pending = await pendingOf(db, name);
-  if (same(value, pending ? pending.value : old)) return null;
+  const line = await lineToCome(db, name);
+  if (same(value, line ? line.value : old)) return null;
   const change = { name, value, madeBy, reason };
   if (isDearer(name, value, old)) {
     const { startsAt } = await clockOf(db, 'midnight');
@@ -376,7 +385,7 @@ export async function saveSetting<Name extends keyof Settings>(
     return { old, startsAt };
   }
   if (!same(value, old)) await changeSetting(db, change);
-  // At the same moment the later line counts.
-  if (pending) await changeSetting(db, { ...change, effectiveAt: pending.startsAt });
+  // At the same moment the later line counts. Otherwise an older one would come back at midnight.
+  if (line) await changeSetting(db, { ...change, effectiveAt: line.startsAt });
   return { old, startsAt: null };
 }

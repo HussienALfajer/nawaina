@@ -30,7 +30,7 @@ Umm Saeed calls and says where she is. Huda writes it down once, reads her the p
 
 ## Merged tests that change
 
-From the spec. Not approved yet.
+From the spec. Approved by the owner on 2027-01-01 (D-096).
 
 - `apps/admin/acceptance/frame.spec.ts`, «AC-5 support»: one entry more, «طلب بالهاتف». Accountant and captain reviewer stay as they are.
 

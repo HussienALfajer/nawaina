@@ -67,7 +67,7 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 
 | ID | Status | Rule |
 | --- | --- | --- |
-| RIDE-30 | A | The screen says when cancelling is free and when a penalty applies, before the customer confirms (F013). It is free until some minutes after the acceptance, at first 2, and later too when the captain is much later than promised (D-087) |
+| RIDE-30 | A | The screen says when cancelling is free and when a penalty applies, before the customer confirms (F013). It is free until some minutes after the acceptance, at first 2, and later too when the captain is much later than promised (D-087) or the car has come no nearer (D-096) |
 | RIDE-31 | A | A penalty is recorded on the customer's next ride (F013). A late cancellation and `no_show` cause the same one: the opening amount of the tariff, or an amount of its own for a ride between Azaz and Aleppo. It goes whole to the captain who was let down (D-087, D-089, MON-21) |
 | RIDE-32 | A | Customer and captain rate each other after the ride (F016) |
 | RIDE-33 | A | A complaint belongs to one ride and has a follow-up number. Support sees the route, the chat and the amount on one page (F016, F079) |

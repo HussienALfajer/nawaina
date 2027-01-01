@@ -29,7 +29,7 @@ Khaled reads one price to his brother's door in Aleppo and the same one for the 
 
 ## Merged tests that change
 
-From the spec. Not approved yet.
+From the spec. Approved by the owner on 2027-01-01 (D-096).
 
 - `packages/mobile/acceptance/customer_test.dart`, a place outside the area: «نوصل داخل أعزاز وقراها.» becomes «نوصل داخل أعزاز وقراها، وبينها وبين حلب.»
 - `apps/server/acceptance/city/settings.test.ts`, AC-19: the three numbers for the road to Aleppo.

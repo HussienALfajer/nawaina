@@ -35,7 +35,7 @@ Khaled reads what cancelling costs before he presses. Ahmad's waiting is paid by
 
 ## Merged tests that change
 
-From the spec. Not approved yet.
+From the spec. Approved by the owner on 2027-01-01 (D-096).
 
 - `packages/mobile/acceptance/customer_test.dart`: cancelling without internet («نعم، ألغِ الرحلة» is no longer there; the ride stays as it is), the customer who did not come («ذهب أحمد ولم يجدك» and a penalty instead of «لا تدفع شيئًا»), «نقدًا، سعر نهائي» on the card of the price («ل.س نقدًا»).
 - `packages/mobile/acceptance/captain_test.dart`, three places: «الزبون لم يأتِ» becomes «خالد لم يأتِ», the sheet asks «لم يأتِ خالد؟» also after the free minutes, and the last page is «لم يأتِ خالد» with the penalty.

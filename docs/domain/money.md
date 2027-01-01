@@ -41,13 +41,14 @@ Details and reasons in [ADR-0003](../architecture/adr/0003-money-and-ledger.md),
 | MON-18 | A | Cash that passes from one hand to another is posted when both have confirmed it: a top-up by the captain, a settlement by the agent, a returned balance by the captain (D-068, D-069) |
 | MON-19 | A | Commission is taken on the price of the ride, whatever the captain received. When the team has confirmed that the customer paid less, all of it is reversed (D-070) |
 | MON-20 | A | A discount is an amount in the ledger that the customer has with Nawaina for a next ride. It comes from the balance of the captain at fault and goes to the balance of the captain who collects less cash. The locked price and the commission stay as they are (D-075) |
+| MON-21 | A | A penalty is an amount the customer owes for a next ride. The next captain receives it in cash, it leaves that captain's balance and enters the balance of the captain who was let down, whole. No commission is taken on it (D-087) |
 
 ## Cases the approved features create
 
 | Case | Status | What must happen |
 | --- | --- | --- |
 | Price guarantee (F128) | A | The difference is deducted from the captain at fault and becomes a discount on the customer's next ride. The next captain collects less cash, so the same amount is credited to that captain's balance. Three parties, two rides, nothing lost |
-| Cancellation penalty (F013) | P | The next captain collects it in cash with the next ride, so that amount leaves the next captain's balance. Its amount and who receives it are open (Q-12) |
+| Cancellation penalty (F013) | A | MON-21. Three parties, two rides, the mirror of the price guarantee |
 | Customer pays less or nothing | A | MON-19 |
 | Non-payment cover (F105) | P | A credit to the captain's balance is approved; that Nawaina pays for it is not. Second stage (D-070) |
 | Change credit (F090) | P | The customer paid more than the price. It is a debt to the customer, so it waits for legal advice (L-04) |

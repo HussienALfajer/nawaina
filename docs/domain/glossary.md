@@ -39,12 +39,17 @@ One word per concept, everywhere: specs, code, database, API and screens. The Ar
 | معلم | landmark | `landmark` | A named place people actually use, such as a mosque or a roundabout |
 | رمز البدء | start code | `startCode` | The four digits that start the ride (F008) |
 | حدود المدينة | city border | `cityBorder` | The line the owner draws: inside it the city rate per km, outside it the higher one (RIDE-5) |
-| منطقة الخدمة | service area | `serviceArea` | The line the owner draws: no ride starts or ends outside it |
+| منطقة الخدمة | service area | `serviceArea` | The line the owner draws: no ride starts or ends outside it, except one between it and «حدود حلب» |
 | عرض السعر | quote | `rideQuote` | The price of one route for one customer, valid for a few minutes. An order uses it once |
 | فترة التعرفة | tariff period | `tariffPeriod` | A part of the day, or of one date, with its own amounts in a tariff |
 | الطريق المقطوع | driven part | `drivenPart` | The best route from the pickup point to where the car is now. A detour does not lengthen it |
 | الانتظار | waiting | `waiting` | Time after actual arrival, free at first, then charged |
-| الغرامة | penalty | `penalty` | An amount recorded on the customer's next ride (F013) |
+| الغرامة، «تعويض الكابتن» | penalty | `penalty` | An amount recorded on the customer's next ride, for the captain who was let down (F013, MON-21). Screens say «تعويض» |
+| السعر المعلن | published price | `publishedPrice` | The price of a whole car between Azaz and one named point in Aleppo (RIDE-7). Not «الخط», which belongs to coaches |
+| اعتراض | objection | `objection` | The customer says that a penalty is not right. It is not collected until a person has decided (RIDE-42) |
+| جدول حلب، «حدود حلب» | Aleppo table, Aleppo area | `aleppoTable`, `aleppo` | The published prices by point, and the line the owner draws around the part of Aleppo that we drive to (RIDE-7) |
+| باب | door | `door` | A named entrance of a big landmark (RIDE-44) |
+| طلب بالهاتف | phone order | `channel: 'phone'` | A ride that a phone agent entered for a caller (RIDE-8) |
 
 ## Safety and trust
 

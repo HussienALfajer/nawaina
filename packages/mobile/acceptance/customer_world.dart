@@ -67,6 +67,18 @@ class World with SafetyWorld {
     landmark(place('مشفى التوليد', 37.0540614, 36.588885), 'hospital'),
     landmark(place('المدرسة الأولى', 37.0540614, 36.587), 'school'),
   ];
+
+  /// The places inside «حدود حلب». Null from a server that does not know them yet.
+  List<Json>? aleppo;
+
+  /// More about a price than where it goes: what it is made of, and how far it is.
+  Json Function(Json quote, {required Json to})? priced;
+
+  /// Whether a car of ours stands near somebody in Aleppo.
+  bool isCaptainNear = false;
+
+  /// An answer to a request with this name takes so long.
+  final slow = <String, Duration>{};
   List<Json> rides = [];
 
   /// The street at every point, when the map has a name for it.
@@ -111,6 +123,7 @@ class World with SafetyWorld {
     requests.add(request);
     final name = _nameOf(request);
     final answer = _of(name, request);
+    if (slow[name] case final long?) await Future<void>.delayed(long);
     if (losesAnswerTo == name) {
       losesAnswerTo = null;
       throw const SocketException('the answer is lost');
@@ -168,7 +181,7 @@ class World with SafetyWorld {
       case 'GET home':
         return _json(200, {'now': _now, ...home});
       case 'GET landmarks':
-        return _json(200, {'landmarks': landmarks});
+        return _json(200, {'landmarks': landmarks, 'aleppo': ?aleppo});
       case 'POST street':
         return _json(200, {'name': street});
       case 'POST quotes':
@@ -179,6 +192,8 @@ class World with SafetyWorld {
       case 'GET quotes/ID':
         final quote = _quotes[request.url.pathSegments.last];
         return quote == null ? _problem(404, {'code': 'not_found'}) : _json(200, quote);
+      case 'POST quotes/ID/captain-near':
+        return _json(200, {'isNear': isCaptainNear});
       case 'POST rides':
         if (!_takes(body['note'], 120)) return _problem(400, {'code': 'validation_failed'});
         final quote = _quotes[body['quoteId']]!;
@@ -256,8 +271,10 @@ class World with SafetyWorld {
       ...{
         'id': id(_count++),
         'vehicleType': type,
-        'from': {'name': null, ...from},
-        'to': {'name': null, ...to},
+        for (final (end, its) in [('from', from), ('to', to)])
+          end: {
+            for (final part in const ['name', 'longitude', 'latitude']) part: its[part],
+          },
       },
       ...{'price': type == 'taxi' ? price : price - 10_00, 'metres': 1510, 'minutes': 4},
       'line': [
@@ -266,7 +283,7 @@ class World with SafetyWorld {
       ],
       'endsAt': clock().add(quoteHolds).toUtc().toIso8601String(),
     };
-    return _quotes[quote['id'] as String] = quote;
+    return _quotes[quote['id'] as String] = {...quote, ...?priced?.call(quote, to: to)};
   }
 
   Json quoteOf(Json from, Json to) => _quote(from, to, 'taxi');
@@ -279,7 +296,12 @@ class World with SafetyWorld {
       {'state': 'searching', 'at': _now},
     ],
     ...{'endedBy': null, 'stop': null, 'receipt': null, 'now': _now, 'quoteId': quote['id']},
-    'searchEndsAt': clock().add(const Duration(seconds: 90)).toUtc().toIso8601String(),
+    for (final part in const ['way', 'terms'])
+      if (quote[part] case final its?) part: its,
+    'searchEndsAt': clock()
+        .add(Duration(seconds: (quote['way'] ?? 'azaz') == 'azaz' ? 90 : 180))
+        .toUtc()
+        .toIso8601String(),
     ...{'captain': null, 'code': null, 'question': null},
   };
 

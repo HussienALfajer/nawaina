@@ -582,13 +582,21 @@ class CaptainWorld with SafetyWorld {
   };
 
   /// Khaled orders, and this phone is asked.
-  void order({int seconds = 15, String? note = 'معي أغراض كثيرة', Json? to, int price = 160_00}) {
+  void order({
+    int seconds = 15,
+    String? note = 'معي أغراض كثيرة',
+    Json? from,
+    Json? to,
+    int price = 160_00,
+    Json more = const {},
+  }) {
     offer = {
       ...{'id': id(_count++), 'sentAt': now, 'endsAt': after(Duration(seconds: seconds))},
-      ...{'vehicleType': 'taxi', 'from': meeting, 'to': to ?? hospital, 'note': note},
+      ...{'vehicleType': 'taxi', 'from': from ?? meeting, 'to': to ?? hospital, 'note': note},
       ...{'price': price, 'payment': 'cash', 'metres': 1510, 'minutes': 4},
-      ...{'metresToPickup': 850, 'minutesToPickup': 3, 'line': _line(meeting, to ?? hospital)},
+      ...{'metresToPickup': 850, 'minutesToPickup': 3, 'line': _line(from ?? meeting, to ?? hospital)},
       'customer': {'firstName': 'خالد', 'rides': 12},
+      ...more,
     };
     lastOffer = null;
     tell();
@@ -609,6 +617,7 @@ class CaptainWorld with SafetyWorld {
     ride = {
       ...{'id': id(_count++), 'number': 'N-1041', 'version': 1, 'state': 'accepted', 'vehicleType': 'taxi'},
       ...{'from': taken['from'], 'to': taken['to'], 'note': taken['note'], 'price': taken['price']},
+      if (taken['way'] case final way?) 'way': way,
       ...{'metres': 1510, 'minutes': 4, 'createdAt': now, 'endedBy': null, 'stop': null, 'receipt': null},
       'steps': [
         {'state': 'searching', 'at': now},

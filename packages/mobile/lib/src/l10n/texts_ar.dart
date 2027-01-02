@@ -1251,6 +1251,9 @@ class TextsAr extends Texts {
   String get placeOnMap => 'مكان على الخريطة';
 
   @override
+  String get placeInAleppo => 'مكان في حلب';
+
+  @override
   String get yourPlace => 'مكانك الآن';
 
   @override
@@ -1462,7 +1465,24 @@ class TextsAr extends Texts {
   String get nobodyNear => 'لا سيارة قربك في حلب الآن';
 
   @override
-  String get nobodyNearWhat => 'كباتننا يعملون من أعزاز، ولا يوجد أحد منهم قربك. لم نرسل طلبك.';
+  String nobodyNearWhat(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {
+      'taxi': 'سألنا عن تكسي أصفر فقط. كباتننا يعملون من أعزاز. لم نرسل طلبك.',
+      'other': 'سألنا عن سيارة خاصة فقط. كباتننا يعملون من أعزاز. لم نرسل طلبك.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String askForOtherCar(String type) {
+    String _temp0 = intl.Intl.selectLogic(type, {'taxi': 'اسأل عن تكسي أصفر', 'other': 'اسأل عن سيارة خاصة'});
+    return '$_temp0';
+  }
+
+  @override
+  String doorGone(Object place) {
+    return 'لم يعد الباب الذي اخترته على القائمة. اخترنا بدلًا منه: $place.';
+  }
 
   @override
   String get callToLook => 'اتصل بنا لنبحث لك';
@@ -1472,6 +1492,11 @@ class TextsAr extends Texts {
 
   @override
   String get askedTooOften => 'سألت مرات كثيرة. انتظر دقيقة، ثم اسأل من جديد.';
+
+  @override
+  String askedTooOftenToday(Object when) {
+    return 'سألت مرات كثيرة اليوم. تستطيع أن تسأل من جديد $when، أو اتصل بنا لنبحث لك.';
+  }
 
   @override
   String get askingNeedsNet => 'لا نعرف هل يوجد كابتن قربك. نسأل وحدنا حين يعود الإنترنت.';

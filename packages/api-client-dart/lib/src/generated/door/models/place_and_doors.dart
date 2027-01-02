@@ -3,16 +3,18 @@
 import '../../home/models/city_place.dart';
 import 'door_answer.dart';
 
-/// The first door that is not hidden is the main entrance. A door that is left out stays as it is.
+/// The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it.
 class PlaceAndDoors {
   const PlaceAndDoors({
-    required this.place,
+    this.place,
     required this.doors,
     this.additionalProperties = const {},
   });
 
   factory PlaceAndDoors.fromJson(Map<String, Object?> json) => PlaceAndDoors(
-    place: CityPlace.fromJson(json["place"] as Map<String, Object?>),
+    place: json.containsKey("place")
+        ? CityPlace.fromJson(json["place"] as Map<String, Object?>)
+        : null,
     doors: (json["doors"] as List<Object?>)
         .map((item) => DoorAnswer.fromJson(item))
         .toList(),
@@ -22,7 +24,7 @@ class PlaceAndDoors {
     },
   );
 
-  final CityPlace place;
+  final CityPlace? place;
 
   final List<DoorAnswer> doors;
 
@@ -33,7 +35,7 @@ class PlaceAndDoors {
   Map<String, Object?> toJson() => {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
-    "place": this.place.toJson(),
+    if (this.place != null) "place": this.place?.toJson(),
     "doors": this.doors.map((item) => item.toJson()).toList(),
   };
 }

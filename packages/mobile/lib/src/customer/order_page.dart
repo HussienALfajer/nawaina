@@ -194,6 +194,8 @@ class _OrderPageState extends State<OrderPage> {
           _offers = {};
           _failure = Refused(problem);
         });
+      case 'too_many_tries':
+        setState(() => _said = askedTooOften(texts, problem, widget.session.now));
       case 'account_suspended':
         setState(() => _said = texts.cannotOrderSuspended);
       case 'penalties_open':
@@ -231,12 +233,15 @@ class _OrderPageState extends State<OrderPage> {
     final failed = _failure;
     final (problem, missing) = _problem(texts, failed);
     final line = offer?.line ?? const <Spot>[];
+    final from = pricedPlace(draft.from, offer?.from);
+    final to = pricedPlace(draft.to, offer?.to);
+    final doors = [if (isOtherDoor(draft.from, offer?.from)) from, if (isOtherDoor(draft.to, offer?.to)) to];
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => MapPage(
         map: CityMap(
           MapScene(
-            view: [draft.from.spot, draft.to.spot, ...line],
+            view: [from.spot, to.spot, ...line],
             // On a low map the way stands between the way back and how long it is.
             room: isLowScreen(context)
                 ? EdgeInsets.fromLTRB(
@@ -246,8 +251,9 @@ class _OrderPageState extends State<OrderPage> {
                     46,
                   )
                 : EdgeInsets.fromLTRB(44, 60 + MediaQuery.paddingOf(context).top, 44, 60),
-            start: draft.from.spot,
-            end: draft.to.spot,
+            mayLie: true,
+            start: from.spot,
+            end: to.spot,
             route: line,
             drawsRoute: true,
           ),
@@ -286,6 +292,15 @@ class _OrderPageState extends State<OrderPage> {
             ),
         ],
         foot: [
+          // With large letters the cars stand below the edge, and nobody pulls for a price that they have not seen.
+          if (offer != null && MediaQuery.textScalerOf(context).scale(1) >= 1.6)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${texts.youPayCash} ${amount(offer.cash)}',
+                style: LookType.strong.copyWith(color: coloursOf(context).ink),
+              ),
+            ),
           Pull(
             text: texts.pullToOrder,
             sending: texts.sendingOrder,
@@ -302,14 +317,19 @@ class _OrderPageState extends State<OrderPage> {
           Travels(
             name: 'find',
             child: JourneyCard(
-              from: startText(texts, draft.from, here: session.here),
-              to: placeText(texts, draft.to),
+              from: startText(texts, from, here: session.here),
+              to: placeText(texts, to),
               onFrom: widget.onFrom,
               onTo: widget.onTo,
             ),
           ),
           if (paused != null)
             one(Notice(kind: NoticeKind.warning, text: texts.stopped(paused.reason.toJson()))),
+          for (final door in doors)
+            LineComes(
+              key: ValueKey(door.name),
+              child: Notice(kind: NoticeKind.warning, text: texts.doorGone(door.name!)),
+            ),
           if (_said case final said?)
             LineComes(
               key: ValueKey(said),

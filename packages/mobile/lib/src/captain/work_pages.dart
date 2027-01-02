@@ -625,6 +625,7 @@ class OfferPage extends StatelessWidget {
                     MapScene(
                       view: [?here, offer.from.spot, offer.to.spot, ...offer.line],
                       room: EdgeInsets.all(isLow ? 22 : 36),
+                      mayLie: true,
                       me: here,
                       start: offer.from.spot,
                       end: offer.to.spot,

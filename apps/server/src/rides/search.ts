@@ -160,7 +160,7 @@ export class Search implements OnApplicationBootstrap, OnModuleDestroy {
       .execute();
     await this.#database
       .deleteFrom('near_questions')
-      .where('asked_at', '<', sql<Date>`clock_timestamp() - interval '1 minute'`)
+      .where('asked_at', '<', sql<Date>`clock_timestamp() - interval '1 day'`)
       .execute();
   }
 }

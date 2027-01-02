@@ -29,6 +29,7 @@ export type Numbers = {
   aleppoSearchSeconds: number;
   /** How often a customer may ask whether a captain is near, so that nobody finds the captains by asking. */
   nearbyQuestionsPerMinute: number;
+  nearbyQuestionsPerDay: number;
   /** How long a captain waits before "did not come" is possible. */
   noShowMinutes: number;
   /** How often a captain may enter a wrong start code. */
@@ -203,6 +204,7 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   aleppoOfferSeconds: [15, 120],
   aleppoSearchSeconds: [60, 900],
   nearbyQuestionsPerMinute: [1, 60],
+  nearbyQuestionsPerDay: [6, 1000],
   noShowMinutes: [1, 30],
   startCodeTries: [3, 10],
   signInCodeMinutes: [2, 15],

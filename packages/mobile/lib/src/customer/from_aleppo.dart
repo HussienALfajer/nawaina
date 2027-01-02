@@ -41,7 +41,9 @@ class AskNearPage extends StatefulWidget {
 
   /// There is one, or it is the page of the price that has to say why there is no price.
   final VoidCallback onYes;
-  final VoidCallback onNo;
+
+  /// None, for this price.
+  final ValueChanged<int> onNo;
   final VoidCallback onBack;
 
   @override
@@ -101,7 +103,7 @@ class _AskNearPageState extends State<AskNearPage> {
           case Got(value: true):
             widget.onYes();
           case Got():
-            widget.onNo();
+            widget.onNo(value.price);
           case final Failed<bool> failed:
             setState(() => _failure = failed);
         }
@@ -121,10 +123,21 @@ class _AskNearPageState extends State<AskNearPage> {
         share: .31,
         onBack: widget.onBack,
         map: CityMap(
-          MapScene(view: [from.spot, to.spot, ...line], start: from.spot, end: to.spot, route: line),
+          MapScene(
+            view: [from.spot, to.spot, ...line],
+            mayLie: true,
+            start: from.spot,
+            end: to.spot,
+            route: line,
+          ),
           creditAbove: 29,
         ),
-        foot: [if (failure != null) Button(text: texts.askNearAgain, onPress: () => unawaited(_ask()))],
+        foot: [
+          if (failure is Refused)
+            if (widget.session.teamPhone case final phone?)
+              Button(text: texts.callToLook, kind: ButtonKind.call, onPress: () => unawaited(dial(phone))),
+          if (failure != null) Button(text: texts.askNearAgain, onPress: () => unawaited(_ask())),
+        ],
         children: [
           if (failure == null) ...[
             one(Waiting(texts.askingNear)),
@@ -135,7 +148,11 @@ class _AskNearPageState extends State<AskNearPage> {
                 kind: failure is NotReachable ? NoticeKind.offline : NoticeKind.warning,
                 text: switch (failure) {
                   NotReachable() => texts.askingNeedsNet,
-                  Refused(:final problem) when problem.code == 'too_many_tries' => texts.askedTooOften,
+                  Refused(:final problem) when problem.code == 'too_many_tries' => askedTooOften(
+                    texts,
+                    problem,
+                    widget.session.now,
+                  ),
                   Refused() => failureText(texts, failure),
                 },
               ),
@@ -143,8 +160,8 @@ class _AskNearPageState extends State<AskNearPage> {
           Travels(
             name: 'find',
             child: JourneyCard(
-              from: startText(texts, from, here: widget.session.here),
-              to: placeText(texts, to),
+              from: startText(texts, pricedPlace(from, offer?.from), here: widget.session.here),
+              to: placeText(texts, pricedPlace(to, offer?.to)),
             ),
           ),
           if (offer != null)
@@ -160,20 +177,29 @@ class NobodyNearPage extends StatelessWidget {
   const NobodyNearPage({
     required this.session,
     required this.type,
+    required this.price,
     required this.onAgain,
+    required this.onOther,
     required this.onBack,
     super.key,
   });
 
   final CustomerSession session;
   final CarType type;
+
+  /// What it would have cost. Null where the order was refused and the price is no longer known.
+  final int? price;
   final VoidCallback onAgain;
+
+  /// The question was only about one type of car. One of the other type may stand around the corner.
+  final ValueChanged<CarType> onOther;
   final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final phone = session.teamPhone;
+    final other = type == CarType.taxi ? CarType.private : CarType.taxi;
     return PaperPage(
       top: PageTop(onBack: onBack),
       isMiddle: true,
@@ -191,7 +217,14 @@ class NobodyNearPage extends StatelessWidget {
         Nothing(
           picture: CarSide(type, width: 160, isGrey: true),
           title: texts.nobodyNear,
-          text: texts.nobodyNearWhat,
+          text: texts.nobodyNearWhat(type.name),
+        ),
+        if (price case final price?) NameAndValue(texts.priceWholeCar, amount(price), isLarge: true),
+        Button(
+          text: texts.askForOtherCar(other.name),
+          kind: ButtonKind.secondary,
+          offline: session.isOffline,
+          onPress: () => onOther(other),
         ),
       ],
     );

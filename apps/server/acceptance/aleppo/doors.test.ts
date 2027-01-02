@@ -185,6 +185,25 @@ test('AC-11 a place or a door that moves or hides changes the next price, and no
   expect(good(await rideOf(nawaina, two.customer, ride.id))).toMatchObject({ price: ride.price, to: before });
 });
 
+test('AC-11 whoever changes only a door does not take back where a colleague has just put the place', async () => {
+  const { nawaina, owner } = world;
+  const made = await hospital();
+  const colleague = await openAccount(nawaina, 'owner', 'هدى المجرّبة');
+  const place = north(HOSPITAL, 90);
+  await savedDoors(nawaina, colleague, made.id, { place, doors: [] });
+  const door = doorOf(made, 'باب الإسعاف');
+  await savedDoors(nawaina, owner, made.id, { doors: [{ ...door, isHidden: true }] });
+  const lines = await nawaina.query<{ who: string }>(
+    `select staff_id as who from audit_log where subject = $1 and action = 'landmark_moved'`,
+    [made.id],
+  );
+  expect(lines).toEqual([{ who: colleague.id }]);
+  const khaled = await newCustomer(nawaina);
+  expect((await priceOf(nawaina, khaled, { to: chosen(made) })).price).toBe(
+    world.cost(await world.way(HERE, place)),
+  );
+});
+
 test('AC-11 the log holds the old and the new value of every change', async () => {
   const { nawaina, owner } = world;
   const made = await hospital();

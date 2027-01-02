@@ -4,7 +4,7 @@ import { Body, Controller, Get, HttpCode, Inject, Post } from '@nestjs/common';
 import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { type Kysely, sql } from 'kysely';
 import { z } from 'zod';
-import { CityPlace } from '../city/place.ts';
+import { CityPlace, isMoved } from '../city/place.ts';
 import { Database } from '../database/database.ts';
 import type { DB } from '../database/schema.generated.ts';
 import { requiredSetting } from '../environment.ts';
@@ -116,6 +116,11 @@ const AleppoPreview = z
         }),
       )
       .describe('By more than `priceWarningPercent`.'),
+    places: z
+      .array(CityPlace)
+      .describe(
+        'Where each point stands on the map now, in the same order. The next table measures from there.',
+      ),
     example: z
       .object({ pointPrice: Minor, furtherPrice: Minor, price: Minor })
       .describe('Worked out as for a customer.'),
@@ -185,8 +190,6 @@ async function tablesThatWait(db: Kysely<DB>, now: Date): Promise<AleppoTable[]>
 
 /** A table, or one that nobody has saved yet: then its points stand where the landmarks are now. */
 type Compared = Omit<Draft, 'points'> & { points: (Draft['points'][number] & Point)[] };
-/** So little is the same place: seven decimals are about a centimetre. */
-const SAME = 0.000_001;
 
 /** D-096: an amount that is higher, or a point that is new, gone or somewhere else, can make a door dearer. */
 function rises(old: Compared, now: Compared): boolean {
@@ -194,12 +197,7 @@ function rises(old: Compared, now: Compared): boolean {
   if (now.points.length !== old.points.length) return true;
   return now.points.some((point) => {
     const was = old.points.find(({ landmarkId }) => landmarkId === point.landmarkId);
-    return (
-      !was ||
-      VEHICLE_TYPES.some((type) => point[type] > was[type]) ||
-      Math.abs(point.longitude - was.longitude) > SAME ||
-      Math.abs(point.latitude - was.latitude) > SAME
-    );
+    return !was || VEHICLE_TYPES.some((type) => point[type] > was[type]) || isMoved(point, was);
   });
 }
 
@@ -262,7 +260,9 @@ export async function priceOfDoor(
     if (way && way.metres < (ways[nearest]?.metres ?? Number.POSITIVE_INFINITY)) nearest = position;
   }
   if (nearest < 0) throw new ProblemError(409, 'no_route', 'No point of the table has a way to this place');
-  return made(nearest, Math.max(0, road.metres - (table.points[nearest]?.metres ?? 0)));
+  // Both on the map of today: a map that got a new street does not make a door dearer that lies beside its point.
+  const toPoint = await routeBetween(city, MIDDLE, table.points[nearest] as Point);
+  return made(nearest, Math.max(0, road.metres - toPoint.metres));
 }
 
 /** The points of a draft as they are on the map now. Refuses one that is not a place in Aleppo that people can choose. */
@@ -352,6 +352,7 @@ export class AleppoPriceController {
     return {
       rises: before !== undefined && rises(before, { points, furtherKm, penalty }),
       largeChanges: before ? largeChanges(before, { points, furtherKm, penalty }, percent) : [],
+      places: points.map(({ longitude, latitude }) => ({ longitude, latitude })),
       example: { pointPrice, furtherPrice: further, price: pointPrice + further },
       starts,
     };
@@ -373,13 +374,13 @@ export class AleppoPriceController {
   ): Promise<ApprovedAleppoTable> {
     const { furtherKm, penalty, start, basedOn } = asked;
     const city = { db: this.#database, routingUrl: requiredSetting('ROUTING_URL') };
-    // Nobody waits for the routing server while the prices are locked. Under the lock the places are looked at again.
-    const roads = new Map<string, { place: Point; metres: number }>();
-    for (const { landmarkId, longitude, latitude } of await placed(this.#database, asked.points)) {
-      const place = { longitude, latitude };
-      roads.set(landmarkId, { place, metres: (await routeBetween(city, MIDDLE, place)).metres });
-    }
     return once(this.#database, { key, staffId: person.id, asked: { aleppo: asked } }, async (trx) => {
+      // Nobody waits for the routing server while the prices are locked. Under the lock the places are looked at again.
+      const roads = new Map<string, { place: Point; metres: number }>();
+      for (const { landmarkId, longitude, latitude } of await placed(trx, asked.points)) {
+        const place = { longitude, latitude };
+        roads.set(landmarkId, { place, metres: (await routeBetween(city, MIDDLE, place)).metres });
+      }
       await lockCity(trx);
       const { now, startsAt } = await clockOf(trx, start);
       const points = (await placed(trx, asked.points)).map((point) => {
@@ -426,9 +427,8 @@ export class AleppoPriceController {
   }
 }
 
-/** Without the places, which stand with the table. */
 const logged = ({ points, furtherKm, penalty }: AleppoTable): LoggedAleppo => ({
-  points: points.map(({ name, taxi, private: own }) => ({ name, taxi, private: own })),
+  points: points.map(({ metres: _, ...point }) => point),
   ...{ furtherKm, penalty },
 });
 

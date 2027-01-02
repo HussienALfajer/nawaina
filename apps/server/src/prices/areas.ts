@@ -329,12 +329,14 @@ export class AreaController {
         })
         .returning('id')
         .executeTakeFirstOrThrow();
-      // A place inside it can be chosen for the table from now on, and is none of Azaz any more.
-      if (kind === 'aleppo') {
+      // A place inside «حدود حلب» can be chosen for the table from now on, and is none of Azaz any more. One that an
+      // older line counted to Aleppo comes back with the service area.
+      const city = { aleppo: 'aleppo', serviceArea: CITY, cityBorder: undefined }[kind];
+      if (city) {
         await trx
           .updateTable('landmarks')
-          .set({ city: 'aleppo' })
-          .where('city', '=', CITY)
+          .set({ city })
+          .where('city', '<>', city)
           .where(sql<boolean>`st_covers(${geometryOf(points)}, place::geometry)`)
           .execute();
       }

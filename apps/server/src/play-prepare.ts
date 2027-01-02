@@ -245,8 +245,13 @@ async function openTheRoad(database: Database, person: Person): Promise<void> {
   const points = [];
   /** One of an earlier run that did not come to its end is taken again. */
   const placed = async (place: Omit<Parameters<LandmarkReviewController['add']>[2], 'nicknames'>) =>
-    (await database.selectFrom('landmarks').select('id').where('name', '=', place.name).executeTakeFirst()) ??
-    (await landmarks.add(randomUUID(), person, { ...place, nicknames: [] }));
+    (await database
+      .selectFrom('landmarks')
+      .select('id')
+      .where('name', '=', place.name)
+      // One of the imported map that nobody approved is no place yet.
+      .where('state', '=', 'shown')
+      .executeTakeFirst()) ?? (await landmarks.add(randomUUID(), person, { ...place, nicknames: [] }));
   for (const { taxi, private: own, ...place } of ALEPPO.points) {
     const { id } = await placed(place);
     points.push({ landmarkId: id, taxi, private: own });

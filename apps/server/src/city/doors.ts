@@ -27,10 +27,10 @@ const DoorAnswer = z
       .meta({ id: 'NewDoor' }),
   ])
   .meta({ id: 'DoorAnswer' });
-const PlaceAndDoors = z.object({ place: CityPlace, doors: z.array(DoorAnswer).max(40) }).meta({
+const PlaceAndDoors = z.object({ place: CityPlace.optional(), doors: z.array(DoorAnswer).max(40) }).meta({
   id: 'PlaceAndDoors',
   description:
-    'The first door that is not hidden is the main entrance. A door that is left out stays as it is.',
+    'The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it.',
 });
 type PlaceAndDoors = z.infer<typeof PlaceAndDoors>;
 
@@ -73,7 +73,7 @@ export class DoorController {
       if (!before) throw new ProblemError(404, 'not_found', 'There is no such place');
       const by = { subject: id, staffId: person.id, channel: 'panel' } as const;
       const { name, longitude, latitude } = before;
-      if (!isSame(before, place)) {
+      if (place && !isSame(before, place)) {
         await trx
           .updateTable('landmarks')
           .set({ place: sql<string>`${pointIn(place)}::geography`, city: cityOf(place) })

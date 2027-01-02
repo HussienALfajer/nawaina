@@ -8,6 +8,7 @@ alter table setting_changes add constraint setting_changes_of_aleppo check (
     when 'aleppoOfferSeconds' then is_whole_between(value, 15, 120)
     when 'aleppoSearchSeconds' then is_whole_between(value, 60, 900)
     when 'nearbyQuestionsPerMinute' then is_whole_between(value, 1, 60)
+    when 'nearbyQuestionsPerDay' then is_whole_between(value, 6, 1000)
     else true
   end
 );
@@ -15,7 +16,8 @@ insert into setting_changes (name, value, effective_at, reason) values
   ('aleppoPickupMaxMetres', '6000', '-infinity', 'Starting value: 6 km by road (D-096)'),
   ('aleppoOfferSeconds', '30', '-infinity', 'Starting value: 30 seconds (D-096)'),
   ('aleppoSearchSeconds', '180', '-infinity', 'Starting value: 180 seconds (D-096)'),
-  ('nearbyQuestionsPerMinute', '6', '-infinity', 'Starting value: 6 questions (D-096)');
+  ('nearbyQuestionsPerMinute', '6', '-infinity', 'Starting value: 6 questions (D-096)'),
+  ('nearbyQuestionsPerDay', '40', '-infinity', 'Proposed starting value: 40 questions');
 
 -- «حدود حلب» -----------------------------------------------------------------------------------------------
 
@@ -310,7 +312,7 @@ $$;
 
 -- «هل يوجد كابتن قربك؟» -------------------------------------------------------------------------------------
 
--- So that nobody finds the captains by asking from many places. Kept for a minute.
+-- So that nobody finds the captains by asking from many places. Kept for a day.
 create table near_questions (
   customer_id uuid not null references customers,
   asked_at timestamptz not null default clock_timestamp()
@@ -332,13 +334,18 @@ create trigger customers_leave_no_questions after update of gone_at on customers
 create function count_a_near_question(customer uuid) returns timestamptz
 language plpgsql set search_path = '' as $$
 declare
-  most integer := public.number_setting('nearbyQuestionsPerMinute');
+  now_is timestamptz;
   waits_until timestamptz;
 begin
   perform pg_advisory_xact_lock(hashtextextended('near ' || customer, 0));
-  delete from public.near_questions where customer_id = customer and asked_at <= clock_timestamp() - interval '1 minute';
-  select asked_at + interval '1 minute' into waits_until from public.near_questions
-    where customer_id = customer order by asked_at desc offset most - 1 limit 1;
+  now_is := clock_timestamp();
+  select max(one.opens_at) into waits_until
+    from (values ('nearbyQuestionsPerMinute', interval '1 minute'), ('nearbyQuestionsPerDay', interval '1 day'))
+      as most (setting, during)
+    cross join lateral (
+      select asked_at + most.during as opens_at from public.near_questions
+      where customer_id = customer and asked_at > now_is - most.during
+      order by asked_at desc offset public.number_setting(most.setting) - 1 limit 1) as one;
   if waits_until is null then insert into public.near_questions (customer_id) values (customer); end if;
   return waits_until;
 end

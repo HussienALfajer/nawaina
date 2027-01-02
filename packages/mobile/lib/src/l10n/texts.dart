@@ -2188,6 +2188,12 @@ abstract class Texts {
   /// **'مكان على الخريطة'**
   String get placeOnMap;
 
+  /// No description provided for @placeInAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'مكان في حلب'**
+  String get placeInAleppo;
+
   /// No description provided for @yourPlace.
   ///
   /// In ar, this message translates to:
@@ -2545,8 +2551,20 @@ abstract class Texts {
   /// No description provided for @nobodyNearWhat.
   ///
   /// In ar, this message translates to:
-  /// **'كباتننا يعملون من أعزاز، ولا يوجد أحد منهم قربك. لم نرسل طلبك.'**
-  String get nobodyNearWhat;
+  /// **'{type, select, taxi{سألنا عن تكسي أصفر فقط. كباتننا يعملون من أعزاز. لم نرسل طلبك.} other{سألنا عن سيارة خاصة فقط. كباتننا يعملون من أعزاز. لم نرسل طلبك.}}'**
+  String nobodyNearWhat(String type);
+
+  /// No description provided for @askForOtherCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'{type, select, taxi{اسأل عن تكسي أصفر} other{اسأل عن سيارة خاصة}}'**
+  String askForOtherCar(String type);
+
+  /// No description provided for @doorGone.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يعد الباب الذي اخترته على القائمة. اخترنا بدلًا منه: {place}.'**
+  String doorGone(Object place);
 
   /// No description provided for @callToLook.
   ///
@@ -2565,6 +2583,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'سألت مرات كثيرة. انتظر دقيقة، ثم اسأل من جديد.'**
   String get askedTooOften;
+
+  /// No description provided for @askedTooOftenToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'سألت مرات كثيرة اليوم. تستطيع أن تسأل من جديد {when}، أو اتصل بنا لنبحث لك.'**
+  String askedTooOftenToday(Object when);
 
   /// No description provided for @askingNeedsNet.
   ///

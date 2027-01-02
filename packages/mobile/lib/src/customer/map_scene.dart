@@ -13,6 +13,7 @@ class MapScene {
   const MapScene({
     this.view = const [],
     this.room = const EdgeInsets.all(48),
+    this.mayLie = false,
     this.onMoved,
     this.me,
     this.start,
@@ -33,6 +34,14 @@ class MapScene {
 
   /// Kept free around them.
   final EdgeInsets room;
+
+  /// The road to Aleppo runs from north to south, and on a low map it would be a few pixels long. There the map lies
+  /// down with the north on the right, so that the way is read like the words. For a map that nobody moves.
+  final bool mayLie;
+
+  /// Whether it does, for what has to be seen [wide] and [high], in a room of this size.
+  bool liesDown({required double wide, required double high, required Size room}) =>
+      mayLie && high > wide * 1.5 && room.width > room.height * 1.15;
 
   /// A finger may move this map, and this is where its middle came to rest.
   final ValueChanged<Spot>? onMoved;

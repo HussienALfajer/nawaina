@@ -74,6 +74,17 @@
   scale: 1.35;
 }
 
+/* For the keyboard alone. A finger presses the map through it. */
+.map-handle {
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  background: none;
+  pointer-events: none;
+}
+
 /* Stands above its point, so that it does not cover the name below it. */
 .at-point > .map-pin {
   translate: -50% calc(-100% - var(--space-close));

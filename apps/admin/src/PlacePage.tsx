@@ -61,11 +61,40 @@ export function PlacePage({ id, onTitle, onEnded }: OnePageProps) {
   );
 }
 
-/** One that has no ID yet is not the server's. Its name is its own until then. */
-type DraftDoor = Point & { id?: string; name: string; isHidden: boolean };
-type Draft = { place: Point; doors: DraftDoor[] };
+/**
+ * Only what this person changed, laid over what the server says now: somebody else may move the place or another door
+ * meanwhile, and that stays. A door that is new has no ID yet and is known by its name, and no point until somebody
+ * has shown one.
+ */
+type Changes = {
+  place?: Point | undefined;
+  doors: Record<string, { at?: Point | undefined; isHidden?: boolean | undefined }>;
+  added: { name: string; at?: Point | undefined }[];
+};
+type ShownDoor = { key: string; id?: string; name: string; isHidden: boolean; at: Point | undefined };
+const NOTHING: Changes = { doors: {}, added: [] };
 const pointOf = ({ longitude, latitude }: Point): Point => ({ longitude, latitude });
-const isSame = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
+const isSame = (one: Point | undefined, other: Point) =>
+  one === undefined || (one.longitude === other.longitude && one.latitude === other.latitude);
+
+/** What of it the server does not have yet. Nothing when all of it is there. */
+function stillChanged({ place, doors, added }: Changes, now: ReviewedLandmark): Changes | undefined {
+  const left: Changes = { doors: { ...doors }, added: [] };
+  for (const one of added) {
+    // Its answer was lost, or somebody added one with this name. It is the same door, which only stands elsewhere.
+    const there = now.doors.find(
+      ({ id, name, isHidden }) => name === one.name && !isHidden && !doors[id]?.isHidden,
+    );
+    if (there) left.doors[there.id] = { at: one.at, ...left.doors[there.id] };
+    else left.added.push(one);
+  }
+  for (const { id, isHidden, ...at } of now.doors) {
+    const change = left.doors[id];
+    if (change && isSame(change.at, at) && (change.isHidden ?? isHidden) === isHidden) delete left.doors[id];
+  }
+  if (!isSame(place, now)) left.place = place;
+  return left.place || left.added.length || Object.keys(left.doors).length ? left : undefined;
+}
 
 const MOST_DOORS = 8;
 const WRONG: Record<string, TextId> = {
@@ -80,19 +109,25 @@ const whyNot = (failure: Failure) => {
 
 type Props = PageProps & { place: ReviewedLandmark; others: NamedPoint[]; onSaved: () => Promise<void> };
 
-function Place({ place, others, onSaved, onEnded }: Props) {
-  const saved = useMemo<Draft>(
-    () => ({
-      place: pointOf(place),
-      doors: place.doors.map(({ id, name, isHidden, ...at }) => ({ id, name, isHidden, ...pointOf(at) })),
-    }),
-    [place],
-  );
-  const [kept, setDraft] = useKept<Draft | undefined>(`place ${place.id}`, undefined);
-  const draft = kept ?? saved;
-  const isChanged = !isSame(draft, saved);
-  /** What the next press on the map moves: the place itself, or a door by its number. */
-  const [moving, setMoving] = useState<'place' | number>();
+function Place({ place: read, others, onSaved, onEnded }: Props) {
+  // The answer to a save counts until the list has been read again, also when that fails.
+  const [answer, setAnswer] = useState<{ insteadOf: ReviewedLandmark; is: ReviewedLandmark }>();
+  const saved = answer?.insteadOf === read ? answer.is : read;
+  const [kept, setKept] = useKept<Changes | undefined>(`place ${read.id}`, undefined);
+  const changes = (kept && stillChanged(kept, saved)) ?? NOTHING;
+  const isChanged = changes !== NOTHING;
+  const place = changes.place ?? pointOf(saved);
+  const doors: ShownDoor[] = [
+    ...saved.doors.map(({ id, name, isHidden, ...at }) => ({
+      ...{ key: id, id, name },
+      ...{ isHidden: changes.doors[id]?.isHidden ?? isHidden, at: changes.doors[id]?.at ?? pointOf(at) },
+    })),
+    ...changes.added.map(({ name, at }) => ({ key: `new ${name}`, name, isHidden: false, at })),
+  ];
+  const shown = doors.filter(({ isHidden }) => !isHidden);
+  const isPut = doors.every(({ at }) => at);
+  /** What the next press on the map moves: the place itself, or a door. */
+  const [moving, setMoving] = useState<string>();
   const [name, setName] = useState('');
   const [wrong, setWrong] = useState<TextId>();
   const mapCard = useRef<HTMLDivElement>(null);
@@ -100,28 +135,29 @@ function Place({ place, others, onSaved, onEnded }: Props) {
   const { say, toast } = useToast();
   const { send, isBusy, failure, forgetFailure } = useSend(onEnded);
   // Chosen once: the map stays under the finger while doors move on it.
-  const [view] = useState(() => [
-    draft.place,
-    ...draft.doors.filter(({ isHidden }) => !isHidden).map(pointOf),
-  ]);
-  const door = typeof moving === 'number' ? draft.doors[moving] : undefined;
+  const [view] = useState(() => [place, ...shown.flatMap(({ at }) => at ?? [])]);
+  const door = doors.find(({ key }) => key === moving);
 
-  const change = (next: Partial<Draft>) => {
-    setDraft({ ...draft, ...next });
+  const change = (next: Partial<Changes>) => {
+    setKept({ ...changes, ...next });
     forgetFailure();
   };
-  const choose = (next: 'place' | number | undefined) => {
+  const changeDoor = ({ id, name: called }: ShownDoor, next: Changes['doors'][string]) =>
+    id
+      ? change({ doors: { ...changes.doors, [id]: { ...changes.doors[id], ...next } } })
+      : change({
+          added: changes.added.map((one) => (one.name === called ? { ...one, at: next.at ?? one.at } : one)),
+        });
+  const choose = (next: string | undefined) => {
     setMoving(next);
     if (next !== undefined) bringUp(mapCard.current, 'start');
   };
-  const moveTo = (at: Point) => {
-    if (moving === 'place') change({ place: pointOf(at) });
-    else if (door)
-      change({ doors: draft.doors.map((one) => (one === door ? { ...one, ...pointOf(at) } : one)) });
+  const moveTo = (to: Point) => {
+    if (moving === 'place') change({ place: pointOf(to) });
+    else if (door) changeDoor(door, { at: pointOf(to) });
   };
   const add = () => {
     const called = name.trim();
-    const shown = draft.doors.filter(({ isHidden }) => !isHidden);
     const problem = !called
       ? 'needsDoorName'
       : shown.some((one) => one.name === called)
@@ -131,44 +167,43 @@ function Place({ place, others, onSaved, onEnded }: Props) {
           : undefined;
     setWrong(problem);
     if (problem) return;
-    // Beside the place, where it is seen and where nobody takes it for the right spot already.
-    const at = { longitude: draft.place.longitude + 0.0002, latitude: draft.place.latitude - 0.0001 };
-    change({ doors: [...draft.doors, { name: called, isHidden: false, ...at }] });
+    change({ added: [...changes.added, { name: called }] });
     setName('');
-    choose(draft.doors.length);
+    choose(`new ${called}`);
   };
-  const hide = (at: number) => {
-    const one = draft.doors[at];
-    if (!one) return;
+  const hide = (one: ShownDoor) => {
     setMoving(undefined);
-    change({
-      doors: one.id
-        ? draft.doors.map((other) => (other === one ? { ...one, isHidden: !one.isHidden } : other))
-        : draft.doors.filter((other) => other !== one),
-    });
+    if (one.id) changeDoor(one, { isHidden: !one.isHidden });
+    else change({ added: changes.added.filter((other) => other.name !== one.name) });
   };
   const save = async () => {
-    // Only what was changed: somebody else may have moved another door since this page was read.
-    const doors = draft.doors.flatMap(({ id, name: called, isHidden, ...rest }): DoorAnswer[] => {
-      const at = { ...pointOf(rest), isHidden };
-      const was = saved.doors.find((one) => one.id === id);
-      if (!id) return [{ name: called, ...at }];
-      return was && isSame(at, { ...pointOf(was), isHidden: was.isHidden }) ? [] : [{ id, ...at }];
-    });
-    const body = { place: draft.place, doors };
-    const sent = kept;
+    const body = {
+      ...(changes.place && { place: changes.place }),
+      doors: doors.flatMap(({ id, name: called, isHidden, at }): DoorAnswer[] => {
+        if (!at || (id && !changes.doors[id])) return [];
+        return [{ ...(id ? { id } : { name: called }), ...at, isHidden } as DoorAnswer];
+      }),
+    };
     await send(
       body,
-      (options) => saveDoors({ path: { id: place.id }, body, ...options }),
-      async () => {
-        await onSaved();
+      (options) => saveDoors({ path: { id: read.id }, body, ...options }),
+      async (is) => {
+        setAnswer({ insteadOf: read, is });
         setMoving(undefined);
         // What was moved while this was on its way is the next change.
-        setDraft((now) => (now === sent ? undefined : now));
+        setKept((now) => now && stillChanged(now, is));
         say(<Text id="doorsSaved" />);
+        await onSaved();
       },
     );
   };
+  // Somebody else has added it, or the answer to this person was lost. With the list of now it is a door that moved.
+  const isTaken = failure?.problem?.reason === 'door_name_taken';
+  const readAgain = useRef(onSaved);
+  readAgain.current = onSaved;
+  useEffect(() => {
+    if (isTaken) void readAgain.current();
+  }, [isTaken]);
 
   return (
     <>
@@ -180,6 +215,11 @@ function Place({ place, others, onSaved, onEnded }: Props) {
                 <Text id="pressToMoveDoor" values={{ name: door.name }} />
               ) : (
                 <Text id={moving === 'place' ? 'pressToMovePlace' : 'chooseToMove'} />
+              )}{' '}
+              {moving !== undefined && (
+                <small className="only-keys">
+                  <Text id="orWithArrows" />
+                </small>
               )}
             </p>
             {moving !== undefined && (
@@ -191,21 +231,24 @@ function Place({ place, others, onSaved, onEnded }: Props) {
           <CityMap
             view={view}
             names={others}
-            chosen={draft.place}
+            chosen={place}
             onPress={moving === undefined ? undefined : moveTo}
-            marks={draft.doors.flatMap((one, at) =>
-              one.isHidden
-                ? []
-                : [
+            moving={
+              moving === undefined
+                ? undefined
+                : { at: door?.at ?? place, name: door?.name ?? saved.name, onMove: moveTo }
+            }
+            marks={shown.flatMap((one) =>
+              one.at
+                ? [
                     {
-                      id: one.id ?? one.name,
-                      at: pointOf(one),
-                      ...{ kind: 'place' as const, icon: 'leave' as const, name: one.name, label: one.name },
-                      isChosen: at === moving,
+                      ...{ id: one.key, at: one.at, name: one.name, label: one.name },
+                      ...{ kind: 'place' as const, icon: 'leave' as const, isChosen: one.key === moving },
                       // While something moves, the whole map takes the press.
-                      onPress: moving === undefined ? () => setMoving(at) : undefined,
+                      onPress: moving === undefined ? () => setMoving(one.key) : undefined,
                     },
-                  ],
+                  ]
+                : [],
             )}
           />
         </section>
@@ -216,7 +259,7 @@ function Place({ place, others, onSaved, onEnded }: Props) {
             </h2>
             <div className="door-row">
               <span>
-                <b>{place.name}</b>
+                <b>{saved.name}</b>
                 <small className="quiet">
                   <Text id="priceFromHere" />
                 </small>
@@ -236,42 +279,63 @@ function Place({ place, others, onSaved, onEnded }: Props) {
             <h2 id="its-doors">
               <Text id="itsDoors" />
             </h2>
-            {draft.doors.length === 0 ? (
+            {doors.length === 0 ? (
               <p className="quiet">
                 <Text id="noDoorsYet" />
               </p>
             ) : (
               <ul className="doors">
-                {draft.doors.map((one, at) => (
-                  <li key={one.id ?? one.name} className="door-row" data-hidden={one.isHidden}>
-                    <button
-                      type="button"
-                      className="door-name"
-                      aria-pressed={at === moving}
-                      disabled={one.isHidden}
-                      onClick={() => choose(at === moving ? undefined : at)}
-                    >
-                      <b>{one.name}</b>
-                      {one.isHidden && (
-                        <small>
-                          <Text id="customerDoesNotSee" />
-                        </small>
+                {doors.map((one) => {
+                  // The first one that customers see is the main entrance, for the apps and for the server (RIDE-44).
+                  const isMain = shown.length > 1 && one === shown[0];
+                  const below: TextId | undefined = one.isHidden
+                    ? 'customerDoesNotSee'
+                    : !one.at
+                      ? 'notPutYet'
+                      : isMain
+                        ? 'forWhoDoesNotKnow'
+                        : undefined;
+                  const act = one.at ? 'moveIt' : 'putIt';
+                  return (
+                    <li key={one.key} className="door-row" data-hidden={one.isHidden}>
+                      <span>
+                        <b>{one.name}</b>
+                        {below && (
+                          <small className="quiet">
+                            <Text id={below} />
+                          </small>
+                        )}
+                      </span>
+                      {!one.isHidden && (
+                        <button
+                          type="button"
+                          className="small-button plain"
+                          aria-label={textOf(one.at ? 'moveDoor' : 'putDoor', { name: one.name })}
+                          aria-pressed={one.key === moving}
+                          onClick={() => choose(one.key === moving ? undefined : one.key)}
+                        >
+                          <Text id={act} />
+                        </button>
                       )}
-                      {at === moving && <Icon name="check" />}
-                    </button>
-                    <button
-                      type="button"
-                      className="small-button plain"
-                      aria-label={textOf(one.id ? (one.isHidden ? 'showDoor' : 'hideDoor') : 'removeDoor', {
-                        name: one.name,
-                      })}
-                      onClick={() => hide(at)}
-                    >
-                      <Text id={one.id ? (one.isHidden ? 'showIt' : 'hideIt') : 'takeDoorAway'} />
-                    </button>
-                  </li>
-                ))}
+                      <button
+                        type="button"
+                        className="small-button plain"
+                        aria-label={textOf(one.id ? (one.isHidden ? 'showDoor' : 'hideDoor') : 'removeDoor', {
+                          name: one.name,
+                        })}
+                        onClick={() => hide(one)}
+                      >
+                        <Text id={one.id ? (one.isHidden ? 'showIt' : 'hideIt') : 'takeDoorAway'} />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
+            )}
+            {shown.length === 1 && (
+              <p className="quiet">
+                <Text id="oneDoorWhat" />
+              </p>
             )}
             <form
               className="fields"
@@ -284,6 +348,9 @@ function Place({ place, others, onSaved, onEnded }: Props) {
                 <label htmlFor="new-door">
                   <Text id="newDoor" />
                 </label>
+                <small id="new-door-where" className="quiet">
+                  <Text id="doorsNear" />
+                </small>
                 <input
                   id="new-door"
                   value={name}
@@ -291,7 +358,7 @@ function Place({ place, others, onSaved, onEnded }: Props) {
                   autoComplete="off"
                   placeholder={textOf('newDoorExample')}
                   aria-invalid={wrong !== undefined}
-                  aria-describedby="new-door-wrong"
+                  aria-describedby="new-door-where new-door-wrong"
                   onChange={(event) => {
                     setName(event.target.value);
                     setWrong(undefined);
@@ -312,14 +379,14 @@ function Place({ place, others, onSaved, onEnded }: Props) {
         <section className="save-bar" aria-label={textOf('unsaved')}>
           {failure && <Notice kind="error">{whyNot(failure)}</Notice>}
           <b role="status">
-            <Text id={online ? 'unsaved' : 'offlineNotSaved'} />
+            <Text id={online ? (isPut ? 'unsaved' : 'putDoorsFirst') : 'offlineNotSaved'} />
           </b>
           <button
             type="button"
             className="save-undo"
             disabled={isBusy}
             onClick={() => {
-              setDraft(undefined);
+              setKept(undefined);
               setMoving(undefined);
               forgetFailure();
             }}
@@ -329,7 +396,7 @@ function Place({ place, others, onSaved, onEnded }: Props) {
           <button
             type="button"
             className="save"
-            disabled={!online || isBusy}
+            disabled={!online || isBusy || !isPut}
             aria-busy={isBusy}
             onClick={save}
           >

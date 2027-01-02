@@ -973,6 +973,10 @@ h1[tabindex="-1"]:focus {
   gap: var(--space-hair) var(--space-close);
 }
 
+.history .changes li {
+  display: list-item;
+}
+
 .history li + li {
   padding-block-start: var(--space-close);
   border-block-start: 1px solid var(--line);
@@ -1354,8 +1358,7 @@ h1[tabindex="-1"]:focus {
   justify-content: space-between;
 }
 
-.door-row > span,
-.door-name {
+.door-row > span {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, auto) 1fr;
@@ -1369,20 +1372,11 @@ h1[tabindex="-1"]:focus {
   font: var(--type-small);
 }
 
-.door-name {
-  min-block-size: var(--size-touch);
-  padding: 0;
-  border: 0;
-  color: var(--ink);
-  background: none;
-  font: var(--type-text);
-  text-align: start;
-  cursor: pointer;
-}
-
-.door-name:disabled {
-  color: var(--soft);
-  cursor: default;
+/* A phone has no such keys. */
+@media (pointer: coarse) {
+  .only-keys {
+    display: none;
+  }
 }
 
 .small-button[aria-pressed="true"] {

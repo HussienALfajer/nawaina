@@ -111,6 +111,11 @@ class _DrawnMapState extends State<DrawnMap> with SingleTickerProviderStateMixin
     if (seen.isEmpty) return _now ?? _Camera(Offset.zero, size.center(Offset.zero), 1.2, 0);
     final box = seen.skip(1).fold(seen.first & Size.zero, (box, one) => box.expandToInclude(one & Size.zero));
     final free = scene.room.deflateRect(Offset.zero & size);
+    // As on the real one: west is up.
+    if (scene.liesDown(wide: box.width, high: box.height, room: free.size)) {
+      final along = max(box.height / max(40, free.width), box.width / max(40, free.height));
+      return _Camera(box.center, free.center, max(1.2, along), 270);
+    }
     final across = max(box.width / max(40, free.width), box.height / max(40, free.height));
     return _Camera(box.center, free.center, max(1.2, across), 0);
   }

@@ -17,13 +17,15 @@ import {
   aleppoChanges,
   aleppoDraftOf,
   type DraftPoint,
+  hasWrong,
   isCash,
+  isElsewhere,
   wholeOf,
 } from './aleppo-draft.ts';
 import { useKept } from './kept.ts';
 import type { PersonalPageProps } from './pages.ts';
 import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
-import { amountOnly, VEHICLES, type Vehicle } from './prices-draft.ts';
+import { amountOnly, minorOf, VEHICLES, type Vehicle } from './prices-draft.ts';
 import { ask, type Failure, hasFailed } from './request.tsx';
 import { Text, type TextId, textOf } from './texts.ts';
 import { digitsOf } from './typed.ts';
@@ -67,9 +69,11 @@ const ALEPPO: Point[] = [
 ];
 
 const whatOf = ({ point, part }: AleppoChange): string =>
-  part === 'furtherKm' || part === 'penalty'
-    ? textOf(part === 'furtherKm' ? 'furtherKm' : 'aleppoPenalty')
-    : textOf('pointAndCar', { point: point?.name ?? '', car: textOf(CARS[part]) });
+  part === 'place'
+    ? (point?.name ?? '')
+    : part === 'furtherKm' || part === 'penalty'
+      ? textOf(part === 'furtherKm' ? 'furtherKm' : 'aleppoPenalty')
+      : textOf('pointAndCar', { point: point?.name ?? '', car: textOf(CARS[part]) });
 /** Why the server would not take it, where it is something that stands on this page. */
 const whyNot = ({ problem }: Failure): TextId | undefined =>
   problem?.reason === 'point_gone'
@@ -91,7 +95,6 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
   const [kept, setDraft] = useKept<Kept | undefined>('aleppo-prices', undefined);
   const draft = kept ?? saved;
   const { points, furtherKm, penalty } = draft;
-  const isChanged = numbersOf(draft) !== numbersOf(saved);
   const [isAdding, setAdding] = useState(false);
   const [isAsking, setAsking] = useState(false);
   const [chosenStart, setStart] = useState<Start>();
@@ -125,10 +128,25 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
     (body) => (signal) => previewAleppoTable({ body, signal }),
     onEnded,
   );
+  /** Where each point stands now. One that was moved on its own page is measured anew by the next table. */
+  const placeNow = ({ landmarkId, longitude, latitude }: DraftPoint): Point =>
+    (isFresh && preview?.places[points.findIndex((one) => one.landmarkId === landmarkId)]) || {
+      longitude,
+      latitude,
+    };
+  const isChanged =
+    numbersOf(draft) !== numbersOf(saved) ||
+    points.some((point) => {
+      const was = saved.points.find(({ landmarkId }) => landmarkId === point.landmarkId);
+      return was && isElsewhere(was, placeNow(point));
+    });
   const rises = Boolean(isFresh && preview?.rises);
   const start: Start =
     chosenStart && !(rises && chosenStart === 'now') ? chosenStart : rises ? 'midnight' : 'now';
-  const named = whole && { ...whole, points: points.map((point, at) => ({ ...point, ...whole.points[at] })) };
+  const named = whole && {
+    ...whole,
+    points: points.map((point, at) => ({ ...point, ...placeNow(point), ...whole.points[at] })),
+  };
   const changes = named && aleppoChanges(inForce ?? undefined, named as Parameters<typeof aleppoChanges>[1]);
 
   const undo = () => {
@@ -232,7 +250,8 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
               label="furtherKm"
               below={<Text id="inSyrianPounds" />}
               value={furtherKm}
-              isWrong={furtherKm !== '' && !(Number(furtherKm) > 0)}
+              isWrong={furtherKm !== '' && minorOf(furtherKm) === undefined}
+              wrong={<Text id="writeFurther" />}
               onChange={(typed) => change({ furtherKm: amountOnly(typed) })}
             />
             <NumberLine
@@ -326,6 +345,7 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
           )}
           <History
             title="announcedBefore"
+            none="nothingAnnounced"
             versions={history}
             what={(version, at) => {
               const old = history[at + 1];
@@ -334,7 +354,7 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
               return all.length ? (
                 <ul className="changes">
                   {all.map((one) => (
-                    <li key={whatOf(one)}>
+                    <li key={keyOf(one)}>
                       <ChangeWords change={one} />
                     </li>
                   ))}
@@ -349,7 +369,17 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
       {isChanged && (
         <section className="save-bar" aria-label={textOf('notAnnounced')}>
           <b role="status">
-            <Text id={online ? (whole ? 'notAnnounced' : 'completePrices') : 'offlineNotAnnounced'} />
+            <Text
+              id={
+                online
+                  ? whole
+                    ? 'notAnnounced'
+                    : hasWrong(draft)
+                      ? 'repairPrices'
+                      : 'completePrices'
+                  : 'offlineNotAnnounced'
+              }
+            />
           </b>
           <button
             type="button"
@@ -385,7 +415,7 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
             </p>
             <ul className="road-changes">
               {changes?.map((one) => (
-                <li key={whatOf(one)}>
+                <li key={keyOf(one)}>
                   <ChangeOf change={one} />
                 </li>
               ))}
@@ -411,11 +441,21 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
               starts={preview?.starts}
               waiting={waiting}
             />
+            {rises &&
+              changes?.some(
+                ({ part, old, now }) => part === 'place' || old === undefined || now === undefined,
+              ) && (
+                <p className="quiet">
+                  <Text id="mayBeDearer" />
+                </p>
+              )}
             {failure && (problem(failure) ?? <NotApproved failure={failure} />)}
+            {notWorkedOut &&
+              (problem(notWorkedOut) ?? <NotWorkedOut failure={notWorkedOut} onRetry={workOutAgain} />)}
             <Button
               busy={isBusy}
               offline={!online}
-              missing={isFresh ? undefined : <Text id="workingOut" />}
+              missing={isFresh ? undefined : <Text id={notWorkedOut ? 'notWorkedOutYet' : 'workingOut'} />}
               onPress={announce}
             >
               <Text id="announcePrices" />
@@ -437,25 +477,30 @@ const numbersOf = ({ points, furtherKm, penalty }: AleppoDraft) =>
   ]);
 const nameOf = (point: DraftPoint | undefined) => point && { id: point.landmarkId, name: point.name };
 
+/** A place and a price of the same point are two changes. */
+const keyOf = (change: AleppoChange) => `${change.point?.id} ${change.part}`;
+
 const ChangeOf = ({ change }: { change: AleppoChange }) => {
-  const { point, old, now } = change;
+  const { part, old, now } = change;
   return (
     <>
-      <span>{now === undefined ? point?.name : whatOf(change)}</span>
-      {old === undefined ? (
-        <small className="quiet">
-          <Text id="isNew" />
-        </small>
+      <span>{whatOf(change)}</span>
+      {old !== undefined ? (
+        <s title={textOf('before')}>{digits(old)}</s>
       ) : (
-        now !== undefined && <s title={textOf('before')}>{digits(old)}</s>
+        part !== 'place' && (
+          <small className="quiet">
+            <Text id="isNew" />
+          </small>
+        )
       )}
       <b>
-        {now === undefined ? (
-          <Text id="isGone" />
-        ) : (
+        {now !== undefined ? (
           <>
             {digits(now)} {CURRENCY}
           </>
+        ) : (
+          <Text id={part === 'place' ? 'wasMoved' : 'isGone'} />
         )}
       </b>
     </>
@@ -463,8 +508,15 @@ const ChangeOf = ({ change }: { change: AleppoChange }) => {
 };
 /** The same in one sentence, for the history and the log. */
 export const ChangeWords = ({ change }: { change: AleppoChange }): ReactNode => {
-  const { point, old, now } = change;
-  if (now === undefined) return `${point?.name ?? ''}: ${textOf('isGone')}`;
+  const { part, old, now } = change;
+  if (part === 'place') return `${whatOf(change)}: ${textOf('wasMoved')}`;
+  if (now === undefined)
+    return (
+      <>
+        {whatOf(change)}: <Text id="wasRemoved" />
+        {old !== undefined && `، ${textOf('before')} ${digits(old)}`}
+      </>
+    );
   return (
     <>
       {whatOf(change)}{' '}

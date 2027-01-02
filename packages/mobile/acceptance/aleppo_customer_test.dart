@@ -1,4 +1,6 @@
 // S-029: one published price to Aleppo and back, and the right door, on the phone of the customer.
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -57,6 +59,7 @@ void main() {
       await map.moveTo(tester, brother.longitude, brother.latitude);
       await press(tester, 'هنا وجهتي');
       expect(says(tester, '990'), isTrue);
+      expect(screen(tester), contains('مكان في حلب'));
       expect(screen(tester), contains('للسيارة كلها: 900 إلى كراجات حلب، و90 لـ 3 كم أبعد'));
       await pull(tester);
       expect(world.ride!['price'], 990_00);
@@ -190,6 +193,58 @@ void main() {
       expect(screen(tester), isNot(contains('اسحب لتطلب')));
     });
 
+    testWidgets('AC-5 an answer that comes while the page still leaves calls nobody back', (tester) async {
+      for (final isNear in [true, false]) {
+        // From the first page, where nothing lies below the question.
+        final world = roadWorld(hasBeen: true)
+          ..isCaptainNear = isNear
+          ..held['POST quotes/ID/captain-near'] = Completer();
+        await open(tester, world: world, phoneSays: () => at(atTheGarage.longitude, atTheGarage.latitude));
+        await press(tester, hospitalName);
+        await press(tester, 'باب الإسعاف');
+        expect(screen(tester), contains(question));
+        await tester.tap(find.bySemanticsLabel('رجوع').last);
+        await wait(tester, 100);
+        world.held['POST quotes/ID/captain-near']!.complete();
+        await wait(tester, 2000);
+        expect(tester.takeException(), isNull);
+        expect(shows('ابحث عن مكان أو معلم'), findsOneWidget);
+        expect(screen(tester), isNot(contains(nobody)));
+        expect(screen(tester), isNot(contains('اسحب لتطلب')));
+        await close(tester);
+      }
+    });
+
+    testWidgets('AC-5 none of this type: the page names it, its price, and asks for the other one', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final world = roadWorld();
+      await fromAleppo(tester, world);
+      expect(screen(tester), contains('سألنا عن تكسي أصفر فقط.'));
+      expect(screen(tester), contains('السعر للسيارة كلها'));
+      expect(says(tester, '900'), isTrue);
+      world.isCaptainNear = true;
+      await press(tester, 'اسأل عن سيارة خاصة');
+      await pull(tester);
+      expect(world.ride!['vehicleType'], 'private');
+      expect(world.ride!['price'], 760_00);
+      handle.dispose();
+    });
+
+    testWidgets('AC-5 an order after too many questions says to wait, and is no unknown error', (
+      tester,
+    ) async {
+      final world = roadWorld()..isCaptainNear = true;
+      await fromAleppo(tester, world);
+      world.refusals['POST rides'] = (429, {'code': 'too_many_tries'});
+      await pull(tester);
+      await wait(tester, 800);
+      expect(screen(tester), contains('سألت مرات كثيرة. انتظر دقيقة'));
+      expect(screen(tester), isNot(contains('غير متوقع')));
+      expect(world.ride, isNull);
+    });
+
     testWidgets('AC-5 without an answer, or after too many questions, the page says what to do', (
       tester,
     ) async {
@@ -202,8 +257,14 @@ void main() {
         },
       );
       await fromAleppo(tester, world);
-      expect(screen(tester), contains('سألت مرات كثيرة.'));
+      expect(screen(tester), contains('سألت مرات كثيرة. انتظر دقيقة'));
+      expect(shows('اتصل بنا لنبحث لك'), findsOneWidget);
       expect(shows('اسحب لتطلب'), findsNothing);
+      // Over a day there are only so many too, and then a minute is not enough.
+      final later = DateTime.now().add(const Duration(hours: 4)).toUtc().toIso8601String();
+      world.refusals['POST quotes/ID/captain-near'] = (429, {'code': 'too_many_tries', 'waitsUntil': later});
+      await press(tester, 'اسأل مرة ثانية');
+      expect(screen(tester), contains('سألت مرات كثيرة اليوم.'));
       world
         ..refusals.clear()
         ..isCut = true;
@@ -270,6 +331,45 @@ void main() {
       expect(screen(tester), contains('باب الإسعاف، $hospitalName'));
       await pull(tester);
       expect((world.ride!['to'] as Map)['name'], 'باب الإسعاف، $hospitalName');
+    });
+
+    testWidgets('AC-10 a door that was hidden meanwhile: the page names the one that the price is for', (
+      tester,
+    ) async {
+      final world = roadWorld();
+      await open(tester, world: world);
+      // Our record knows only the main entrance now, and the phone has the list of before.
+      world.priced = (quote, {required to}) => {
+        ...roadPrice(quote, to: to),
+        if (to['doorId'] == emergency['id'])
+          'to': {...mainDoor, 'name': 'المدخل الرئيسي، $hospitalName'}..remove('id'),
+      };
+      await search(tester);
+      await press(tester, hospitalName);
+      await press(tester, 'باب الإسعاف');
+      expect(screen(tester), contains('اخترنا بدلًا منه: المدخل الرئيسي، $hospitalName.'));
+      expect(screen(tester), isNot(contains('باب الإسعاف')));
+      await pull(tester);
+      expect((world.ride!['to'] as Map)['name'], 'المدخل الرئيسي، $hospitalName');
+    });
+
+    testWidgets('AC-10 doors that came while the phone had no internet arrive with it', (tester) async {
+      final world = roadWorld();
+      final withDoors = world.landmarks;
+      world.landmarks = [
+        for (final one in withDoors) {...one}..remove('doors'),
+      ];
+      await open(tester, world: world);
+      await close(tester);
+      world
+        ..landmarks = withDoors
+        ..isCut = true;
+      await open(tester, world: world, again: true);
+      world.isCut = false;
+      await wait(tester, 30_000);
+      await search(tester);
+      await press(tester, hospitalName);
+      expect(screen(tester), contains('أي باب؟'));
     });
 
     testWidgets('AC-10 closing the question orders nothing and goes nowhere', (tester) async {

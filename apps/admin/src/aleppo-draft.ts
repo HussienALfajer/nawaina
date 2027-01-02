@@ -29,11 +29,19 @@ export const aleppoDraftOf = (table: AleppoTable | undefined): AleppoDraft =>
 /** People pay in cash, whose smallest note is 10 pounds (MON-3). The server refuses anything else too. */
 export const isCash = (typed: string): boolean => Number(typed) > 0 && Number(typed) % 10 === 0;
 
+/** Something stands there that cannot be a price. Where a field is empty, something is only missing. */
+export const hasWrong = ({ points, furtherKm, penalty }: AleppoDraft): boolean =>
+  (furtherKm !== '' && minorOf(furtherKm) === undefined) ||
+  [penalty, ...points.flatMap((point) => VEHICLES.map((one) => point[one]))].some(
+    (typed) => typed !== '' && !isCash(typed),
+  );
+
 /** What the server gets, or nothing while something is missing or wrong. */
 export function wholeOf({ points, furtherKm, penalty }: AleppoDraft): WholeAleppo | undefined {
   const further = minorOf(furtherKm);
   const isWhole = points.length > 0 && points.every((point) => VEHICLES.every((one) => isCash(point[one])));
-  if (!isWhole || !further || !isCash(penalty)) return undefined;
+  // Nothing for a kilometre further is a price too: then every house costs what its point costs.
+  if (!isWhole || further === undefined || !isCash(penalty)) return undefined;
   return {
     points: points.map(({ landmarkId, taxi, private: own }) => ({
       ...{ landmarkId, taxi: minorOf(taxi) as number, private: minorOf(own) as number },
@@ -46,25 +54,49 @@ export function wholeOf({ points, furtherKm, penalty }: AleppoDraft): WholeAlepp
 export type AleppoChange = {
   /** The point, or nothing for a kilometre and the penalty. */
   point?: { id: string; name: string };
-  part: Vehicle | 'furtherKm' | 'penalty';
+  /** With `place` the point stands somewhere else now, and there are no amounts. */
+  part: Vehicle | 'furtherKm' | 'penalty' | 'place';
   old: number | undefined;
   now: number | undefined;
 };
 
-type Compared = { points: (AleppoPointDraft & { name: string })[]; furtherKm: number; penalty: number };
-/** A point that is gone is named once, without its two prices. */
+type Compared = {
+  points: (AleppoPointDraft & Point & { name: string })[];
+  furtherKm: number;
+  penalty: number;
+};
+/** So little is the same place: about ten centimetres. */
+const SAME = 0.000_001;
+export const isElsewhere = (one: Point, other: Point): boolean =>
+  Math.abs(one.longitude - other.longitude) > SAME || Math.abs(one.latitude - other.latitude) > SAME;
+
 export function aleppoChanges(before: Compared | undefined, after: Compared): AleppoChange[] {
   const ofPoint = ({ landmarkId, name }: Compared['points'][number]) => ({ id: landmarkId, name });
   const same = (one: { landmarkId: string }) => (other: { landmarkId: string }) =>
     one.landmarkId === other.landmarkId;
-  return [
+  const moved = after.points.filter((now) => {
+    const old = before?.points.find(same(now));
+    return old && isElsewhere(old, now);
+  });
+  const amounts = [
     ...after.points.flatMap((now) => {
       const old = before?.points.find(same(now));
       return VEHICLES.map((part) => ({ point: ofPoint(now), part, old: old?.[part], now: now[part] }));
     }),
     ...(before?.points ?? [])
       .filter((old) => !after.points.some(same(old)))
-      .map((old) => ({ point: ofPoint(old), part: 'taxi' as const, old: old.taxi, now: undefined })),
+      .flatMap((old) =>
+        VEHICLES.map((part) => ({ point: ofPoint(old), part, old: old[part], now: undefined })),
+      ),
     ...(['furtherKm', 'penalty'] as const).map((part) => ({ part, old: before?.[part], now: after[part] })),
   ].filter(({ old, now }) => old !== now);
+  return [
+    ...moved.map((point) => ({
+      point: ofPoint(point),
+      part: 'place' as const,
+      old: undefined,
+      now: undefined,
+    })),
+    ...amounts,
+  ];
 }

@@ -302,7 +302,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
       income.askAnew();
       if (_isOver || kept.steps.isNotEmpty) return;
       await [_askHome(), _askAbout(), askRides()].wait;
-      if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
+      // Places may have changed since this phone last heard. An unchanged list costs nothing.
+      if (!_isOver) await _askLandmarks();
     } finally {
       _isCatchingUp = false;
     }

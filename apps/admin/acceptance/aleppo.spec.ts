@@ -217,8 +217,8 @@ test('AC-3 whoever announces second hears that somebody else did it meanwhile', 
 });
 
 const HOSPITAL = at(37.0505, 36.584);
-const hospital = async (nawaina: TestEnvironment, owner: Staff) => {
-  const { id } = await addPlace(nawaina, owner, 'مستشفى الحكمة', HOSPITAL, 'hospital');
+const hospital = async (nawaina: TestEnvironment, owner: Staff, name = 'مستشفى الحكمة') => {
+  const { id } = await addPlace(nawaina, owner, name, HOSPITAL, 'hospital');
   await savedDoors(nawaina, owner, id, {
     place: HOSPITAL,
     doors: [
@@ -228,6 +228,14 @@ const hospital = async (nawaina: TestEnvironment, owner: Staff) => {
   });
   return id;
 };
+/** The main entrance first. */
+const doorIds = async (nawaina: TestEnvironment, id: string) =>
+  (
+    await nawaina.query<{ id: string }>(
+      'select id from landmark_doors where landmark_id = $1 order by number',
+      [id],
+    )
+  ).map((door) => door.id);
 /** A press this far from the middle of the map, in pixels. */
 const pressMap = async (page: Page, right: number, down: number) => {
   await map(page).scrollIntoViewIfNeeded();
@@ -250,11 +258,13 @@ for (const size of [PC, PHONE]) {
     owner,
   }) => {
     await page.setViewportSize(size);
-    const id = await hospital(nawaina, owner);
+    // A name of its own, because the log keeps the lines of the test before.
+    const its = `مستشفى الحكمة ${size.width}`;
+    const id = await hospital(nawaina, owner, its);
     await inside('owner', '/places');
     await button(page, 'أبوابه').click();
     await expect(page).toHaveURL(new RegExp(`/places/${id}$`));
-    await expect(title(page, 'مستشفى الحكمة')).toBeVisible();
+    await expect(title(page, its)).toBeVisible();
     await mapIsReady(page);
 
     // Without a name there is nothing to add.
@@ -263,6 +273,9 @@ for (const size of [PC, PHONE]) {
     await page.getByLabel('باب جديد', { exact: true }).fill('باب العيادات');
     await button(page, 'أضفه ثم ضعه على الخريطة').click();
     await expect(page.getByText('اضغط الخريطة لتنقل «باب العيادات».')).toBeVisible();
+    // Nobody has shown where it is, and nothing is made up.
+    await expect(page.getByText('لم تضعه على الخريطة بعد')).toBeVisible();
+    await expect(button(page, 'احفظ')).toBeDisabled();
     await pressMap(page, 40, 30);
     await button(page, 'تم').click();
     await button(page, 'انقل المكان').click();
@@ -294,11 +307,112 @@ for (const size of [PC, PHONE]) {
 
     await page.goto(new URL('/log', page.url()).href);
     const lines = page.getByRole('table').locator('tbody tr');
-    await expect(lines.filter({ hasText: 'نُقل المكان: مستشفى الحكمة' }).first()).toBeVisible();
-    await expect(lines.filter({ hasText: 'باب جديد: باب العيادات، مستشفى الحكمة' }).first()).toBeVisible();
-    await expect(lines.filter({ hasText: 'أُخفي الباب: باب الإسعاف، مستشفى الحكمة' }).first()).toBeVisible();
+    await expect(lines.filter({ hasText: `نُقل المكان: ${its}` })).toHaveCount(1);
+    await expect(lines.filter({ hasText: `باب جديد: باب العيادات، ${its}` })).toHaveCount(1);
+    await expect(lines.filter({ hasText: `أُخفي الباب: باب الإسعاف، ${its}` })).toHaveCount(1);
   });
 }
+
+test('AC-11 two people at one place: what the other one moved stays, and a door can be put with the keyboard', async ({
+  page,
+  nawaina,
+  inside,
+  owner,
+}) => {
+  await page.setViewportSize(PC);
+  const id = await hospital(nawaina, owner);
+  await inside('owner', `/places/${id}`);
+  await mapIsReady(page);
+  await page.getByLabel('باب جديد', { exact: true }).fill('باب العيادات');
+  await button(page, 'أضفه ثم ضعه على الخريطة').click();
+  await map(page).getByRole('button', { name: 'باب العيادات. حرّكه بالأسهم.' }).focus();
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByText('لم تضعه على الخريطة بعد')).toHaveCount(0);
+
+  const [main] = await doorIds(nawaina, id);
+  const other = await openAccount(nawaina, 'owner', 'هدى المجرّبة');
+  const moved = at(HOSPITAL.longitude, HOSPITAL.latitude + 0.0008);
+  await savedDoors(nawaina, other, id, {
+    place: moved,
+    doors: [{ id: main as string, ...at(37.0508, 36.5838) }],
+  });
+  await button(page, 'احفظ').click();
+  await expect(page.getByText('حُفظت. تصل إلى هواتف الزبائن حين تتصل بالإنترنت.')).toBeVisible();
+  const [place] = await nawaina.query<{ y: number }>(
+    'select st_y(place::geometry) as y from landmarks where id = $1',
+    [id],
+  );
+  expect(place?.y).toBeCloseTo(moved.latitude, 6);
+  const doors = await doorsOf(nawaina, id);
+  expect(doors.find(({ name }) => name === 'المدخل الرئيسي')?.x).toBeCloseTo(37.0508, 6);
+  const added = doors.find(({ name }) => name === 'باب العيادات');
+  expect(added?.x).toBeLessThan(HOSPITAL.longitude);
+  expect(added?.y).toBeGreaterThan(HOSPITAL.latitude);
+});
+
+test('AC-11 the answer to a new door is lost and the door is moved again: it is saved once, where it stands now', async ({
+  page,
+  nawaina,
+  inside,
+  owner,
+}) => {
+  await page.setViewportSize(PC);
+  const id = await hospital(nawaina, owner);
+  await inside('owner', `/places/${id}`);
+  await mapIsReady(page);
+  await page.getByLabel('باب جديد', { exact: true }).fill('باب العيادات');
+  await button(page, 'أضفه ثم ضعه على الخريطة').click();
+  await pressMap(page, 40, 30);
+  await page.route(
+    '**/v1/admin/places/*/doors',
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await button(page, 'احفظ').click();
+  await expect(page.getByText(/تعذّر الوصول إلى نوينا/)).toBeVisible();
+  const first = (await doorsOf(nawaina, id)).find(({ name }) => name === 'باب العيادات');
+  await pressMap(page, -60, 30);
+  await button(page, 'احفظ').click();
+  await expect(page.getByText('لهذا المكان باب بهذا الاسم.')).toBeVisible();
+  // The list was read again, and the same door is one that moved.
+  await expect(button(page, 'أخفِ باب العيادات')).toBeVisible();
+  await button(page, 'احفظ').click();
+  await expect(page.getByText('تغييرات لم تُحفظ')).toHaveCount(0);
+  const doors = (await doorsOf(nawaina, id)).filter(({ name }) => name === 'باب العيادات');
+  expect(doors).toHaveLength(1);
+  expect(doors[0]?.x).toBeLessThan(first?.x ?? 0);
+});
+
+test('AC-3 a point that was moved on the map can be announced again, and a point that is gone is said in the sheet', async ({
+  page,
+  nawaina,
+  inside,
+  owner,
+}) => {
+  await page.setViewportSize(PC);
+  const { garage, university } = await openAleppo(nawaina, owner);
+  await savedDoors(nawaina, owner, garage.id, { place: HOUSE_FURTHER, doors: [] });
+  await inside('owner', PRICES);
+  await button(page, REVIEW).click();
+  await expect(sheet(page)).toContainText('كراجات حلب');
+  await expect(sheet(page)).toContainText('نُقل على الخريطة');
+  await expect(sheet(page).getByText(/قد ترفع سعر بعض البيوت/)).toBeVisible();
+  await expect(choiceNow(page)).toBeDisabled();
+  await sheet(page).getByRole('button', { name: ANNOUNCE, exact: true }).click();
+  await expect(sheet(page)).toHaveCount(0);
+  await expect(button(page, REVIEW)).toHaveCount(0);
+  await expect(before(page)).toContainText('كراجات حلب: نُقل على الخريطة');
+
+  await nawaina.query(`update landmarks set state = 'hidden' where id = $1`, [university.id]);
+  await field(page, FURTHER).fill('25');
+  await button(page, REVIEW).click();
+  await expect(sheet(page).getByText(/نقطة في الجدول لم تعد من أماكن حلب/)).toBeVisible();
+  await expect(sheet(page).getByText('نحسب ماذا يتغيّر…')).toHaveCount(0);
+});
 
 test('AC-11 a door too far away and a ninth one are refused with words, and what was done stays', async ({
   page,
@@ -433,7 +547,7 @@ test('AC-1 the page of a ride to Aleppo says what its price is made of', async (
   const how = page.getByRole('region', { name: 'السعر وكيف حُسب' });
   await expect(how).toContainText('سعر أقرب نقطة، كراجات حلب');
   await expect(how).toContainText('900');
-  await expect(how).toContainText(/أبعد 3(\.1)? كم/);
+  await expect(how).toContainText('أبعد 3.1 كم، 30 للكيلومتر، مقرّبًا إلى أقرب 10');
   await expect(how).toContainText('+90');
   await expect(how).toContainText('990');
   await expect(how).toContainText('بأسعار حلب المُعلنة');

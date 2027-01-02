@@ -86,7 +86,8 @@ class _Ask extends _Page {
 }
 
 class _Nobody extends _Page {
-  const _Nobody() : super('nobody');
+  const _Nobody(this.price) : super('nobody');
+  final int? price;
 }
 
 class _Before extends _Page {
@@ -321,7 +322,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         // The last one went while the price was read.
         final sent = _session.takeRefusal();
         if (!_hasWay) _draft = _draftOf(_session.refused!);
-        if (sent != null) _nobodyNear();
+        if (sent != null) {
+          final OrderDraft(:from, :to, :type) = _draft!;
+          _nobodyNear(_session.offerFor(from, to, type)?.price);
+        }
       } else if (!_hasOrder) {
         // The page of the price was left when nobody answered. Now it has to say why.
         _draft = _draftOf(_session.refused!);
@@ -335,8 +339,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (_showsHelp && !_session.alarm.isOpen && !_session.alarm.isClosed) _showsHelp = false;
     // Suspended while they looked for a way: nothing of it can be ordered.
     if (_session.kept.isSuspended &&
-        _stack.any((page) => page is _Order || page is _Search || page is _Ask || page is _Nobody))
+        _stack.any((page) => page is _Order || page is _Search || page is _Ask || page is _Nobody)) {
       _toFirst();
+    }
     _tellPerson(_session.kept.about);
     _followPhone();
     _followConsent();
@@ -440,10 +445,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   bool _asksFirst(OrderDraft draft) =>
       _session.isInAleppo(draft.from.spot) && !_session.isInAleppo(draft.to.spot);
 
-  void _nobodyNear() {
+  void _nobodyNear(int? price) {
     _stack
       ..removeWhere((page) => page is _Order || page is _Ask || page is _Nobody)
-      ..add(const _Nobody());
+      ..add(_Nobody(price));
   }
 
   void _tellPerson(AboutMe? me) {
@@ -936,14 +941,21 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       session: _session,
       draft: _draft!,
       isFinding: _isFromPhone && _session.isLooking && _session.isPlaceOld,
-      onYes: () => _instead(const _Order()),
-      onNo: () => setState(_nobodyNear),
+      // The page that leaves still hears its answer. Whoever went back is not called again.
+      onYes: () {
+        if (_stack.lastOrNull is _Ask) _instead(const _Order());
+      },
+      onNo: (price) {
+        if (_stack.lastOrNull is _Ask) setState(() => _nobodyNear(price));
+      },
       onBack: _back,
     ),
-    _Nobody() => NobodyNearPage(
+    _Nobody(:final price) => NobodyNearPage(
       session: _session,
       type: _draft!.type,
+      price: price,
       onAgain: () => setState(() => _showOrder(_draft!)),
+      onOther: (type) => setState(() => _showOrder(_draft!.but(type: type))),
       onBack: _back,
     ),
     _Before(:final ride) => RideOfBefore(

@@ -172,7 +172,7 @@ type AgentMoney = { ownShare?: number | null; staffId?: string | null };
 type LoggedPlace = { name: string; longitude: number; latitude: number };
 type LoggedDoor = LoggedPlace & { isHidden: boolean };
 export type LoggedAleppo = {
-  points: { name: string; taxi: number; private: number }[];
+  points: (LoggedPlace & { landmarkId: string; taxi: number; private: number })[];
   furtherKm: number;
   penalty: number;
 };

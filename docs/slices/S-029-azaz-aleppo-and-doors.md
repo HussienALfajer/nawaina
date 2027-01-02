@@ -1,6 +1,6 @@
 # S-029: One published price to Aleppo and back, and the right door
 
-- **Status:** building
+- **Status:** merged
 - **Milestone:** M1.5
 - **Features:** F005, F080
 - **Rules:** RIDE-2, RIDE-3, RIDE-7, RIDE-12, RIDE-37, RIDE-43, RIDE-44, MON-3, MON-5, INV-2, INV-8, INV-9
@@ -14,18 +14,18 @@ Khaled reads one price to his brother's door in Aleppo and the same one for the 
 
 ## Acceptance criteria
 
-- [ ] AC-1: Given the starting table, a taxi from any door in the area of Azaz to «كراجات حلب» costs 900, and the same from there to any door in Azaz. A door whose road from the middle of Azaz is 3 km longer than the one to the point costs 990, and the page says both parts; a door that lies before the point costs 900.
-- [ ] AC-2: Given a door between two points, the nearest one by road counts. A landmark that is itself a point costs its own price, also after the owner moved it. The same door always gets the same price, in both directions.
-- [ ] AC-3: Given a table with a higher price or with a point less, it cannot start at once; a ride ordered before keeps its price; the log holds old and new. The example on the page and the price in the app are the same number.
-- [ ] AC-4: Given a ride inside Aleppo, from Aleppo to a place outside Azaz, or no table, the app says what we do sell and the server refuses it.
-- [ ] AC-5: Given a pickup in Aleppo and no free captain within 6 km, the customer reads it with the price, nothing is sent, and an order from outside the page is refused. Given one with this type of car, the answer is yes, without who, where or how far. More than six questions in a minute are refused.
-- [ ] AC-6: Given an offer on this road, in either direction, the captain has 30 seconds, and the search ends after 180. A captain 6.1 km away gets none.
-- [ ] AC-7: Given a customer who gets out after a third of the road of 900, the price is 300; after 200 metres it is the minimum of the tariff; it is never above 900. Without internet the captain's phone shows the same.
-- [ ] AC-8: Given a running ride to Aleppo, another door in Aleppo gets a price and waits for the yes of the customer; it is never below the part already driven. On the way back another door in Azaz costs the same. A destination of another kind is refused with words.
-- [ ] AC-9: Given a late cancellation on this road, the penalty is 200, and every text says so.
-- [ ] AC-10: Given a hospital with three doors, whoever chooses it is asked which one, as pickup too. Two doors cost the same. Arrival counts at the door, the directions lead there, and customer, captain, family page and receipt name it.
-- [ ] AC-11: Given a place or door that the owner moves or hides, a ride that was ordered keeps the old one, the next quote uses the new one, and the log holds both. A door 501 m from its place and a ninth one are refused.
-- [ ] AC-12: Every screen of the drawing for this, by day and night, on a small phone with the largest text, without internet too.
+- [x] AC-1: Given the starting table, a taxi from any door in the area of Azaz to «كراجات حلب» costs 900, and the same from there to any door in Azaz. A door whose road from the middle of Azaz is 3 km longer than the one to the point costs 990, and the page says both parts; a door that lies before the point costs 900. *(`price.test.ts`, `aleppo_customer_test.dart`, `aleppo.spec.ts`; in the running app on the real map 890 both ways after the table was changed to it)*
+- [x] AC-2: Given a door between two points, the nearest one by road counts. A landmark that is itself a point costs its own price, also after the owner moved it. The same door always gets the same price, in both directions. *(`price.test.ts`, `table.test.ts`)*
+- [x] AC-3: Given a table with a higher price or with a point less, it cannot start at once; a ride ordered before keeps its price; the log holds old and new. The example on the page and the price in the app are the same number. *(`table.test.ts`, `aleppo.spec.ts`, and by hand in the panel: 885 refused with words, three presses on a slow answer announced once)*
+- [x] AC-4: Given a ride inside Aleppo, from Aleppo to a place outside Azaz, or no table, the app says what we do sell and the server refuses it. *(`price.test.ts`, `closed.test.ts`, `aleppo_customer_test.dart`)*
+- [x] AC-5: Given a pickup in Aleppo and no free captain within 6 km, the customer reads it with the price, nothing is sent, and an order from outside the page is refused. Given one with this type of car, the answer is yes, without who, where or how far. More than six questions in a minute are refused. *(`near.test.ts`, `aleppo_customer_test.dart`)*
+- [x] AC-6: Given an offer on this road, in either direction, the captain has 30 seconds, and the search ends after 180. A captain 6.1 km away gets none. *(`near.test.ts`, `aleppo_captain_test.dart`, `settings.test.ts`)*
+- [x] AC-7: Given a customer who gets out after a third of the road of 900, the price is 300; after 200 metres it is the minimum of the tariff; it is never above 900. Without internet the captain's phone shows the same. *(`rides.test.ts`, `aleppo_captain_test.dart`; the phone rounds by itself without internet, and what is paid is the amount that it showed)*
+- [x] AC-8: Given a running ride to Aleppo, another door in Aleppo gets a price and waits for the yes of the customer; it is never below the part already driven. On the way back another door in Azaz costs the same. A destination of another kind is refused with words. *(`rides.test.ts`, `aleppo_customer_test.dart`)*
+- [x] AC-9: Given a late cancellation on this road, the penalty is 200, and every text says so. *(`rides.test.ts`: price, ride and debt say 200; the rules in `aleppo_customer_test.dart`. The sheet of cancelling and the last page show the amount of the server, which the tests of S-028 prove)*
+- [x] AC-10: Given a hospital with three doors, whoever chooses it is asked which one, as pickup too. Two doors cost the same. Arrival counts at the door, the directions lead there, and customer, captain, family page and receipt name it. *(`doors.test.ts`, both files of the apps, `family.spec.ts`)*
+- [x] AC-11: Given a place or door that the owner moves or hides, a ride that was ordered keeps the old one, the next quote uses the new one, and the log holds both. A door 501 m from its place and a ninth one are refused. *(`doors.test.ts`, `aleppo.spec.ts`, two people at one place included)*
+- [x] AC-12: Every screen of the drawing for this, by day and night, on a small phone with the largest text, without internet too. *(four looks in both files of the apps, PC and phone, day and night in the panel; on a real phone it waits for the walk of S-030)*
 
 ## Merged tests that change
 
@@ -61,14 +61,14 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 
 **Order.** Map extract, acceptance tests, migration, server, generated clients, customer app, captain app, panel, family page, invented data.
 
-**Undo.** Without a table or without «حدود حلب» the apps offer no ride to Aleppo, so the owner can close it in a minute. The migration can stay when the code goes back: every new column is empty or has the value of today.
+**Undo.** Without a table or without «حدود حلب» the apps offer no ride to Aleppo, so nothing of it exists until the owner announces both. Afterwards a table cannot be taken back and a changed border waits for midnight; what stops this road at once is «أوقف الطلبات», which stops Azaz too. The migration can stay when the code goes back only until the first ride on this road: the code of before reads the tariff of every ride. After that, go forward with a repair.
 
 ### What was learned
 
 - Acceptance tests first: `c103ae9` (server), `406afb5` (both apps), `a277d54` (panel). Corrected since, each because the test was wrong and not the criterion:
   - server: the place of the emergency door, which lay 30 m beside its street; the shape of the answer of the family page; the status of the log; a check of the price that the trigger of today had to let through first; two times that a table compares to the second.
-  - apps: rows that stand below the edge are scrolled to, the number of quotes after a change, the letters typed into the search, the words of the page without internet, and AC-12 in four looks instead of two.
-  - panel: the page of a ride says «سعر أقرب نقطة، كراجات حلب», because the panel does not know the direction; the road is 3.1 km further and not 3; the history is counted by its versions and not by the changes inside them; the log shows the same lines of the test before.
+  - apps: rows that stand below the edge are scrolled to, the number of quotes after a change, the letters typed into the search, the words of the page without internet, the sentence about one minute, and AC-12 in four looks instead of two.
+  - panel: the page of a ride says «سعر أقرب نقطة، كراجات حلب», because the panel does not know the direction; the road is 3.1 km further and not 3; the history is counted by its versions and not by the changes inside them; each size has a place with a name of its own, because the log keeps the lines of the test before.
 - `apps/server/test/rides.test.ts`, the invented people of `pnpm play`: one border more. It is no acceptance test.
 - Approved by the owner but not needed: the sentence in `customer_test.dart`. In its world Aleppo cannot be ordered, and then the app keeps «نوصل داخل أعزاز وقراها.».
 - **A live message on this road.** The way of 45 km is 32 KB before it is packed, and it is sent once. Fifteen minutes cost the customer 29 KB and the captain 11 KB, against a limit of 300 (S-013).
@@ -78,5 +78,25 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 ### Settled here, because the spec leaves it open
 
 - The panel: «احذف» stands in the row of a point, because AC-3 has a table with a point less and the drawing no button for it. The map of the example shows the points in Aleppo with their names, not the whole road: on 240 px the three points lay over each other. «متى تسري؟» uses the words of the tariff, so that both pages of prices ask the same way.
-- A new door stands beside its place until somebody presses the map. A door that was never saved can be taken away, one that customers saw can only be hidden.
+- A new door has no point until somebody shows one on the map, and until then nothing can be saved. A door that was never saved can be taken away, one that customers saw can only be hidden.
 - A point whose place was hidden keeps its price until the next table, and the page says that it has to go then.
+- On a low map the road lies down with the north on the right, as in the drawing. Upright, 46 km were a few pixels long.
+- `nearbyQuestionsPerDay`, 40, is proposed (P) and not on the page: six a minute alone do not end somebody who asks patiently.
+- Further metres are both measured on the map of today, the way to the point too. So a new map does not make a door dearer that lies beside its point.
+
+### Reviews
+
+Four read the change: `critic`, `spec-reviewer`, and a code review each for server with database and for apps with panel. The security review was part of the one for the server. Nobody found a way to a wrong price or past the check of the database. Repaired, each with a test where one can see it:
+
+- Whoever saved a door put the place back where it was on their page. The page sends only what this person changed, and `place` may be left out.
+- An answer that came while the page of the question left broke the app. The test fails without the repair.
+- The price page named a door that the owner had hidden meanwhile, while the order went to the main entrance. It names what the price is for, and says so.
+- The list of places was not asked for again after a start without internet; an order after too many questions read like an unknown error; «لا سيارة قربك» did not say that only one type was asked for.
+- A point that was moved could not be announced again, and the log did not name it. A repeated approval whose answer was lost could be refused. The sheet could say «نحسب…» for ever.
+- A door whose answer was lost and that was moved then could not be saved; a door could not be moved with the keyboard.
+- With the largest text «اسحب لتطلب» stood alone. The amount stands above it now, on every road.
+
+Left as it is, with the reason:
+
+- «إن لم تكن متأكدًا، اختر هذا» goes with the first door that is not hidden: that is the rule, and the panel says which door it is.
+- A place or a door more than 200 m from every road is saved without a warning: [backlog](../backlog.md).

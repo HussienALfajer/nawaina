@@ -106,7 +106,11 @@ export const exampleOf = async (
   draft: Draft,
   furtherMetres: number,
 ) =>
-  body<{ rises: boolean; example: { pointPrice: number; furtherPrice: number; price: number } }>(
+  body<{
+    rises: boolean;
+    places: Point[];
+    example: { pointPrice: number; furtherPrice: number; price: number };
+  }>(
     await send(nawaina, 'POST', 'admin/prices/aleppo/preview', { cookie, body: { ...draft, furtherMetres } }),
   );
 
@@ -139,12 +143,12 @@ export const saveDoors = (
   nawaina: TestEnvironment,
   { cookie }: Staff,
   id: string,
-  { place, doors }: { place: Point; doors: DoorDraft[] },
+  { place, doors }: { place?: Point; doors: DoorDraft[] },
 ) =>
   send(nawaina, 'PUT', `admin/places/${id}/doors`, {
     cookie,
     body: {
-      place: { longitude: place.longitude, latitude: place.latitude },
+      ...(place && { place: { longitude: place.longitude, latitude: place.latitude } }),
       doors: doors.map(({ isHidden = false, longitude, latitude, id: doorId, name }) => ({
         ...(doorId ? { id: doorId } : { name }),
         ...{ longitude, latitude, isHidden },

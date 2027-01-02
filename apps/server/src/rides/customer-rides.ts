@@ -132,7 +132,7 @@ export class CustomerRides {
 
   /**
    * RIDE-43: whether a captain with this type of car is near in Aleppo. Yes or no and nothing else, and only so many
-   * times a minute, because otherwise somebody would find the captains by asking from many places.
+   * times a minute and a day, because otherwise somebody would find the captains by asking from many places.
    */
   async isCaptainNear(customerId: string, quoteId: string): Promise<boolean> {
     const quote = await readQuote(this.#database, quoteId, customerId);
@@ -144,7 +144,7 @@ export class CustomerRides {
       select count_a_near_question(${customerId}) as waits_until`.execute(this.#database);
     const waitsUntil = rows[0]?.waits_until;
     if (waitsUntil) {
-      throw new ProblemError(429, 'too_many_tries', 'Too many questions in a minute', {
+      throw new ProblemError(429, 'too_many_tries', 'Too many questions', {
         waitsUntil: waitsUntil.toISOString(),
       });
     }

@@ -255,19 +255,16 @@ function What({ line }: { line: Line }) {
       )}
       {aleppo && (
         <ul className="changes">
-          {aleppo
-            // A point that is gone is named once, without its two prices.
-            .filter(({ part, new: is }) => is !== null || part === 'taxi')
-            .map(({ point, part, old: was, new: is }) => (
-              <li key={`${point} ${part}`}>
-                <ChangeWords
-                  change={{
-                    ...(point !== null && { point: { id: point, name: point } }),
-                    ...{ part, old: was ?? undefined, now: is ?? undefined },
-                  }}
-                />
-              </li>
-            ))}
+          {aleppo.map(({ point, part, old: was, new: is }) => (
+            <li key={`${point} ${part}`}>
+              <ChangeWords
+                change={{
+                  ...(point !== null && { point: { id: point, name: point } }),
+                  ...{ part, old: was ?? undefined, now: is ?? undefined },
+                }}
+              />
+            </li>
+          ))}
         </ul>
       )}
       {terms && terms.length > 0 && (

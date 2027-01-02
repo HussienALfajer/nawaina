@@ -49,6 +49,11 @@ The one walk of M1.5 on the owner's phones (D-083). S-028 and S-029 add what onl
 - [ ] S-028: press «لم يأتِ، أذهب» after the free minutes, object on the customer's phone, and decide in the panel.
 - [ ] S-028: switch the internet of the customer's phone off while the captain waits: the sheet calls us and cancels nothing.
 - [ ] S-028: the same pages with the largest text of the phone, above all the captain's page of the code.
+- [ ] S-029: on the real map, the price page to «كراجات حلب» and the captain's offer: the whole road is seen, lying down with the north on the right, and the names of places stay upright (AC-12).
+- [ ] S-029: choose a door of the hospital by name, and as captain follow the directions to it: they end at that door (AC-10).
+- [ ] S-029: as captain start the navigation to Aleppo, then switch the internet off: the turns go on, and getting out on the way shows an amount (AC-7).
+- [ ] S-029: the offer to Aleppo counts 30 seconds and can be read in them (AC-6).
+- [ ] S-029: search, doors, price and «لا سيارة قربك» with the largest text of the phone (AC-12).
 
 ## Notes
 

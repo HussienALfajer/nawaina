@@ -106,6 +106,27 @@ test('AC-5 the seventh question in a minute is refused, also when all come at th
   expect(good(await isNear(nawaina, customer, quote.id))).toEqual({ isNear: true });
 });
 
+test('AC-5 over a day there is a limit too, however slowly somebody asks', async () => {
+  const { nawaina } = world;
+  const { customer } = await world.two();
+  const quote = await priceOf(nawaina, customer, { from: GARAGE, to: HERE });
+  good(await isNear(nawaina, customer, quote.id));
+  // One every half an hour, the first of them 19 and a half hours ago.
+  await nawaina.query(
+    `insert into near_questions (customer_id, asked_at)
+     select customer_id, asked_at - interval '30 minutes' * step
+     from near_questions, generate_series(1, 39) as step where customer_id = (
+       select customer_id from ride_quotes where id = $1)`,
+    [quote.id],
+  );
+  const refused = await isNear(nawaina, customer, quote.id);
+  expect(refused.status).toBe(429);
+  const waits = Date.parse(String(refused.body.waitsUntil)) - Date.now();
+  expect(waits / 3_600_000).toBeCloseTo(4.5, 1);
+  await nawaina.query(`update near_questions set asked_at = asked_at - interval '5 hours'`);
+  good(await isNear(nawaina, customer, quote.id));
+});
+
 test('AC-5 orders that find nobody count too, so nobody asks with them', async () => {
   const { nawaina } = world;
   const customer = await newCustomer(nawaina);

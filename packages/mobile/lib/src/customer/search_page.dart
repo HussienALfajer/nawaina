@@ -94,13 +94,16 @@ class _SearchPageState extends State<SearchPage> {
     final session = widget.session;
     final near = widget.from?.spot ?? session.here;
     final hasTyped = plainWord(_typed.text).isNotEmpty;
-    final isFirst = !hasTyped && _kind == null;
     // From Aleppo they go to Azaz, and not to somewhere else in Aleppo.
-    final road = session.isInAleppo(near) ? null : session.road;
-    final found = _kind == _aleppo
+    final isBack = session.isInAleppo(near);
+    final road = isBack ? null : session.road;
+    // The road closed, or the phone found itself in Aleppo: its choice is no longer there.
+    final kind = _kind == _aleppo && road == null ? null : _kind;
+    final isFirst = !hasTyped && kind == null;
+    final found = kind == _aleppo
         ? const <Landmark>[]
-        : session.places.find(_typed.text, from: near, types: _kind == null ? null : _typesOf(_kind!));
-    final there = road == null || _kind != null && _kind != _aleppo
+        : session.places.find(_typed.text, from: near, types: kind == null ? null : _typesOf(kind));
+    final there = road == null || kind != null && kind != _aleppo
         ? const <({Place place, String? text, String? price})>[]
         : _inAleppo(texts, road, isWhole: !isFirst);
     final kinds =
@@ -167,7 +170,7 @@ class _SearchPageState extends State<SearchPage> {
                     liveRegion: true,
                     child: one(
                       SmallTitle(
-                        there.isNotEmpty
+                        there.isNotEmpty || isBack
                             ? texts.inAzaz
                             : isFirst
                             ? (near == null ? texts.cityPlaces : texts.nearestToYou)

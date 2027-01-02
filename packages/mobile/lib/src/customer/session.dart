@@ -366,7 +366,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   Future<void> _afterSilence() async {
     writing.goOn();
     await [_askHome(), _askAbout(), if (!hasRides) askRides()].wait;
-    if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
+    // Doors and places may have changed since this phone last heard. An unchanged list costs nothing.
+    if (!_isOver) await _askLandmarks();
   }
 
   Future<void> _askHome() async {
@@ -852,7 +853,11 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   Place chosenAt(Spot spot, String Function(String name) near) => switch (places.near(spot)) {
     (:final place, :final door?, isThere: _) => doorOf(place, door),
     (:final place, door: _, isThere: true) when doorsOf(place).isNotEmpty => Place.landmark(place),
-    _ => nameOf(spot, near),
+    _ => switch (nameOf(spot, near)) {
+      // No street has a name here. The captain and the receipt say at least in which city it is.
+      Place(name: null) when isInAleppo(spot) => Place(spot, _texts.placeInAleppo),
+      final place => place,
+    },
   };
 
   Place doorOf(Landmark place, LandmarkDoor door) =>

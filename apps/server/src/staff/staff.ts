@@ -14,6 +14,7 @@ import {
 import { ApiOperation, ApiQuery, ApiResponse } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { isMoved } from '../city/place.ts';
 import { Database } from '../database/database.ts';
 import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { Problem } from '../http/problem.ts';
@@ -178,7 +179,9 @@ const Named = z.object({ id: z.uuid(), name: z.string() });
 const AleppoChange = z
   .object({
     point: z.string().nullable().describe('Null for a kilometre and for the penalty.'),
-    part: z.enum(['taxi', 'private', 'furtherKm', 'penalty']),
+    part: z
+      .enum(['taxi', 'private', 'furtherKm', 'penalty', 'place'])
+      .describe('With `place` the point stands somewhere else now, and there are no amounts.'),
     old: z.int().nullable().describe('In minor units. Null for a point that is new.'),
     new: z.int().nullable().describe('Null for a point that is gone.'),
   })
@@ -398,9 +401,9 @@ function aleppoOf({ old, new: now }: Row): z.infer<typeof AleppoChange>[] {
       string,
       { point: string | null; part: 'taxi' | 'private' | 'furtherKm' | 'penalty'; amount: number }
     >([
-      ...(table?.points ?? []).flatMap(({ name, taxi, private: own }) => [
-        [`${name} taxi`, { point: name, part: 'taxi', amount: taxi }] as const,
-        [`${name} private`, { point: name, part: 'private', amount: own }] as const,
+      ...(table?.points ?? []).flatMap(({ landmarkId, name, taxi, private: own }) => [
+        [`${landmarkId} taxi`, { point: name, part: 'taxi', amount: taxi }] as const,
+        [`${landmarkId} private`, { point: name, part: 'private', amount: own }] as const,
       ]),
       ...(table
         ? ([
@@ -411,13 +414,19 @@ function aleppoOf({ old, new: now }: Row): z.infer<typeof AleppoChange>[] {
     ]);
   const [before, after] = [old, now] as { table: LoggedAleppo | null }[];
   const [was, is] = [amountsOf(before?.table ?? null), amountsOf(after?.table ?? null)];
-  return [...new Set([...is.keys(), ...was.keys()])].flatMap((key) => {
+  const moved = (after?.table?.points ?? []).filter((point) => {
+    const old = before?.table?.points.find(({ landmarkId }) => landmarkId === point.landmarkId);
+    return old && isMoved(old, point);
+  });
+  const places = moved.map(({ name }) => ({ point: name, part: 'place' as const, old: null, new: null }));
+  const amounts = [...new Set([...is.keys(), ...was.keys()])].flatMap((key) => {
     const [one, other] = [was.get(key), is.get(key)];
     const { point = null, part = 'taxi' } = other ?? one ?? {};
     return one?.amount === other?.amount
       ? []
       : [{ point, part, old: one?.amount ?? null, new: other?.amount ?? null }];
   });
+  return [...places, ...amounts];
 }
 /** Of approved prices and borders: from when they count, and which border it is. */
 function valuesOf(value: unknown): { startsAt?: string; area?: string } {

@@ -118,11 +118,15 @@ class World with SafetyWorld {
     ...more,
   });
 
+  /// An answer that waits until the test lets it go.
+  final held = <String, Completer<void>>{};
+
   Future<http.Response> _answer(http.Request request) async {
     if (isCut) throw const SocketException('cut');
     requests.add(request);
     final name = _nameOf(request);
     final answer = _of(name, request);
+    await held[name]?.future;
     if (slow[name] case final long?) await Future<void>.delayed(long);
     if (losesAnswerTo == name) {
       losesAnswerTo = null;
@@ -296,8 +300,7 @@ class World with SafetyWorld {
       {'state': 'searching', 'at': _now},
     ],
     ...{'endedBy': null, 'stop': null, 'receipt': null, 'now': _now, 'quoteId': quote['id']},
-    for (final part in const ['way', 'terms'])
-      part: ?quote[part],
+    for (final part in const ['way', 'terms']) part: ?quote[part],
     'searchEndsAt': clock()
         .add(Duration(seconds: (quote['way'] ?? 'azaz') == 'azaz' ? 90 : 180))
         .toUtc()

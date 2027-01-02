@@ -19,6 +19,7 @@ import {
   PRICES,
   priceOf,
   saveDoors,
+  savedDoors,
   tablesAt,
 } from '@nawaina/test-environment/aleppo';
 import { approveArea, nextInSyria, SERVICE_AREA } from '@nawaina/test-environment/city';
@@ -154,6 +155,51 @@ test('AC-3 one press that arrives three times announces one table', async () => 
   const answers = await Promise.all([1, 2, 3].map(() => announce(nawaina, owner, draft, 'now', key)));
   expect(answers.map(({ status }) => status)).toEqual([201, 201, 201]);
   expect((await tablesAt(nawaina, owner)).history).toHaveLength(before + 1);
+});
+
+test('AC-3 a press whose answer was lost gets it again, also when a point is no longer a place to choose', async () => {
+  const { nawaina, owner, aleppo } = world;
+  const key = randomUUID();
+  const first = await announce(nawaina, owner, draft, 'now', key);
+  const said = (await first.json()) as { table: { id: string } };
+  const show = (state: string) =>
+    nawaina.query('update landmarks set state = $2 where id = $1', [aleppo.garage.id, state]);
+  await show('hidden');
+  try {
+    const again = await announce(nawaina, owner, draft, 'now', key);
+    expect(again.status).toBe(201);
+    expect(((await again.json()) as typeof said).table.id).toBe(said.table.id);
+  } finally {
+    await show('shown');
+  }
+});
+
+test('AC-3 a point that was only moved is told before it is announced, and the log names it', async () => {
+  const { nawaina, owner, aleppo } = world;
+  await savedDoors(nawaina, owner, aleppo.garage.id, { place: HOUSE_FURTHER, doors: [] });
+  try {
+    const example = await exampleOf(nawaina, owner, draft, 0);
+    expect(example.rises).toBe(true);
+    expect(example.places[0]?.latitude).toBeCloseTo(HOUSE_FURTHER.latitude, 5);
+    await announced(nawaina, owner, draft, 'midnight');
+    const [line] = await logged();
+    expect(line?.aleppo).toEqual([{ point: 'كراجات حلب', part: 'place', old: null, new: null }]);
+  } finally {
+    await savedDoors(nawaina, owner, aleppo.garage.id, { place: GARAGE, doors: [] });
+  }
+});
+
+test('AC-4 a place that an older «حدود حلب» counted to Aleppo comes back with the service area', async () => {
+  const { nawaina, owner } = world;
+  const mosque = await addPlace(nawaina, owner, 'مسجد بين المدينتين', at(37.0461, 36.5861), 'mosque');
+  await nawaina.query(`update landmarks set city = 'aleppo' where id = $1`, [mosque.id]);
+  expect((await approveArea(nawaina, owner, 'serviceArea', SERVICE_AREA, 'midnight')).status).toBe(201);
+  const [its] = await nawaina.query<{ city: string }>('select city from landmarks where id = $1', [
+    mosque.id,
+  ]);
+  expect(its?.city).toBe('azaz');
+  await nawaina.query(`begin; set local session_replication_role = replica;
+    delete from city_areas where starts_at > clock_timestamp(); commit;`);
 });
 
 test('AC-3 wrong amounts, no point at all and a place of Azaz are refused, and only the owner changes prices', async () => {

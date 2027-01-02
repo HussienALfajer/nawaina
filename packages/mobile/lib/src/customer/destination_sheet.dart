@@ -177,9 +177,13 @@ class _DestinationState extends State<_Destination> {
     final failure = _failure;
     return [
       Text(
-        texts.toPlace(placeText(texts, to)),
+        texts.toPlace(placeText(texts, pricedPlace(to, offer?.to))),
         style: LookType.cardTitle.copyWith(color: coloursOf(context).ink),
       ),
+      if (isOtherDoor(to, offer?.to))
+        LineComes(
+          child: Notice(kind: NoticeKind.warning, text: texts.doorGone(offer!.to.name!)),
+        ),
       if (failure != null)
         LineComes(
           child: Notice(

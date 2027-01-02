@@ -6,6 +6,8 @@ class LoggedAleppoChange {
   const LoggedAleppoChange({
     /// Null for a kilometre and for the penalty.
     required this.point,
+
+    /// With `place` the point stands somewhere else now, and there are no amounts.
     required this.part,
 
     /// In minor units. Null for a point that is new.
@@ -41,6 +43,7 @@ class LoggedAleppoChange {
   /// Null for a kilometre and for the penalty.
   final String? point;
 
+  /// With `place` the point stands somewhere else now, and there are no amounts.
   final LoggedAleppoChangePart part;
 
   /// In minor units. Null for a point that is new.

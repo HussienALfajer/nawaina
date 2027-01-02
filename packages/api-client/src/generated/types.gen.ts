@@ -356,7 +356,10 @@ export type LoggedAleppoChange = {
      * Null for a kilometre and for the penalty.
      */
     point: string | null;
-    part: 'taxi' | 'private' | 'furtherKm' | 'penalty';
+    /**
+     * With `place` the point stands somewhere else now, and there are no amounts.
+     */
+    part: 'taxi' | 'private' | 'furtherKm' | 'penalty' | 'place';
     /**
      * In minor units. Null for a point that is new.
      */
@@ -970,6 +973,10 @@ export type AleppoPreview = {
         new: number;
     }>;
     /**
+     * Where each point stands on the map now, in the same order. The next table measures from there.
+     */
+    places: Array<CityPlace>;
+    /**
      * Worked out as for a customer.
      */
     example: {
@@ -1024,10 +1031,10 @@ export type ApprovedAleppoTable = {
 };
 
 /**
- * The first door that is not hidden is the main entrance. A door that is left out stays as it is.
+ * The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it.
  */
 export type PlaceAndDoors = {
-    place: CityPlace;
+    place?: CityPlace;
     doors: Array<DoorAnswer>;
 };
 

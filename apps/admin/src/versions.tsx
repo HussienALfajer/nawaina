@@ -85,6 +85,7 @@ type History<One extends Version> = {
   versions: One[];
   what: (version: One, at: number) => ReactNode;
   title?: TextId;
+  none?: TextId;
 };
 
 /** Without it nothing can be approved, so it can be asked for again. */
@@ -98,14 +99,19 @@ export const NotWorkedOut = ({ failure, onRetry }: { failure: Failure; onRetry: 
 );
 
 /** Who approved what and when. Nobody can change it, so nothing here can be pressed. */
-export const History = <One extends Version>({ versions, what, title = 'history' }: History<One>) => (
+export const History = <One extends Version>({
+  versions,
+  what,
+  title = 'history',
+  none = 'noHistory',
+}: History<One>) => (
   <section className="card roomy">
     <h2>
       <Text id={title} />
     </h2>
     {versions.length === 0 ? (
       <p className="quiet">
-        <Text id="noHistory" />
+        <Text id={none} />
       </p>
     ) : (
       <ul className="history" aria-label={textOf(title)}>

@@ -4,7 +4,8 @@ enum LoggedAleppoChangePartValue {
   taxi("taxi"),
   private("private"),
   furtherKm("furtherKm"),
-  penalty("penalty");
+  penalty("penalty"),
+  place("place");
 
   const LoggedAleppoChangePartValue(this.value);
   final String value;
@@ -23,6 +24,9 @@ sealed class LoggedAleppoChangePart {
   );
   static const penalty = LoggedAleppoChangePartKnown(
     LoggedAleppoChangePartValue.penalty,
+  );
+  static const place = LoggedAleppoChangePartKnown(
+    LoggedAleppoChangePartValue.place,
   );
   factory LoggedAleppoChangePart.fromJson(Object? json) {
     if (!(json is String)) {

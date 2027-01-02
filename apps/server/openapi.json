@@ -14244,8 +14244,10 @@
               "taxi",
               "private",
               "furtherKm",
-              "penalty"
-            ]
+              "penalty",
+              "place"
+            ],
+            "description": "With `place` the point stands somewhere else now, and there are no amounts."
           },
           "old": {
             "nullable": true,
@@ -16048,6 +16050,13 @@
             },
             "description": "By more than `priceWarningPercent`."
           },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "Where each point stands on the map now, in the same order. The next table measures from there."
+          },
           "example": {
             "type": "object",
             "properties": {
@@ -16101,6 +16110,7 @@
         "required": [
           "rises",
           "largeChanges",
+          "places",
           "example",
           "starts"
         ]
@@ -16174,7 +16184,11 @@
         "type": "object",
         "properties": {
           "place": {
-            "$ref": "#/components/schemas/CityPlace"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
           },
           "doors": {
             "maxItems": 40,
@@ -16185,10 +16199,9 @@
           }
         },
         "required": [
-          "place",
           "doors"
         ],
-        "description": "The first door that is not hidden is the main entrance. A door that is left out stays as it is."
+        "description": "The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it."
       },
       "DoorAnswer": {
         "anyOf": [

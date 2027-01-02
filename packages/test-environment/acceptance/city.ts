@@ -81,7 +81,7 @@ export async function emptyCity(nawaina: TestEnvironment): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       await nawaina.query(`set session_replication_role = replica;
-        truncate tariffs, tariff_periods, tariff_rates, city_areas, landmarks cascade`);
+        truncate tariffs, tariff_periods, tariff_rates, city_areas, landmarks, aleppo_tables cascade`);
       return;
     } catch (error) {
       // The last page of the test before may still be reading, and PostgreSQL then ends one of the two.

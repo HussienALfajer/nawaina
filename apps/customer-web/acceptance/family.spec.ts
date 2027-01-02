@@ -1,4 +1,5 @@
 // S-023, AC-1 to AC-3, AC-15 and AC-16: what the family sees when they open the link, in a browser without the app.
+import { addPlace, chosen, savedDoors } from '@nawaina/test-environment/aleppo';
 import { ask } from '@nawaina/test-environment/phones';
 import {
   accept,
@@ -98,6 +99,33 @@ test('AC-1 opens without an account and shows who, which car, where to and the m
   expect(asked.filter((url) => !url.startsWith(nawaina.webUrl) && /^https?:/.test(url))).toEqual([]);
   expect(await page.locator('meta[name=robots]').getAttribute('content')).toContain('noindex');
   // Nothing is wider than the phone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+// S-029, AC-10.
+test('the family reads the door that the customer chose, and the pin stands there', async ({
+  page,
+  nawaina,
+  world: { customer, captain, owner },
+  link,
+}) => {
+  const place = { longitude: 37.0505, latitude: 36.584 };
+  const { id } = await addPlace(nawaina, owner, 'مستشفى الحكمة', place, 'hospital');
+  const hospital = await savedDoors(nawaina, owner, id, {
+    place,
+    doors: [{ name: 'باب الإسعاف', longitude: 37.0512, latitude: 36.5843 }],
+  });
+  const ride = await rideIn(
+    nawaina,
+    'in_progress',
+    { customer, captain },
+    {
+      to: chosen(hospital, hospital.doors[0]),
+    },
+  );
+  await page.goto(await link(ride.id));
+  await says(page, 'باب الإسعاف، مستشفى الحكمة');
+  await isOnTheMap(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 

@@ -6,6 +6,9 @@ class CitySettingsChangeNumbers {
     this.offerSeconds,
     this.searchSeconds,
     this.pickupMaxMetres,
+    this.aleppoPickupMaxMetres,
+    this.aleppoOfferSeconds,
+    this.aleppoSearchSeconds,
     this.noShowMinutes,
     this.startCodeTries,
     this.signInCodeMinutes,
@@ -32,6 +35,15 @@ class CitySettingsChangeNumbers {
             : null,
         pickupMaxMetres: json.containsKey("pickupMaxMetres")
             ? _readJsonInteger(json["pickupMaxMetres"])
+            : null,
+        aleppoPickupMaxMetres: json.containsKey("aleppoPickupMaxMetres")
+            ? _readJsonInteger(json["aleppoPickupMaxMetres"])
+            : null,
+        aleppoOfferSeconds: json.containsKey("aleppoOfferSeconds")
+            ? _readJsonInteger(json["aleppoOfferSeconds"])
+            : null,
+        aleppoSearchSeconds: json.containsKey("aleppoSearchSeconds")
+            ? _readJsonInteger(json["aleppoSearchSeconds"])
             : null,
         noShowMinutes: json.containsKey("noShowMinutes")
             ? _readJsonInteger(json["noShowMinutes"])
@@ -77,6 +89,12 @@ class CitySettingsChangeNumbers {
 
   final int? pickupMaxMetres;
 
+  final int? aleppoPickupMaxMetres;
+
+  final int? aleppoOfferSeconds;
+
+  final int? aleppoSearchSeconds;
+
   final int? noShowMinutes;
 
   final int? startCodeTries;
@@ -102,6 +120,9 @@ class CitySettingsChangeNumbers {
     "offerSeconds",
     "searchSeconds",
     "pickupMaxMetres",
+    "aleppoPickupMaxMetres",
+    "aleppoOfferSeconds",
+    "aleppoSearchSeconds",
     "noShowMinutes",
     "startCodeTries",
     "signInCodeMinutes",
@@ -124,6 +145,12 @@ class CitySettingsChangeNumbers {
     if (this.offerSeconds != null) "offerSeconds": this.offerSeconds,
     if (this.searchSeconds != null) "searchSeconds": this.searchSeconds,
     if (this.pickupMaxMetres != null) "pickupMaxMetres": this.pickupMaxMetres,
+    if (this.aleppoPickupMaxMetres != null)
+      "aleppoPickupMaxMetres": this.aleppoPickupMaxMetres,
+    if (this.aleppoOfferSeconds != null)
+      "aleppoOfferSeconds": this.aleppoOfferSeconds,
+    if (this.aleppoSearchSeconds != null)
+      "aleppoSearchSeconds": this.aleppoSearchSeconds,
     if (this.noShowMinutes != null) "noShowMinutes": this.noShowMinutes,
     if (this.startCodeTries != null) "startCodeTries": this.startCodeTries,
     if (this.signInCodeMinutes != null)

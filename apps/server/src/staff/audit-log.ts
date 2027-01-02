@@ -22,6 +22,17 @@ export type LogLine =
       new: LoggedLandmark;
     } & By)
   | ({ action: 'tariff_approved'; subject: string; new: { number: number; startsAt: string } } & By)
+  /** Both tables whole: who charged what, and since when. */
+  | ({
+      action: 'aleppo_approved';
+      subject: string;
+      old: { table: LoggedAleppo | null };
+      new: { number: number; startsAt: string; table: LoggedAleppo };
+    } & By)
+  /** The subject is the landmark, also for a door of it. */
+  | ({ action: 'landmark_moved'; subject: string; old: LoggedPlace; new: LoggedPlace } & By)
+  | ({ action: 'door_added'; subject: string; new: LoggedDoor } & By)
+  | ({ action: 'door_changed'; subject: string; old: LoggedDoor; new: LoggedDoor } & By)
   | ({ action: 'area_approved'; subject: string; new: { kind: string; startsAt: string } } & By)
   /** Which ride, whose and the ID of that person, never the number itself. */
   | ({ action: 'number_shown'; subject: string; new: { ride: string; whose: string; person: string } } & By)
@@ -157,10 +168,18 @@ export type AgentPart = 'phone' | 'shop' | 'address' | 'hours' | 'share' | 'offi
 /** What decides about money, before and after. A share of null is what everybody gets. */
 type AgentMoney = { ownShare?: number | null; staffId?: string | null };
 
+/** With the name, because the log is read long after a place was renamed. */
+type LoggedPlace = { name: string; longitude: number; latitude: number };
+type LoggedDoor = LoggedPlace & { isHidden: boolean };
+export type LoggedAleppo = {
+  points: { name: string; taxi: number; private: number }[];
+  furtherKm: number;
+  penalty: number;
+};
 type LoggedLandmark = { name: string; nicknames: string[]; type: string; state: string };
 
 const kindOf = (action: LogLine['action']) => {
-  if (/^(landmark|tariff|area)_/.test(action)) return 'city';
+  if (/^(landmark|door|tariff|area|aleppo)_/.test(action)) return 'city';
   if (action === 'setting_changed') return 'settings';
   if (/^(staff|permission|duty)_/.test(action)) return 'team';
   if (/^(agent|settlement|top_ups|terms|correction|report|payout)_/.test(action)) return 'money';

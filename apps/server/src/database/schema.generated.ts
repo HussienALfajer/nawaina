@@ -101,6 +101,28 @@ export interface Alarms {
   state: Generated<string>;
 }
 
+export interface AleppoPoints {
+  landmark_id: string;
+  metres: number;
+  name: string;
+  place: string;
+  position: number;
+  private: Int8;
+  table_id: string;
+  taxi: Int8;
+}
+
+export interface AleppoTables {
+  further_km: Int8;
+  id: Generated<string>;
+  made_by: string;
+  middle: string;
+  number: Generated<Int8>;
+  penalty: Int8;
+  saved_at: Generated<Timestamp>;
+  starts_at: Generated<Timestamp>;
+}
+
 export interface Appeals {
   answer: string | null;
   answered_at: Timestamp | null;
@@ -423,6 +445,15 @@ export interface DutyHours {
   weekday: number;
 }
 
+export interface LandmarkDoors {
+  id: Generated<string>;
+  is_hidden: Generated<boolean>;
+  landmark_id: string;
+  name: string;
+  number: Generated<Int8>;
+  place: string;
+}
+
 export interface Landmarks {
   city: Generated<string>;
   id: Generated<string>;
@@ -504,6 +535,11 @@ export interface Messages {
   text: string;
   writer: string;
   writer_id: string;
+}
+
+export interface NearQuestions {
+  asked_at: Generated<Timestamp>;
+  customer_id: string;
 }
 
 export interface NonPaymentReports {
@@ -700,39 +736,50 @@ export interface RidePrices {
 export interface RideQuotes {
   after_price_id: Int8 | null;
   after_start: boolean | null;
-  city_border_id: string;
+  aleppo_area_id: string | null;
+  city_border_id: string | null;
   created_at: Generated<Timestamp>;
   customer_id: string;
   declined_at: Timestamp | null;
   discount: Int8 | null;
   driven_inside: Generated<number>;
   driven_outside: Generated<number>;
+  driven_price: Int8 | null;
   driven_seconds: Generated<number>;
   ends_at: Timestamp;
   free_minutes: number | null;
+  from_aleppo: Generated<boolean>;
   from_name: string | null;
   from_place: string;
+  from_stop: string | null;
+  further_km: Int8 | null;
+  further_metres: number | null;
   id: Generated<string>;
-  km_inside: Int8;
-  km_outside: Int8;
+  kind: Generated<string>;
+  km_inside: Int8 | null;
+  km_outside: Int8 | null;
   line: string;
   metres_inside: number;
   metres_outside: number;
   minimum: Int8;
-  minute: Int8;
-  opening: Int8;
+  minute: Int8 | null;
+  opening: Int8 | null;
   owed: Int8 | null;
   penalty: Int8 | null;
-  period_id: string;
+  period_id: string | null;
+  point_position: number | null;
+  point_price: Int8 | null;
   price: Int8;
   price_along: Json;
   ride_id: string | null;
   seconds: number;
   service_area_id: string;
-  tariff_id: string;
+  table_id: string | null;
+  tariff_id: string | null;
   terms_id: Int8 | null;
   to_name: string | null;
   to_place: string;
+  to_stop: string | null;
   turns: Json;
   vehicle_type: string;
   waiting_minutes: number | null;
@@ -1042,6 +1089,8 @@ export interface DB {
   alarm_events: AlarmEvents;
   alarm_places: AlarmPlaces;
   alarms: Alarms;
+  aleppo_points: AleppoPoints;
+  aleppo_tables: AleppoTables;
   appeals: Appeals;
   applications: Applications;
   audit_log: AuditLog;
@@ -1066,6 +1115,7 @@ export interface DB {
   document_reminders: DocumentReminders;
   documents: Documents;
   duty_hours: DutyHours;
+  landmark_doors: LandmarkDoors;
   landmarks: Landmarks;
   ledger_accounts: LedgerAccounts;
   ledger_balances: LedgerBalances;
@@ -1074,6 +1124,7 @@ export interface DB {
   ledger_lines: LedgerLines;
   lost_items: LostItems;
   messages: Messages;
+  near_questions: NearQuestions;
   non_payment_reports: NonPaymentReports;
   order_allowances: OrderAllowances;
   passed_on: PassedOn;

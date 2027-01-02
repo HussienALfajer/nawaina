@@ -5,6 +5,7 @@ import 'city_area_draft_kind.dart';
 
 class CityAreaDraft {
   const CityAreaDraft({
+    /// aleppo is «حدود حلب»: as far as the published price goes
     required this.kind,
 
     /// The corners, one after the other, each once.
@@ -23,6 +24,7 @@ class CityAreaDraft {
     },
   );
 
+  /// aleppo is «حدود حلب»: as far as the published price goes
   final CityAreaDraftKind kind;
 
   /// The corners, one after the other, each once.

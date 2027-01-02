@@ -70,8 +70,8 @@ class NonPaymentDecisionObject2 implements NonPaymentDecision {
 sealed class NonPaymentDecision {
   factory NonPaymentDecision.fromJson(Object? json) {
     final matches = <String>[
-      if (_matches1(json)) "Object",
-      if (_matches3(json)) "Object2",
+      if (_matches13(json)) "Object",
+      if (_matches15(json)) "Object2",
     ];
     if (matches.length != 1) {
       throw FormatException(
@@ -88,27 +88,27 @@ sealed class NonPaymentDecision {
   Object? toJson();
 }
 
-bool _matches1(Object? value) =>
+bool _matches13(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("paidLess")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("paidLess") ||
-        _matches2(value["paidLess"])) &&
+        _matches14(value["paidLess"])) &&
     ((value is Map<String, Object?>));
-bool _matches2(Object? value) =>
+bool _matches14(Object? value) =>
     (const <Object?>[true].contains(value)) && ((value is bool));
-bool _matches3(Object? value) =>
+bool _matches15(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("paidLess")) &&
     (value is! Map<String, Object?> || value.containsKey("words")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("paidLess") ||
-        _matches4(value["paidLess"])) &&
+        _matches16(value["paidLess"])) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("words") ||
-        _matches5(value["words"])) &&
+        _matches17(value["words"])) &&
     ((value is Map<String, Object?>));
-bool _matches4(Object? value) =>
+bool _matches16(Object? value) =>
     (const <Object?>[false].contains(value)) && ((value is bool));
-bool _matches5(Object? value) =>
+bool _matches17(Object? value) =>
     (value is! String || (value.runes.length >= 1)) &&
     (value is! String || (value.runes.length <= 300)) &&
     (value is! String ||

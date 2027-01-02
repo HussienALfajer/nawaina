@@ -18,6 +18,7 @@ import 'ride_stop2.dart';
 import 'ride_terms2.dart';
 import 'ride_vehicle_type.dart';
 import 'ride_waiting2.dart';
+import 'ride_way.dart';
 
 class Ride {
   const Ride({
@@ -30,6 +31,9 @@ class Ride {
     required this.version,
     required this.state,
     required this.vehicleType,
+
+    /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+    this.way,
     required this.from,
     required this.to,
     required this.note,
@@ -139,6 +143,7 @@ class Ride {
       version: _readJsonInteger(json["version"]),
       state: RideState.fromJson(json["state"]),
       vehicleType: RideVehicleType.fromJson(json["vehicleType"]),
+      way: json.containsKey("way") ? RideWay.fromJson(json["way"]) : null,
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
@@ -259,6 +264,9 @@ class Ride {
 
   final RideVehicleType vehicleType;
 
+  /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+  final RideWay? way;
+
   final RidePlace from;
 
   final RidePlace to;
@@ -349,6 +357,7 @@ class Ride {
     "version",
     "state",
     "vehicleType",
+    "way",
     "from",
     "to",
     "note",
@@ -392,6 +401,7 @@ class Ride {
     "version": this.version,
     "state": this.state.toJson(),
     "vehicleType": this.vehicleType.toJson(),
+    if (this.way != null) "way": this.way?.toJson(),
     "from": this.from.toJson(),
     "to": this.to.toJson(),
     "note": this.note,

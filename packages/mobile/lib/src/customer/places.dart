@@ -7,7 +7,7 @@ import 'map_scene.dart';
 
 /// Somewhere a car can stop: a point, and what people call it.
 class Place {
-  const Place(this.spot, this.name, {this.type = 'unknown'});
+  const Place(this.spot, this.name, {this.type = 'unknown', this.landmarkId, this.doorId});
 
   Place.of(RidePlace place, {String? type})
     : this(
@@ -21,6 +21,17 @@ class Place {
         (longitude: place.longitude.toDouble(), latitude: place.latitude.toDouble()),
         place.name,
         type: place.type,
+        landmarkId: place.id,
+      );
+
+  /// The captain stops at the door. The price is measured to the place (RIDE-44).
+  Place.door(Landmark place, LandmarkDoor door, String name)
+    : this(
+        (longitude: door.longitude.toDouble(), latitude: door.latitude.toDouble()),
+        name,
+        type: place.type,
+        landmarkId: place.id,
+        doorId: door.id,
       );
 
   factory Place.fromJson(Map<String, dynamic> json) => Place(
@@ -37,12 +48,18 @@ class Place {
   /// The type of a landmark, for its icon.
   final String type;
 
-  NamedPlace toBody() {
+  /// Which place of our list it is, and which of its doors. Null for a point of the map.
+  final String? landmarkId;
+  final String? doorId;
+
+  ChosenPlace toBody() {
     final written = writtenWords(name ?? '', 80);
-    return NamedPlace(
+    return ChosenPlace(
       longitude: spot.longitude,
       latitude: spot.latitude,
       name: written.isEmpty ? null : written,
+      landmarkId: landmarkId,
+      doorId: doorId,
     );
   }
 

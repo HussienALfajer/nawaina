@@ -18,6 +18,7 @@ import 'ride_stop2.dart';
 import 'ride_terms2.dart';
 import 'ride_vehicle_type.dart';
 import 'ride_waiting2.dart';
+import 'ride_way.dart';
 
 /// The present one, or the last one for ten minutes after its end.
 class CurrentRideRide {
@@ -31,6 +32,9 @@ class CurrentRideRide {
     required this.version,
     required this.state,
     required this.vehicleType,
+
+    /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+    this.way,
     required this.from,
     required this.to,
     required this.note,
@@ -140,6 +144,7 @@ class CurrentRideRide {
       version: _readJsonInteger(json["version"]),
       state: RideState.fromJson(json["state"]),
       vehicleType: RideVehicleType.fromJson(json["vehicleType"]),
+      way: json.containsKey("way") ? RideWay.fromJson(json["way"]) : null,
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
@@ -260,6 +265,9 @@ class CurrentRideRide {
 
   final RideVehicleType vehicleType;
 
+  /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+  final RideWay? way;
+
   final RidePlace from;
 
   final RidePlace to;
@@ -350,6 +358,7 @@ class CurrentRideRide {
     "version",
     "state",
     "vehicleType",
+    "way",
     "from",
     "to",
     "note",
@@ -393,6 +402,7 @@ class CurrentRideRide {
     "version": this.version,
     "state": this.state.toJson(),
     "vehicleType": this.vehicleType.toJson(),
+    if (this.way != null) "way": this.way?.toJson(),
     "from": this.from.toJson(),
     "to": this.to.toJson(),
     "note": this.note,

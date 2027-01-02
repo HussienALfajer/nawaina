@@ -234,7 +234,9 @@ test('AC-1 the database itself refuses a price that is not the one of the table,
   const { nawaina } = world;
   const two = await world.two();
   const { quote } = await world.ordered(two, { to: GARAGE });
-  const change = nawaina.query(`update ride_quotes set price = price - 1000 where id = '${quote.id}'`);
+  // Past the trigger that keeps a quote as it is, so that the check of the price itself answers.
+  const change = nawaina.query(`begin; set local session_replication_role = replica;
+    update ride_quotes set price = price - 1000 where id = '${quote.id}'; commit;`);
   await expect(change).rejects.toThrow('ride_quotes_price_is_right');
   const rights = await nawaina.query<{ column: string; may: boolean }>(
     `select c as column, has_column_privilege('nawaina_server', 'ride_quotes', c, 'INSERT')

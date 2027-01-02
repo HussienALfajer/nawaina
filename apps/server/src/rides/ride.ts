@@ -1,6 +1,13 @@
 // What every step of a ride shares: the locks in one order (the ride, its offers, the captains), the one
 // place that changes the state, and the lines about it.
-import { type Kysely, type Selectable, sql, type Transaction, type UpdateObject } from 'kysely';
+import {
+  type Kysely,
+  type RawBuilder,
+  type Selectable,
+  sql,
+  type Transaction,
+  type UpdateObject,
+} from 'kysely';
 import type { DB, Rides } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import type { Point } from '../routes/routes.ts';
@@ -26,9 +33,47 @@ export const refused = (title: string) => new ProblemError(409, 'transition_refu
 export const pointIn = ({ longitude, latitude }: Point) =>
   sql<string>`st_setsrid(st_makepoint(${longitude}, ${latitude}), 4326)::geography`;
 /** A place as JSON, with every digit that was saved. */
-export const placeOf = (column: string) =>
-  sql<Point | null>`case when ${sql.ref(column)} is not null then json_build_object(
-    'longitude', st_x(${sql.ref(column)}::geometry), 'latitude', st_y(${sql.ref(column)}::geometry)) end`;
+export const placeOf = (column: string | RawBuilder<unknown>) => {
+  const place = typeof column === 'string' ? sql.ref(column) : column;
+  return sql<Point | null>`case when ${place} is not null then json_build_object(
+    'longitude', st_x(${place}::geometry), 'latitude', st_y(${place}::geometry)) end`;
+};
+
+/** RIDE-43: inside Azaz, or between it and Aleppo. A ride keeps its kind. */
+export const WAYS = ['azaz', 'to_aleppo', 'from_aleppo'] as const;
+export type WayKind = (typeof WAYS)[number];
+export const wayKindOf = (kind: string, fromAleppo: boolean): WayKind =>
+  kind === 'aleppo' ? (fromAleppo ? 'from_aleppo' : 'to_aleppo') : 'azaz';
+/** Of the ride in `r`. */
+export const WAY_OF_RIDE = sql<WayKind>`(
+  select case when o.kind <> 'aleppo' then 'azaz' when o.from_aleppo then 'from_aleppo' else 'to_aleppo' end
+  from ride_quotes o where o.id = r.quote_id)`;
+/** How far, how long and how many seconds a captain is asked on this ride (RIDE-10 to RIDE-13, D-096). */
+export async function searchNumbers(db: Kysely<DB>, way: WayKind) {
+  const all = await numbersNow(
+    db,
+    ...(['pickupMaxMetres', 'offerSeconds', 'searchSeconds'] as const),
+    ...(['aleppoPickupMaxMetres', 'aleppoOfferSeconds', 'aleppoSearchSeconds'] as const),
+  );
+  return way === 'azaz'
+    ? {
+        pickupMaxMetres: all.pickupMaxMetres,
+        offerSeconds: all.offerSeconds,
+        searchSeconds: all.searchSeconds,
+      }
+    : {
+        ...{ pickupMaxMetres: all.aleppoPickupMaxMetres, offerSeconds: all.aleppoOfferSeconds },
+        searchSeconds: all.aleppoSearchSeconds,
+      };
+}
+export async function wayOfRide(db: Kysely<DB>, rideId: string): Promise<WayKind> {
+  const row = await db
+    .selectFrom('rides as r')
+    .select(WAY_OF_RIDE.as('way'))
+    .where('r.id', '=', rideId)
+    .executeTakeFirst();
+  return row?.way ?? 'azaz';
+}
 
 /** Every time comes from here, so that it does not matter which server a request reached. */
 export async function clockOf(db: Kysely<DB>): Promise<Date> {

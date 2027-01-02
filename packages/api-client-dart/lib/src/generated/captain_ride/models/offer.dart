@@ -8,6 +8,7 @@ import 'work_offer_commission.dart';
 import 'work_offer_discount.dart';
 import 'work_offer_payment.dart';
 import 'work_offer_vehicle_type.dart';
+import 'work_offer_way.dart';
 
 class Offer {
   const Offer({
@@ -17,6 +18,9 @@ class Offer {
     /// When the ring is empty.
     required this.endsAt,
     required this.vehicleType,
+
+    /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+    this.way,
     required this.from,
     required this.to,
     required this.note,
@@ -59,6 +63,7 @@ class Offer {
       sentAt: DateTime.parse(json["sentAt"] as String).toUtc(),
       endsAt: DateTime.parse(json["endsAt"] as String).toUtc(),
       vehicleType: WorkOfferVehicleType.fromJson(json["vehicleType"]),
+      way: json.containsKey("way") ? WorkOfferWay.fromJson(json["way"]) : null,
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
@@ -117,6 +122,9 @@ class Offer {
 
   final WorkOfferVehicleType vehicleType;
 
+  /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+  final WorkOfferWay? way;
+
   final RidePlace from;
 
   final RidePlace to;
@@ -161,6 +169,7 @@ class Offer {
     "sentAt",
     "endsAt",
     "vehicleType",
+    "way",
     "from",
     "to",
     "note",
@@ -188,6 +197,7 @@ class Offer {
     "sentAt": this.sentAt.toUtc().toIso8601String(),
     "endsAt": this.endsAt.toUtc().toIso8601String(),
     "vehicleType": this.vehicleType.toJson(),
+    if (this.way != null) "way": this.way?.toJson(),
     "from": this.from.toJson(),
     "to": this.to.toJson(),
     "note": this.note,

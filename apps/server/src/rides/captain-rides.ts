@@ -30,8 +30,10 @@ import {
   type Ride,
   refused,
   type State,
+  searchNumbers,
   type Trx,
   waitingSince,
+  wayOfRide,
   withMark,
   writeEvent,
 } from './ride.ts';
@@ -245,7 +247,7 @@ export class CaptainRides {
         .where('captain_id', '=', captainId)
         .where('answer', '=', 'accepted')
         .execute();
-      const { searchSeconds } = await numbersNow(trx, 'searchSeconds');
+      const { searchSeconds } = await searchNumbers(trx, await wayOfRide(trx, rideId));
       await this.#hear(trx, captainId);
       const now = await clockOf(trx);
       await move(trx, ride, 'searching', {

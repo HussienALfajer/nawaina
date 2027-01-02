@@ -15,6 +15,7 @@ import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { once } from '../http/once.ts';
 import { Problem } from '../http/problem.ts';
 import { Cash, cashOf } from '../penalties/shapes.ts';
+import { furtherPrice } from '../prices/fare.ts';
 import { writeLog } from '../staff/audit-log.ts';
 import { ByItself, Staff, StaffOnly } from '../staff/gate.ts';
 import type { Person } from '../staff/sessions.ts';
@@ -142,7 +143,20 @@ const AdminRide = z
         startsAt: Moment.describe('Since when this tariff counts.'),
         period: z.string(),
       })
-      .meta({ id: 'AdminRideTariff' }),
+      .meta({ id: 'AdminRideTariff' })
+      .nullable()
+      .describe('Null for a ride between Azaz and Aleppo.'),
+    aleppo: z
+      .object({
+        point: z.string().describe('The nearest point of the table.'),
+        ...{ pointPrice: Money, furtherMetres: z.int(), furtherKm: Money, furtherPrice: Money },
+        driven: Money.nullable().describe('What was driven already, when the customer took another door.'),
+        price: Money,
+        startsAt: Moment.describe('Since when this table counts.'),
+      })
+      .meta({ id: 'AdminRideAleppo' })
+      .nullable()
+      .describe('What the published price was made of (RIDE-43).'),
     prices: z
       .array(
         z
@@ -356,8 +370,14 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
       const quote = await db
         .selectFrom('ride_quotes as q')
         .innerJoin('ride_prices as p', 'p.quote_id', 'q.id')
-        .innerJoin('tariffs as t', 't.id', 'q.tariff_id')
-        .innerJoin('tariff_periods as d', 'd.id', 'q.period_id')
+        .leftJoin('tariffs as t', 't.id', 'q.tariff_id')
+        .leftJoin('tariff_periods as d', 'd.id', 'q.period_id')
+        .leftJoin('aleppo_tables as a', 'a.id', 'q.table_id')
+        .leftJoin('aleppo_points as o', (join) =>
+          join.onRef('o.table_id', '=', 'q.table_id').onRef('o.position', '=', 'q.point_position'),
+        )
+        .select(['a.starts_at as table_starts_at', 'o.name as point', 'q.point_price', 'q.further_metres'])
+        .select(['q.further_km', 'q.driven_price'])
         .select(['q.opening', 'q.km_inside', 'q.km_outside', 'q.minute', 'q.minimum', 'q.price'])
         .select(['q.metres_inside', 'q.metres_outside', 'q.seconds', 't.starts_at', 'd.name as period'])
         .select(sql<{ coordinates: [number, number][] }>`st_asgeojson(q.line)::json`.as('line'))
@@ -416,7 +436,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
         .orderBy('o.made_at')
         .execute();
       const isOn = (DRIVEN as string[]).includes(ride.state);
-      const part = (rate: string, metres: number) => ({
+      const part = (rate: string | null, metres: number) => ({
         metres,
         amount: Math.round((Number(rate) * metres) / 1_000),
       });
@@ -458,7 +478,14 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           : null,
         line: quote.line.coordinates.map(([longitude, latitude]) => ({ longitude, latitude })),
         track: track.map(({ place }) => place),
-        tariff: {
+        aleppo: quote.table_starts_at && {
+          ...{ point: quote.point ?? '', pointPrice: Number(quote.point_price) },
+          ...{ furtherMetres: quote.further_metres ?? 0, furtherKm: Number(quote.further_km) },
+          furtherPrice: furtherPrice(Number(quote.further_km), quote.further_metres ?? 0),
+          driven: quote.driven_price === null ? null : Number(quote.driven_price),
+          ...{ price: Number(quote.price), startsAt: quote.table_starts_at.toISOString() },
+        },
+        tariff: quote.starts_at && {
           opening: Number(quote.opening),
           inside: part(quote.km_inside, quote.metres_inside),
           outside: part(quote.km_outside, quote.metres_outside),
@@ -467,7 +494,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           minimum: Number(quote.minimum),
           price: Number(quote.price),
           startsAt: quote.starts_at.toISOString(),
-          period: quote.period,
+          period: quote.period ?? '',
         },
         prices: prices.map(({ why, price, created_at }) => ({
           why: why as 'order',

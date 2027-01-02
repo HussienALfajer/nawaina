@@ -16,7 +16,9 @@ import type { Person } from '../staff/sessions.ts';
 import { CITY, priceBetween, priceWithBorder } from './price.ts';
 import { byStart, clockOf, lockCity, MadeBy, risesNow, Start, Starts, startsOf } from './versions.ts';
 
-const AreaKind = z.enum(['cityBorder', 'serviceArea']);
+const AreaKind = z
+  .enum(['cityBorder', 'serviceArea', 'aleppo'])
+  .describe('aleppo is «حدود حلب»: as far as the published price goes');
 type AreaKind = z.infer<typeof AreaKind>;
 const Points = z.array(CityPlace).min(3).max(100).describe('The corners, one after the other, each once.');
 const Area = z
@@ -39,7 +41,8 @@ const Areas = z
   .object({
     cityBorder: OfKind,
     serviceArea: OfKind,
-    history: z.array(Area).describe('The last twenty of both, newest first.'),
+    aleppo: OfKind,
+    history: z.array(Area).describe('The last twenty of all, newest first.'),
   })
   .meta({ id: 'CityAreas' });
 type Areas = z.infer<typeof Areas>;
@@ -54,8 +57,8 @@ const ApprovedArea = z.object({ area: Area, changedMeanwhile: z.boolean() }).met
 type ApprovedArea = z.infer<typeof ApprovedArea>;
 const AreaProblem = z.object({
   kind: z
-    .enum(['crosses', 'leaves'])
-    .describe('The line crosses itself, or the city leaves the service area'),
+    .enum(['crosses', 'leaves', 'touches'])
+    .describe('The line crosses itself, the city leaves the service area, or Aleppo touches it'),
   at: CityPlace,
 });
 type AreaProblem = z.infer<typeof AreaProblem>;
@@ -151,19 +154,28 @@ async function problemOf(
     return { longitude, latitude };
   };
   if (rows[0]?.crosses) return { kind: 'crosses', at: at(rows[0].crosses) };
-  const { rows: outside } = await sql<{ leaves: string | null }>`
-    select st_asgeojson(area_leaves(${CITY}, ${kind}, ${geometryOf(points)}, ${start})) as leaves`.execute(
-    db,
-  );
-  return outside[0]?.leaves ? { kind: 'leaves', at: at(outside[0].leaves) } : null;
+  const { rows: beside } = await sql<{ leaves: string | null; touches: string | null }>`
+    select case when ${kind} <> 'aleppo' then
+        st_asgeojson(area_leaves(${CITY}, ${kind}, ${geometryOf(points)}, ${start})) end as leaves,
+      st_asgeojson(area_touches(${CITY}, ${kind}, ${geometryOf(points)}, ${start})) as touches`.execute(db);
+  const { leaves, touches } = beside[0] ?? {};
+  if (leaves) return { kind: 'leaves', at: at(leaves) };
+  return touches ? { kind: 'touches', at: at(touches) } : null;
 }
 
 /**
  * INV-8: whether some place changes to a dearer rate. That is where the city ends earlier while a km
- * outside costs more, or where it begins earlier while a km inside costs more.
+ * outside costs more, or where it begins earlier while a km inside costs more. Every change of «حدود حلب» counts as
+ * one (D-096): a door that lay inside has no price any more.
  */
 async function rises(db: Kysely<DB>, kind: AreaKind, points: Point[], now: Date): Promise<boolean> {
   if (kind === 'serviceArea') return false;
+  if (kind === 'aleppo') {
+    const { rows } = await sql<{ changes: boolean }>`
+      select exists (select from city_areas old where old.id = area_at(${CITY}, 'aleppo', ${now})
+        and not st_equals(old.area::geometry, ${geometryOf(points)})) as changes`.execute(db);
+    return rows[0]?.changes ?? false;
+  }
   const { rows } = await sql<{ rises: boolean }>`
     select exists (
       select from city_areas old, tariff_periods p join tariff_rates r on r.period_id = p.id
@@ -196,12 +208,24 @@ export async function nextDearerBorder(db: Kysely<DB>): Promise<string | null> {
   return rows[0]?.starts_at?.toISOString() ?? null;
 }
 
-/** Where rides begin and end now. */
-export async function serviceArea(db: Kysely<DB>): Promise<Point[] | null> {
+/** The same for «حدود حلب», of which every change is announced. */
+export async function nextOtherAleppo(db: Kysely<DB>): Promise<string | null> {
+  const { rows } = await sql<{ starts_at: Date | null }>`
+    select min(n.starts_at) as starts_at
+    from city_areas n
+    join city_areas old on old.id = area_at(${CITY}, 'aleppo', n.starts_at - interval '1 microsecond')
+    where n.kind = 'aleppo' and n.starts_at > statement_timestamp()
+      and n.id = area_at(${CITY}, 'aleppo', n.starts_at)
+      and not st_equals(old.area::geometry, n.area::geometry)`.execute(db);
+  return rows[0]?.starts_at?.toISOString() ?? null;
+}
+
+/** Where rides begin and end now, or how far Aleppo goes. */
+export async function areaInForce(db: Kysely<DB>, kind: AreaKind): Promise<Point[] | null> {
   const row = await db
     .selectFrom('city_areas')
     .select(sql<Written>`st_asgeojson(area, ${DECIMALS}::int)::json`.as('line'))
-    .where('id', '=', sql<string>`area_at(${CITY}, 'serviceArea', statement_timestamp())`)
+    .where('id', '=', sql<string>`area_at(${CITY}, ${kind}, statement_timestamp())`)
     .executeTakeFirst();
   return row ? pointsOf(row.line) : null;
 }
@@ -219,7 +243,7 @@ export class AreaController {
   @ApiOperation({ operationId: 'readCityAreas' })
   @ApiResponse({
     status: 200,
-    description: 'Both borders of now, of later and of before',
+    description: 'The borders of now, of later and of before',
     standardSchema: Areas,
   })
   @Failure()
@@ -245,6 +269,7 @@ export class AreaController {
         return {
           cityBorder: await ofKind('cityBorder'),
           serviceArea: await ofKind('serviceArea'),
+          aleppo: await ofKind('aleppo'),
           history: await areasOf(db),
         };
       });
@@ -304,6 +329,15 @@ export class AreaController {
         })
         .returning('id')
         .executeTakeFirstOrThrow();
+      // A place inside it can be chosen for the table from now on, and is none of Azaz any more.
+      if (kind === 'aleppo') {
+        await trx
+          .updateTable('landmarks')
+          .set({ city: 'aleppo' })
+          .where('city', '=', CITY)
+          .where(sql<boolean>`st_covers(${geometryOf(points)}, place::geometry)`)
+          .execute();
+      }
       const [area] = await areasOf(trx, { id });
       if (!area) throw new Error('The area that was just saved is not there');
       await writeLog(trx, {

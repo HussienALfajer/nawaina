@@ -375,6 +375,8 @@ test('`pnpm play` finds its people again, changes no prices that are there, and 
     captains: (before.captains ?? 0) + people.captains.length + 4,
     // Those who order, five on two phones for the signals, and a suspended one.
     customers: (before.customers ?? 0) + people.customers.length + 6,
+    // «حدود حلب», which nobody had drawn here.
+    areas: (before.areas ?? 0) + 1,
   });
   const refused = prepare({ NAWAINA_DEVELOPMENT: '' });
   expect(refused.status).toBe(1);

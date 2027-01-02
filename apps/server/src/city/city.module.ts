@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
+import { AleppoPriceController } from '../prices/aleppo.ts';
 import { AreaController } from '../prices/areas.ts';
 import { TariffController } from '../prices/tariffs.ts';
 import { StaffModule } from '../staff/staff.ts';
+import { DoorController } from './doors.ts';
 import { HomeController } from './home.ts';
 import { LandmarkController, LandmarkReviewController } from './landmarks.ts';
 import { MapController } from './map.ts';
@@ -16,6 +18,8 @@ import { MapController } from './map.ts';
     LandmarkReviewController,
     TariffController,
     AreaController,
+    AleppoPriceController,
+    DoorController,
   ],
 })
 export class CityModule {}

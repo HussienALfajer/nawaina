@@ -23,6 +23,7 @@ import 'work_ride_terms.dart';
 import 'work_ride_to_pickup.dart';
 import 'work_ride_vehicle_type.dart';
 import 'work_ride_waiting.dart';
+import 'work_ride_way.dart';
 import 'work_ride_wrong_code.dart';
 
 class CaptainRide {
@@ -36,6 +37,9 @@ class CaptainRide {
     required this.version,
     required this.state,
     required this.vehicleType,
+
+    /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+    this.way,
     required this.from,
     required this.to,
     required this.note,
@@ -152,6 +156,7 @@ class CaptainRide {
       version: _readJsonInteger(json["version"]),
       state: WorkRideState.fromJson(json["state"]),
       vehicleType: WorkRideVehicleType.fromJson(json["vehicleType"]),
+      way: json.containsKey("way") ? WorkRideWay.fromJson(json["way"]) : null,
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       note: json["note"] as String?,
@@ -304,6 +309,9 @@ class CaptainRide {
 
   final WorkRideVehicleType vehicleType;
 
+  /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+  final WorkRideWay? way;
+
   final RidePlace from;
 
   final RidePlace to;
@@ -405,6 +413,7 @@ class CaptainRide {
     "version",
     "state",
     "vehicleType",
+    "way",
     "from",
     "to",
     "note",
@@ -452,6 +461,7 @@ class CaptainRide {
     "version": this.version,
     "state": this.state.toJson(),
     "vehicleType": this.vehicleType.toJson(),
+    if (this.way != null) "way": this.way?.toJson(),
     "from": this.from.toJson(),
     "to": this.to.toJson(),
     "note": this.note,

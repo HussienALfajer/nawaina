@@ -19,7 +19,7 @@ import { IdempotencyKey } from '../http/idempotency-key.ts';
 import { Problem } from '../http/problem.ts';
 import { agentNumber } from '../money/agent-home.ts';
 import { numberOf } from '../rides/shapes.ts';
-import { type LoggedTerms, readLog } from './audit-log.ts';
+import { type LoggedAleppo, type LoggedTerms, readLog } from './audit-log.ts';
 import { base32, phoneAddress } from './changing-code.ts';
 import { giveCookie, Staff, StaffOnly, takeCookie, tokenIn } from './gate.ts';
 import { LONGEST_PASSWORD, lengthOf, SHORTEST_PASSWORD } from './password.ts';
@@ -175,6 +175,14 @@ export class StaffController {
 }
 
 const Named = z.object({ id: z.uuid(), name: z.string() });
+const AleppoChange = z
+  .object({
+    point: z.string().nullable().describe('Null for a kilometre and for the penalty.'),
+    part: z.enum(['taxi', 'private', 'furtherKm', 'penalty']),
+    old: z.int().nullable().describe('In minor units. Null for a point that is new.'),
+    new: z.int().nullable().describe('Null for a point that is gone.'),
+  })
+  .meta({ id: 'LoggedAleppoChange' });
 const LogKind = z.enum(['access', 'settings', 'city', 'people', 'team', 'money']);
 const LogQuery = z.object({
   kind: LogKind.optional(),
@@ -206,13 +214,16 @@ const LogPage = z
         isOn: z
           .boolean()
           .optional()
-          .describe('With permission_changed, face_matched, car_checked and lost_item_answered.'),
+          .describe(
+            'With permission_changed, face_matched, car_checked and lost_item_answered. With door_changed: shown again or hidden.',
+          ),
         about: z
           .string()
           .optional()
           .describe('C-104 or J-31. The name of the same person is in subject, until it is erased.'),
         document: z.string().optional().describe('Which paper, with those about one.'),
-        area: z.string().optional().describe('With area_approved: cityBorder or serviceArea.'),
+        area: z.string().optional().describe('With area_approved: cityBorder, serviceArea or aleppo.'),
+        aleppo: z.array(AleppoChange).optional().describe('With aleppo_approved: what changed.'),
         startsAt: z.iso.datetime().optional().describe('From when the new prices, borders or terms count.'),
         reason: z.string().optional(),
         ride: z
@@ -376,6 +387,39 @@ function caseOf({ complaint, objection, corrected_ride: ride, is_found, new: now
   };
 }
 /** Of approved prices and borders: from when they count, and which border it is. */
+/** Whether the line is about hiding it, showing it again, or moving it. */
+function doorOf({ old, new: now }: Row) {
+  const [was, is] = [old, now] as { isHidden: boolean }[];
+  return was?.isHidden === is?.isHidden ? {} : { isOn: !is?.isHidden };
+}
+/** Only the amounts that are others than before. */
+function aleppoOf({ old, new: now }: Row): z.infer<typeof AleppoChange>[] {
+  const amountsOf = (table: LoggedAleppo | null) =>
+    new Map<
+      string,
+      { point: string | null; part: 'taxi' | 'private' | 'furtherKm' | 'penalty'; amount: number }
+    >([
+      ...(table?.points ?? []).flatMap(({ name, taxi, private: own }) => [
+        [`${name} taxi`, { point: name, part: 'taxi', amount: taxi }] as const,
+        [`${name} private`, { point: name, part: 'private', amount: own }] as const,
+      ]),
+      ...(table
+        ? ([
+            ['furtherKm', { point: null, part: 'furtherKm', amount: table.furtherKm }],
+            ['penalty', { point: null, part: 'penalty', amount: table.penalty }],
+          ] as const)
+        : []),
+    ]);
+  const [before, after] = [old, now] as { table: LoggedAleppo | null }[];
+  const [was, is] = [amountsOf(before?.table ?? null), amountsOf(after?.table ?? null)];
+  return [...new Set([...is.keys(), ...was.keys()])].flatMap((key) => {
+    const [one, other] = [was.get(key), is.get(key)];
+    const { point = null, part = 'taxi' } = other ?? one ?? {};
+    return one?.amount === other?.amount
+      ? []
+      : [{ point, part, old: one?.amount ?? null, new: other?.amount ?? null }];
+  });
+}
 function valuesOf(value: unknown): { startsAt?: string; area?: string } {
   const { startsAt, kind } = (value ?? {}) as { startsAt?: string; kind?: string };
   return { ...(startsAt && { startsAt }), ...(kind && { area: kind }) };
@@ -420,8 +464,10 @@ export class LogController {
           : { oldText: textOf(row.old), newText: textOf(row.new) }),
         ...(row.reason && { reason: row.reason }),
       }),
-      ...(row.action.startsWith('landmark_') && { oldText: textOf(row.old), newText: textOf(row.new) }),
+      ...(/^(landmark|door)_/.test(row.action) && { oldText: textOf(row.old), newText: textOf(row.new) }),
       ...(row.kind === 'city' && valuesOf(row.new)),
+      ...(row.action === 'door_changed' && doorOf(row)),
+      ...(row.action === 'aleppo_approved' && { aleppo: aleppoOf(row) }),
       ...(row.kind === 'team' && teamOf(row)),
       ...(row.kind === 'money' && (row.action.startsWith('terms_') ? termsOf(row) : moneyOf(row))),
       ...(row.action === 'number_shown' && shownNumberOf(row.new)),

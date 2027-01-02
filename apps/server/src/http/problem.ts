@@ -88,7 +88,9 @@ export type RefusalCode =
   | 'calls_closed'
   | 'cancel_costs_more'
   | 'penalties_open'
-  | 'penalty_closed';
+  | 'penalty_closed'
+  | 'other_kind_of_ride'
+  | 'no_captain_near';
 export type ProblemCode = RefusalCode | 'not_found' | 'database_unavailable' | 'internal_error';
 
 export type ProblemDetails = Pick<Problem, 'reason' | 'triesLeft' | 'waitsUntil' | 'rideId' | 'costs'>;

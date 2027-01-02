@@ -3,6 +3,7 @@
 import '../../about/models/ride_place.dart';
 import '../../customer_ride/models/ride_cash.dart';
 import '../../home/models/city_place.dart';
+import 'admin_ride_aleppo2.dart';
 import 'admin_ride_captain2.dart';
 import 'admin_ride_commission2.dart';
 import 'admin_ride_customer.dart';
@@ -15,7 +16,7 @@ import 'admin_ride_report2.dart';
 import 'admin_ride_round.dart';
 import 'admin_ride_state.dart';
 import 'admin_ride_stop_reason.dart';
-import 'admin_ride_tariff.dart';
+import 'admin_ride_tariff2.dart';
 import 'admin_ride_vehicle_type.dart';
 import 'passed_on.dart';
 
@@ -65,7 +66,12 @@ class AdminRide {
 
     /// Where the car was from the start on.
     required this.track,
+
+    /// Null for a ride between Azaz and Aleppo.
     required this.tariff,
+
+    /// What the published price was made of (RIDE-43).
+    required this.aleppo,
 
     /// The first is the order. The last one counts.
     required this.prices,
@@ -108,6 +114,12 @@ class AdminRide {
     }
     if (!json.containsKey("captain")) {
       throw ArgumentError("Missing required property: captain");
+    }
+    if (!json.containsKey("tariff")) {
+      throw ArgumentError("Missing required property: tariff");
+    }
+    if (!json.containsKey("aleppo")) {
+      throw ArgumentError("Missing required property: aleppo");
     }
     if (!json.containsKey("lastCall")) {
       throw ArgumentError("Missing required property: lastCall");
@@ -161,7 +173,12 @@ class AdminRide {
       track: (json["track"] as List<Object?>)
           .map((item) => CityPlace.fromJson(item as Map<String, Object?>))
           .toList(),
-      tariff: AdminRideTariff.fromJson(json["tariff"] as Map<String, Object?>),
+      tariff: json["tariff"] == null
+          ? null
+          : AdminRideTariff2.fromJson(json["tariff"] as Map<String, Object?>),
+      aleppo: json["aleppo"] == null
+          ? null
+          : AdminRideAleppo2.fromJson(json["aleppo"] as Map<String, Object?>),
       prices: (json["prices"] as List<Object?>)
           .map((item) => AdminRidePrice.fromJson(item as Map<String, Object?>))
           .toList(),
@@ -244,7 +261,11 @@ class AdminRide {
   /// Where the car was from the start on.
   final List<CityPlace> track;
 
-  final AdminRideTariff tariff;
+  /// Null for a ride between Azaz and Aleppo.
+  final AdminRideTariff2? tariff;
+
+  /// What the published price was made of (RIDE-43).
+  final AdminRideAleppo2? aleppo;
 
   /// The first is the order. The last one counts.
   final List<AdminRidePrice> prices;
@@ -287,6 +308,7 @@ class AdminRide {
     "line",
     "track",
     "tariff",
+    "aleppo",
     "prices",
     "events",
     "rounds",
@@ -323,7 +345,8 @@ class AdminRide {
     "captain": this.captain?.toJson(),
     "line": this.line.map((item) => item.toJson()).toList(),
     "track": this.track.map((item) => item.toJson()).toList(),
-    "tariff": this.tariff.toJson(),
+    "tariff": this.tariff?.toJson(),
+    "aleppo": this.aleppo?.toJson(),
     "prices": this.prices.map((item) => item.toJson()).toList(),
     "events": this.events.map((item) => item.toJson()).toList(),
     "rounds": this.rounds.map((item) => item.toJson()).toList(),

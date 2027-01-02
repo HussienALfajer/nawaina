@@ -8,6 +8,7 @@ import 'exports.dart'
         AboutClient,
         AgentClient,
         AlarmPanelClient,
+        AleppoPriceClient,
         ApplicationClient,
         AreaClient,
         CallsClient,
@@ -18,6 +19,7 @@ import 'exports.dart'
         CustomerFileClient,
         CustomerRideClient,
         DocumentClient,
+        DoorClient,
         DutyClient,
         HomeClient,
         JoiningClient,
@@ -78,6 +80,11 @@ final class NawainaApi {
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,
   );
+  late final clients.AleppoPriceClient aleppoPrice = clients.AleppoPriceClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
   late final clients.ApplicationClient application = clients.ApplicationClient(
     _client,
     baseUrl: baseUrl,
@@ -127,6 +134,11 @@ final class NawainaApi {
         prepareRequest: prepareRequest,
       );
   late final clients.DocumentClient document = clients.DocumentClient(
+    _client,
+    baseUrl: baseUrl,
+    prepareRequest: prepareRequest,
+  );
+  late final clients.DoorClient door = clients.DoorClient(
     _client,
     baseUrl: baseUrl,
     prepareRequest: prepareRequest,

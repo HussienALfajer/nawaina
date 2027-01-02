@@ -262,7 +262,7 @@ export type LogPage = {
          */
         role?: string;
         /**
-         * With permission_changed, face_matched, car_checked and lost_item_answered.
+         * With permission_changed, face_matched, car_checked and lost_item_answered. With door_changed: shown again or hidden.
          */
         isOn?: boolean;
         /**
@@ -274,9 +274,13 @@ export type LogPage = {
          */
         document?: string;
         /**
-         * With area_approved: cityBorder or serviceArea.
+         * With area_approved: cityBorder, serviceArea or aleppo.
          */
         area?: string;
+        /**
+         * With aleppo_approved: what changed.
+         */
+        aleppo?: Array<LoggedAleppoChange>;
         /**
          * From when the new prices, borders or terms count.
          */
@@ -345,6 +349,22 @@ export type LogPage = {
         id: string;
         name: string;
     }>;
+};
+
+export type LoggedAleppoChange = {
+    /**
+     * Null for a kilometre and for the penalty.
+     */
+    point: string | null;
+    part: 'taxi' | 'private' | 'furtherKm' | 'penalty';
+    /**
+     * In minor units. Null for a point that is new.
+     */
+    old: number | null;
+    /**
+     * Null for a point that is gone.
+     */
+    new: number | null;
 };
 
 export type Team = {
@@ -423,7 +443,7 @@ export type Home = {
         reason: 'repair' | 'roads_unsafe' | 'storm';
     } | null;
     /**
-     * From the approval of a dearer tariff or border until it starts (INV-8).
+     * From the approval of a dearer tariff, border or price to Aleppo until it starts (INV-8).
      */
     pricesRiseAt: string | null;
     /**
@@ -435,6 +455,10 @@ export type Home = {
      */
     serviceArea: Array<CityPlace> | null;
     /**
+     * One published price between Azaz and Aleppo (RIDE-43). Null while nobody sells this road.
+     */
+    aleppo?: RoadToAleppo | null;
+    /**
      * How long an order without an answer is sent again by itself.
      */
     resendOrderMinutes: number;
@@ -445,8 +469,39 @@ export type CityPlace = {
     latitude: number;
 };
 
+export type RoadToAleppo = {
+    /**
+     * «حدود حلب», as a closed line.
+     */
+    area: Array<CityPlace>;
+    points: Array<PublishedPrice>;
+};
+
+export type PublishedPrice = {
+    landmarkId: string;
+    name: string;
+    longitude: number;
+    latitude: number;
+    /**
+     * By road from the middle of Azaz.
+     */
+    metres: number;
+    /**
+     * In minor units, for the whole car.
+     */
+    taxi: number;
+    private: number;
+};
+
 export type Landmarks = {
+    /**
+     * Of Azaz and its villages.
+     */
     landmarks: Array<Landmark>;
+    /**
+     * Inside «حدود حلب». Apart, because older apps would sell rides between them.
+     */
+    aleppo?: Array<Landmark>;
 };
 
 export type Landmark = {
@@ -457,6 +512,17 @@ export type Landmark = {
      * Show an unknown one with the pin: more are added later.
      */
     type: string;
+    longitude: number;
+    latitude: number;
+    /**
+     * The main entrance first. Empty for a place that has one door, where the customer is not asked.
+     */
+    doors?: Array<LandmarkDoor>;
+};
+
+export type LandmarkDoor = {
+    id: string;
+    name: string;
     longitude: number;
     latitude: number;
 };
@@ -478,7 +544,20 @@ export type ReviewedLandmark = {
     type: string;
     longitude: number;
     latitude: number;
+    /**
+     * Also the hidden ones, in the order in which they were added.
+     */
+    doors: Array<ReviewedDoor>;
     state: 'to_review' | 'shown' | 'hidden';
+    city: 'azaz' | 'aleppo';
+};
+
+export type ReviewedDoor = {
+    id: string;
+    name: string;
+    longitude: number;
+    latitude: number;
+    isHidden: boolean;
 };
 
 export type NewLandmark = {
@@ -673,15 +752,29 @@ export type CityAreas = {
          */
         latest: string | null;
     };
+    aleppo: {
+        inForce: CityArea | null;
+        /**
+         * Approved, and not started yet. The next one first.
+         */
+        waiting: Array<CityArea>;
+        /**
+         * For `basedOn` of the next approval.
+         */
+        latest: string | null;
+    };
     /**
-     * The last twenty of both, newest first.
+     * The last twenty of all, newest first.
      */
     history: Array<CityArea>;
 };
 
 export type CityArea = {
     id: string;
-    kind: 'cityBorder' | 'serviceArea';
+    /**
+     * aleppo is «حدود حلب»: as far as the published price goes
+     */
+    kind: 'cityBorder' | 'serviceArea' | 'aleppo';
     startsAt: string;
     savedAt: string;
     madeBy: {
@@ -695,7 +788,10 @@ export type CityArea = {
 };
 
 export type CityAreaDraft = {
-    kind: 'cityBorder' | 'serviceArea';
+    /**
+     * aleppo is «حدود حلب»: as far as the published price goes
+     */
+    kind: 'cityBorder' | 'serviceArea' | 'aleppo';
     /**
      * The corners, one after the other, each once.
      */
@@ -705,9 +801,9 @@ export type CityAreaDraft = {
 export type CityAreaPreview = {
     problem: {
         /**
-         * The line crosses itself, or the city leaves the service area
+         * The line crosses itself, the city leaves the service area, or Aleppo touches it
          */
-        kind: 'crosses' | 'leaves';
+        kind: 'crosses' | 'leaves' | 'touches';
         at: CityPlace;
     } | null;
     /**
@@ -736,7 +832,10 @@ export type CityAreaPreview = {
 };
 
 export type NewCityArea = {
-    kind: 'cityBorder' | 'serviceArea';
+    /**
+     * aleppo is «حدود حلب»: as far as the published price goes
+     */
+    kind: 'cityBorder' | 'serviceArea' | 'aleppo';
     /**
      * The corners, one after the other, each once.
      */
@@ -753,12 +852,213 @@ export type ApprovedCityArea = {
     changedMeanwhile: boolean;
 };
 
+export type AleppoTables = {
+    inForce: AleppoTable | null;
+    /**
+     * Approved, and not started yet. The next one first.
+     */
+    waiting: Array<AleppoTable>;
+    /**
+     * For `basedOn` of the next approval.
+     */
+    latest: string | null;
+    /**
+     * The last twenty, newest first.
+     */
+    history: Array<AleppoTable>;
+};
+
+export type AleppoTable = {
+    id: string;
+    number: number;
+    startsAt: string;
+    savedAt: string;
+    madeBy: {
+        id: string;
+        name: string;
+    };
+    points: Array<AleppoPoint>;
+    /**
+     * Minor units: 90000 is 900 SYP
+     */
+    furtherKm: number;
+    /**
+     * Minor units: 90000 is 900 SYP
+     */
+    penalty: number;
+};
+
+export type AleppoPoint = {
+    landmarkId: string;
+    /**
+     * As it was called when the table was saved.
+     */
+    name: string;
+    /**
+     * By road from the middle of Azaz.
+     */
+    metres: number;
+    /**
+     * Minor units: 90000 is 900 SYP
+     */
+    taxi: number;
+    /**
+     * Minor units: 90000 is 900 SYP
+     */
+    private: number;
+    longitude: number;
+    latitude: number;
+};
+
+export type AleppoDraft = {
+    points: Array<AleppoPointDraft>;
+    /**
+     * For each kilometre beyond the nearest point.
+     */
+    furtherKm: number;
+    /**
+     * For cancelling late or not coming, on this road.
+     */
+    penalty: number;
+    /**
+     * Of the example: how far the door is beyond the point.
+     */
+    furtherMetres: number;
+    /**
+     * Its place in `points`. The first one when left out.
+     */
+    examplePoint?: number;
+    /**
+     * A taxi when left out.
+     */
+    exampleType?: 'taxi' | 'private';
+};
+
+export type AleppoPointDraft = {
+    landmarkId: string;
+    /**
+     * Minor units, in whole tens of SYP
+     */
+    taxi: number;
+    /**
+     * Minor units, in whole tens of SYP
+     */
+    private: number;
+};
+
+export type AleppoPreview = {
+    /**
+     * Some door becomes dearer, so it cannot start now (INV-8).
+     */
+    rises: boolean;
+    /**
+     * By more than `priceWarningPercent`.
+     */
+    largeChanges: Array<{
+        /**
+         * Null for a kilometre and the penalty.
+         */
+        landmarkId: string | null;
+        amount: 'taxi' | 'private' | 'furtherKm' | 'penalty';
+        /**
+         * Minor units: 90000 is 900 SYP
+         */
+        old: number;
+        /**
+         * Minor units: 90000 is 900 SYP
+         */
+        new: number;
+    }>;
+    /**
+     * Worked out as for a customer.
+     */
+    example: {
+        /**
+         * Minor units: 90000 is 900 SYP
+         */
+        pointPrice: number;
+        /**
+         * Minor units: 90000 is 900 SYP
+         */
+        furtherPrice: number;
+        /**
+         * Minor units: 90000 is 900 SYP
+         */
+        price: number;
+    };
+    /**
+     * When each start would be, if somebody approved now
+     */
+    starts: {
+        midnight: string;
+        sunday: string;
+    };
+};
+
+export type NewAleppoTable = {
+    points: Array<AleppoPointDraft>;
+    /**
+     * For each kilometre beyond the nearest point.
+     */
+    furtherKm: number;
+    /**
+     * For cancelling late or not coming, on this road.
+     */
+    penalty: number;
+    /**
+     * sunday is the next one at 06:00 in Syria
+     */
+    start: 'now' | 'midnight' | 'sunday';
+    /**
+     * `latest` of what the person saw.
+     */
+    basedOn: string | null;
+};
+
+export type ApprovedAleppoTable = {
+    table: AleppoTable;
+    /**
+     * Somebody approved another one since the person looked.
+     */
+    changedMeanwhile: boolean;
+};
+
+/**
+ * The first door that is not hidden is the main entrance. A door that is left out stays as it is.
+ */
+export type PlaceAndDoors = {
+    place: CityPlace;
+    doors: Array<DoorAnswer>;
+};
+
+export type DoorAnswer = KnownDoor | NewDoor;
+
+export type KnownDoor = {
+    id: string;
+    longitude: number;
+    latitude: number;
+    isHidden: boolean;
+};
+
+export type NewDoor = {
+    /**
+     * What people call it: «باب الإسعاف».
+     */
+    name: string;
+    longitude: number;
+    latitude: number;
+    isHidden: boolean;
+};
+
 export type CitySettings = {
     numbers: {
         captainsPerRound: CitySettingValue;
         offerSeconds: CitySettingValue;
         searchSeconds: CitySettingValue;
         pickupMaxMetres: CitySettingValue;
+        aleppoPickupMaxMetres: CitySettingValue;
+        aleppoOfferSeconds: CitySettingValue;
+        aleppoSearchSeconds: CitySettingValue;
         noShowMinutes: CitySettingValue;
         startCodeTries: CitySettingValue;
         signInCodeMinutes: CitySettingValue;
@@ -805,6 +1105,9 @@ export type CitySettingsChange = {
         offerSeconds?: number;
         searchSeconds?: number;
         pickupMaxMetres?: number;
+        aleppoPickupMaxMetres?: number;
+        aleppoOfferSeconds?: number;
+        aleppoSearchSeconds?: number;
         noShowMinutes?: number;
         startCodeTries?: number;
         signInCodeMinutes?: number;
@@ -988,9 +1291,26 @@ export type AgreeingAgain = {
 };
 
 export type NewQuote = {
-    from: NamedPlace;
-    to: NamedPlace;
+    from: ChosenPlace;
+    to: ChosenPlace;
     vehicleType: 'taxi' | 'private';
+};
+
+export type ChosenPlace = {
+    longitude: number;
+    latitude: number;
+    /**
+     * What the customer chose, when it has a name.
+     */
+    name?: string | null;
+    /**
+     * When it is a place of the list. Then our own record says where it is and what it is called.
+     */
+    landmarkId?: string | null;
+    /**
+     * One of its doors. Without one it is the main entrance (RIDE-44).
+     */
+    doorId?: string | null;
 };
 
 export type Quote = {
@@ -999,9 +1319,17 @@ export type Quote = {
     from: RidePlace;
     to: RidePlace;
     /**
+     * Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+     */
+    way?: 'azaz' | 'to_aleppo' | 'from_aleppo';
+    /**
      * In minor units.
      */
     price: number;
+    /**
+     * What the price to Aleppo is made of. A new door is at least what is driven already, and may cost more.
+     */
+    aleppo?: AleppoPrice | null;
     /**
      * Null without one. The commission is always that of the whole price.
      */
@@ -1028,6 +1356,25 @@ export type Quote = {
      * An order with it is refused from then on.
      */
     endsAt: string;
+};
+
+export type AleppoPrice = {
+    /**
+     * The nearest point of the table.
+     */
+    point: string;
+    /**
+     * In minor units.
+     */
+    pointPrice: number;
+    /**
+     * How much further than the point the door is.
+     */
+    furtherMetres: number;
+    /**
+     * In minor units.
+     */
+    furtherPrice: number;
 };
 
 export type RideDiscount = {
@@ -1110,6 +1457,10 @@ export type Street = {
     name: string | null;
 };
 
+export type CaptainNear = {
+    isNear: boolean;
+};
+
 export type NewRide = {
     quoteId: string;
     /**
@@ -1130,6 +1481,10 @@ export type Ride = {
     version: number;
     state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
     vehicleType: 'taxi' | 'private';
+    /**
+     * Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+     */
+    way?: 'azaz' | 'to_aleppo' | 'from_aleppo';
     from: RidePlace;
     to: RidePlace;
     note: string | null;
@@ -1490,6 +1845,10 @@ export type RideSummary = {
     number: string;
     state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
     vehicleType: 'taxi' | 'private';
+    /**
+     * Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+     */
+    way?: 'azaz' | 'to_aleppo' | 'from_aleppo';
     from: RidePlace;
     to: RidePlace;
     /**
@@ -1830,7 +2189,7 @@ export type RideCancellation = {
 };
 
 export type NewDestination = {
-    to: NamedPlace;
+    to: ChosenPlace;
 };
 
 export type RideAnswer = {
@@ -1906,6 +2265,10 @@ export type Offer = {
      */
     endsAt: string;
     vehicleType: 'taxi' | 'private';
+    /**
+     * Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+     */
+    way?: 'azaz' | 'to_aleppo' | 'from_aleppo';
     from: RidePlace;
     to: RidePlace;
     note: string | null;
@@ -2006,6 +2369,10 @@ export type CaptainRide = {
     version: number;
     state: 'searching' | 'accepted' | 'arrived' | 'in_progress' | 'completed' | 'no_car' | 'no_show' | 'cancelled';
     vehicleType: 'taxi' | 'private';
+    /**
+     * Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+     */
+    way?: 'azaz' | 'to_aleppo' | 'from_aleppo';
     from: RidePlace;
     to: RidePlace;
     note: string | null;
@@ -2503,7 +2870,14 @@ export type AdminRide = {
      * Where the car was from the start on.
      */
     track: Array<CityPlace>;
-    tariff: AdminRideTariff;
+    /**
+     * Null for a ride between Azaz and Aleppo.
+     */
+    tariff: AdminRideTariff | null;
+    /**
+     * What the published price was made of (RIDE-43).
+     */
+    aleppo: AdminRideAleppo | null;
     /**
      * The first is the order. The last one counts.
      */
@@ -2623,6 +2997,38 @@ export type AdminRideTariff = {
      */
     startsAt: string;
     period: string;
+};
+
+export type AdminRideAleppo = {
+    /**
+     * The nearest point of the table.
+     */
+    point: string;
+    /**
+     * In minor units.
+     */
+    pointPrice: number;
+    furtherMetres: number;
+    /**
+     * In minor units.
+     */
+    furtherKm: number;
+    /**
+     * In minor units.
+     */
+    furtherPrice: number;
+    /**
+     * What was driven already, when the customer took another door.
+     */
+    driven: number | null;
+    /**
+     * In minor units.
+     */
+    price: number;
+    /**
+     * Since when this table counts.
+     */
+    startsAt: string;
 };
 
 export type AdminRidePrice = {
@@ -6899,7 +7305,7 @@ export type ReadCityAreasError = ReadCityAreasErrors[keyof ReadCityAreasErrors];
 
 export type ReadCityAreasResponses = {
     /**
-     * Both borders of now, of later and of before
+     * The borders of now, of later and of before
      */
     200: CityAreas;
 };
@@ -6961,6 +7367,120 @@ export type PreviewCityAreaResponses = {
 };
 
 export type PreviewCityAreaResponse = PreviewCityAreaResponses[keyof PreviewCityAreaResponses];
+
+export type ReadAleppoTablesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/prices/aleppo';
+};
+
+export type ReadAleppoTablesErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ReadAleppoTablesError = ReadAleppoTablesErrors[keyof ReadAleppoTablesErrors];
+
+export type ReadAleppoTablesResponses = {
+    /**
+     * The prices between Azaz and Aleppo of now, of later and of before
+     */
+    200: AleppoTables;
+};
+
+export type ReadAleppoTablesResponse = ReadAleppoTablesResponses[keyof ReadAleppoTablesResponses];
+
+export type ApproveAleppoTableData = {
+    body: NewAleppoTable;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v1/admin/prices/aleppo';
+};
+
+export type ApproveAleppoTableErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type ApproveAleppoTableError = ApproveAleppoTableErrors[keyof ApproveAleppoTableErrors];
+
+export type ApproveAleppoTableResponses = {
+    /**
+     * It counts from its start on
+     */
+    201: ApprovedAleppoTable;
+};
+
+export type ApproveAleppoTableResponse = ApproveAleppoTableResponses[keyof ApproveAleppoTableResponses];
+
+export type PreviewAleppoTableData = {
+    body: AleppoDraft;
+    path?: never;
+    query?: never;
+    url: '/v1/admin/prices/aleppo/preview';
+};
+
+export type PreviewAleppoTableErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type PreviewAleppoTableError = PreviewAleppoTableErrors[keyof PreviewAleppoTableErrors];
+
+export type PreviewAleppoTableResponses = {
+    /**
+     * What it would mean
+     */
+    200: AleppoPreview;
+};
+
+export type PreviewAleppoTableResponse = PreviewAleppoTableResponses[keyof PreviewAleppoTableResponses];
+
+export type SaveDoorsData = {
+    body: PlaceAndDoors;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/admin/places/{id}/doors';
+};
+
+export type SaveDoorsErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type SaveDoorsError = SaveDoorsErrors[keyof SaveDoorsErrors];
+
+export type SaveDoorsResponses = {
+    /**
+     * As it is now. Rides that were ordered before keep their places.
+     */
+    200: ReviewedLandmark;
+};
+
+export type SaveDoorsResponse = SaveDoorsResponses[keyof SaveDoorsResponses];
 
 export type ReadCitySettingsData = {
     body?: never;
@@ -7417,6 +7937,39 @@ export type GetQuoteResponses = {
 };
 
 export type GetQuoteResponse = GetQuoteResponses[keyof GetQuoteResponses];
+
+export type IsCaptainNearData = {
+    body?: never;
+    headers: {
+        /**
+         * Made once per intention of the user and reused for every retry of it
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/quotes/{id}/captain-near';
+};
+
+export type IsCaptainNearErrors = {
+    /**
+     * Refused or failed
+     */
+    default: Problem;
+};
+
+export type IsCaptainNearError = IsCaptainNearErrors[keyof IsCaptainNearErrors];
+
+export type IsCaptainNearResponses = {
+    /**
+     * Yes or no, and nothing about them
+     */
+    200: CaptainNear;
+};
+
+export type IsCaptainNearResponse = IsCaptainNearResponses[keyof IsCaptainNearResponses];
 
 export type GetRidesData = {
     body?: never;

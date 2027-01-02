@@ -53,7 +53,9 @@ const change = (which: number, amounts: Partial<Draft['points'][number]>): Draft
 });
 const logged = async () => {
   const answer = await send(world.nawaina, 'GET', 'admin/log?kind=city', { cookie: world.owner.cookie });
-  return ((await answer.json()) as { lines: Record<string, unknown>[] }).lines;
+  const said = (await answer.json()) as { lines: Record<string, unknown>[] };
+  expect(answer.status, JSON.stringify(said)).toBe(200);
+  return said.lines;
 };
 
 test('AC-3 whatever makes a door dearer cannot start now: a higher amount, a point less, more or elsewhere', async () => {
@@ -97,7 +99,7 @@ test('AC-3 a dearer table waits for midnight, the app says so, and a ride ordere
 
   // Midnight.
   await nawaina.query(`begin; set local session_replication_role = replica;
-    update aleppo_tables set starts_at = clock_timestamp() - interval '1 second' where id = '${dearer.id}'; commit;`);
+    update aleppo_tables set saved_at = clock_timestamp() - interval '1 second', starts_at = clock_timestamp() where id = '${dearer.id}'; commit;`);
   const other = await newCustomer(nawaina);
   expect((await priceOf(nawaina, other, { to: chosen(aleppo.garage) })).price).toBe(1_000_00);
   expect(good(await rideOf(nawaina, khaled, id)).price).toBe(900_00);

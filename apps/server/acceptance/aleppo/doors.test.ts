@@ -42,7 +42,7 @@ beforeEach(() => clearStreets(world.nawaina));
 /** On streets on three sides of the hospital, each more than 150 m from the others. */
 const HOSPITAL = at(37.0617249, 36.5849917);
 const MAIN = at(37.06, 36.5846);
-const EMERGENCY = at(37.0637, 36.5862);
+const EMERGENCY = at(37.0625, 36.5861);
 const STAFF_DOOR = at(37.0622, 36.5826);
 const DOORS = [
   { name: 'المدخل الرئيسي', place: MAIN },
@@ -121,11 +121,13 @@ test('AC-10 the captain is led to the door, arrives at the door, and everybody r
     }),
   ) as { line: Point[] };
   const end = way.line.at(-1) as Point;
-  expect(
-    Math.hypot((end.longitude - EMERGENCY.longitude) * 89_300, (end.latitude - EMERGENCY.latitude) * 111_000),
-  ).toBeLessThan(60);
-  const { shareUrl } = good(await share(nawaina, two.customer, ride.id)) as { shareUrl: string };
-  expect(good(await familySees(nawaina, shareUrl))).toMatchObject({ from: { name } });
+  const away = Math.hypot(
+    (end.longitude - EMERGENCY.longitude) * 89_300,
+    (end.latitude - EMERGENCY.latitude) * 111_000,
+  );
+  expect(away, JSON.stringify(end)).toBeLessThan(60);
+  const { url } = good(await share(nawaina, two.customer, ride.id));
+  expect(good(await familySees(nawaina, url))).toMatchObject({ from: { name } });
 
   good(await act(nawaina, two.captain, ride.id, 'arrive', { place: EMERGENCY }));
   expect(await marksOf(nawaina, ride.id)).toEqual([]);
@@ -213,7 +215,9 @@ test('AC-11 the log holds the old and the new value of every change', async () =
   }
   // The owner reads it on «السجل».
   const answer = await send(nawaina, 'GET', 'admin/log?kind=city', { cookie: owner.cookie });
-  const shown = ((await answer.json()) as { lines: Json[] }).lines.slice(0, 3);
+  const said = (await answer.json()) as { lines: Json[] };
+  expect(answer.status, JSON.stringify(said)).toBe(200);
+  const shown = said.lines.slice(0, 3);
   expect(shown.map(({ action }) => action).sort()).toEqual(lines.map(({ action }) => action).sort());
   expect(shown.every(({ newText }) => String(newText).includes(made.name))).toBe(true);
   // Saved again without a change: nothing to log.

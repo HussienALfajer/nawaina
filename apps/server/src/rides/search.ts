@@ -11,7 +11,8 @@ import { sql } from 'kysely';
 import { Database } from '../database/database.ts';
 import { isDatabaseUnavailable } from '../database/is-database-unavailable.ts';
 import { requiredSetting } from '../environment.ts';
-import { type Point, waysTo } from '../routes/routes.ts';
+import { ProblemError } from '../http/problem.ts';
+import { type City, type Point, waysTo } from '../routes/routes.ts';
 import { numbersNow } from '../settings/settings.ts';
 import {
   clockOf,
@@ -21,8 +22,12 @@ import {
   lockCaptains,
   move,
   placeOf,
+  pointIn,
   type Ride,
+  searchNumbers,
   type Trx,
+  WAY_OF_RIDE,
+  wayOfRide,
 } from './ride.ts';
 
 const LOOK_EVERY_MS = 250;
@@ -105,48 +110,22 @@ export class Search implements OnApplicationBootstrap, OnModuleDestroy {
 
   /** Who is free and close enough, the nearest by driving time first. Nothing is locked here. */
   async #candidates(rideId: string): Promise<Candidate[]> {
-    const { positionFreshSeconds, pickupMaxMetres } = await numbersNow(
-      this.#database,
-      'positionFreshSeconds',
-      'pickupMaxMetres',
-    );
-    const cars = await this.#database
+    const ride = await this.#database
       .selectFrom('rides as r')
-      .innerJoin('customers as c', 'c.id', 'r.customer_id')
-      .innerJoin('captains as k', 'k.vehicle_type', 'r.vehicle_type')
-      .innerJoin('captain_work as w', 'w.captain_id', 'k.id')
-      .select([
-        'k.id',
-        placeOf('w.place').$notNull().as('place'),
-        placeOf('r.from_place').$notNull().as('pickup'),
-      ])
+      .select(['r.customer_id', 'r.vehicle_type', WAY_OF_RIDE.as('way')])
+      .select(placeOf('r.from_place').$notNull().as('pickup'))
       .where('r.id', '=', rideId)
       .where('r.state', '=', 'searching')
-      // The same number may be a customer and a captain. Nobody drives themselves.
-      .whereRef('k.number', '<>', 'c.number')
-      .where(isFree(positionFreshSeconds))
-      // The straight line is never longer than the road, so nobody is lost here.
-      .where(sql<boolean>`st_dwithin(w.place, r.from_place, ${pickupMaxMetres})`)
-      .where(sql<boolean>`not exists (select from ride_offers o where o.ride_id = r.id and o.captain_id = k.id
-        and (o.search = r.search or o.withdrew))`)
-      .orderBy(sql`w.place <-> r.from_place`)
-      // Two at the very same point would otherwise change places with every write to this table.
-      .orderBy('k.id', 'desc')
-      .limit(MOST_CARS)
-      .execute();
-    const [first] = cars;
-    if (!first) return [];
+      .executeTakeFirst();
+    if (!ride) return [];
+    const { pickupMaxMetres } = await searchNumbers(this.#database, ride.way);
     const city = { db: this.#database, routingUrl: requiredSetting('ROUTING_URL') };
+    const order = { ...ride, customerId: ride.customer_id, vehicleType: ride.vehicle_type, rideId };
     // While the routing server is away nobody is asked, and the search goes on. It has said so itself.
-    const ways = await waysTo(
-      city,
-      cars.map(({ place }) => place as Point),
-      first.pickup as Point,
-    ).catch(() => []);
-    return ways
-      .flatMap((way, index) => (way ? [{ captainId: cars[index]?.id ?? '', ...way }] : []))
-      .filter(({ metres }) => metres <= pickupMaxMetres)
-      .sort((one, other) => one.seconds - other.seconds || one.metres - other.metres);
+    return carsNear(city, order, pickupMaxMetres).catch((error) => {
+      if (error instanceof ProblemError && error.code === 'no_route') return [];
+      throw error;
+    });
   }
 
   /** AC-7: whoever does not answer «هل ما زلت هنا؟» is off work. */
@@ -167,7 +146,7 @@ export class Search implements OnApplicationBootstrap, OnModuleDestroy {
       .execute();
   }
 
-  /** Quotes that nobody used, a day after their end, and requests that no phone sends again. */
+  /** Quotes that nobody used, a day after their end, and requests and questions that count no more. */
   async #tidy(): Promise<void> {
     await this.#database
       .deleteFrom('ride_quotes as q')
@@ -179,7 +158,51 @@ export class Search implements OnApplicationBootstrap, OnModuleDestroy {
       .deleteFrom('phone_requests')
       .where('saved_at', '<', sql<Date>`clock_timestamp() - interval '30 days'`)
       .execute();
+    await this.#database
+      .deleteFrom('near_questions')
+      .where('asked_at', '<', sql<Date>`clock_timestamp() - interval '1 minute'`)
+      .execute();
   }
+}
+
+/** Who is free for this customer and at most so far by road, the nearest by driving time first. Nothing is locked here. */
+export async function carsNear(
+  city: City,
+  order: { customerId: string; vehicleType: string; pickup: Point; rideId?: string },
+  mostMetres: number,
+): Promise<Candidate[]> {
+  const { positionFreshSeconds } = await numbersNow(city.db, 'positionFreshSeconds');
+  const { customerId, vehicleType, pickup, rideId } = order;
+  const cars = await city.db
+    .selectFrom('captains as k')
+    .innerJoin('captain_work as w', 'w.captain_id', 'k.id')
+    .select(['k.id', placeOf('w.place').$notNull().as('place')])
+    .where('k.vehicle_type', '=', vehicleType)
+    // The same number may be a customer and a captain. Nobody drives themselves.
+    .where('k.number', '<>', (eb) => eb.selectFrom('customers').select('number').where('id', '=', customerId))
+    .where(isFree(positionFreshSeconds))
+    // The straight line is never longer than the road, so nobody is lost here.
+    .where(sql<boolean>`st_dwithin(w.place, ${pointIn(pickup)}, ${mostMetres})`)
+    .$if(rideId !== undefined, (query) =>
+      query.where(
+        sql<boolean>`not exists (select from ride_offers o join rides r on r.id = o.ride_id
+          where r.id = ${rideId} and o.captain_id = k.id and (o.search = r.search or o.withdrew))`,
+      ),
+    )
+    .orderBy(sql`w.place <-> ${pointIn(pickup)}`)
+    // Two at the very same point would otherwise change places with every write to this table.
+    .orderBy('k.id', 'desc')
+    .limit(MOST_CARS)
+    .execute();
+  const ways = await waysTo(
+    city,
+    cars.map(({ place }) => place),
+    pickup,
+  );
+  return ways
+    .flatMap((way, index) => (way ? [{ captainId: cars[index]?.id ?? '', ...way }] : []))
+    .filter(({ metres }) => metres <= mostMetres)
+    .sort((one, other) => one.seconds - other.seconds || one.metres - other.metres);
 }
 
 /** At work, heard a moment ago, without a ride, without another offer and not paused (CAP-17). Of the alias `w`. */
@@ -206,9 +229,9 @@ async function step(trx: Trx, id: string, candidates: Candidate[]): Promise<void
   const ride = found as Ride;
   const settings = await numbersNow(
     trx,
-    ...(['captainsPerRound', 'offerSeconds', 'offerGraceSeconds', 'shortestOfferSeconds'] as const),
-    'positionFreshSeconds',
+    ...(['captainsPerRound', 'offerGraceSeconds', 'shortestOfferSeconds', 'positionFreshSeconds'] as const),
   );
+  const { offerSeconds } = await searchNumbers(trx, await wayOfRide(trx, id));
   await closeOffers(trx, id, 'missed');
   const now = await clockOf(trx);
   const open = await trx
@@ -229,7 +252,7 @@ async function step(trx: Trx, id: string, candidates: Candidate[]): Promise<void
   if (left > 0) next.push(ride.search_ends_at);
   let round = ride.round;
   if (left >= settings.shortestOfferSeconds && ringing.length === 0) {
-    const ends = later(now, Math.min(settings.offerSeconds, left));
+    const ends = later(now, Math.min(offerSeconds, left));
     const isAsked = await ask(trx, ride, candidates, { ends, ...settings });
     if (isAsked) round += 1;
     next.push(isAsked ? ends : later(now, AGAIN_AFTER_SECONDS));

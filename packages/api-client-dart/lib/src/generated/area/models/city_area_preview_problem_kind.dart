@@ -2,7 +2,8 @@
 
 enum CityAreaPreviewProblemKindValue {
   crosses("crosses"),
-  leaves("leaves");
+  leaves("leaves"),
+  touches("touches");
 
   const CityAreaPreviewProblemKindValue(this.value);
   final String value;
@@ -15,6 +16,9 @@ sealed class CityAreaPreviewProblemKind {
   );
   static const leaves = CityAreaPreviewProblemKindKnown(
     CityAreaPreviewProblemKindValue.leaves,
+  );
+  static const touches = CityAreaPreviewProblemKindKnown(
+    CityAreaPreviewProblemKindValue.touches,
   );
   factory CityAreaPreviewProblemKind.fromJson(Object? json) {
     if (!(json is String)) {

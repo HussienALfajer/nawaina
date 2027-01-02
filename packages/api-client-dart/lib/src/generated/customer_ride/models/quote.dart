@@ -2,10 +2,12 @@
 
 import '../../about/models/ride_place.dart';
 import '../../home/models/city_place.dart';
+import 'quote_aleppo.dart';
 import 'quote_cash.dart';
 import 'quote_discount.dart';
 import 'quote_terms.dart';
 import 'quote_vehicle_type.dart';
+import 'quote_way.dart';
 
 class Quote {
   const Quote({
@@ -14,8 +16,14 @@ class Quote {
     required this.from,
     required this.to,
 
+    /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+    this.way,
+
     /// In minor units.
     required this.price,
+
+    /// What the price to Aleppo is made of. A new door is at least what is driven already, and may cost more.
+    this.aleppo,
 
     /// Null without one. The commission is always that of the whole price.
     this.discount,
@@ -44,7 +52,13 @@ class Quote {
     vehicleType: QuoteVehicleType.fromJson(json["vehicleType"]),
     from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
     to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
+    way: json.containsKey("way") ? QuoteWay.fromJson(json["way"]) : null,
     price: _readJsonInteger(json["price"]),
+    aleppo: json.containsKey("aleppo")
+        ? json["aleppo"] == null
+              ? null
+              : QuoteAleppo.fromJson(json["aleppo"] as Map<String, Object?>)
+        : null,
     discount: json.containsKey("discount")
         ? json["discount"] == null
               ? null
@@ -85,8 +99,14 @@ class Quote {
 
   final RidePlace to;
 
+  /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+  final QuoteWay? way;
+
   /// In minor units.
   final int price;
+
+  /// What the price to Aleppo is made of. A new door is at least what is driven already, and may cost more.
+  final QuoteAleppo? aleppo;
 
   /// Null without one. The commission is always that of the whole price.
   final QuoteDiscount? discount;
@@ -115,7 +135,9 @@ class Quote {
     "vehicleType",
     "from",
     "to",
+    "way",
     "price",
+    "aleppo",
     "discount",
     "cash",
     "penaltyCount",
@@ -135,7 +157,9 @@ class Quote {
     "vehicleType": this.vehicleType.toJson(),
     "from": this.from.toJson(),
     "to": this.to.toJson(),
+    if (this.way != null) "way": this.way?.toJson(),
     "price": this.price,
+    if (this.aleppo != null) "aleppo": this.aleppo?.toJson(),
     if (this.discount != null) "discount": this.discount?.toJson(),
     if (this.cash != null) "cash": this.cash?.toJson(),
     if (this.penaltyCount != null) "penaltyCount": this.penaltyCount,

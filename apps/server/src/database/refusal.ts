@@ -72,6 +72,8 @@ const STATUS: Record<RefusalCode, number> = {
   cancel_costs_more: 409,
   penalties_open: 409,
   penalty_closed: 409,
+  other_kind_of_ride: 409,
+  no_captain_near: 409,
 };
 
 /**

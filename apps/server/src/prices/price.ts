@@ -51,25 +51,22 @@ export const priceWithBorder = async (
   border: RawBuilder<unknown>,
 ): Promise<number> => (await workOut(city, asked, border)).price;
 
-const noPrice = () => new ProblemError(409, 'no_route', 'Nobody has approved prices and a border yet');
+export const noPrice = () => new ProblemError(409, 'no_route', 'Nobody has approved prices and a border yet');
 
-async function workOut(
-  city: City,
-  { from, to, vehicleType, at }: Asked,
-  border?: RawBuilder<unknown>,
-): Promise<Omit<Price, 'cityBorderId'> & { cityBorderId: string | null }> {
-  const { rows } = await sql<{
-    is_inside: boolean | null;
-    service_area_id: string | null;
-    city_border_id: string | null;
-    tariff_id: string | null;
-    period_id: string | null;
-    opening: string;
-    km_inside: string;
-    km_outside: string;
-    minute: string;
-    minimum: string;
-  }>`
+type RatesRow = {
+  service_area_id: string | null;
+  city_border_id: string | null;
+  tariff_id: string | null;
+  period_id: string | null;
+  opening: string;
+  km_inside: string;
+  km_outside: string;
+  minute: string;
+  minimum: string;
+};
+/** The service area, the border and the period of a moment. `s` is the area, for what else is asked about it. */
+const ratesAt = <More>(vehicleType: VehicleType, at: Date | undefined, more: RawBuilder<unknown>) =>
+  sql<RatesRow & More>`
     with moment as (select coalesce(${at ?? null}::timestamptz, clock_timestamp()) as at),
     -- INV-8: the hour of Syria, whatever the clock of the server is set to.
     clock as (
@@ -77,8 +74,7 @@ async function workOut(
       from (select at, at at time zone 'Asia/Damascus' as local from moment) as syria
     )
     select s.id as service_area_id, area_at(${CITY}, 'cityBorder', at) as city_border_id,
-      st_covers(s.area::geometry, ${pointIn(from)}) and st_covers(s.area::geometry, ${pointIn(to)}) as is_inside,
-      p.*
+      ${more}, p.*
     from clock
     left join city_areas s on s.id = area_at(${CITY}, 'serviceArea', at)
     left join lateral (
@@ -90,10 +86,26 @@ async function workOut(
           else clock.minute >= p.from_minute or clock.minute < p.to_minute end
       -- The period of this one date wins over the daily one.
       order by p.on_date nulls last limit 1
-    ) p on true`.execute(city.db);
+    ) p on true`;
+
+/** What getting out costs at least on the road to Aleppo: the minimum of Azaz, as it is now (D-096). */
+export async function minimumNow({ db }: City, vehicleType: VehicleType): Promise<number> {
+  const { rows } = await ratesAt(vehicleType, undefined, sql`true as is_known`).execute(db);
+  if (!rows[0]?.tariff_id) throw noPrice();
+  return Number(rows[0].minimum);
+}
+
+async function workOut(
+  city: City,
+  { from, to, vehicleType, at }: Asked,
+  border?: RawBuilder<unknown>,
+): Promise<Omit<Price, 'cityBorderId'> & { cityBorderId: string | null }> {
+  const isInside = sql`
+    st_covers(s.area::geometry, ${pointIn(from)}) and st_covers(s.area::geometry, ${pointIn(to)}) as is_inside`;
+  const { rows } = await ratesAt<{ is_inside: boolean | null }>(vehicleType, at, isInside).execute(city.db);
   const [found] = rows;
   if (!found?.is_inside || !found.service_area_id) {
-    throw new ProblemError(409, 'outside_service_area', 'One of the places is outside the service area');
+    throw isOutside();
   }
   const { tariff_id: tariffId, period_id: periodId, city_border_id: cityBorderId } = found;
   if (!tariffId || !periodId || !(cityBorderId || border)) throw noPrice();
@@ -129,23 +141,38 @@ export async function measured(city: City, route: Route, cityBorderId: string): 
   return { metresInside, metresOutside: route.metres - metresInside, seconds: route.seconds };
 }
 
-/** The present service area. The places of a ride lie inside it, also a destination that is chosen later. */
-export async function refuseOutside({ db }: City, place: Point): Promise<void> {
-  const { rows } = await sql<{ is_inside: boolean }>`
-    select st_covers(area::geometry, ${pointIn(place)}) as is_inside from city_areas
-    where id = area_at(${CITY}, 'serviceArea', clock_timestamp())`.execute(db);
-  if (!rows[0]?.is_inside) {
-    throw new ProblemError(409, 'outside_service_area', 'This place is outside the service area');
-  }
+/** In the service area of Azaz, inside «حدود حلب», or in neither. The database keeps the two apart. */
+export type Side = 'azaz' | 'aleppo' | null;
+/** Where the two places of a ride lie now, and by which borders. */
+export async function sidesOf({ db }: City, { from, to }: { from: Point; to: Point }) {
+  const { rows } = await sql<{ id: string; kind: string; has_from: boolean; has_to: boolean }>`
+    select id, kind, st_covers(area::geometry, ${pointIn(from)}) as has_from,
+      st_covers(area::geometry, ${pointIn(to)}) as has_to
+    from city_areas
+    where id in (area_at(${CITY}, 'serviceArea', clock_timestamp()), area_at(${CITY}, 'aleppo', clock_timestamp()))
+  `.execute(db);
+  const sideOf = (has: 'has_from' | 'has_to'): Side => {
+    const area = rows.find((row) => row[has]);
+    return area ? (area.kind === 'aleppo' ? 'aleppo' : 'azaz') : null;
+  };
+  const idOf = (kind: string) => rows.find((row) => row.kind === kind)?.id;
+  return {
+    ...{ from: sideOf('has_from'), to: sideOf('has_to') },
+    ...{ serviceAreaId: idOf('serviceArea'), aleppoAreaId: idOf('aleppo') },
+  };
 }
+export const isOutside = () =>
+  new ProblemError(409, 'outside_service_area', 'One of the places is outside the service area');
 
 export type PriceHere = Point & { price: number };
 /** RIDE-37: a point at least every so many metres, for a phone that looks for the nearest one. */
 const POINT_EVERY = 50;
+/** On 45 km the price rises by 10 SYP every 500 m, and each corner of the road would be a point that says nothing new. */
+export const FAR_APART = 200;
 
 /**
- * What a stop costs along the way, for a phone without internet: the tariff over the driven part, at
- * least the minimum, never above the locked price. `before` was driven before this line begins.
+ * What a stop costs along the way, for a phone without internet: `costs` of the driven part, never above the
+ * locked price. `before` was driven before this line begins. Without a border everything counts as outside.
  */
 export async function priceAlong(
   { db }: City,
@@ -153,19 +180,22 @@ export async function priceAlong(
     route,
     before,
     whole,
-    rates,
+    costs,
     locked,
     cityBorderId,
+    apart = 0,
   }: {
     route: Route;
     before: Way;
     whole: Way;
-    rates: Rates;
+    costs: (driven: Way) => number;
     locked: number;
-    cityBorderId: string;
+    cityBorderId: string | null;
+    /** No two points closer than this. */
+    apart?: number;
   },
 ): Promise<PriceHere[]> {
-  const { line, secondsBetween, seconds } = route;
+  const { line, secondsBetween } = route;
   const { rows } = await sql<{ metres: number; inside: number }>`
     select st_length(piece.geom::geography) as metres,
       coalesce(st_length(st_intersection(piece.geom, ${borderOf(cityBorderId)})::geography), 0) as inside
@@ -177,17 +207,21 @@ export async function priceAlong(
   const stretch = (wanted: number, is: number) => (is > 0 ? wanted / is : 0);
   const insideBy = stretch(whole.metresInside - before.metresInside, drawn.inside);
   const outsideBy = stretch(whole.metresOutside - before.metresOutside, drawn.all - drawn.inside);
-  const secondsBy = stretch(seconds, secondsBetween?.reduce((all, one) => all + one, 0) ?? drawn.all);
+  const secondsBy = stretch(
+    whole.seconds - before.seconds,
+    secondsBetween?.reduce((all, one) => all + one, 0) ?? drawn.all,
+  );
 
   const points: PriceHere[] = [];
   const driven = { ...before };
+  let since = Number.POSITIVE_INFINITY;
   const add = (at: Point) => {
     const way = {
       metresInside: Math.round(driven.metresInside),
       metresOutside: Math.round(driven.metresOutside),
       seconds: Math.round(driven.seconds),
     };
-    points.push({ ...at, price: Math.min(locked, fare(rates, way)) });
+    points.push({ ...at, price: Math.min(locked, costs(way)) });
   };
   for (const [index, { metres, inside }] of rows.entries()) {
     const [from, to] = [line[index], line[index + 1]];
@@ -195,7 +229,11 @@ export async function priceAlong(
     const parts = Math.max(1, Math.ceil(metres / POINT_EVERY));
     for (let part = 0; part < parts; part += 1) {
       const share = (start: number, end: number) => start + ((end - start) * part) / parts;
-      add({ longitude: share(from.longitude, to.longitude), latitude: share(from.latitude, to.latitude) });
+      if (since >= apart) {
+        add({ longitude: share(from.longitude, to.longitude), latitude: share(from.latitude, to.latitude) });
+        since = 0;
+      }
+      since += metres / parts;
       driven.metresInside += (inside * insideBy) / parts;
       driven.metresOutside += ((metres - inside) * outsideBy) / parts;
       driven.seconds += ((secondsBetween?.[index] ?? metres) * secondsBy) / parts;

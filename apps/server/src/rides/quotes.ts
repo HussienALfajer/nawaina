@@ -153,13 +153,19 @@ async function alongTheRoad(
     areasOf(madeOf, serviceAreaId),
     points.map(({ at }) => at),
   );
-  return points.map(({ at, driven }, index) => ({
-    ...at,
-    price: outOnTheRoad(price, {
-      ...{ driven: driven.metresOutside, whole: whole.metresOutside, ...madeOf.out },
-      at: partOf(sides[index], madeOf.fromAleppo),
-    }),
-  }));
+  // Behind the other city, on the way to a village, nothing gets cheaper again.
+  let hasArrived = false;
+  return points.map(({ at, driven }, index) => {
+    const part = partOf(sides[index] ?? null, madeOf.fromAleppo);
+    hasArrived ||= part === 'other';
+    return {
+      ...at,
+      price: outOnTheRoad(price, {
+        ...{ driven: driven.metresOutside, whole: whole.metresOutside, ...madeOf.out },
+        at: hasArrived ? 'other' : part,
+      }),
+    };
+  });
 }
 
 /** The quote that this ride goes by now: what its price was made of, and how long the whole way is. */
@@ -352,8 +358,10 @@ export async function priceOfAStop(city: City, rideId: string, from: Point, here
   try {
     const way = await routeBetween(city, from, here);
     if (madeOf.kind === 'aleppo') {
-      const [side] = await sidesBy(city, areasOf(madeOf, serviceAreaId), [here]);
-      const at = partOf(side, madeOf.fromAleppo);
+      const sides = await sidesBy(city, areasOf(madeOf, serviceAreaId), [here, ...way.line]);
+      const [part = 'between', ...before] = sides.map((side) => partOf(side, madeOf.fromAleppo));
+      // Behind the other city, on the way to a village, nothing gets cheaper again.
+      const at = before.includes('other') ? 'other' : part;
       return outOnTheRoad(locked, { driven: way.metres, whole: metres, at, ...madeOf.out });
     }
     return Math.min(locked, fare(madeOf.rates, await measured(city, way, madeOf.cityBorderId)));

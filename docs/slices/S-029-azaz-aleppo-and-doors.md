@@ -90,10 +90,11 @@ The reviews had left open that a share of the price can be less than the price o
 
 The tests were corrected in `1d519ca`. Two reviews and the `critic` read this part once more. Repaired:
 
-- **Where Azaz ends.** The first version took the whole service area for the city, so 10 km from the start cost 200 and not 550, and the test had been moved to 16 km to fit. It asks for 550 after 10 km again. The border of the city decides now. The spec did not say what holds for a ride that begins in a village outside that border: there it is the edge of the service area, because such a car has left nothing yet. The owner has been told and can change it.
+- **Where Azaz ends.** The first version took the whole service area for the city, so 10 km from the start cost 200 and not 550, and the test had been moved to 16 km to fit. It asks for 550 after 10 km again. The border of the city decides now. The spec did not say what holds for a ride that begins in a village outside that border: there it is the edge of the service area, because such a car has left nothing yet (Q-29). With the same border a stop in a village before the city costs the price of the road on the way back, where the test had asked for the whole price.
 - Going on without an answer is called «تخطّي السؤال» and not «تمام», and yes and no look alike. The page shows the agreed price beside the one after the stop, and all three cases of the rule. The price page has the rule beside «اسحب لتطلب», because the sentence in the card can lie below the edge.
 - A stop whose place the phone did not know well is marked `place_unsure`. When the routing server is away, the place of the car and not the nearest point of the road says in which city it is.
 - `isAsked` and `agreedPrice` may be missing in an answer.
+- A look at these repairs found more: a wider «حدود المدينة» made getting out dearer at once, and now it waits for midnight and is announced, like a smaller service area (INV-8). On the way to a village behind Azaz a stop behind the city was cheaper than one in it. The price without the routing server had no test.
 
 Left as it is, with the reason:
 

@@ -22,7 +22,7 @@ import {
   savedDoors,
   tablesAt,
 } from '@nawaina/test-environment/aleppo';
-import { approveArea, nextInSyria, SERVICE_AREA } from '@nawaina/test-environment/city';
+import { approveArea, BORDER, nextInSyria, SERVICE_AREA } from '@nawaina/test-environment/city';
 import { at, clearStreets, good, newCustomer, order, rideOf } from '@nawaina/test-environment/rides';
 import { openAccount, send } from '@nawaina/test-environment/staff';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
@@ -240,6 +240,29 @@ test('AC-3 «حدود حلب» never touches the area of Azaz, and changed ones 
   expect(home.pricesRiseAt).toBe(nextInSyria(0).toISOString());
   await nawaina.query(`begin; set local session_replication_role = replica;
     delete from city_areas where starts_at > clock_timestamp(); commit;`);
+});
+
+test('AC-7 INV-8 a line that says where Azaz ends is announced too, because getting out can cost more by it', async () => {
+  const { nawaina, owner } = world;
+  const wider = BORDER.map((point) => (point.longitude === 37.02 ? { ...point, longitude: 37.0 } : point));
+  const smaller = SERVICE_AREA.map((point) =>
+    point.longitude === 36.92 ? { ...point, longitude: 36.99 } : point,
+  );
+  for (const [kind, line] of [
+    ['cityBorder', wider],
+    ['serviceArea', smaller],
+  ] as const) {
+    expect((await refused(approveArea(nawaina, owner, kind, line))).body).toMatchObject({
+      reason: 'rises_now',
+    });
+    expect((await approveArea(nawaina, owner, kind, line, 'midnight')).status).toBe(201);
+    expect((await homeOf(nawaina)).pricesRiseAt).toBe(nextInSyria(0).toISOString());
+    await nawaina.query(`begin; set local session_replication_role = replica;
+      delete from city_areas where starts_at > clock_timestamp(); commit;`);
+    expect((await homeOf(nawaina)).pricesRiseAt).toBeNull();
+  }
+  // The same line once more changes nothing.
+  expect((await approveArea(nawaina, owner, 'cityBorder', BORDER)).status).toBe(201);
 });
 
 test('AC-2 a point that the owner moved costs its own price, also before the next table', async () => {

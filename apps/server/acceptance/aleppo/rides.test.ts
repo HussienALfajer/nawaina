@@ -40,7 +40,11 @@ import {
   THERE,
   workOf,
 } from '@nawaina/test-environment/rides';
+import { Kysely, PostgresDialect } from 'kysely';
+import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import type { DB } from '../../src/database/schema.generated.ts';
+import { priceOfAStop } from '../../src/rides/quotes.ts';
 import { type AleppoWorld, startAleppo } from './world.ts';
 
 let world: AleppoWorld;
@@ -50,6 +54,8 @@ beforeAll(async () => {
 afterAll(() => world?.close());
 beforeEach(() => clearStreets(world.nawaina));
 
+/** A field north of the city, still in the service area. */
+const BEHIND: Point = { longitude: 37.045, latitude: 36.622 };
 type Both = { customer: Customer; captain: Captain };
 /** On the way, at the price of the page. */
 async function underway(two: Both, from: Parameters<AleppoWorld['ordered']>[1]['from'], to: Point) {
@@ -179,6 +185,40 @@ test('AC-7 whoever starts in a village has not left yet: 200 there, and the road
     const wanted = await outAt(quote.price, VILLAGE, place, quote.metres, where);
     if (where === 'first') expect(wanted).toBe(PENALTY);
     expect(await stopAt(two.captain, id, place)).toMatchObject({ body: { price: wanted } });
+  }
+});
+
+test('AC-7 on the way to a village behind Azaz, getting out does not become cheaper again behind the city', async () => {
+  const two = await world.two();
+  const { id, quote } = await underway(two, GARAGE, BEHIND);
+  const { priceAlong } = good(await workOf(world.nawaina, two.captain)).ride as {
+    priceAlong: (Point & { price: number })[];
+  };
+  const prices = priceAlong.map(({ price }) => price);
+  expect(prices).toEqual([...prices].sort((one, other) => one - other));
+  const line = quote.line as Point[];
+  const city = line.findLastIndex((point) => covers(BORDER, point));
+  const behind = line[Math.round((city + line.length) / 2)] as Point;
+  expect(covers(BORDER, behind)).toBe(false);
+  expect(await stopAt(two.captain, id, behind)).toMatchObject({ body: { price: quote.price } });
+});
+
+test('AC-7 while the routing server is away, the place of the car still says in which city it is', async () => {
+  const two = await world.two();
+  const { id, quote } = await underway(two, HERE, GARAGE);
+  const pool = new pg.Pool({ connectionString: world.nawaina.serverDatabaseUrl, max: 2 });
+  const db = new Kysely<DB>({ dialect: new PostgresDialect({ pool }) });
+  try {
+    const nobody = { db, routingUrl: 'http://127.0.0.1:9' };
+    const costs = (here: Point) => priceOfAStop(nobody, id, HERE, here);
+    const line = quote.line as Point[];
+    const arrives = line.findIndex((point) => covers(ALEPPO, point));
+    expect(await costs(line[arrives] as Point)).toBe(900_00);
+    expect(await costs(line[arrives - 1] as Point)).toBeLessThan(900_00);
+    expect(await costs(HERE)).toBe(PENALTY);
+    expect(Math.abs((await costs(await after(line, 0.5))) - 670_00)).toBeLessThanOrEqual(10_00);
+  } finally {
+    await db.destroy();
   }
 });
 

@@ -166,10 +166,20 @@ async function problemOf(
 /**
  * INV-8: whether some place changes to a dearer rate. That is where the city ends earlier while a km
  * outside costs more, or where it begins earlier while a km inside costs more. Every change of «حدود حلب» counts as
- * one (D-096): a door that lay inside has no price any more.
+ * one (D-096): a door that lay inside has no price any more. Once rides to Aleppo are sold, «حدود المدينة» also says
+ * where getting out begins to cost the road, and for a village the service area does (D-098).
  */
+const SELLS_ALEPPO = (at: RawBuilder<unknown>) =>
+  sql`(area_at(${CITY}, 'aleppo', ${at}) is not null and exists (select from aleppo_tables where starts_at <= ${at}))`;
+
 async function rises(db: Kysely<DB>, kind: AreaKind, points: Point[], now: Date): Promise<boolean> {
-  if (kind === 'serviceArea') return false;
+  if (kind === 'serviceArea') {
+    const { rows } = await sql<{ shrinks: boolean }>`
+      select ${SELLS_ALEPPO(sql`${now}::timestamptz`)} and exists (select from city_areas old
+        where old.id = area_at(${CITY}, 'serviceArea', ${now})
+          and not st_covers(${geometryOf(points)}, old.area::geometry)) as shrinks`.execute(db);
+    return rows[0]?.shrinks ?? false;
+  }
   if (kind === 'aleppo') {
     const { rows } = await sql<{ changes: boolean }>`
       select exists (select from city_areas old where old.id = area_at(${CITY}, 'aleppo', ${now})
@@ -184,6 +194,9 @@ async function rises(db: Kysely<DB>, kind: AreaKind, points: Point[], now: Date)
           r.km_outside > r.km_inside and not st_covers(${geometryOf(points)}, old.area::geometry)
           or r.km_inside > r.km_outside and not st_covers(old.area::geometry, ${geometryOf(points)})
         )
+    ) or ${SELLS_ALEPPO(sql`${now}::timestamptz`)} and exists (
+      select from city_areas old where old.id = area_at(${CITY}, 'cityBorder', ${now})
+        and not st_equals(old.area::geometry, ${geometryOf(points)})
     ) as rises`.execute(db);
   return rows[0]?.rises ?? false;
 }
@@ -197,26 +210,30 @@ export async function nextDearerBorder(db: Kysely<DB>): Promise<string | null> {
     select min(n.starts_at) as starts_at
     from city_areas n
     join city_areas old on old.id = area_at(${CITY}, 'cityBorder', n.starts_at - interval '1 microsecond')
-    join tariff_periods p on p.tariff_id = tariff_at(${CITY}, n.starts_at)
-    join tariff_rates r on r.period_id = p.id
+    left join tariff_periods p on p.tariff_id = tariff_at(${CITY}, n.starts_at)
+    left join tariff_rates r on r.period_id = p.id
     where n.kind = 'cityBorder' and n.starts_at > statement_timestamp()
       and n.id = area_at(${CITY}, 'cityBorder', n.starts_at)
       and (
-        r.km_outside > r.km_inside and not st_covers(n.area::geometry, old.area::geometry)
+        ${SELLS_ALEPPO(sql`n.starts_at`)} and not st_equals(old.area::geometry, n.area::geometry)
+        or r.km_outside > r.km_inside and not st_covers(n.area::geometry, old.area::geometry)
         or r.km_inside > r.km_outside and not st_covers(old.area::geometry, n.area::geometry)
       )`.execute(db);
   return rows[0]?.starts_at?.toISOString() ?? null;
 }
 
-/** The same for «حدود حلب», of which every change is announced. */
+/** The same for «حدود حلب», of which every change is announced, and for a service area that loses a village. */
 export async function nextOtherAleppo(db: Kysely<DB>): Promise<string | null> {
   const { rows } = await sql<{ starts_at: Date | null }>`
     select min(n.starts_at) as starts_at
     from city_areas n
-    join city_areas old on old.id = area_at(${CITY}, 'aleppo', n.starts_at - interval '1 microsecond')
-    where n.kind = 'aleppo' and n.starts_at > statement_timestamp()
-      and n.id = area_at(${CITY}, 'aleppo', n.starts_at)
-      and not st_equals(old.area::geometry, n.area::geometry)`.execute(db);
+    join city_areas old on old.id = area_at(${CITY}, n.kind, n.starts_at - interval '1 microsecond')
+    where n.kind in ('aleppo', 'serviceArea') and n.starts_at > statement_timestamp()
+      and n.id = area_at(${CITY}, n.kind, n.starts_at)
+      and case n.kind when 'aleppo' then not st_equals(old.area::geometry, n.area::geometry)
+        else ${SELLS_ALEPPO(sql`n.starts_at`)} and not st_covers(n.area::geometry, old.area::geometry) end`.execute(
+    db,
+  );
   return rows[0]?.starts_at?.toISOString() ?? null;
 }
 

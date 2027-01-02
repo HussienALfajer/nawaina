@@ -14,6 +14,7 @@
     "./joining": "./acceptance/joining.ts",
     "./working": "./acceptance/working.ts",
     "./city": "./acceptance/city.ts",
+    "./aleppo": "./acceptance/aleppo.ts",
     "./commission": "./acceptance/commission.ts",
     "./corrections": "./acceptance/corrections.ts",
     "./complaints": "./acceptance/complaints.ts",

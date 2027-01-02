@@ -1,6 +1,6 @@
 # S-029: One published price to Aleppo and back, and the right door
 
-- **Status:** ready
+- **Status:** building
 - **Milestone:** M1.5
 - **Features:** F005, F080
 - **Rules:** RIDE-2, RIDE-3, RIDE-7, RIDE-12, RIDE-37, RIDE-43, RIDE-44, MON-3, MON-5, INV-2, INV-8, INV-9
@@ -42,3 +42,23 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 ## Notes
 
 - The small extract for the tests (`scripts/map/azaz.osm.pbf`) covers Azaz alone. Try first how small it stays with the road and the part of Aleppo that the tests need.
+
+### Plan (T0), written before the code
+
+**Data.** Migration 0023, which only adds. `aleppo_tables` and `aleppo_points` are fixed versions like a tariff; `landmark_doors` belongs to a landmark. `city_areas` gets the kind `aleppo`, which may not touch the service area at any moment, from either side. `ride_quotes` gets `kind`: `azaz` keeps the check of today, word for word, and `aleppo` has its own, `aleppo_price(point, further metres, price of a km)`. The database itself copies the prices, the price of a kilometre and the penalty out of the table into the quote, so the server cannot send others.
+
+**Two approaches for the price.** Chosen: one table of quotes with a kind. Everything after the quote (order, waiting, discount, penalties, commission, receipt) reads `price` and stays as it is. Dropped: a table of its own for quotes to Aleppo. It would leave `ride_quotes` untouched, but each of the eleven functions of S-026 to S-028 that read the quote of a ride would need a second branch, and a forgotten one is money.
+
+**Doors.** A quote keeps two points: the place the price is measured to and, when a door was chosen, the door. The ride gets the door as its place and «باب الإسعاف، مستشفى الحكمة» as its name. So arrival, directions, the distance in the rules of cancelling, the family page and the receipt use the door without a second rule.
+
+**What could go wrong with money and privacy, and what stops it**
+
+- Two directions or two doors with different prices: the further metres are always measured from the middle of Azaz to the place, never to the door and never from where the customer stands.
+- A table that changes while somebody reads a price: the quote holds the ID of its table, and a new destination goes by the table of the order.
+- The penalty of the tariff on this road, or the one of the table inside Azaz: the trigger that writes the promise chooses by the kind.
+- A way out that costs more than the price, or less than the minimum: `least` and `greatest` in one function of the database, used by the check of the price and by the server.
+- Finding captains by asking: only yes or no, counted per customer under a lock, and an order counts as a question too.
+
+**Order.** Map extract, acceptance tests, migration, server, generated clients, customer app, captain app, panel, family page, invented data.
+
+**Undo.** Without a table or without «حدود حلب» the apps offer no ride to Aleppo, so the owner can close it in a minute. The migration can stay when the code goes back: every new column is empty or has the value of today.

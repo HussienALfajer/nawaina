@@ -19,9 +19,12 @@ const CURRENT = resolve(FOLDER, 'current.json');
 const TILEMAKER =
   'ghcr.io/systemed/tilemaker@sha256:71f65be841445a69bae9bbb1fd30cd2809686d705d3f47682508f8a33851d51c';
 
-/** West, south, east, north. The map is of the governorate; the places are of Azaz and its villages. */
+/** West, south, east, north. The map is of the governorate; the places are of Azaz with its villages, and of Aleppo. */
 const GOVERNORATE = [36.5, 35.3, 38.5, 36.95];
-const AZAZ = { box: [36.9, 36.48, 37.2, 36.64], middle: [37.0447, 36.5862] };
+const CITIES = [
+  { city: 'azaz', box: [36.9, 36.48, 37.2, 36.64], middle: [37.0447, 36.5862] },
+  { city: 'aleppo', box: [37.02, 36.14, 37.26, 36.29], middle: [37.1606, 36.2] },
+];
 
 /** The routing server, in the version that `pnpm start` runs, because both share the format of the data. */
 async function routingImage() {
@@ -54,7 +57,22 @@ const TYPES = {
   leisure: { park: 'park', garden: 'park', stadium: 'landmark' },
   place: { town: 'unknown', village: 'unknown', hamlet: 'unknown', suburb: 'unknown', square: 'landmark' },
   junction: { roundabout: 'landmark' },
+  aeroway: { aerodrome: 'airport' },
 };
+/** In Aleppo only what somebody from Azaz rides to. Every mosque and shop there would be a thousand questions more. */
+const OF_ALEPPO = new Set([
+  ...[
+    'bus_station',
+    'airport',
+    'hospital',
+    'university',
+    'public_office',
+    'landmark',
+    'market',
+    'park',
+    'hotel',
+  ],
+]);
 function typeOf(tags) {
   if (!nameOf(tags)) return undefined;
   if (tags.amenity === 'place_of_worship') return tags.religion === 'christian' ? 'church' : 'mosque';
@@ -66,34 +84,37 @@ const nameOf = (tags) => (tags['name:ar'] ?? tags.name ?? '').replace(/\s+/g, ' 
 /** Metres, near enough to put places in order. */
 const apart = ([a, b], [c, d]) => Math.hypot((a - c) * 89_400, (b - d) * 111_000);
 
-/** Those of Azaz, from its middle outwards, so that the owner begins with what people ask for most. */
+/** Azaz first, and each city from its middle outwards, so that the owner begins with what people ask for most. */
 async function placesIn(extract) {
-  const { box, middle } = AZAZ;
-  const sorted = (await found(extract, typeOf))
-    .filter(({ at: [x, y] }) => x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3])
-    .map(({ id, type, tags, at }) => ({
-      osmId: id,
-      name: nameOf(tags),
-      type,
-      longitude: Number(at[0].toFixed(6)),
-      latitude: Number(at[1].toFixed(6)),
-    }))
-    .sort(
-      (a, b) =>
-        apart([a.longitude, a.latitude], middle) - apart([b.longitude, b.latitude], middle) ||
-        a.osmId.localeCompare(b.osmId),
+  const all = await found(extract, typeOf);
+  return CITIES.flatMap(({ city, box, middle }) => {
+    const sorted = all
+      .filter(({ at: [x, y] }) => x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3])
+      .filter(({ type, tags }) => city === 'azaz' || OF_ALEPPO.has(type) || tags.place === 'suburb')
+      .map(({ id, type, tags, at }) => ({
+        ...{ osmId: id, city },
+        name: nameOf(tags),
+        type,
+        longitude: Number(at[0].toFixed(6)),
+        latitude: Number(at[1].toFixed(6)),
+      }))
+      .sort(
+        (a, b) =>
+          apart([a.longitude, a.latitude], middle) - apart([b.longitude, b.latitude], middle) ||
+          a.osmId.localeCompare(b.osmId),
+      );
+    // The open map often has the building and its door under one name.
+    return sorted.filter(
+      (place, at) =>
+        !sorted
+          .slice(0, at)
+          .some(
+            (other) =>
+              other.name === place.name &&
+              apart([other.longitude, other.latitude], [place.longitude, place.latitude]) < 300,
+          ),
     );
-  // The open map often has the building and its door under one name.
-  return sorted.filter(
-    (place, at) =>
-      !sorted
-        .slice(0, at)
-        .some(
-          (other) =>
-            other.name === place.name &&
-            apart([other.longitude, other.latitude], [place.longitude, place.latitude]) < 300,
-        ),
-  );
+  });
 }
 
 /** A program in a container that sees this folder and no network. Its files belong to whoever builds. */

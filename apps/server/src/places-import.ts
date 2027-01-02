@@ -10,7 +10,12 @@ import { requiredSetting } from './environment.ts';
 import { CITY } from './prices/price.ts';
 
 const Places = z.array(
-  z.object({ osmId: z.string(), name: z.string(), type: z.string(), ...CityPlace.shape }),
+  z.object({
+    ...{ osmId: z.string(), name: z.string(), type: z.string() },
+    // A list from before S-029 holds Azaz alone.
+    city: z.enum([CITY, 'aleppo']).default(CITY),
+    ...CityPlace.shape,
+  }),
 );
 const places = Places.parse(
   JSON.parse(await readFile(resolve(requiredSetting('MAP_FOLDER'), 'places.json'), 'utf8')),
@@ -25,8 +30,8 @@ try {
     await database
       .insertInto('landmarks')
       .values(
-        unknown.map(({ osmId, name, type, longitude, latitude }) => ({
-          ...{ city: CITY, osm_id: osmId, name, type, state: 'to_review' },
+        unknown.map(({ osmId, city, name, type, longitude, latitude }) => ({
+          ...{ city, osm_id: osmId, name, type, state: 'to_review' },
           place: sql<string>`st_setsrid(st_makepoint(${longitude}, ${latitude}), 4326)::geography`,
         })),
       )

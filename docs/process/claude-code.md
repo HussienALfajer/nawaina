@@ -130,6 +130,21 @@ When the setup ends within about five minutes, the files it leaves are kept for 
 
 Tried on 2026-12-26 in the first session of this environment, with nothing repaired by hand: the setup script finished in about 85 seconds, `bash scripts/cloud.sh` found everything in place, the whole `pnpm check` passed in 179 seconds, and a private page was published. The pull request that brought this paragraph was opened there and set to merge by itself. The next session, on a new machine ten minutes later, found the files kept: the script took 20 seconds and downloaded nothing.
 
+## Boards and pages
+
+A page on claude.ai opens only from the account that made it, so a link in these documents is dead for a session of another account. Every page made for the owner therefore gets a copy on disk (D-097): drawings of screens, studies, reports, the page of a milestone, and any other HTML. Pages that belong to the product, and what tests and `pnpm pictures` write under `build/`, are not meant.
+
+The place is `.claude/state/nawaina-archive/` in the main working copy, never in a worktree, because a worktree is thrown away; `git worktree list` names the main one first. Git ignores the folder, because the repository is public and these pages are private (D-011). So it is never added to Git, and `git clean` is never run with `-x` or `-X`.
+
+In the session that makes or changes a page, before it reports:
+
+1. Save everything the page needs in `boards/<number>-<short-name-in-English>/`: `index.html`, its pictures and fonts, and the code it is built from under `source/`. The number is the next free one. A page that changes replaces its own copy instead of getting a second folder.
+2. Open the copy from the disk. It has to work without claude.ai.
+3. Add or update its line in `START-HERE.md` (link, folder, title, what it is) and in the `index.html` of the archive, where the owner opens boards by their Arabic name.
+4. Name the folder to the owner in the report, beside the link.
+
+**In a cloud session** the folder is not there, and what is saved ends with the machine. Hand the owner the same folder as one zip, `boards/<number>-<name>/` with its two lines for the lists, and say in the report that the copy is not saved yet. The next session on the owner's computer puts it in place before its own work. When the archive is missing on a computer, say so and make the folder; do not recreate old boards from memory.
+
 ## Writing prompts for this project
 
 A good request has four parts; leave out what the documents already say.

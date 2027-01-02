@@ -47,6 +47,7 @@ Open what the task needs, not all of them. `docs/research/` is evidence from Dec
 
 - The cloud is the default place for work, and every next step says where it runs (D-041; `docs/process/claude-code.md`). In a cloud session (`CLAUDE_CODE_REMOTE` is `true`) run `bash scripts/cloud.sh` before code is built or tested, and again whenever Docker is not running.
 - Do what was asked. Put other work you notice in `docs/backlog.md`.
+- Every board, drawing, study, report or other page made for the owner, and every HTML file, is also saved in `.claude/state/nawaina-archive/boards/` in the same session, so that the owner finds it from any Claude account (D-097). How, also from the cloud: "Boards and pages" in `docs/process/claude-code.md`. A link to `claude.ai/artifact` that does not open has its copy there.
 - Findings from another agent are claims: check each against the code before acting on it.
 - Work on a branch. When a slice is done and reviewed, commit, push, open the pull request, turn on auto-merge and follow it until it has merged (D-012, D-038; how: Git section of `docs/process/workflow.md`).
 - Talk to the owner in Arabic everywhere, questions and cards included. Reports end with what is weak or unchecked, what is needed from the owner, and the next step in the five parts listed at the end of `docs/process/workflow.md`.

@@ -9,7 +9,8 @@ import type { VehicleType } from '../prices/price.ts';
 import type { City } from '../routes/routes.ts';
 import { numbersNow, settingAt } from '../settings/settings.ts';
 import { lockKey, type Outcome, onceForPhone, save } from './once.ts';
-import { type NamedPlace, readQuote, saveQuote, workOutDestination, workOutQuote } from './quotes.ts';
+import type { AskedPlace } from './places.ts';
+import { readQuote, saveQuote, workOutDestination, workOutQuote } from './quotes.ts';
 import {
   change,
   clockOf,
@@ -24,10 +25,14 @@ import {
   type Ride,
   refused,
   type State,
+  searchNumbers,
   type Trx,
+  UNCONFIRMED,
+  wayKindOf,
   withMark,
   writeEvent,
 } from './ride.ts';
+import { carsNear } from './search.ts';
 
 type Request = { customerId: string; key: string };
 export type Answered = {
@@ -56,7 +61,7 @@ export class CustomerRides {
 
   async quote(
     { customerId, key }: Request,
-    asked: { from: NamedPlace; to: NamedPlace; vehicleType: VehicleType },
+    asked: { from: AskedPlace; to: AskedPlace; vehicleType: VehicleType },
   ): Promise<string> {
     const { quoteId } = await onceForPhone(
       this.#database,
@@ -75,7 +80,7 @@ export class CustomerRides {
     const { rideId } = await onceForPhone(
       this.#database,
       { key, personId: customerId, asked },
-      async (trx) => {
+      async (trx, nobodyNear) => {
         await lockCustomer(trx, customerId);
         const active = await trx
           .selectFrom('rides')
@@ -100,7 +105,9 @@ export class CustomerRides {
             reason: paused.reason,
           });
         }
-        const { searchSeconds } = await numbersNow(trx, 'searchSeconds');
+        if (nobodyNear) throw nobodyNear;
+        const way = wayKindOf(quote.kind, quote.from_aleppo);
+        const { searchSeconds } = await searchNumbers(trx, way);
         const now = await clockOf(trx);
         const { id } = await trx
           .insertInto('rides')
@@ -119,8 +126,48 @@ export class CustomerRides {
         await writeEvent(trx, id, { kind: 'ordered', by: 'customer', to: 'searching' });
         return { rideId: id };
       },
+      () => this.#refusalFromAleppo(customerId, quoteId),
     );
     return rideId as string;
+  }
+
+  /**
+   * RIDE-43: whether a captain with this type of car is near in Aleppo. Yes or no and nothing else, and only so many
+   * times a minute and a day, because otherwise somebody would find the captains by asking from many places.
+   */
+  async isCaptainNear(customerId: string, quoteId: string, isOrder = false): Promise<boolean> {
+    const quote = await readQuote(this.#database, quoteId, customerId);
+    if (wayKindOf(quote.kind, quote.from_aleppo) !== 'from_aleppo') {
+      throw refused('Only on the way from Aleppo somebody has to be near');
+    }
+    if (!quote.is_open) throw quoteExpired();
+    const { rows } = await sql<{ waits_until: Date | null }>`
+      select count_a_near_question(${customerId}, ${isOrder}) as waits_until`.execute(this.#database);
+    const waitsUntil = rows[0]?.waits_until;
+    if (waitsUntil) {
+      throw new ProblemError(429, 'too_many_tries', 'Too many questions', {
+        waitsUntil: waitsUntil.toISOString(),
+      });
+    }
+    const { pickupMaxMetres } = await searchNumbers(this.#database, 'from_aleppo');
+    const order = { customerId, vehicleType: quote.vehicle_type, pickup: quote.from };
+    return (await carsNear(this.#city, order, pickupMaxMetres)).length > 0;
+  }
+
+  /**
+   * An order from there is looked at once more, and counts like a question. What speaks against it is thrown under
+   * the lock, after everything that counts for other orders too: a ride that is on is told first.
+   */
+  async #refusalFromAleppo(customerId: string, quoteId: string): Promise<ProblemError | undefined> {
+    const quote = await readQuote(this.#database, quoteId, customerId);
+    if (!quote.from_aleppo || !quote.is_open) return undefined;
+    try {
+      if (await this.isCaptainNear(customerId, quoteId, true)) return undefined;
+      return new ProblemError(409, 'no_captain_near', 'No captain is near in Aleppo');
+    } catch (error) {
+      if (error instanceof ProblemError) return error;
+      throw error;
+    }
   }
 
   /** `shown` is what the page said it costs. A higher amount ends nothing: the customer reads it first. */
@@ -168,7 +215,7 @@ export class CustomerRides {
   }
 
   /** RIDE-3: only a proposal. Nothing changes before the customer agrees to its price. */
-  async destination({ customerId, key }: Request, rideId: string, to: NamedPlace): Promise<string> {
+  async destination({ customerId, key }: Request, rideId: string, to: AskedPlace): Promise<string> {
     const { quoteId } = await onceForPhone(
       this.#database,
       { key, personId: customerId, asked: ['destination', rideId, to] },
@@ -277,10 +324,20 @@ async function isInHisCar(trx: Trx, ride: Ride, isYes: boolean): Promise<void> {
   });
 }
 
-/** «هذا غير صحيح», also after the end. It holds nothing up; the staff see it. */
+/** «هذا غير صحيح», also after the end. It holds nothing up; the staff see it, and also that nobody has answered. */
 async function disputeStop(trx: Trx, ride: Ride, isRight: boolean): Promise<void> {
   if (!ride.stop_reason) throw refused('This ride was not stopped');
-  if (isRight || ride.is_stop_disputed) return;
-  await change(trx, ride.id, { is_stop_disputed: true, marks: withMark(ride, 'reason_disputed') });
+  if (ride.is_stop_disputed) return;
+  const marks = ride.marks.filter((mark) => mark !== UNCONFIRMED);
+  if (isRight) {
+    if (marks.length === ride.marks.length) return;
+    await change(trx, ride.id, { marks });
+    await writeEvent(trx, ride.id, { kind: 'stop_confirmed', by: 'customer' });
+    return;
+  }
+  await change(trx, ride.id, {
+    is_stop_disputed: true,
+    marks: withMark({ ...ride, marks }, 'reason_disputed'),
+  });
   await writeEvent(trx, ride.id, { kind: 'reason_disputed', by: 'customer' });
 }

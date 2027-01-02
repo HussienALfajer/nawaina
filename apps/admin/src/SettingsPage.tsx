@@ -33,6 +33,18 @@ const SECTIONS: { title: TextId; lines: Line[] }[] = [
     ],
   },
   {
+    title: 'toAleppo',
+    lines: [
+      { name: 'aleppoPickupMaxMetres', label: 'aleppoPickupMaxMetres', unit: 'kilometres' },
+      { name: 'aleppoOfferSeconds', label: 'aleppoOfferSeconds', unit: 'seconds' },
+      { name: 'aleppoSearchSeconds', label: 'aleppoSearchSeconds', unit: 'seconds' },
+      {
+        ...{ name: 'aleppoStopRestPercent', label: 'aleppoStopRestPercent', unit: 'percent' },
+        ...{ below: 'aleppoStopRestPercentWhat', dearer: 'higher' },
+      },
+    ],
+  },
+  {
     title: 'cancelling',
     lines: [
       { name: 'freeCancelMinutes', label: 'freeCancelMinutes', unit: 'minutes', dearer: 'lower' },
@@ -67,7 +79,10 @@ const SECTIONS: { title: TextId; lines: Line[] }[] = [
 const NAMES = SECTIONS.flatMap(({ lines }) => lines.map(({ name }) => name));
 
 /** The server counts in metres and minor units; people here say kilometres and pounds. */
-const SCALES: Partial<Record<NumberName, number>> = { pickupMaxMetres: 1_000, waitingMinutePrice: 100 };
+const SCALES: Partial<Record<NumberName, number>> = {
+  ...{ pickupMaxMetres: 1_000, aleppoPickupMaxMetres: 1_000 },
+  waitingMinutePrice: 100,
+};
 const scaleOf = (name: NumberName) => SCALES[name] ?? 1;
 const shownAs = (name: NumberName, value: number) => String(value / scaleOf(name));
 /** What was typed as the server counts, or nothing when it is no such number. */
@@ -77,7 +92,7 @@ const countOf = (name: NumberName, typed: string): number | undefined => {
   return Number.isInteger(value) ? value : undefined;
 };
 const typedNumber = (name: NumberName, typed: string) =>
-  name !== 'pickupMaxMetres' ? digitsOf(typed, 4) : decimalOf(typed, 3);
+  scaleOf(name) !== 1_000 ? digitsOf(typed, 4) : decimalOf(typed, 3);
 
 export function SettingsPage({ onEnded }: PageProps) {
   const send = useCallback((signal: AbortSignal) => readCitySettings({ signal }), []);

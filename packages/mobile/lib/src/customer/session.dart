@@ -97,18 +97,27 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   bool _isOlderThan(Duration age) => _foundAt == null || clock.now().difference(_foundAt!) > age;
 
   /// Whether rides begin and end there. The server decides; this only keeps us from asking for nothing.
-  bool isInArea(Spot spot) {
-    final line = kept.home?.serviceArea;
-    if (line == null) return true;
-    return isWithin(spot, [
+  bool isInArea(Spot spot) => sideOf(spot) != null;
+
+  /// The one published price between Azaz and Aleppo. Null while nobody sells this road.
+  HomeAleppo? get road => kept.home?.aleppo;
+
+  /// On which side of the road it lies, or null where we do not drive.
+  CitySide? sideOf(Spot spot) {
+    bool isIn(List<CityPlace> line) => isWithin(spot, [
       for (final corner in line)
         (longitude: corner.longitude.toDouble(), latitude: corner.latitude.toDouble()),
     ]);
+    if (road case final road? when isIn(road.area)) return CitySide.aleppo;
+    final line = kept.home?.serviceArea;
+    return line == null || isIn(line) ? CitySide.azaz : null;
   }
+
+  bool isInAleppo(Spot? spot) => spot != null && sideOf(spot) == CitySide.aleppo;
 
   PlaceList? _places;
   @override
-  PlaceList get places => _places ??= PlaceList(kept.landmarks);
+  PlaceList get places => _places ??= PlaceList(kept.landmarks, kept.aleppo);
 
   /// Whether the server was asked for the rides since the app opened, and whether it has older ones.
   bool hasRides = false;
@@ -357,7 +366,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   Future<void> _afterSilence() async {
     writing.goOn();
     await [_askHome(), _askAbout(), if (!hasRides) askRides()].wait;
-    if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
+    // Doors and places may have changed since this phone last heard. An unchanged list costs nothing.
+    if (!_isOver) await _askLandmarks();
   }
 
   Future<void> _askHome() async {
@@ -436,8 +446,8 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
 
   Future<void> _askLandmarks() async {
     if (_heard(await api.landmarks(kept.landmarks.isEmpty ? null : kept.landmarksMark))
-        case Got(value: (:final places, :final mark)?) when !_isOver) {
-      unawaited(kept.keepLandmarks(places, mark));
+        case Got(value: (:final places, :final aleppo, :final mark)?) when !_isOver) {
+      unawaited(kept.keepLandmarks(places, aleppo, mark));
       _places = null;
       _tell();
     }
@@ -778,7 +788,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
       _act((ride) => api.cancel(ride.id, shown: shown, key: key));
 
   Future<Answer<HeldPrice>> proposeDestination(Place to) async =>
-      _heard(await api.proposeDestination(ride!.id, to));
+      _heard(await api.proposeDestination(ride!.id, places.known(to)));
 
   Future<Answer<CustomerRide>> agree(HeldPrice offer, String key) => _act(
     (ride) => api.answer(
@@ -803,10 +813,14 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     ),
   );
 
-  Future<Answer<CustomerRide>> objectToStop(String key) => _act(
+  /// Whether the customer wanted to get out, as the captain said. A no is an objection.
+  Future<Answer<CustomerRide>> sayWhyStopped({required bool isTrue, required String key}) => _act(
     (ride) => api.answer(
       ride.id,
-      const RideAnswer(question: RideAnswerQuestion.stopReason, answer: RideAnswerAnswer.no),
+      RideAnswer(
+        question: RideAnswerQuestion.stopReason,
+        answer: isTrue ? RideAnswerAnswer.yes : RideAnswerAnswer.no,
+      ),
       key: key,
     ),
   );
@@ -830,9 +844,28 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   Place nameOf(Spot spot, String Function(String name) near) => switch (places.near(spot)) {
     null when _streets[spot] != null => Place(spot, _streets[spot], type: 'street'),
     null => Place(spot, null),
-    (:final place, isThere: true) => Place(spot, place.name, type: place.type),
-    (:final place, isThere: false) => Place(spot, near(place.name), type: place.type),
+    (:final place, :final door?, isThere: _) => Place(
+      spot,
+      _texts.doorOf(door.name, place.name),
+      type: place.type,
+    ),
+    (:final place, door: _, isThere: true) => Place(spot, place.name, type: place.type),
+    (:final place, door: _, isThere: false) => Place(spot, near(place.name), type: place.type),
   };
+
+  /// What somebody means who puts the pin there: the door or the place that it stands on, and else the point.
+  Place chosenAt(Spot spot, String Function(String name) near) => switch (places.near(spot)) {
+    (:final place, :final door?, isThere: _) => doorOf(place, door),
+    (:final place, door: _, isThere: true) when doorsOf(place).isNotEmpty => Place.landmark(place),
+    _ => switch (nameOf(spot, near)) {
+      // No street has a name here. The captain and the receipt say at least in which city it is.
+      Place(name: null) when isInAleppo(spot) => Place(spot, _texts.placeInAleppo),
+      final place => place,
+    },
+  };
+
+  Place doorOf(Landmark place, LandmarkDoor door) =>
+      Place.door(place, door, _texts.doorOf(door.name, place.name));
 
   /// The names of streets, where no place is near.
   final _streets = <Spot, String?>{};
@@ -854,7 +887,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     if (offerFor(from, to, type) case final offer? when offer.from.name != null || from.name == null) {
       return Got(offer);
     }
-    final answer = _heard(await api.quote(from, to, type));
+    final answer = _heard(await api.quote(places.known(from), places.known(to), type));
     if (answer case Got(:final value)) _offers[what] = value;
     if (answer case Refused(:final problem) when problem.code == 'orders_paused' && !_isPaused) {
       unawaited(_askHome());
@@ -869,4 +902,7 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
   }
 
   void forgetOffers() => _offers.clear();
+
+  /// Whether a car of ours stands near somebody in Aleppo. Yes or no, and nothing is ordered by it (RIDE-43).
+  Future<Answer<bool>> isCaptainNear(HeldPrice offer) async => _heard(await api.isCaptainNear(offer.id));
 }

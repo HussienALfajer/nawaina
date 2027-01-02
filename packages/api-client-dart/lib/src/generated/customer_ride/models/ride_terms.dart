@@ -23,6 +23,9 @@ class RideTerms {
 
     /// What a late cancellation costs, and not coming.
     required this.penalty,
+
+    /// Only between Azaz and Aleppo (D-098): who gets out on the road pays the driven part and so much of the rest. In the other city it is the whole price, and before the car has left the first one at least `penalty`.
+    this.stopRestPercent,
     this.additionalProperties = const {},
   });
 
@@ -34,6 +37,11 @@ class RideTerms {
     freeCancelMinutes: _readJsonInteger(json["freeCancelMinutes"]),
     lateMinutes: _readJsonInteger(json["lateMinutes"]),
     penalty: _readJsonInteger(json["penalty"]),
+    stopRestPercent: json.containsKey("stopRestPercent")
+        ? json["stopRestPercent"] == null
+              ? null
+              : _readJsonInteger(json["stopRestPercent"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -61,6 +69,9 @@ class RideTerms {
   /// What a late cancellation costs, and not coming.
   final int penalty;
 
+  /// Only between Azaz and Aleppo (D-098): who gets out on the road pays the driven part and so much of the rest. In the other city it is the whole price, and before the car has left the first one at least `penalty`.
+  final int? stopRestPercent;
+
   static const _knownKeys = <String>{
     "freeMinutes",
     "minutePrice",
@@ -69,6 +80,7 @@ class RideTerms {
     "freeCancelMinutes",
     "lateMinutes",
     "penalty",
+    "stopRestPercent",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -83,6 +95,7 @@ class RideTerms {
     "freeCancelMinutes": this.freeCancelMinutes,
     "lateMinutes": this.lateMinutes,
     "penalty": this.penalty,
+    if (this.stopRestPercent != null) "stopRestPercent": this.stopRestPercent,
   };
 }
 

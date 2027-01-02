@@ -36,6 +36,7 @@ If work reaches an open question, do not guess. Build what does not depend on it
 | Q-26 | How do Nawaina's own staff sign in, and who may give a permission? | **Closed** by D-049 on 2026-12-26 | — |
 | Q-27 | How many wrong start codes may a captain enter (RIDE-21)? | **Closed** by D-053 on 2026-12-26: five, then the customer sees a new code | — |
 | Q-28 | A captain typed a wrong start code without internet, and the end of the ride arrives together with it. Does the customer still pay after «لا، لست معه»? | **Closed** by D-057 on 2026-12-27: the ride stays as it ended, with a mark for the staff | — |
+| Q-29 | On the road to Aleppo, where has somebody "left Azaz" whose ride begins in a village outside «حدود المدينة»? D-098 speaks of the city only | Proposed and built with S-029: at the edge of the service area, so that getting out near the village costs 200 | RIDE-37 |
 
 ## For a lawyer
 

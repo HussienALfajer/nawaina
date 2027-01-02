@@ -5,6 +5,7 @@ import 'package:nawaina_api_client/nawaina_api_client.dart' show PaperWarning, R
 import '../customer/map_scene.dart';
 import '../customer/places.dart';
 import '../customer/ride.dart';
+import '../l10n/texts.dart';
 import '../penalties/bill.dart';
 import '../writing/ride_talk.dart' show ChatOfRide, chatOfRide;
 import 'money/words.dart';
@@ -50,6 +51,13 @@ class Account {
   final List<PaperWarning> warnings;
 }
 
+/// What an order is called, on its page and on the locked screen.
+String orderWord(Texts texts, RideWay way) => switch (way) {
+  RideWay.azaz => texts.newOrder,
+  RideWay.toAleppo => texts.orderToAleppo,
+  RideWay.fromAleppo => texts.orderFromAleppo,
+};
+
 /// A ride of another customer that this phone is asked for.
 class Offer {
   const Offer(this.json);
@@ -64,6 +72,9 @@ class Offer {
   CarType get type => CarType.of(json['vehicleType']);
   Place get from => Place.fromJson(json['from'] as Map<String, dynamic>);
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
+
+  /// A ride of an hour. It is said before anything else, because few of them come.
+  RideWay get way => RideWay.of(json['way']);
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
 
@@ -100,6 +111,7 @@ class CaptainRide with WithBill {
   CarType get type => CarType.of(json['vehicleType']);
   Place get from => Place.fromJson(json['from'] as Map<String, dynamic>);
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
+  RideWay get way => RideWay.of(json['way']);
   String? get note => json['note'] as String?;
 
   /// Since the start it holds what the waiting cost (RIDE-22).

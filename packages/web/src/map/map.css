@@ -74,6 +74,17 @@
   scale: 1.35;
 }
 
+/* For the keyboard alone. A finger presses the map through it. */
+.map-handle {
+  inline-size: var(--size-touch);
+  block-size: var(--size-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--corner-full);
+  background: none;
+  pointer-events: none;
+}
+
 /* Stands above its point, so that it does not cover the name below it. */
 .at-point > .map-pin {
   translate: -50% calc(-100% - var(--space-close));
@@ -239,6 +250,17 @@ button.map-mark::before {
   border-radius: var(--corner-full);
   animation: map-alarm var(--motion-pulse) ease-out infinite;
   content: "";
+}
+
+/* Smaller than the pin of the place itself, and quiet: what moves next is the yellow one. */
+.map-mark[data-kind="place"]:not([data-chosen="true"]) {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+span.map-mark[data-kind="place"] {
+  pointer-events: none;
 }
 
 .map-mark > .map-label {

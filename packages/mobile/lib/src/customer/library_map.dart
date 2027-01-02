@@ -189,7 +189,16 @@ class _LibraryMapState extends State<LibraryMap> with TickerProviderStateMixin {
     final (left, right) = (xs.reduce(min), xs.reduce(max));
     final (top, bottom) = (ys.reduce(min), ys.reduce(max));
     final room = scene.room;
-    final (wide, high) = (max(40, _size.width - room.horizontal), max(40, _size.height - room.vertical));
+    final (wide, high) = (max(40.0, _size.width - room.horizontal), max(40.0, _size.height - room.vertical));
+    if (scene.liesDown(wide: right - left, high: bottom - top, room: Size(wide, high))) {
+      // West is up. What goes to the right goes to the north, and what goes down goes to the east.
+      final scale = min(wide / max(bottom - top, 1e-9), high / max(right - left, 1e-9));
+      final zoom = min(_closest, log(scale / 512) / ln2);
+      final world = 512 * pow(2, zoom);
+      final x = (left + right) / 2 + (room.bottom - room.top) / 2 / world;
+      final y = (top + bottom) / 2 - (room.right - room.left) / 2 / world;
+      return CameraPosition(target: LatLng(_latitude(y), x * 360 - 180), zoom: zoom, bearing: 270);
+    }
     final scale = min(wide / max(right - left, 1e-9), high / max(bottom - top, 1e-9));
     final zoom = min(_closest, log(scale / 512) / ln2);
     final world = 512 * pow(2, zoom);

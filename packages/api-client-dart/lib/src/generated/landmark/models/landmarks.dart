@@ -4,7 +4,11 @@ import 'landmark.dart';
 
 class Landmarks {
   const Landmarks({
+    /// Of Azaz and its villages.
     required this.landmarks,
+
+    /// Inside «حدود حلب». Apart, because older apps would sell rides between them.
+    this.aleppo,
     this.additionalProperties = const {},
   });
 
@@ -12,15 +16,24 @@ class Landmarks {
     landmarks: (json["landmarks"] as List<Object?>)
         .map((item) => Landmark.fromJson(item as Map<String, Object?>))
         .toList(),
+    aleppo: json.containsKey("aleppo")
+        ? (json["aleppo"] as List<Object?>)
+              .map((item) => Landmark.fromJson(item as Map<String, Object?>))
+              .toList()
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
+  /// Of Azaz and its villages.
   final List<Landmark> landmarks;
 
-  static const _knownKeys = <String>{"landmarks"};
+  /// Inside «حدود حلب». Apart, because older apps would sell rides between them.
+  final List<Landmark>? aleppo;
+
+  static const _knownKeys = <String>{"landmarks", "aleppo"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -28,5 +41,7 @@ class Landmarks {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "landmarks": this.landmarks.map((item) => item.toJson()).toList(),
+    if (this.aleppo != null)
+      "aleppo": this.aleppo?.map((item) => item.toJson()).toList(),
   };
 }

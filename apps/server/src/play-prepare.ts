@@ -8,11 +8,15 @@ import { randomUUID } from 'node:crypto';
 import { type Kysely, sql, type Transaction } from 'kysely';
 import { type DocumentKind, JOINING_CONSENT, picturesOf } from './captains/papers.ts';
 import { cleanPart, type Holder, storePart } from './captains/storing.ts';
+import { DoorController } from './city/doors.ts';
+import { LandmarkReviewController } from './city/landmarks.ts';
+import type { Database } from './database/database.ts';
 import type { DB } from './database/schema.generated.ts';
 import { inDevelopment } from './environment.ts';
 import { decideReport } from './money/corrections.ts';
 import { answer, cancel, lookUp, writePayout, writeSettlement, writeTopUp } from './money/handovers.ts';
 import { PhoneSessions } from './phone/sessions.ts';
+import { AleppoPriceController } from './prices/aleppo.ts';
 import { AreaController } from './prices/areas.ts';
 import type { Rates } from './prices/fare.ts';
 import { TariffController } from './prices/tariffs.ts';
@@ -22,6 +26,7 @@ import { startCodeOf } from './rides/shapes.ts';
 import { changeSetting, settingAt } from './settings/settings.ts';
 import { Mistake, run } from './staff/command.ts';
 import type { Secrets } from './staff/secrets.ts';
+import type { Person } from './staff/sessions.ts';
 
 /** Numbers that a person who tries the apps does not type by chance. */
 const CAPTAINS = [
@@ -62,6 +67,37 @@ const SUSPENDED = {
   reason: 'لم تدفع أجرة رحلتين في كانون الأول.',
 } as const;
 const OFFICE = 'شارع مخترع 1، اعزاز';
+/** The approved example of M1.5, which is no decision either (Q-11). */
+const ALEPPO = {
+  points: [
+    {
+      ...{ name: 'كراجات حلب', type: 'bus_station' as const, longitude: 37.119079, latitude: 36.237958 },
+      ...{ taxi: 900_00, private: 760_00 },
+    },
+    {
+      ...{ name: 'جامعة حلب', type: 'university' as const, longitude: 37.126647, latitude: 36.209607 },
+      ...{ taxi: 950_00, private: 800_00 },
+    },
+    {
+      ...{ name: 'مطار حلب', type: 'airport' as const, longitude: 37.226374, latitude: 36.185978 },
+      ...{ taxi: 1_100_00, private: 930_00 },
+    },
+  ],
+  ...{ furtherKm: 30_00, penalty: 200_00 },
+};
+const HOSPITAL = {
+  place: {
+    name: 'مستشفى أعزاز الكبير',
+    type: 'hospital' as const,
+    longitude: 37.0617249,
+    latitude: 36.5849917,
+  },
+  doors: [
+    { name: 'المدخل الرئيسي', longitude: 37.06, latitude: 36.5846 },
+    { name: 'باب الإسعاف', longitude: 37.0625, latitude: 36.5861 },
+    { name: 'باب العيادات', longitude: 37.0622, latitude: 36.5826 },
+  ],
+};
 /** What each took from the invented captains, by their place in the list. */
 const SHOPS = [
   {
@@ -126,6 +162,7 @@ await run(async ({ database, secrets }) => {
   const borders = [
     ['serviceArea', square([36.92, 36.5], [37.18, 36.63])],
     ['cityBorder', square([37.02, 36.57], [37.07, 36.605])],
+    ['aleppo', square([37.02, 36.14], [37.26, 36.29])],
   ] as const;
   for (const [kind, points] of borders) {
     const there = await database
@@ -148,6 +185,8 @@ await run(async ({ database, secrets }) => {
       ...{ periods, start: 'now', basedOn: null },
     });
   }
+
+  await openTheRoad(database, person);
 
   const sessions = new PhoneSessions(database, secrets);
   const enter = (id: string, app: 'customer' | 'captain' | 'agent') =>
@@ -197,6 +236,37 @@ await run(async ({ database, secrets }) => {
     }),
   );
 });
+
+/** The road to Aleppo and a hospital with three doors. What the owner has announced stays. */
+async function openTheRoad(database: Database, person: Person): Promise<void> {
+  const there = await database.selectFrom('aleppo_tables').select('id').limit(1).execute();
+  if (there.length > 0) return;
+  const landmarks = new LandmarkReviewController(database);
+  const points = [];
+  /** One of an earlier run that did not come to its end is taken again. */
+  const placed = async (place: Omit<Parameters<LandmarkReviewController['add']>[2], 'nicknames'>) =>
+    (await database
+      .selectFrom('landmarks')
+      .select('id')
+      .where('name', '=', place.name)
+      // One of the imported map that nobody approved is no place yet.
+      .where('state', '=', 'shown')
+      .executeTakeFirst()) ?? (await landmarks.add(randomUUID(), person, { ...place, nicknames: [] }));
+  for (const { taxi, private: own, ...place } of ALEPPO.points) {
+    const { id } = await placed(place);
+    points.push({ landmarkId: id, taxi, private: own });
+  }
+  const { furtherKm, penalty } = ALEPPO;
+  await new AleppoPriceController(database).approve(randomUUID(), person, {
+    ...{ points, furtherKm, penalty, start: 'now', basedOn: null },
+  });
+  const { longitude, latitude } = HOSPITAL.place;
+  const { id } = await placed(HOSPITAL.place);
+  await new DoorController(database).save(randomUUID(), person, id, {
+    place: { longitude, latitude },
+    doors: HOSPITAL.doors.map((door) => ({ ...door, isHidden: false })),
+  });
+}
 
 async function addCustomer(
   database: Kysely<DB>,

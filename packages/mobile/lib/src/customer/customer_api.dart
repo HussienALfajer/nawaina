@@ -149,6 +149,20 @@ class CustomerApi extends PersonApi {
     },
   );
 
+  /// Each question counts, so a second one is meant as a second one.
+  Future<Answer<bool>> isCaptainNear(String quoteId) => ask(
+    (givenUp) => api.server.customerRide.isCaptainNear(
+      id: quoteId,
+      idempotencyKey: _key(),
+      abortTrigger: givenUp,
+      options: options,
+    ),
+    (result) => switch (result) {
+      IsCaptainNear200(:final value) => Got(value.isNear),
+      IsCaptainNearDefault(:final value) => Refused(value),
+    },
+  );
+
   Future<Answer<CustomerRide>> order(String quoteId, String? note, {required String key}) => ask(
     (givenUp) => api.server.customerRide.createRide(
       idempotencyKey: key,

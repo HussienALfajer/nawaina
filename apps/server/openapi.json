@@ -1305,7 +1305,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Both borders of now, of later and of before",
+            "description": "The borders of now, of later and of before",
             "content": {
               "application/json": {
                 "schema": {
@@ -1421,6 +1421,194 @@
         "summary": "",
         "tags": [
           "Area"
+        ]
+      }
+    },
+    "/v1/admin/prices/aleppo": {
+      "get": {
+        "operationId": "readAleppoTables",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The prices between Azaz and Aleppo of now, of later and of before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AleppoTables"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AleppoPrice"
+        ]
+      },
+      "post": {
+        "operationId": "approveAleppoTable",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAleppoTable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "It counts from its start on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovedAleppoTable"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AleppoPrice"
+        ]
+      }
+    },
+    "/v1/admin/prices/aleppo/preview": {
+      "post": {
+        "operationId": "previewAleppoTable",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AleppoDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What it would mean",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AleppoPreview"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "AleppoPrice"
+        ]
+      }
+    },
+    "/v1/admin/places/{id}/doors": {
+      "put": {
+        "operationId": "saveDoors",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceAndDoors"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "As it is now. Rides that were ordered before keep their places.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedLandmark"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "summary": "",
+        "tags": [
+          "Door"
         ]
       }
     },
@@ -2162,6 +2350,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "CustomerRide"
+        ]
+      }
+    },
+    "/v1/quotes/{id}/captain-near": {
+      "post": {
+        "description": "Before an order from Aleppo, where few of our cars stand. Nothing is ordered by it.",
+        "operationId": "isCaptainNear",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Made once per intention of the user and reused for every retry of it",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Yes or no, and nothing about them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptainNear"
                 }
               }
             }
@@ -13817,7 +14063,7 @@
                   "type": "string"
                 },
                 "isOn": {
-                  "description": "With permission_changed, face_matched, car_checked and lost_item_answered.",
+                  "description": "With permission_changed, face_matched, car_checked and lost_item_answered. With door_changed: shown again or hidden.",
                   "type": "boolean"
                 },
                 "about": {
@@ -13829,8 +14075,15 @@
                   "type": "string"
                 },
                 "area": {
-                  "description": "With area_approved: cityBorder or serviceArea.",
+                  "description": "With area_approved: cityBorder, serviceArea or aleppo.",
                   "type": "string"
+                },
+                "aleppo": {
+                  "description": "With aleppo_approved: what changed.",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoggedAleppoChange"
+                  }
                 },
                 "startsAt": {
                   "description": "From when the new prices, borders or terms count.",
@@ -13975,6 +14228,47 @@
           "lines",
           "next",
           "people"
+        ]
+      },
+      "LoggedAleppoChange": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "nullable": true,
+            "description": "Null for a kilometre and for the penalty.",
+            "type": "string"
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private",
+              "furtherKm",
+              "penalty",
+              "place"
+            ],
+            "description": "With `place` the point stands somewhere else now, and there are no amounts."
+          },
+          "old": {
+            "nullable": true,
+            "description": "In minor units. Null for a point that is new.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "new": {
+            "nullable": true,
+            "description": "Null for a point that is gone.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "point",
+          "part",
+          "old",
+          "new"
         ]
       },
       "Team": {
@@ -14239,7 +14533,7 @@
           },
           "pricesRiseAt": {
             "nullable": true,
-            "description": "From the approval of a dearer tariff or border until it starts (INV-8).",
+            "description": "From the approval of a dearer tariff, border or price to Aleppo until it starts (INV-8).",
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
@@ -14257,6 +14551,16 @@
             "items": {
               "$ref": "#/components/schemas/CityPlace"
             }
+          },
+          "aleppo": {
+            "type": "object",
+            "description": "One published price between Azaz and Aleppo (RIDE-43). Null while nobody sells this road.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RoadToAleppo"
+              }
+            ]
           },
           "resendOrderMinutes": {
             "type": "integer",
@@ -14295,10 +14599,89 @@
           "latitude"
         ]
       },
+      "RoadToAleppo": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "«حدود حلب», as a closed line."
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublishedPrice"
+            }
+          }
+        },
+        "required": [
+          "area",
+          "points"
+        ]
+      },
+      "PublishedPrice": {
+        "type": "object",
+        "properties": {
+          "landmarkId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "By road from the middle of Azaz."
+          },
+          "taxi": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units, for the whole car."
+          },
+          "private": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "landmarkId",
+          "name",
+          "longitude",
+          "latitude",
+          "metres",
+          "taxi",
+          "private"
+        ]
+      },
       "Landmarks": {
         "type": "object",
         "properties": {
           "landmarks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Landmark"
+            },
+            "description": "Of Azaz and its villages."
+          },
+          "aleppo": {
+            "description": "Inside «حدود حلب». Apart, because older apps would sell rides between them.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Landmark"
@@ -14339,6 +14722,13 @@
             "type": "number",
             "minimum": 32,
             "maximum": 38
+          },
+          "doors": {
+            "description": "The main entrance first. Empty for a place that has one door, where the customer is not asked.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LandmarkDoor"
+            }
           }
         },
         "required": [
@@ -14346,6 +14736,35 @@
           "name",
           "nicknames",
           "type",
+          "longitude",
+          "latitude"
+        ]
+      },
+      "LandmarkDoor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          }
+        },
+        "required": [
+          "id",
+          "name",
           "longitude",
           "latitude"
         ]
@@ -14396,12 +14815,26 @@
             "minimum": 32,
             "maximum": 38
           },
+          "doors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewedDoor"
+            },
+            "description": "Also the hidden ones, in the order in which they were added."
+          },
           "state": {
             "type": "string",
             "enum": [
               "to_review",
               "shown",
               "hidden"
+            ]
+          },
+          "city": {
+            "type": "string",
+            "enum": [
+              "azaz",
+              "aleppo"
             ]
           }
         },
@@ -14412,7 +14845,42 @@
           "type",
           "longitude",
           "latitude",
-          "state"
+          "doors",
+          "state",
+          "city"
+        ]
+      },
+      "ReviewedDoor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "isHidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "longitude",
+          "latitude",
+          "isHidden"
         ]
       },
       "NewLandmark": {
@@ -15004,17 +15472,51 @@
               "latest"
             ]
           },
+          "aleppo": {
+            "type": "object",
+            "properties": {
+              "inForce": {
+                "type": "object",
+                "nullable": true,
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CityArea"
+                  }
+                ]
+              },
+              "waiting": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CityArea"
+                },
+                "description": "Approved, and not started yet. The next one first."
+              },
+              "latest": {
+                "nullable": true,
+                "description": "For `basedOn` of the next approval.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            },
+            "required": [
+              "inForce",
+              "waiting",
+              "latest"
+            ]
+          },
           "history": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CityArea"
             },
-            "description": "The last twenty of both, newest first."
+            "description": "The last twenty of all, newest first."
           }
         },
         "required": [
           "cityBorder",
           "serviceArea",
+          "aleppo",
           "history"
         ]
       },
@@ -15030,8 +15532,10 @@
             "type": "string",
             "enum": [
               "cityBorder",
-              "serviceArea"
-            ]
+              "serviceArea",
+              "aleppo"
+            ],
+            "description": "aleppo is «حدود حلب»: as far as the published price goes"
           },
           "startsAt": {
             "type": "string",
@@ -15086,8 +15590,10 @@
             "type": "string",
             "enum": [
               "cityBorder",
-              "serviceArea"
-            ]
+              "serviceArea",
+              "aleppo"
+            ],
+            "description": "aleppo is «حدود حلب»: as far as the published price goes"
           },
           "points": {
             "minItems": 3,
@@ -15115,9 +15621,10 @@
                 "type": "string",
                 "enum": [
                   "crosses",
-                  "leaves"
+                  "leaves",
+                  "touches"
                 ],
-                "description": "The line crosses itself, or the city leaves the service area"
+                "description": "The line crosses itself, the city leaves the service area, or Aleppo touches it"
               },
               "at": {
                 "$ref": "#/components/schemas/CityPlace"
@@ -15198,8 +15705,10 @@
             "type": "string",
             "enum": [
               "cityBorder",
-              "serviceArea"
-            ]
+              "serviceArea",
+              "aleppo"
+            ],
+            "description": "aleppo is «حدود حلب»: as far as the published price goes"
           },
           "points": {
             "minItems": 3,
@@ -15248,6 +15757,517 @@
           "changedMeanwhile"
         ]
       },
+      "AleppoTables": {
+        "type": "object",
+        "properties": {
+          "inForce": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AleppoTable"
+              }
+            ]
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AleppoTable"
+            },
+            "description": "Approved, and not started yet. The next one first."
+          },
+          "latest": {
+            "nullable": true,
+            "description": "For `basedOn` of the next approval.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AleppoTable"
+            },
+            "description": "The last twenty, newest first."
+          }
+        },
+        "required": [
+          "inForce",
+          "waiting",
+          "latest",
+          "history"
+        ]
+      },
+      "AleppoTable": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "number": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "madeBy": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AleppoPoint"
+            }
+          },
+          "furtherKm": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 90000 is 900 SYP"
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 90000 is 900 SYP"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "startsAt",
+          "savedAt",
+          "madeBy",
+          "points",
+          "furtherKm",
+          "penalty"
+        ]
+      },
+      "AleppoPoint": {
+        "type": "object",
+        "properties": {
+          "landmarkId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "description": "As it was called when the table was saved."
+          },
+          "metres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "By road from the middle of Azaz."
+          },
+          "taxi": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 90000 is 900 SYP"
+          },
+          "private": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Minor units: 90000 is 900 SYP"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          }
+        },
+        "required": [
+          "landmarkId",
+          "name",
+          "metres",
+          "taxi",
+          "private",
+          "longitude",
+          "latitude"
+        ]
+      },
+      "AleppoDraft": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AleppoPointDraft"
+            }
+          },
+          "furtherKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "For each kilometre beyond the nearest point."
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 100000000,
+            "multipleOf": 1000,
+            "description": "For cancelling late or not coming, on this road."
+          },
+          "furtherMetres": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "Of the example: how far the door is beyond the point."
+          },
+          "examplePoint": {
+            "description": "Its place in `points`. The first one when left out.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "exampleType": {
+            "description": "A taxi when left out.",
+            "type": "string",
+            "enum": [
+              "taxi",
+              "private"
+            ]
+          }
+        },
+        "required": [
+          "points",
+          "furtherKm",
+          "penalty",
+          "furtherMetres"
+        ]
+      },
+      "AleppoPointDraft": {
+        "type": "object",
+        "properties": {
+          "landmarkId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "taxi": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 100000000,
+            "multipleOf": 1000,
+            "description": "Minor units, in whole tens of SYP"
+          },
+          "private": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 100000000,
+            "multipleOf": 1000,
+            "description": "Minor units, in whole tens of SYP"
+          }
+        },
+        "required": [
+          "landmarkId",
+          "taxi",
+          "private"
+        ]
+      },
+      "AleppoPreview": {
+        "type": "object",
+        "properties": {
+          "rises": {
+            "type": "boolean",
+            "description": "Some door becomes dearer, so it cannot start now (INV-8)."
+          },
+          "largeChanges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "landmarkId": {
+                  "nullable": true,
+                  "description": "Null for a kilometre and the penalty.",
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "amount": {
+                  "type": "string",
+                  "enum": [
+                    "taxi",
+                    "private",
+                    "furtherKm",
+                    "penalty"
+                  ]
+                },
+                "old": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Minor units: 90000 is 900 SYP"
+                },
+                "new": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Minor units: 90000 is 900 SYP"
+                }
+              },
+              "required": [
+                "landmarkId",
+                "amount",
+                "old",
+                "new"
+              ]
+            },
+            "description": "By more than `priceWarningPercent`."
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CityPlace"
+            },
+            "description": "Where each point stands on the map now, in the same order. The next table measures from there."
+          },
+          "example": {
+            "type": "object",
+            "properties": {
+              "pointPrice": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Minor units: 90000 is 900 SYP"
+              },
+              "furtherPrice": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Minor units: 90000 is 900 SYP"
+              },
+              "price": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991,
+                "description": "Minor units: 90000 is 900 SYP"
+              }
+            },
+            "required": [
+              "pointPrice",
+              "furtherPrice",
+              "price"
+            ],
+            "description": "Worked out as for a customer."
+          },
+          "starts": {
+            "type": "object",
+            "properties": {
+              "midnight": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "sunday": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "midnight",
+              "sunday"
+            ],
+            "description": "When each start would be, if somebody approved now"
+          }
+        },
+        "required": [
+          "rises",
+          "largeChanges",
+          "places",
+          "example",
+          "starts"
+        ]
+      },
+      "NewAleppoTable": {
+        "type": "object",
+        "properties": {
+          "points": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AleppoPointDraft"
+            }
+          },
+          "furtherKm": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000,
+            "description": "For each kilometre beyond the nearest point."
+          },
+          "penalty": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 100000000,
+            "multipleOf": 1000,
+            "description": "For cancelling late or not coming, on this road."
+          },
+          "start": {
+            "type": "string",
+            "enum": [
+              "now",
+              "midnight",
+              "sunday"
+            ],
+            "description": "sunday is the next one at 06:00 in Syria"
+          },
+          "basedOn": {
+            "nullable": true,
+            "description": "`latest` of what the person saw.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "points",
+          "furtherKm",
+          "penalty",
+          "start",
+          "basedOn"
+        ]
+      },
+      "ApprovedAleppoTable": {
+        "type": "object",
+        "properties": {
+          "table": {
+            "$ref": "#/components/schemas/AleppoTable"
+          },
+          "changedMeanwhile": {
+            "type": "boolean",
+            "description": "Somebody approved another one since the person looked."
+          }
+        },
+        "required": [
+          "table",
+          "changedMeanwhile"
+        ]
+      },
+      "PlaceAndDoors": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CityPlace"
+              }
+            ]
+          },
+          "doors": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoorAnswer"
+            }
+          }
+        },
+        "required": [
+          "doors"
+        ],
+        "description": "The first door that is not hidden is the main entrance. What is left out stays as it is, the place and half of a door too: somebody else may have changed it."
+      },
+      "DoorAnswer": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/KnownDoor"
+          },
+          {
+            "$ref": "#/components/schemas/NewDoor"
+          }
+        ]
+      },
+      "KnownDoor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "isHidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "NewDoor": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "What people call it: «باب الإسعاف».",
+            "type": "string",
+            "maxLength": 200
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "isHidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "longitude",
+          "latitude",
+          "isHidden"
+        ]
+      },
       "CitySettings": {
         "type": "object",
         "properties": {
@@ -15264,6 +16284,18 @@
                 "$ref": "#/components/schemas/CitySettingValue"
               },
               "pickupMaxMetres": {
+                "$ref": "#/components/schemas/CitySettingValue"
+              },
+              "aleppoPickupMaxMetres": {
+                "$ref": "#/components/schemas/CitySettingValue"
+              },
+              "aleppoOfferSeconds": {
+                "$ref": "#/components/schemas/CitySettingValue"
+              },
+              "aleppoSearchSeconds": {
+                "$ref": "#/components/schemas/CitySettingValue"
+              },
+              "aleppoStopRestPercent": {
                 "$ref": "#/components/schemas/CitySettingValue"
               },
               "noShowMinutes": {
@@ -15302,6 +16334,10 @@
               "offerSeconds",
               "searchSeconds",
               "pickupMaxMetres",
+              "aleppoPickupMaxMetres",
+              "aleppoOfferSeconds",
+              "aleppoSearchSeconds",
+              "aleppoStopRestPercent",
               "noShowMinutes",
               "startCodeTries",
               "signInCodeMinutes",
@@ -15446,6 +16482,26 @@
                 "type": "integer",
                 "minimum": 500,
                 "maximum": 20000
+              },
+              "aleppoPickupMaxMetres": {
+                "type": "integer",
+                "minimum": 500,
+                "maximum": 20000
+              },
+              "aleppoOfferSeconds": {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 120
+              },
+              "aleppoSearchSeconds": {
+                "type": "integer",
+                "minimum": 60,
+                "maximum": 900
+              },
+              "aleppoStopRestPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
               },
               "noShowMinutes": {
                 "type": "integer",
@@ -15929,10 +16985,10 @@
         "type": "object",
         "properties": {
           "from": {
-            "$ref": "#/components/schemas/NamedPlace"
+            "$ref": "#/components/schemas/ChosenPlace"
           },
           "to": {
-            "$ref": "#/components/schemas/NamedPlace"
+            "$ref": "#/components/schemas/ChosenPlace"
           },
           "vehicleType": {
             "type": "string",
@@ -15946,6 +17002,47 @@
           "from",
           "to",
           "vehicleType"
+        ]
+      },
+      "ChosenPlace": {
+        "type": "object",
+        "properties": {
+          "longitude": {
+            "type": "number",
+            "minimum": 35,
+            "maximum": 43
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": 32,
+            "maximum": 38
+          },
+          "name": {
+            "description": "What the customer chose, when it has a name.",
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\p{Cc}\\p{Cs}\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "landmarkId": {
+            "description": "When it is a place of the list. Then our own record says where it is and what it is called.",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "doorId": {
+            "description": "One of its doors. Without one it is the main entrance (RIDE-44).",
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "longitude",
+          "latitude"
         ]
       },
       "Quote": {
@@ -15969,11 +17066,30 @@
           "to": {
             "$ref": "#/components/schemas/RidePlace"
           },
+          "way": {
+            "description": "Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.",
+            "type": "string",
+            "enum": [
+              "azaz",
+              "to_aleppo",
+              "from_aleppo"
+            ]
+          },
           "price": {
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "In minor units."
+          },
+          "aleppo": {
+            "type": "object",
+            "description": "What the price to Aleppo is made of. A new door is at least what is driven already, and may cost more.",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AleppoPrice"
+              }
+            ]
           },
           "discount": {
             "type": "object",
@@ -16046,6 +17162,39 @@
           "minutes",
           "line",
           "endsAt"
+        ]
+      },
+      "AleppoPrice": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "type": "string",
+            "description": "The nearest point of the table."
+          },
+          "pointPrice": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "furtherMetres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "How much further than the point the door is."
+          },
+          "furtherPrice": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          }
+        },
+        "required": [
+          "point",
+          "pointPrice",
+          "furtherMetres",
+          "furtherPrice"
         ]
       },
       "RideDiscount": {
@@ -16167,6 +17316,13 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "What a late cancellation costs, and not coming."
+          },
+          "stopRestPercent": {
+            "description": "Only between Azaz and Aleppo (D-098): who gets out on the road pays the driven part and so much of the rest. In the other city it is the whole price, and before the car has left the first one at least `penalty`.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -16190,6 +17346,17 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "CaptainNear": {
+        "type": "object",
+        "properties": {
+          "isNear": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isNear"
         ]
       },
       "NewRide": {
@@ -16249,6 +17416,15 @@
             "enum": [
               "taxi",
               "private"
+            ]
+          },
+          "way": {
+            "description": "Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.",
+            "type": "string",
+            "enum": [
+              "azaz",
+              "to_aleppo",
+              "from_aleppo"
             ]
           },
           "from": {
@@ -16819,6 +17995,16 @@
           "isDisputed": {
             "type": "boolean",
             "description": "The customer said «هذا غير صحيح»."
+          },
+          "isAsked": {
+            "description": "Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).",
+            "type": "boolean"
+          },
+          "agreedPrice": {
+            "description": "What the ride would have cost to its destination, without waiting.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -17254,6 +18440,15 @@
             "enum": [
               "taxi",
               "private"
+            ]
+          },
+          "way": {
+            "description": "Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.",
+            "type": "string",
+            "enum": [
+              "azaz",
+              "to_aleppo",
+              "from_aleppo"
             ]
           },
           "from": {
@@ -18061,7 +19256,7 @@
         "type": "object",
         "properties": {
           "to": {
-            "$ref": "#/components/schemas/NamedPlace"
+            "$ref": "#/components/schemas/ChosenPlace"
           }
         },
         "required": [
@@ -18257,6 +19452,15 @@
             "enum": [
               "taxi",
               "private"
+            ]
+          },
+          "way": {
+            "description": "Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.",
+            "type": "string",
+            "enum": [
+              "azaz",
+              "to_aleppo",
+              "from_aleppo"
             ]
           },
           "from": {
@@ -18523,6 +19727,15 @@
             "enum": [
               "taxi",
               "private"
+            ]
+          },
+          "way": {
+            "description": "Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.",
+            "type": "string",
+            "enum": [
+              "azaz",
+              "to_aleppo",
+              "from_aleppo"
             ]
           },
           "from": {
@@ -19801,7 +21014,24 @@
             "description": "Where the car was from the start on."
           },
           "tariff": {
-            "$ref": "#/components/schemas/AdminRideTariff"
+            "type": "object",
+            "nullable": true,
+            "description": "Null for a ride between Azaz and Aleppo.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRideTariff"
+              }
+            ]
+          },
+          "aleppo": {
+            "type": "object",
+            "nullable": true,
+            "description": "What the published price was made of (RIDE-43).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminRideAleppo"
+              }
+            ]
           },
           "prices": {
             "type": "array",
@@ -19868,6 +21098,7 @@
           "line",
           "track",
           "tariff",
+          "aleppo",
           "prices",
           "events",
           "rounds",
@@ -20137,6 +21368,67 @@
           "price",
           "startsAt",
           "period"
+        ]
+      },
+      "AdminRideAleppo": {
+        "type": "object",
+        "properties": {
+          "point": {
+            "type": "string",
+            "description": "The nearest point of the table."
+          },
+          "pointPrice": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "furtherMetres": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "furtherKm": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "furtherPrice": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "agreed": {
+            "nullable": true,
+            "description": "What the ride cost before the customer took another door. It never falls (D-098).",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "price": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "In minor units."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Since when this table counts."
+          }
+        },
+        "required": [
+          "point",
+          "pointPrice",
+          "furtherMetres",
+          "furtherKm",
+          "furtherPrice",
+          "agreed",
+          "price",
+          "startsAt"
         ]
       },
       "AdminRidePrice": {

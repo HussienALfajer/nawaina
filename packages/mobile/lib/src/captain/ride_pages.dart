@@ -11,7 +11,7 @@ import '../cases/pieces.dart';
 import '../code_boxes.dart';
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
-import '../customer/ride.dart' show RideStage;
+import '../customer/ride.dart' show RideStage, RideWay;
 import '../customer/ride_page.dart' show YellowPage;
 import '../customer/rolling.dart';
 import '../customer/turning.dart';
@@ -21,6 +21,7 @@ import '../noon.dart';
 import '../notice.dart';
 import '../penalties/bill.dart';
 import '../penalties/meter.dart';
+import '../penalties/rules_sheet.dart' show stopRuleOf;
 import '../pressable.dart';
 import '../rows.dart';
 import '../safety/help.dart';
@@ -518,6 +519,8 @@ class RidingPage extends StatelessWidget {
 
   Future<void> _stop(BuildContext context) async {
     final texts = Texts.of(context);
+    final rule = stopRuleOf(texts, session.ride?.terms, session.ride?.way ?? RideWay.azaz);
+    final whatTheyPay = rule == null ? texts.wantsOutWhat : '${rule.lines}\n${texts.wantsOutRoad}';
     final forCustomer = await _ask<bool>(
       context,
       session,
@@ -535,14 +538,14 @@ class RidingPage extends StatelessWidget {
               title: title,
               onPress: () => Navigator.of(context).pop(isCustomer),
             ),
-          Say('${texts.wantsOut}: ${texts.wantsOutWhat}.'),
+          Say(rule == null ? '${texts.wantsOut}: $whatTheyPay.' : '${texts.wantsOut}:\n$whatTheyPay'),
           Say('${texts.carBrokeHere}: ${texts.carBrokeHereWhat}.'),
         ] else ...[
           LineRow(
             icon: LookIcons.man,
             isAlone: true,
             title: texts.wantsOut,
-            text: texts.wantsOutWhat,
+            text: whatTheyPay,
             onPress: () => Navigator.of(context).pop(true),
           ),
           LineRow(
@@ -780,6 +783,7 @@ class CashPage extends StatelessWidget {
     final isLarge = hasLargeText(context);
     final canGoBack = !ride.isStopped && !isBusy;
     final back = _Link(texts.notThereYet, onPress: session.goBackToWay);
+    final roadRule = ride.isStopped ? stopRuleOf(texts, ride.terms, ride.way) : null;
     return _Yellow(
       child: Arriving(
         after: waitOf(context),
@@ -822,7 +826,13 @@ class CashPage extends StatelessWidget {
               LineComes(
                 child: Notice(kind: NoticeKind.error, text: texts.codeWrongAtEnd(ride.name)),
               ),
-            if (ride.isStopped) one(Text(texts.gotOutEarly, style: LookType.strong.copyWith(color: ink))),
+            if (ride.isStopped)
+              one(
+                Text(
+                  roadRule == null ? texts.gotOutEarly : texts.gotOutOnTheRoad,
+                  style: LookType.strong.copyWith(color: ink),
+                ),
+              ),
             if (session.isOffline)
               LineComes(
                 child: Notice(kind: NoticeKind.offline, text: texts.keptOnPhone),
@@ -845,6 +855,8 @@ class CashPage extends StatelessWidget {
               ),
             ),
             if (_slip(texts) case final rows when rows.isNotEmpty) one(BlankTicket(children: rows)),
+            // Under the amount, for a customer who asks where it comes from.
+            if (roadRule != null) one(Text(roadRule.lines, style: LookType.small.copyWith(color: ink))),
             // The amount has to be seen whole beside the buttons that say it was received.
             if (canGoBack && isLarge) back,
           ],

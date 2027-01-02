@@ -11,6 +11,7 @@ import {
   useOnline,
 } from '@nawaina/web';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { ChangeWords } from './AleppoPrices.tsx';
 import { goTo, useAddress } from './address.ts';
 import { CURRENCY_OF_SYRIA, lastFreeDay, Rate, startOf, TermValue } from './money.tsx';
 import type { PageProps } from './pages.ts';
@@ -174,6 +175,7 @@ function sentenceOf({ action, reason, whose, isOn, complaint, signal, objection,
   if (action === 'permission_changed') return isOn ? 'permission_on' : 'permission_off';
   if (action === 'ride_chat_read' && complaint) return 'complaint_chat_read';
   if (action === 'ride_chat_read' && objection) return 'objection_chat_read';
+  if (action === 'door_changed' && isOn !== undefined) return isOn ? 'door_shown' : 'door_hidden';
   // Without an objection somebody was simply forgiven.
   if (action === 'penalty_waived' && objection) return 'penalty_cancelled';
   if (action === 'ride_cancelled' && minutesAgo) return 'ride_cancelled_before';
@@ -196,7 +198,7 @@ function Corrected({ kind, of, ride, complaint }: CorrectedProps) {
 function What({ line }: { line: Line }) {
   const { action, permission, subject, setting, old, new: now, reason, who, channel } = line;
   const { oldText, newText, area, startsAt, ride, role, about, document, amount: of } = line;
-  const { changed, share, terms, corrected, complaint, signal, objection, minutesAgo } = line;
+  const { changed, share, terms, corrected, complaint, signal, objection, minutesAgo, aleppo } = line;
   const shareWas = (value: number | null) =>
     value === null ? <Text id="sameForAll" /> : <Rate of={value} />;
   const sentence = sentenceOf(line);
@@ -250,6 +252,20 @@ function What({ line }: { line: Line }) {
           {' '}
           <Text id="agentShareChanged" values={{ old: shareWas(share.old), new: shareWas(share.new) }} />
         </>
+      )}
+      {aleppo && (
+        <ul className="changes">
+          {aleppo.map(({ point, part, old: was, new: is }) => (
+            <li key={`${point} ${part}`}>
+              <ChangeWords
+                change={{
+                  ...(point !== null && { point: { id: point, name: point } }),
+                  ...{ part, old: was ?? undefined, now: is ?? undefined },
+                }}
+              />
+            </li>
+          ))}
+        </ul>
       )}
       {terms && terms.length > 0 && (
         <>

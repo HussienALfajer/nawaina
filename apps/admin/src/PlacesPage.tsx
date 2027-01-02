@@ -7,9 +7,12 @@ import {
   type ReviewedLandmarks,
   reviewLandmarks,
 } from '@nawaina/api-client';
-import { Button, calm, Icon, Nothing, Notice, useOnline } from '@nawaina/web';
+import { Button, Icon, Nothing, Notice, useOnline } from '@nawaina/web';
 import { CityMap, type Point } from '@nawaina/web/map';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { goTo } from './address.ts';
+import { bringUp } from './bring-up.ts';
+import { useKept } from './kept.ts';
 import type { PageProps } from './pages.ts';
 import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
 import { failureText } from './request.tsx';
@@ -28,11 +31,22 @@ const TYPES = [
   ['unknown', 'anotherType'],
 ] as const satisfies [Type, TextId][];
 
+type City = ReviewedLandmark['city'];
+const CITIES = [
+  ['azaz', 'placesOfAzaz'],
+  ['aleppo', 'placesOfAleppo'],
+] as const satisfies [City, TextId][];
 /** Before a place is chosen, the middle of the town. */
-const TOWN: Point[] = [
-  { longitude: 37.03, latitude: 36.577 },
-  { longitude: 37.062, latitude: 36.597 },
-];
+const TOWNS: Record<City, Point[]> = {
+  azaz: [
+    { longitude: 37.03, latitude: 36.577 },
+    { longitude: 37.062, latitude: 36.597 },
+  ],
+  aleppo: [
+    { longitude: 37.1, latitude: 36.18 },
+    { longitude: 37.18, latitude: 36.24 },
+  ],
+};
 
 export function PlacesPage({ onEnded }: PageProps) {
   const send = useCallback((signal: AbortSignal) => reviewLandmarks({ signal }), []);
@@ -60,7 +74,7 @@ const isAnswered = ({ state }: ReviewedLandmark) => state !== 'to_review';
 
 function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmark[] }) {
   // The order stays while somebody answers, so that no row leaves from under the finger.
-  const [all, setAll] = useState(() => [
+  const [both, setAll] = useState(() => [
     ...landmarks.filter((one) => !isAnswered(one)),
     ...landmarks.filter(isAnswered),
   ]);
@@ -73,18 +87,39 @@ function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmar
       }),
     [landmarks],
   );
+  // Aleppo has a list of its own, so that neither hides how far the other one is.
+  const [city, setCity] = useKept<City>('places-city', 'azaz');
+  const hasBoth = both.some((one) => one.city === 'aleppo');
+  const shownCity = hasBoth ? city : 'azaz';
+  const all = useMemo(() => both.filter((one) => one.city === shownCity), [both, shownCity]);
   const [chosen, setChosen] = useState<string>();
   const [spot, setSpot] = useState<Point>();
   const { say, toast } = useToast();
   const mapCard = useRef<HTMLElement>(null);
   const place = all.find(({ id }) => id === chosen);
   const done = all.filter(isAnswered).length;
-  const names = useMemo(() => all.filter(({ state }) => state !== 'hidden'), [all]);
+  const names = useMemo(() => both.filter(({ state }) => state !== 'hidden'), [both]);
   // It stays where it is when somebody presses the map beside a place to add another one.
-  const [view, setView] = useState<Point[]>(TOWN);
+  const [view, setView] = useState<Point[]>(TOWNS[shownCity]);
+
+  const show = (next: City) => {
+    setCity(next);
+    setView(TOWNS[next]);
+    setChosen(undefined);
+    setSpot(undefined);
+  };
 
   return (
     <>
+      {hasBoth && (
+        <fieldset className="chips" aria-label={textOf('whichCity')}>
+          {CITIES.map(([one, word]) => (
+            <button key={one} type="button" aria-pressed={shownCity === one} onClick={() => show(one)}>
+              <Text id={word} />
+            </button>
+          ))}
+        </fieldset>
+      )}
       {all.length > 0 && (
         <div className="reviewed">
           <p className="quiet">
@@ -122,6 +157,8 @@ function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmar
               onCancel={() => setSpot(undefined)}
               onAdded={(added) => {
                 setAll((now) => [added, ...now]);
+                // The server says in which city it lies.
+                setCity(added.city);
                 setSpot(undefined);
                 say(<Text id="placeAdded" values={{ name: added.name }} />);
               }}
@@ -166,13 +203,6 @@ function Places({ landmarks, onEnded }: PageProps & { landmarks: ReviewedLandmar
   );
 }
 
-/** On a phone the map and the list are never on the screen together. What is already seen stays still. */
-function bringUp(element: HTMLElement | null, block: 'start' | 'center') {
-  const { top = 0, bottom = 0 } = element?.getBoundingClientRect() ?? {};
-  if (top >= 0 && bottom <= innerHeight) return;
-  element?.scrollIntoView({ block, behavior: calm() ? 'instant' : 'smooth' });
-}
-
 type RowProps = PageProps & {
   place: ReviewedLandmark;
   isChosen: boolean;
@@ -205,9 +235,16 @@ function PlaceRow({ place, isChosen, onChoose, onAnswered, onEnded }: RowProps) 
     <li id={`place-${id}`} className="place-row" data-hidden={state === 'hidden'} aria-busy={isBusy}>
       <div className="place-name">
         <b>{name}</b>
-        <button type="button" className="quiet-link" aria-pressed={isChosen} onClick={onChoose}>
-          <Text id="whereIsIt" />
-        </button>
+        <span className="place-links">
+          <button type="button" className="quiet-link" aria-pressed={isChosen} onClick={onChoose}>
+            <Text id="whereIsIt" />
+          </button>
+          {state !== 'hidden' && (
+            <button type="button" className="quiet-link" onClick={() => goTo(`/places/${id}`)}>
+              <Text id="itsDoors" />
+            </button>
+          )}
+        </span>
       </div>
       {nicknames.length > 0 && !isNaming && (
         <p className="quiet">

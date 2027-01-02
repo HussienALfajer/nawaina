@@ -15,6 +15,7 @@ import '../notice.dart';
 import '../rows.dart';
 import '../sheet.dart';
 import '../theme.dart';
+import 'doors.dart';
 import 'pieces.dart';
 import 'places.dart';
 import 'ride.dart';
@@ -64,6 +65,13 @@ class _DestinationState extends State<_Destination> {
   void _onChange() {
     if (widget.session.ride?.stage == RideStage.inProgress) return;
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
+  }
+
+  Future<void> _choose(Place chosen) async {
+    final to = await withDoor(context, widget.session, chosen);
+    if (!mounted) return;
+    _onChange();
+    if (to != null && widget.session.ride?.stage == RideStage.inProgress) await _ask(to);
   }
 
   Future<void> _ask(Place to) async {
@@ -122,9 +130,21 @@ class _DestinationState extends State<_Destination> {
     },
   );
 
+  /// Between Azaz and Aleppo no door makes it cheaper (D-098).
+  static String _beside(Texts texts, HeldPrice offer, int now) => offer.way == RideWay.azaz
+      ? texts.insteadOf(amount(now))
+      : offer.cash == now
+      ? texts.sameRoadPrice
+      : texts.insteadOfRoad(amount(now));
+
   List<Widget> _search(Texts texts, CustomerSession session) {
     final found = session.places
-        .find(_typed.text, from: session.ride?.captain?.position ?? session.here)
+        .find(
+          _typed.text,
+          from: session.ride?.captain?.position ?? session.here,
+          // The other side of the road is another ride (RIDE-43).
+          among: session.ride?.way == RideWay.toAleppo ? session.places.aleppo : null,
+        )
         // It goes there already.
         .where((place) => !(session.ride?.to.isAt(Place.landmark(place)) ?? false))
         .take(5);
@@ -145,7 +165,8 @@ class _DestinationState extends State<_Destination> {
               ListRow(
                 place: place.type,
                 title: place.name,
-                onPress: () => unawaited(_ask(Place.landmark(place))),
+                text: doorsOf(place).isEmpty ? null : doorWords(texts, place),
+                onPress: () => unawaited(_choose(Place.landmark(place))),
               ),
           ],
         ),
@@ -163,9 +184,13 @@ class _DestinationState extends State<_Destination> {
     final failure = _failure;
     return [
       Text(
-        texts.toPlace(placeText(texts, to)),
+        texts.toPlace(placeText(texts, pricedPlace(to, offer?.to))),
         style: LookType.cardTitle.copyWith(color: coloursOf(context).ink),
       ),
+      if (isOtherDoor(to, offer?.to))
+        LineComes(
+          child: Notice(kind: NoticeKind.warning, text: texts.doorGone(offer!.to.name!)),
+        ),
       if (failure != null)
         LineComes(
           child: Notice(
@@ -174,7 +199,8 @@ class _DestinationState extends State<_Destination> {
               NotReachable() => texts.noPrice,
               Refused(:final problem) => switch (problem.code) {
                 'captain_unreachable' => texts.captainUnreachable,
-                'outside_service_area' => texts.outsideArea,
+                'outside_service_area' => session.road == null ? texts.outsideArea : texts.outsideBothAreas,
+                'other_kind_of_ride' => texts.otherKindOfRide,
                 'no_route' => texts.noPrice,
                 _ => failureText(texts, failure),
               },
@@ -195,7 +221,7 @@ class _DestinationState extends State<_Destination> {
                   endStyle: LookType.cardTitle.copyWith(color: coloursOf(context).soft),
                 ),
               ),
-              Say(texts.insteadOf(amount(session.ride?.cash ?? offer.cash)), isCentred: true),
+              Say(_beside(texts, offer, session.ride?.cash ?? offer.cash), isCentred: true),
               if (offer.bill.waiting > 0 || offer.bill.penalties > 0)
                 ...billOf(texts, offer.bill, hasSum: false)
               else if (offer.discount case final its? when its.used > 0)

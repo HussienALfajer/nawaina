@@ -13,6 +13,7 @@ import 'package:nawaina_mobile/nawaina_mobile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'customer_test.dart' show beenBefore, ordered;
+import 'aleppo_world.dart' as aleppo;
 import 'customer_world.dart';
 import 'pictures.dart';
 
@@ -89,6 +90,51 @@ void main() {
       'customer: the price',
       (frame) => finger(tester, frame, shows('مستشفى الحكمة التخصصي')),
       lasts: const Duration(milliseconds: 1500),
+      every: 2,
+    );
+  });
+
+  testWidgets('film: to Aleppo and back', (tester) async {
+    final world = aleppo.roadWorld(hasBeen: true);
+    await open(tester, world: world);
+    await film(
+      tester,
+      'customer: which door',
+      (frame) => finger(tester, frame, shows('مستشفى الحكمة التخصصي')),
+    );
+    await film(tester, 'customer: a door is chosen', (frame) => finger(tester, frame, shows('باب الإسعاف')));
+    await film(tester, 'customer: back from the door', (frame) => finger(tester, frame, back));
+    await aleppo.search(tester);
+    await aleppo.reach(tester, 'كراجات حلب');
+    await film(
+      tester,
+      'customer: the price to Aleppo',
+      (frame) => finger(tester, frame, shows('كراجات حلب')),
+    );
+  });
+
+  testWidgets('film: a car near somebody in Aleppo', (tester) async {
+    final world = aleppo.roadWorld()..slow['POST quotes/ID/captain-near'] = const Duration(milliseconds: 900);
+    await open(
+      tester,
+      world: world,
+      phoneSays: () => at(aleppo.atTheGarage.longitude, aleppo.atTheGarage.latitude),
+    );
+    await aleppo.search(tester);
+    await aleppo.reach(tester, 'سوق الخضار');
+    await film(
+      tester,
+      'customer: asks for a captain near, and there is none',
+      (frame) => finger(tester, frame, shows('سوق الخضار')),
+      lasts: const Duration(milliseconds: 2600),
+      every: 2,
+    );
+    world.isCaptainNear = true;
+    await film(
+      tester,
+      'customer: asks again, and there is one',
+      (frame) => finger(tester, frame, shows('اسأل مرة ثانية')),
+      lasts: const Duration(milliseconds: 2600),
       every: 2,
     );
   });

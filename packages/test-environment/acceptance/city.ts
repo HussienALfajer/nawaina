@@ -70,7 +70,7 @@ export const approveTariff = (
 export const approveArea = (
   nawaina: TestEnvironment,
   { cookie }: Staff,
-  kind: 'serviceArea' | 'cityBorder',
+  kind: 'serviceArea' | 'cityBorder' | 'aleppo',
   line: Point[],
   start: 'now' | 'midnight' | 'sunday' = 'now',
   basedOn: string | null = null,
@@ -81,7 +81,7 @@ export async function emptyCity(nawaina: TestEnvironment): Promise<void> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       await nawaina.query(`set session_replication_role = replica;
-        truncate tariffs, tariff_periods, tariff_rates, city_areas, landmarks cascade`);
+        truncate tariffs, tariff_periods, tariff_rates, city_areas, landmarks, aleppo_tables cascade`);
       return;
     } catch (error) {
       // The last page of the test before may still be reading, and PostgreSQL then ends one of the two.
@@ -90,9 +90,15 @@ export async function emptyCity(nawaina: TestEnvironment): Promise<void> {
   }
 }
 
-/** The list that `pnpm map:update` made from the small extract. */
-export const placesOfAzaz = async (nawaina: TestEnvironment): Promise<Place[]> =>
-  JSON.parse(await readFile(join(nawaina.routing?.mapFolder ?? '', 'places.json'), 'utf8'));
+/** What of the list that `pnpm map:update` made from the small extract lies in this city. */
+const placesOf = async (nawaina: TestEnvironment, wanted: string): Promise<Place[]> =>
+  (
+    JSON.parse(await readFile(join(nawaina.routing?.mapFolder ?? '', 'places.json'), 'utf8')) as (Place & {
+      city: string;
+    })[]
+  ).filter(({ city }) => city === wanted);
+export const placesOfAzaz = (nawaina: TestEnvironment) => placesOf(nawaina, 'azaz');
+export const placesOfAleppo = (nawaina: TestEnvironment) => placesOf(nawaina, 'aleppo');
 
 /** What `pnpm start` does with a list of places, here with any list. */
 export async function importPlaces(nawaina: TestEnvironment, places: Place[]): Promise<string> {

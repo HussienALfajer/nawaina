@@ -14,7 +14,6 @@ import '../field.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../notice.dart';
-import '../penalties/bill.dart';
 import '../penalties/rules_sheet.dart';
 import '../press_motion.dart';
 import '../pressable.dart';
@@ -26,6 +25,7 @@ import 'cars.dart';
 import 'city_map.dart';
 import 'map_scene.dart';
 import 'pieces.dart';
+import 'phone.dart';
 import 'places.dart';
 import 'ride.dart';
 import 'rolling.dart';
@@ -87,6 +87,9 @@ class _OrderPageState extends State<OrderPage> {
 
   /// Something about the price or the last order that the customer has to read.
   String? _said;
+
+  /// The sentence under which somebody can call us instead.
+  String? _calls;
   Timer? _renews;
   int _round = 0;
   bool _wasOffline = false;
@@ -195,6 +198,8 @@ class _OrderPageState extends State<OrderPage> {
           _offers = {};
           _failure = Refused(problem);
         });
+      case 'too_many_tries':
+        setState(() => _calls = _said = askedTooOften(texts, problem, widget.session.now));
       case 'account_suspended':
         setState(() => _said = texts.cannotOrderSuspended);
       case 'penalties_open':
@@ -227,17 +232,20 @@ class _OrderPageState extends State<OrderPage> {
     final OrderPage(:session, :draft) = widget;
     final offer = _offers[draft.type];
     // Beside the price stands something else that is paid with it.
-    final due = offer != null && offer.bill.penalties > 0;
+    final due = offer != null && (offer.bill.penalties > 0 || offer.road != null);
     final paused = session.kept.home?.ordersPaused;
     final failed = _failure;
     final (problem, missing) = _problem(texts, failed);
     final line = offer?.line ?? const <Spot>[];
+    final from = pricedPlace(draft.from, offer?.from);
+    final to = pricedPlace(draft.to, offer?.to);
+    final doors = [if (isOtherDoor(draft.from, offer?.from)) from, if (isOtherDoor(draft.to, offer?.to)) to];
     return Arriving(
       after: waitOf(context),
       builder: (context, one) => MapPage(
         map: CityMap(
           MapScene(
-            view: [draft.from.spot, draft.to.spot, ...line],
+            view: [from.spot, to.spot, ...line],
             // On a low map the way stands between the way back and how long it is.
             room: isLowScreen(context)
                 ? EdgeInsets.fromLTRB(
@@ -247,8 +255,9 @@ class _OrderPageState extends State<OrderPage> {
                     46,
                   )
                 : EdgeInsets.fromLTRB(44, 60 + MediaQuery.paddingOf(context).top, 44, 60),
-            start: draft.from.spot,
-            end: draft.to.spot,
+            mayLie: session.isInAleppo(from.spot) || session.isInAleppo(to.spot),
+            start: from.spot,
+            end: to.spot,
             route: line,
             drawsRoute: true,
           ),
@@ -261,23 +270,50 @@ class _OrderPageState extends State<OrderPage> {
           if (offer != null)
             PositionedDirectional(
               start: 16,
+              // Clear of the way back, which a low map has at the same height.
+              end: 76,
               bottom: 40,
-              child: Pops(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: LookColours.day.onBrand,
-                    borderRadius: const BorderRadius.all(LookCorner.full),
-                  ),
-                  child: Text(
-                    _howFar(texts, offer),
-                    style: LookType.label.copyWith(color: LookColours.day.onDark),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Pops(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: LookColours.day.onBrand,
+                      borderRadius: const BorderRadius.all(LookCorner.full),
+                    ),
+                    // A long way in the largest text is wider than the smallest phone.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _howFar(texts, offer),
+                        style: LookType.label.copyWith(color: LookColours.day.onDark),
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
         ],
         foot: [
+          // With large letters the cars stand below the edge, and nobody pulls for a price that they have not seen.
+          if (offer != null && MediaQuery.textScalerOf(context).scale(1) >= 1.6)
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${texts.youPayCash} ${amount(offer.cash)}',
+                style: LookType.strong.copyWith(color: coloursOf(context).ink),
+              ),
+            ),
+          // The sentence in the card may lie below the edge, and nobody orders without having seen that there is a rule.
+          if (offer?.terms case final terms? when stopRuleOf(texts, terms, offer!.way) != null)
+            Center(
+              child: Pill(
+                text: texts.readRuleGetsOut,
+                icon: LookIcons.information,
+                onPress: () => unawaited(showPriceRules(context, terms, way: offer.way)),
+              ),
+            ),
           Pull(
             text: texts.pullToOrder,
             sending: texts.sendingOrder,
@@ -294,19 +330,33 @@ class _OrderPageState extends State<OrderPage> {
           Travels(
             name: 'find',
             child: JourneyCard(
-              from: draft.from.name ?? texts.yourPlace,
-              to: placeText(texts, draft.to),
+              from: startText(texts, from, here: session.here),
+              to: placeText(texts, to),
               onFrom: widget.onFrom,
               onTo: widget.onTo,
             ),
           ),
           if (paused != null)
             one(Notice(kind: NoticeKind.warning, text: texts.stopped(paused.reason.toJson()))),
+          for (final door in doors)
+            LineComes(
+              key: ValueKey(door.name),
+              child: Notice(kind: NoticeKind.warning, text: texts.doorGone(door.name!)),
+            ),
           if (_said case final said?)
             LineComes(
               key: ValueKey(said),
               child: Notice(kind: NoticeKind.warning, text: said),
             ),
+          if (_said != null && _said == _calls)
+            if (session.teamPhone case final phone?)
+              LineComes(
+                child: Button(
+                  text: texts.callToLook,
+                  kind: ButtonKind.call,
+                  onPress: () => unawaited(dial(phone)),
+                ),
+              ),
           if (problem != null)
             LineComes(child: problem)
           else if (_offers.isEmpty)
@@ -322,7 +372,10 @@ class _OrderPageState extends State<OrderPage> {
               ),
             ),
           if (due)
-            LineComes(key: const ValueKey('due'), child: _Due(offer.bill))
+            LineComes(
+              key: const ValueKey('due'),
+              child: _Due(offer, isBack: session.isInAleppo(draft.from.spot)),
+            )
           else if (offer?.discount case final its? when its.used > 0)
             LineComes(
               child: DiscountCard(
@@ -350,7 +403,7 @@ class _OrderPageState extends State<OrderPage> {
                   Pill(
                     text: texts.whenDearer,
                     icon: LookIcons.information,
-                    onPress: () => unawaited(showPriceRules(context, terms)),
+                    onPress: () => unawaited(showPriceRules(context, terms, way: offer!.way)),
                   ),
               ],
             ),
@@ -360,8 +413,10 @@ class _OrderPageState extends State<OrderPage> {
     );
   }
 
-  String _howFar(Texts texts, HeldPrice offer) =>
-      texts.farAndLong(farText(texts, offer.metres), texts.minutes(offer.minutes));
+  String _howFar(Texts texts, HeldPrice offer) => texts.farAndLong(
+    (offer.road == null ? farText : shortFar)(texts, offer.metres),
+    texts.minutes(offer.minutes),
+  );
 
   /// How much of a low map the words about the way cover. The way is drawn beside them.
   double _labelWidth(Texts texts, HeldPrice? offer) {
@@ -386,9 +441,9 @@ class _OrderPageState extends State<OrderPage> {
       // The end that is outside is the one to change.
       Refused(:final problem)
           when problem.code == 'outside_service_area' && !widget.session.isInArea(widget.draft.from.spot) =>
-        (notice(NoticeKind.warning, texts.outsideArea, texts.changeStart, widget.onFrom), texts.changeStart),
+        (notice(NoticeKind.warning, _outside(texts), texts.changeStart, widget.onFrom), texts.changeStart),
       Refused(:final problem) when problem.code == 'outside_service_area' => (
-        notice(NoticeKind.warning, texts.outsideArea, texts.changeDestination, widget.onTo),
+        notice(NoticeKind.warning, _outside(texts), texts.changeDestination, widget.onTo),
         texts.chooseNearer,
       ),
       Refused(:final problem) when problem.code == 'orders_paused' => (
@@ -402,6 +457,9 @@ class _OrderPageState extends State<OrderPage> {
     };
   }
 
+  /// With what we do sell.
+  String _outside(Texts texts) => widget.session.road == null ? texts.outsideArea : texts.outsideBothAreas;
+
   Future<void> _note() async {
     final note = await showSheet<String>(
       context,
@@ -414,13 +472,29 @@ class _OrderPageState extends State<OrderPage> {
 
 /// What is paid in the car, and what it is for, before anybody orders (MON-21).
 class _Due extends StatelessWidget {
-  const _Due(this.bill);
-  final Bill bill;
+  const _Due(this.offer, {required this.isBack});
+  final HeldPrice offer;
+
+  /// From Aleppo.
+  final bool isBack;
+
+  /// Between Azaz and Aleppo it is the published price, and how much of it is for a door behind the point.
+  String _price(Texts texts) => switch (offer.road) {
+    null => texts.dueForRide(digits(offer.bill.price)),
+    (furtherPrice: 0, furtherMetres: _, point: _, pointPrice: _) => texts.dueWholeCar,
+    final road => (isBack ? texts.dueWholeCarFurtherBack : texts.dueWholeCarFurther)(
+      digits(road.pointPrice),
+      road.point,
+      digits(road.furtherPrice),
+      shortFar(texts, road.furtherMetres),
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
+    final bill = offer.bill;
     return MergeSemantics(
       child: PaperCard(
         child: Column(
@@ -443,12 +517,17 @@ class _Due extends StatelessWidget {
             ),
             Text(
               [
-                texts.dueForRide(digits(bill.price)),
-                texts.duePenalty(digits(bill.penalties), max(1, bill.count)),
+                _price(texts),
+                if (bill.penalties > 0) texts.duePenalty(digits(bill.penalties), max(1, bill.count)),
                 if (bill.discount > 0) texts.dueDiscount(digits(bill.discount)),
               ].join(),
               style: LookType.small.copyWith(color: colours.soft),
             ),
+            if (stopRuleOf(texts, offer.terms, offer.way) case final stop?)
+              Text(
+                texts.ruleGetsOutShort(stop.city, stop.part),
+                style: LookType.small.copyWith(color: colours.soft),
+              ),
           ],
         ),
       ),

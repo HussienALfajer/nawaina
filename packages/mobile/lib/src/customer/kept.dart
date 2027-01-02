@@ -77,6 +77,7 @@ class KeptCustomer implements Kept {
 
   Home? home;
   List<Landmark> landmarks = const [];
+  List<Landmark> aleppo = const [];
   String? landmarksMark;
 
   /// For the next person on this phone: nothing of the one before, and the city as it is known.
@@ -84,6 +85,7 @@ class KeptCustomer implements Kept {
   KeptCustomer fresh() => KeptCustomer._(_open)
     ..home = home
     ..landmarks = landmarks
+    ..aleppo = aleppo
     ..landmarksMark = landmarksMark;
 
   static const _about = 'nawaina-about';
@@ -140,7 +142,12 @@ class KeptCustomer implements Kept {
           for (final place in (json as Map)['places'] as List)
             Landmark.fromJson(place as Map<String, dynamic>),
         ]
-        ..landmarksMark = json['mark'] as String?;
+        ..aleppo = [
+          for (final place in json['aleppo'] as List? ?? const [])
+            Landmark.fromJson(place as Map<String, dynamic>),
+        ]
+        // An older app kept the list without these, and with the mark of the whole answer.
+        ..landmarksMark = json['aleppo'] == null ? null : json['mark'] as String?;
     });
     return kept;
   }
@@ -167,14 +174,16 @@ class KeptCustomer implements Kept {
   }
 
   Future<void> keepHome(Home value) async => _open?.setString(_home, jsonEncode((home = value).toJson()));
-  Future<void> keepLandmarks(List<Landmark> value, String? mark) async {
+  Future<void> keepLandmarks(List<Landmark> value, List<Landmark> inAleppo, String? mark) async {
     landmarks = value;
+    aleppo = inAleppo;
     landmarksMark = mark;
     await _open?.setString(
       _landmarks,
       jsonEncode({
         'mark': mark,
         'places': [for (final place in value) place.toJson()],
+        'aleppo': [for (final place in inAleppo) place.toJson()],
       }),
     );
   }

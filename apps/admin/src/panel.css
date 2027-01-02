@@ -973,6 +973,10 @@ h1[tabindex="-1"]:focus {
   gap: var(--space-hair) var(--space-close);
 }
 
+.history .changes li {
+  display: list-item;
+}
+
 .history li + li {
   padding-block-start: var(--space-close);
   border-block-start: 1px solid var(--line);
@@ -1204,6 +1208,180 @@ h1[tabindex="-1"]:focus {
     position: sticky;
     inset-block-start: 0;
   }
+}
+
+.place-links {
+  display: flex;
+  flex: none;
+  gap: var(--space-near);
+}
+
+/* The prices to Aleppo, and the doors of a place */
+
+.card-column {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.road-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px 84px;
+  gap: 0 var(--space-tight);
+  align-items: center;
+}
+
+.road-row + .road-row {
+  padding-block-start: var(--space-close);
+  border-block-start: 1px solid var(--line);
+}
+
+.road-row.head {
+  align-items: end;
+  font: var(--type-small);
+}
+
+.road-row.head b {
+  text-align: center;
+}
+
+.road-row > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-close);
+  align-items: center;
+}
+
+.road-row > span > b {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+
+.road-row small {
+  font: var(--type-small);
+}
+
+.road-row .wrong {
+  grid-column: 1 / -1;
+}
+
+.road-row input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--size-touch);
+  padding: var(--space-hair) var(--space-tight);
+  border: 0;
+  border-radius: var(--corner-tile);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: var(--type-strong);
+  text-align: center;
+}
+
+.road-row input[aria-invalid="true"],
+.text-line input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--bad);
+}
+
+.road-map .city-map {
+  block-size: 240px;
+  min-block-size: 240px;
+}
+
+.road-example {
+  display: grid;
+  gap: var(--space-tight);
+}
+
+.road-changes,
+.doors {
+  display: grid;
+  gap: var(--space-close);
+  list-style: none;
+}
+
+.road-changes li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-hair) var(--space-close);
+  align-items: baseline;
+}
+
+.road-changes span {
+  flex: 1;
+}
+
+.road-changes s {
+  color: var(--soft);
+}
+
+.card-link {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  min-block-size: var(--size-touch);
+  border: 0;
+  color: var(--ink);
+  font: var(--type-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.card-link > span {
+  flex: 1;
+}
+
+.moving {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--size-touch);
+}
+
+.moving .small-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The names of doors stand close together. */
+.place-map.door-map .city-map {
+  min-block-size: 320px;
+}
+
+.door-row {
+  display: flex;
+  gap: var(--space-close);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.door-row > span {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, auto) 1fr;
+  gap: 0 var(--space-close);
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.door-row small {
+  grid-column: 1 / -1;
+  font: var(--type-small);
+}
+
+/* A phone has no such keys. */
+@media (pointer: coarse) {
+  .only-keys {
+    display: none;
+  }
+}
+
+.small-button[aria-pressed="true"] {
+  color: var(--card);
+  background: var(--ink);
 }
 
 /* Rides */

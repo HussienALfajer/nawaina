@@ -12,6 +12,7 @@ import 'ride_summary_report.dart';
 import 'ride_summary_state.dart';
 import 'ride_summary_stop_reason.dart';
 import 'ride_summary_vehicle_type.dart';
+import 'ride_summary_way.dart';
 
 class RideSummary {
   const RideSummary({
@@ -19,6 +20,9 @@ class RideSummary {
     required this.number,
     required this.state,
     required this.vehicleType,
+
+    /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+    this.way,
     required this.from,
     required this.to,
 
@@ -86,6 +90,9 @@ class RideSummary {
       number: json["number"] as String,
       state: RideSummaryState.fromJson(json["state"]),
       vehicleType: RideSummaryVehicleType.fromJson(json["vehicleType"]),
+      way: json.containsKey("way")
+          ? RideSummaryWay.fromJson(json["way"])
+          : null,
       from: RidePlace.fromJson(json["from"] as Map<String, Object?>),
       to: RidePlace.fromJson(json["to"] as Map<String, Object?>),
       price: _readJsonInteger(json["price"]),
@@ -204,6 +211,9 @@ class RideSummary {
 
   final RideSummaryVehicleType vehicleType;
 
+  /// Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.
+  final RideSummaryWay? way;
+
   final RidePlace from;
 
   final RidePlace to;
@@ -271,6 +281,7 @@ class RideSummary {
     "number",
     "state",
     "vehicleType",
+    "way",
     "from",
     "to",
     "price",
@@ -305,6 +316,7 @@ class RideSummary {
     "number": this.number,
     "state": this.state.toJson(),
     "vehicleType": this.vehicleType.toJson(),
+    if (this.way != null) "way": this.way?.toJson(),
     "from": this.from.toJson(),
     "to": this.to.toJson(),
     "price": this.price,

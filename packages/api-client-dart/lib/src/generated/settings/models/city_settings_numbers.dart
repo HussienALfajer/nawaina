@@ -8,6 +8,10 @@ class CitySettingsNumbers {
     required this.offerSeconds,
     required this.searchSeconds,
     required this.pickupMaxMetres,
+    required this.aleppoPickupMaxMetres,
+    required this.aleppoOfferSeconds,
+    required this.aleppoSearchSeconds,
+    required this.aleppoStopRestPercent,
     required this.noShowMinutes,
     required this.startCodeTries,
     required this.signInCodeMinutes,
@@ -34,6 +38,18 @@ class CitySettingsNumbers {
         ),
         pickupMaxMetres: CitySettingValue.fromJson(
           json["pickupMaxMetres"] as Map<String, Object?>,
+        ),
+        aleppoPickupMaxMetres: CitySettingValue.fromJson(
+          json["aleppoPickupMaxMetres"] as Map<String, Object?>,
+        ),
+        aleppoOfferSeconds: CitySettingValue.fromJson(
+          json["aleppoOfferSeconds"] as Map<String, Object?>,
+        ),
+        aleppoSearchSeconds: CitySettingValue.fromJson(
+          json["aleppoSearchSeconds"] as Map<String, Object?>,
+        ),
+        aleppoStopRestPercent: CitySettingValue.fromJson(
+          json["aleppoStopRestPercent"] as Map<String, Object?>,
         ),
         noShowMinutes: CitySettingValue.fromJson(
           json["noShowMinutes"] as Map<String, Object?>,
@@ -79,6 +95,14 @@ class CitySettingsNumbers {
 
   final CitySettingValue pickupMaxMetres;
 
+  final CitySettingValue aleppoPickupMaxMetres;
+
+  final CitySettingValue aleppoOfferSeconds;
+
+  final CitySettingValue aleppoSearchSeconds;
+
+  final CitySettingValue aleppoStopRestPercent;
+
   final CitySettingValue noShowMinutes;
 
   final CitySettingValue startCodeTries;
@@ -104,6 +128,10 @@ class CitySettingsNumbers {
     "offerSeconds",
     "searchSeconds",
     "pickupMaxMetres",
+    "aleppoPickupMaxMetres",
+    "aleppoOfferSeconds",
+    "aleppoSearchSeconds",
+    "aleppoStopRestPercent",
     "noShowMinutes",
     "startCodeTries",
     "signInCodeMinutes",
@@ -125,6 +153,10 @@ class CitySettingsNumbers {
     "offerSeconds": this.offerSeconds.toJson(),
     "searchSeconds": this.searchSeconds.toJson(),
     "pickupMaxMetres": this.pickupMaxMetres.toJson(),
+    "aleppoPickupMaxMetres": this.aleppoPickupMaxMetres.toJson(),
+    "aleppoOfferSeconds": this.aleppoOfferSeconds.toJson(),
+    "aleppoSearchSeconds": this.aleppoSearchSeconds.toJson(),
+    "aleppoStopRestPercent": this.aleppoStopRestPercent.toJson(),
     "noShowMinutes": this.noShowMinutes.toJson(),
     "startCodeTries": this.startCodeTries.toJson(),
     "signInCodeMinutes": this.signInCodeMinutes.toJson(),

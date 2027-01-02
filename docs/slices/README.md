@@ -30,5 +30,5 @@ One file per slice: `S-nnn-short-name.md`, copied from [_template.md](_template.
 | [S-026](S-026-complaint-and-money-back.md) A complaint is answered, and money taken wrongly comes back | M1.4 | merged |
 | [S-027](S-027-signals-and-leaving.md) The team sees who cheats, and whoever wants to leave deletes the account | M1.4 | merged |
 | [S-028](S-028-wait-fairly-cancel-clearly.md) Nobody waits for nothing, and nobody pays for what they did not read | M1.5 | merged |
-| [S-029](S-029-azaz-aleppo-and-doors.md) One published price to Aleppo and back, and the right door | M1.5 | ready |
+| [S-029](S-029-azaz-aleppo-and-doors.md) One published price to Aleppo and back, and the right door | M1.5 | merged |
 | [S-030](S-030-order-by-phone.md) Somebody without a smartphone calls, and a car comes | M1.5 | ready |

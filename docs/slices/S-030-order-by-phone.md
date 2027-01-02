@@ -49,8 +49,14 @@ The one walk of M1.5 on the owner's phones (D-083). S-028 and S-029 add what onl
 - [ ] S-028: press «لم يأتِ، أذهب» after the free minutes, object on the customer's phone, and decide in the panel.
 - [ ] S-028: switch the internet of the customer's phone off while the captain waits: the sheet calls us and cancels nothing.
 - [ ] S-028: the same pages with the largest text of the phone, above all the captain's page of the code.
+- [ ] S-029: on the real map, the price page to «كراجات حلب» and the captain's offer: the whole road is seen, lying down with the north on the right, and the names of places stay upright (AC-12).
+- [ ] S-029: choose a door of the hospital by name, and as captain follow the directions to it: they end at that door (AC-10).
+- [ ] S-029: as captain start the navigation to Aleppo, then switch the internet off: the turns go on, and getting out on the way shows an amount (AC-7).
+- [ ] S-029: the offer to Aleppo counts 30 seconds and can be read in them (AC-6).
+- [ ] S-029: search, doors, price and «لا سيارة قربك» with the largest text of the phone (AC-12).
 
 ## Notes
 
+- On the road to Aleppo the agent also reads out what getting out early costs (D-098, AC-7 of S-029). A caller without the app cannot answer «هل طلبت النزول هنا؟», so such a ride stays marked, and today nothing takes the mark away after the team has called them: this slice needs an answer that the team writes down.
 - Last slice with a mobile app in this milestone: its pull request waits for the walk.
 - «اكتب اعتراضه» (D-096) is built here: in the file of a caller the agent writes down the objection that somebody without the app says on the phone. The record, the decision and its page exist since S-028.

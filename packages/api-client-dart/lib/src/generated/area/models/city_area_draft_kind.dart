@@ -2,7 +2,8 @@
 
 enum CityAreaDraftKindValue {
   cityBorder("cityBorder"),
-  serviceArea("serviceArea");
+  serviceArea("serviceArea"),
+  aleppo("aleppo");
 
   const CityAreaDraftKindValue(this.value);
   final String value;
@@ -16,6 +17,7 @@ sealed class CityAreaDraftKind {
   static const serviceArea = CityAreaDraftKindKnown(
     CityAreaDraftKindValue.serviceArea,
   );
+  static const aleppo = CityAreaDraftKindKnown(CityAreaDraftKindValue.aleppo);
   factory CityAreaDraftKind.fromJson(Object? json) {
     if (!(json is String)) {
       throw ArgumentError.value(json, "CityAreaDraftKind");

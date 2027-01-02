@@ -109,7 +109,9 @@ jobs:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.run), 'mobile')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # It took 15 to 19 minutes before S-029, by how fast the computer is, and then more than 20. The limit is for a
+    # test that hangs.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

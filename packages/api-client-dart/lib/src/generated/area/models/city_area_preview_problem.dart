@@ -5,7 +5,7 @@ import 'city_area_preview_problem_kind.dart';
 
 class CityAreaPreviewProblem {
   const CityAreaPreviewProblem({
-    /// The line crosses itself, or the city leaves the service area
+    /// The line crosses itself, the city leaves the service area, or Aleppo touches it
     required this.kind,
     required this.at,
     this.additionalProperties = const {},
@@ -21,7 +21,7 @@ class CityAreaPreviewProblem {
         },
       );
 
-  /// The line crosses itself, or the city leaves the service area
+  /// The line crosses itself, the city leaves the service area, or Aleppo touches it
   final CityAreaPreviewProblemKind kind;
 
   final CityPlace at;

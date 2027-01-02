@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show Problem;
 
 import '../amount.dart';
 import '../generated/look.dart';
@@ -10,9 +11,11 @@ import '../l10n/texts.dart';
 import '../look_icon.dart';
 import '../press_motion.dart';
 import '../pressable.dart';
+import '../syrian_time.dart';
 import '../theme.dart';
 import '../while_seen.dart';
 import 'cars.dart';
+import 'map_scene.dart' show Spot;
 import 'places.dart';
 import 'ride.dart';
 
@@ -1164,4 +1167,42 @@ String farText(Texts texts, num metres) => metres >= 1000
     ? texts.kilometres((metres / 1000).toStringAsFixed(1))
     : texts.metres('${max(50, (metres / 50).round() * 50)}');
 
+/// As short as it can be said, for a way that nobody measures: 46, 3 or 3.4 km.
+String shortFar(Texts texts, num metres) {
+  if (metres < 1000) return farText(texts, metres);
+  final far = (metres / 1000).toStringAsFixed(metres < 10000 ? 1 : 0);
+  return texts.kilometres(far.endsWith('.0') ? far.substring(0, far.length - 2) : far);
+}
+
+/// Where the captain comes. A point without a name is "your place now" only for somebody who stands there.
+String startText(Texts texts, Place from, {required Spot? here}) =>
+    from.name ?? (here != null && metresBetween(here, from.spot) > 300 ? texts.placeOnMap : texts.yourPlace);
+
 String placeText(Texts texts, Place place) => place.name ?? texts.placeOnMap;
+
+/// How long whoever asked too often for a captain in Aleppo waits: a minute, or until later today.
+String askedTooOften(Texts texts, Problem problem, DateTime now) => switch (problem.waitsUntil) {
+  final until? when until.difference(now) > const Duration(minutes: 2) => texts.askedTooOftenToday(
+    syrianDeadline(texts, until, now),
+  ),
+  _ => texts.askedTooOften,
+};
+
+/// Where the car really stops. The phone may have an old list, and our record decides (RIDE-44): as soon as there is a
+/// price, the page says the name and the point that it is for.
+Place pricedPlace(Place chosen, Place? priced) => priced?.name == null
+    ? chosen
+    : Place(
+        priced!.spot,
+        priced.name,
+        type: chosen.type,
+        landmarkId: chosen.landmarkId,
+        doorId: chosen.doorId,
+      );
+
+/// The door that was chosen is hidden by now, and another one stands in its place.
+bool isOtherDoor(Place chosen, Place? priced) =>
+    chosen.doorId != null &&
+    priced != null &&
+    priced.name != chosen.name &&
+    metresBetween(chosen.spot, priced.spot) > 1;

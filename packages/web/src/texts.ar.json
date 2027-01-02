@@ -51,6 +51,7 @@
   "zoomIn": "قرّب الخريطة",
   "zoomOut": "بعّد الخريطة",
   "mistakeHere": "هنا الخطأ",
+  "moveWithArrows": "{name}. حرّكه بالأسهم.",
   "corner": "النقطة {number} من {count}. حرّكها بالأسهم.",
   "carHere": "السيارة هنا",
   "carWasHere": "آخر مكان عرفناه للسيارة",

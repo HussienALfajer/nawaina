@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:nawaina_api_client/nawaina_api_client.dart'
-    show AboutMe, DeletionBlocked2, NamedPlace, NewSavedPlace, NewSavedPlaceKind, RideSummary;
+    show AboutMe, DeletionBlocked2, NamedPlace, NewSavedPlace, NewSavedPlaceKind, PublishedPrice, RideSummary;
 
 import '../amount.dart';
 import '../api.dart';
@@ -34,7 +34,9 @@ import 'cancel_sheet.dart';
 import 'cars.dart';
 import 'customer_api.dart';
 import 'destination_sheet.dart';
+import 'doors.dart';
 import 'end_page.dart';
+import 'from_aleppo.dart';
 import 'home_page.dart';
 import 'kept.dart';
 import 'map_file.dart';
@@ -67,12 +69,25 @@ class _Search extends _Page {
 }
 
 class _Pin extends _Page {
-  _Pin(this.what) : super('pin:${what.name}');
+  _Pin(this.what, {this.isInAleppo = false}) : super('pin:${what.name}${isInAleppo ? ':aleppo' : ''}');
   final PinFor what;
+
+  /// The map begins there, and not at the customer.
+  final bool isInAleppo;
 }
 
 class _Order extends _Page {
   const _Order() : super('order');
+}
+
+/// Whether a car is near somebody in Aleppo, and the answer that none is.
+class _Ask extends _Page {
+  const _Ask() : super('ask');
+}
+
+class _Nobody extends _Page {
+  const _Nobody(this.price) : super('nobody');
+  final int? price;
 }
 
 class _Before extends _Page {
@@ -268,9 +283,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final ride = _session.ride;
     final isSent = _session.waitingOrder != null;
     // A new ride, or an order without an answer, comes to the front.
-    if (ride != null && ride.id != _rideBefore ||
-        isSent && !_wasSent ||
-        _session.hadRideAlready && _hasOrder) {
+    if (ride != null && ride.id != _rideBefore || isSent && !_wasSent || _session.hadRideAlready && _hasWay) {
       _isAway = false;
       _talks = false;
       _saidOnRide = null;
@@ -305,15 +318,17 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         _toFirst();
         _isBack = false;
         _stack.add(const _Talk());
+      } else if (code == 'no_captain_near') {
+        // The last one went while the price was read.
+        final sent = _session.takeRefusal();
+        if (!_hasWay) _draft = _draftOf(_session.refused!);
+        if (sent != null) {
+          // The price that was agreed to. The offer itself went with the order.
+          _nobodyNear(_session.refused!.price);
+        }
       } else if (!_hasOrder) {
         // The page of the price was left when nobody answered. Now it has to say why.
-        final sent = _session.refused!;
-        _draft = OrderDraft(
-          from: Place.fromJson(sent.from),
-          to: Place.fromJson(sent.to),
-          type: sent.type,
-          note: sent.note ?? '',
-        );
+        _draft = _draftOf(_session.refused!);
         _stack
           ..clear()
           ..add(const _Order());
@@ -323,7 +338,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (_session.alarm.isClosed && !_showsHelp) return _session.alarm.forget();
     if (_showsHelp && !_session.alarm.isOpen && !_session.alarm.isClosed) _showsHelp = false;
     // Suspended while they looked for a way: nothing of it can be ordered.
-    if (_session.kept.isSuspended && _stack.any((page) => page is _Order || page is _Search)) _toFirst();
+    if (_session.kept.isSuspended &&
+        _stack.any((page) => page is _Order || page is _Search || page is _Ask || page is _Nobody)) {
+      _toFirst();
+    }
     _tellPerson(_session.kept.about);
     _followPhone();
     _followConsent();
@@ -335,13 +353,16 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final hasLooked = _wasLooking && !_session.isLooking;
     _wasLooking = _session.isLooking;
     final draft = _draft;
-    if (draft == null || !_isFromPhone || !_hasOrder) return;
+    if (draft == null || !_isFromPhone || !_hasWay) return;
     final texts = Texts.of(context);
     final spot = hasLooked ? _session.pickupOfNow : draft.from.spot;
     if (spot != null) {
       final from = _session.nameOf(spot, texts.nearPlace);
       if (from.spot != draft.from.spot || draft.from.name == null && from.name != null) {
-        _draft = draft.but(from: from);
+        final now = draft.but(from: from);
+        _draft = now;
+        // They went from one city to the other since the phone looked last.
+        if (_asksFirst(now) != _asksFirst(draft)) _showOrder(now);
       }
     } else {
       // It does not know. Then the customer shows it on the map.
@@ -410,6 +431,26 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
 
   bool get _hasOrder => _stack.lastOrNull is _Order;
 
+  /// The price, or what is asked before it.
+  bool get _hasWay => _hasOrder || _stack.lastOrNull is _Ask || _stack.lastOrNull is _Nobody;
+
+  static OrderDraft _draftOf(SentOrder sent) => OrderDraft(
+    from: Place.fromJson(sent.from),
+    to: Place.fromJson(sent.to),
+    type: sent.type,
+    note: sent.note ?? '',
+  );
+
+  /// Our captains are in Azaz. Nobody orders from Aleppo before one of them is known to be near (RIDE-43).
+  bool _asksFirst(OrderDraft draft) =>
+      _session.isInAleppo(draft.from.spot) && !_session.isInAleppo(draft.to.spot);
+
+  void _nobodyNear(int? price) {
+    _stack
+      ..removeWhere((page) => page is _Order || page is _Ask || page is _Nobody)
+      ..add(_Nobody(price));
+  }
+
   void _tellPerson(AboutMe? me) {
     if (me == null) return;
     final now = SignedIn(
@@ -471,6 +512,24 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
   Place? _meeting(Texts texts) =>
       _from ?? (_session.pickup == null ? null : _session.nameOf(_session.pickup!, texts.nearPlace));
 
+  /// To a place from a list or from the map. One with several doors is asked about first.
+  Future<void> _choosePlace(Place chosen) async {
+    final to = await withDoor(context, _session, chosen);
+    if (to != null && mounted && !widget.isLeaving) _go(to);
+  }
+
+  Future<void> _chooseMeeting(Place chosen) async {
+    final from = await withDoor(context, _session, chosen, isMeeting: true);
+    if (from != null && mounted && !widget.isLeaving) _meetAt(from);
+  }
+
+  Future<void> _chooseOnRide(Place chosen) async {
+    final to = await withDoor(context, _session, chosen);
+    if (to == null || !mounted) return;
+    setState(() => _asksOnMap = false);
+    await _newDestination(to: to);
+  }
+
   /// To this place, with everything else as it was chosen before.
   void _go(Place to) {
     final from = _draft?.from ?? _meeting(Texts.of(context));
@@ -499,16 +558,23 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _draft = draft;
     // Back from the price leads to where the place was found, never to a price of before.
     _stack
-      ..removeWhere((page) => page is _Order)
+      ..removeWhere((page) => page is _Order || page is _Ask || page is _Nobody)
       ..removeWhere((page) => page is _Pin && page.what == PinFor.meeting)
-      ..add(const _Order());
+      ..add(_asksFirst(draft) ? const _Ask() : const _Order());
   }
 
   void _meetAt(Place place) => setState(() {
     _isBack = false;
     _from = place;
     _isFromPhone = false;
-    if (_draft case final draft?) {
+    final isFromSearch = _stack.length > 1 && _stack[_stack.length - 2] is _Search;
+    if (_draft case final draft?
+        when isFromSearch && _session.isInAleppo(place.spot) && _session.isInAleppo(draft.to.spot)) {
+      // Back from Aleppo they go somewhere else than they went to it. That is chosen now.
+      _draft = draft.but(from: place);
+      _isBack = true;
+      _stack.removeLast();
+    } else if (_draft case final draft?) {
       _showOrder(draft.but(from: place));
     } else if (_goal case final goal?) {
       _showOrder(goal(place));
@@ -523,7 +589,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (saved == null) {
       _open(_Pin(kind == 'home' ? PinFor.home : PinFor.work));
     } else {
-      _go(Place.fromJson(saved.place.toJson()));
+      unawaited(_choosePlace(Place.fromJson(saved.place.toJson())));
     }
   }
 
@@ -724,7 +790,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         );
       }
       // The page of the next price lies over the end of the last ride.
-      if (ride != null && !(_hasOrder && !ride.stage.isOn)) return _ofRide(ride);
+      if (ride != null && !(_hasWay && !ride.stage.isOn)) return _ofRide(ride);
     }
     final hasBanner = _banner(context, texts) != null;
     final name = _session.kept.about?.firstName ?? widget.person.firstName;
@@ -756,7 +822,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
             onFind: () => _open(const _Search()),
             onPin: () => _open(_Pin(PinFor.destination)),
             onSaved: _openSaved,
-            onGo: _go,
+            onGo: (place) => unawaited(_choosePlace(place)),
             onAccount: () => _choose(CustomerTab.account),
             onCase: (id) => _open(_Case(id)),
             onPenalty: (id) => _open(_Penalty(id)),
@@ -822,14 +888,23 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       from: _draft?.from ?? _meeting(texts),
       onFrom: () => _open(_Pin(PinFor.meeting)),
       onPin: () => _open(_Pin(PinFor.destination)),
-      onGo: _go,
+      onPinInAleppo: () => _open(_Pin(PinFor.destination, isInAleppo: true)),
+      onFromAleppo: () => _open(_Pin(PinFor.meeting, isInAleppo: true)),
+      onGo: (place) => unawaited(_choosePlace(place)),
       onBack: _back,
     ),
-    _Pin(:final what) => PinPage(
+    _Pin(:final what, :final isInAleppo) => PinPage(
       key: ValueKey(page.id),
       session: _session,
       what: what,
+      around: isInAleppo
+          ? [
+              for (final point in _session.road?.points ?? const <PublishedPrice>[])
+                placeOfPoint(_session, point).spot,
+            ]
+          : null,
       start: switch (what) {
+        _ when isInAleppo => null,
         PinFor.meeting => (_draft?.from ?? _from)?.spot,
         PinFor.destination => _draft?.to.spot,
         PinFor.home || PinFor.work => switch (savedPlace(_session, what.name)) {
@@ -841,8 +916,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       isBusy: _isSavingPlace,
       failure: _placeFailure,
       onChosen: (place, name) => switch (what) {
-        PinFor.destination => _go(place),
-        PinFor.meeting => _meetAt(place),
+        PinFor.destination => unawaited(_choosePlace(place)),
+        PinFor.meeting => unawaited(_chooseMeeting(place)),
         _ => unawaited(_save(what, place, name)),
       },
       onBack: _back,
@@ -851,10 +926,36 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       session: _session,
       draft: _draft!,
       isFinding: _isFromPhone && _session.isLooking && _session.isPlaceOld,
-      onChange: (draft) => setState(() => _draft = draft),
+      onChange: (draft) => setState(() {
+        final isOtherCar = draft.type != _draft?.type;
+        _draft = draft;
+        // Another car is another captain.
+        if (isOtherCar && _asksFirst(draft)) _showOrder(draft);
+      }),
       onFrom: () => _open(_Pin(PinFor.meeting)),
       onTo: () => _open(const _Search()),
       onTalk: () => _instead(const _Talk()),
+      onBack: _back,
+    ),
+    _Ask() => AskNearPage(
+      session: _session,
+      draft: _draft!,
+      isFinding: _isFromPhone && _session.isLooking && _session.isPlaceOld,
+      // The page that leaves still hears its answer. Whoever went back is not called again.
+      onYes: () {
+        if (_stack.lastOrNull is _Ask) _instead(const _Order());
+      },
+      onNo: (price) {
+        if (_stack.lastOrNull is _Ask) setState(() => _nobodyNear(price));
+      },
+      onBack: _back,
+    ),
+    _Nobody(:final price) => NobodyNearPage(
+      session: _session,
+      type: _draft!.type,
+      price: price,
+      onAgain: () => setState(() => _showOrder(_draft!)),
+      onOther: (type) => setState(() => _showOrder(_draft!.but(type: type))),
       onBack: _back,
     ),
     _Before(:final ride) => RideOfBefore(
@@ -917,7 +1018,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     _Places() => PlacesPage(
       session: _session,
       onSet: (kind) => _open(_Pin(PinFor.values.byName(kind))),
-      onGo: _go,
+      onGo: (place) => unawaited(_choosePlace(place)),
       onBack: _back,
     ),
     _Team() => TeamTalkPage(who: _session, onBack: _back),
@@ -959,10 +1060,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         session: _session,
         what: PinFor.destination,
         start: ride.to.spot,
-        onChosen: (place, _) {
-          setState(() => _asksOnMap = false);
-          unawaited(_newDestination(to: place));
-        },
+        onChosen: (place, _) => unawaited(_chooseOnRide(place)),
         onBack: () => setState(() => _asksOnMap = false),
       ),
       false,
@@ -1022,7 +1120,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     String kind(String page) => page.split(':').first;
     final (a, b) = (kind(from), kind(to));
     const tabs = ['home:home', 'home:rides', 'home:help', 'home:account'];
-    const ways = ['home', 'search', 'pin', 'order'];
+    const ways = ['home', 'search', 'pin', 'ask', 'nobody', 'order'];
     if (from == 'sos' || to == 'sos') return from == 'sos' ? Turn.drop : Turn.rise;
     if (from == 'pin:ride' || to == 'pin:ride') return from == 'pin:ride' ? Turn.drop : Turn.rise;
     if (b == 'talk') return Turn.push;

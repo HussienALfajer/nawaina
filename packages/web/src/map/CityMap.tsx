@@ -21,7 +21,8 @@ export type { NamedPoint, Point };
 export type Mark = {
   id: string;
   at: Point;
-  kind: 'car' | 'alarm';
+  /** A place stands still, and where nobody can press it the map below takes the press. */
+  kind: 'car' | 'alarm' | 'place';
   icon: IconName;
   /** What it is, for a screen reader, and what stands below it. */
   name: string;
@@ -56,6 +57,8 @@ type Props = {
   /** The car was not heard of for a while. */
   isCarStale?: boolean | undefined;
   marks?: Mark[] | undefined;
+  /** What the next press on the map moves. The arrow keys move it too. */
+  moving?: { at: Point; name: string; onMove: (at: Point) => void } | undefined;
 };
 
 /** How far one press of an arrow key moves a corner, in pixels. With Shift it is a long step. */
@@ -84,6 +87,7 @@ export function CityMap({
   car,
   isCarStale,
   marks,
+  moving,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -173,15 +177,15 @@ export function CityMap({
     if (box)
       pull(corner, inside(event.clientX - box.x, box.width), inside(event.clientY - box.y, box.height));
   };
-  const pullByKey = (corner: number) => (event: KeyboardEvent) => {
-    const [right = 0, down = 0] = ARROWS[event.key] ?? [];
-    const point = zone?.[corner];
-    if (!map || !point || (!right && !down)) return;
-    event.preventDefault();
-    const { x, y } = map.placeOf(point);
-    const step = event.shiftKey ? 8 * STEP : STEP;
-    pull(corner, x + right * step, y + down * step);
-  };
+  const byKey =
+    (point: Point | undefined, moveTo: (x: number, y: number) => void) => (event: KeyboardEvent) => {
+      const [right = 0, down = 0] = ARROWS[event.key] ?? [];
+      if (!map || !point || (!right && !down)) return;
+      event.preventDefault();
+      const { x, y } = map.placeOf(point);
+      const step = event.shiftKey ? 8 * STEP : STEP;
+      moveTo(x + right * step, y + down * step);
+    };
 
   return (
     <section className="city-map" aria-label={textOf('map')} aria-busy={isBusy}>
@@ -218,6 +222,16 @@ export function CityMap({
                 <MarkHere {...mark} />
               </At>
             ))}
+            {moving && (
+              <At point={moving.at}>
+                <button
+                  type="button"
+                  className="map-handle"
+                  aria-label={textOf('moveWithArrows', { name: moving.name })}
+                  onKeyDown={byKey(moving.at, (x, y) => moving.onMove(map.pointAt(x, y)))}
+                />
+              </At>
+            )}
             {mistake && (
               <At point={mistake}>
                 <span className="map-mistake" role="img" aria-label={textOf('mistakeHere')}>
@@ -240,7 +254,7 @@ export function CityMap({
                     aria-label={textOf('corner', { number: corner + 1, count: zone.length })}
                     onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
                     onPointerMove={pullByHand(corner)}
-                    onKeyDown={pullByKey(corner)}
+                    onKeyDown={byKey(point, (x, y) => pull(corner, x, y))}
                   />
                 </At>
               ))}

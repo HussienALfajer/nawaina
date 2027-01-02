@@ -6,6 +6,7 @@ import 'new_city_area_start.dart';
 
 class NewCityArea {
   const NewCityArea({
+    /// aleppo is «حدود حلب»: as far as the published price goes
     required this.kind,
 
     /// The corners, one after the other, each once.
@@ -35,6 +36,7 @@ class NewCityArea {
     );
   }
 
+  /// aleppo is «حدود حلب»: as far as the published price goes
   final NewCityAreaKind kind;
 
   /// The corners, one after the other, each once.

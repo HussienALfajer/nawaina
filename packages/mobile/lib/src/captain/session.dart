@@ -302,7 +302,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
       income.askAnew();
       if (_isOver || kept.steps.isNotEmpty) return;
       await [_askHome(), _askAbout(), askRides()].wait;
-      if (!_isOver && kept.landmarks.isEmpty) await _askLandmarks();
+      // Places may have changed since this phone last heard. An unchanged list costs nothing.
+      if (!_isOver) await _askLandmarks();
     } finally {
       _isCatchingUp = false;
     }
@@ -412,8 +413,8 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
 
   Future<void> _askLandmarks() async {
     if (_heardBeside(await api.landmarks(kept.landmarks.isEmpty ? null : kept.landmarksMark))
-        case Got(value: (:final places, :final mark)?) when !_isOver) {
-      unawaited(kept.keepLandmarks(places, mark));
+        case Got(value: (:final places, :final aleppo, :final mark)?) when !_isOver) {
+      unawaited(kept.keepLandmarks(places, aleppo, mark));
       _places = null;
       _tell();
     }
@@ -421,7 +422,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
 
   PlaceList? _places;
   @override
-  PlaceList get places => _places ??= PlaceList(kept.landmarks);
+  PlaceList get places => _places ??= PlaceList(kept.landmarks, kept.aleppo);
 
   /// The type of a place that we know, for its icon.
   String typeOf(Place place) => places.near(place.spot)?.place.type ?? place.type;
@@ -807,7 +808,7 @@ class CaptainSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCas
       unawaited(
         phone.ring(
           id: offer.id,
-          title: _texts.newOrderFor(amount(offer.price)),
+          title: _texts.newOrderFor(orderWord(_texts, offer.way), amount(offer.price)),
           lines: [
             _texts.orderFrom(placeText(_texts, offer.from), farText(_texts, offer.metresToPickup)),
             _texts.toPlace(placeText(_texts, offer.to)),

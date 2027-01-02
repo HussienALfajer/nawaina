@@ -7,6 +7,8 @@ import 'city_areas_city_border_in_force_made_by.dart';
 class CityAreasServiceAreaInForce {
   const CityAreasServiceAreaInForce({
     required this.id,
+
+    /// aleppo is «حدود حلب»: as far as the published price goes
     required this.kind,
     required this.startsAt,
     required this.savedAt,
@@ -37,6 +39,7 @@ class CityAreasServiceAreaInForce {
 
   final String id;
 
+  /// aleppo is «حدود حلب»: as far as the published price goes
   final CityAreasCityBorderInForceKind kind;
 
   final DateTime startsAt;

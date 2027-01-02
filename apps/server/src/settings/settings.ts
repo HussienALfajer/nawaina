@@ -23,6 +23,15 @@ export type Numbers = {
   searchSeconds: number;
   /** The longest way by road from a captain to the customer. */
   pickupMaxMetres: number;
+  /** The three above between Azaz and Aleppo, where few cars stand and nobody decides in 15 seconds (D-096). */
+  aleppoPickupMaxMetres: number;
+  aleppoOfferSeconds: number;
+  aleppoSearchSeconds: number;
+  /** Of the rest of the price, for who gets out on the road (D-098). */
+  aleppoStopRestPercent: number;
+  /** How often a customer may ask whether a captain is near, so that nobody finds the captains by asking. */
+  nearbyQuestionsPerMinute: number;
+  nearbyQuestionsPerDay: number;
   /** How long a captain waits before "did not come" is possible. */
   noShowMinutes: number;
   /** How often a captain may enter a wrong start code. */
@@ -193,6 +202,12 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   offerSeconds: [5, 60],
   searchSeconds: [60, 600],
   pickupMaxMetres: [500, 20_000],
+  aleppoPickupMaxMetres: [500, 20_000],
+  aleppoOfferSeconds: [15, 120],
+  aleppoSearchSeconds: [60, 900],
+  aleppoStopRestPercent: [0, 100],
+  nearbyQuestionsPerMinute: [1, 60],
+  nearbyQuestionsPerDay: [6, 1000],
   noShowMinutes: [1, 30],
   startCodeTries: [3, 10],
   signInCodeMinutes: [2, 15],
@@ -267,6 +282,7 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
 /** What makes a ride dearer for its customer: a higher value, or a lower one. */
 const DEARER: Partial<Record<keyof Settings, 'higher' | 'lower'>> = {
   ...{ waitingMinutePrice: 'higher', waitingMostMinutes: 'higher', captainLateMinutes: 'higher' },
+  aleppoStopRestPercent: 'higher',
   ...{ noShowMinutes: 'lower', freeCancelMinutes: 'lower', carNearerMetres: 'lower' },
 };
 const isDearer = (name: keyof Settings, value: unknown, than: unknown): boolean =>

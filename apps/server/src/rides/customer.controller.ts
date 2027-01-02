@@ -29,15 +29,22 @@ import {
   Words,
 } from './shapes.ts';
 
+const ChosenPlace = NamedPlace.extend({
+  landmarkId: z
+    .uuid()
+    .nullish()
+    .describe('When it is a place of the list. Then our own record says where it is and what it is called.'),
+  doorId: z.uuid().nullish().describe('One of its doors. Without one it is the main entrance (RIDE-44).'),
+}).meta({ id: 'ChosenPlace' });
 const NewQuote = z
-  .object({ from: NamedPlace, to: NamedPlace, vehicleType: VehicleType })
+  .object({ from: ChosenPlace, to: ChosenPlace, vehicleType: VehicleType })
   .meta({ id: 'NewQuote' });
 type NewQuote = z.infer<typeof NewQuote>;
 const NewRide = z
   .object({ quoteId: z.uuid(), note: Words(200).nullish().describe('For the captain.') })
   .meta({ id: 'NewRide' });
 type NewRide = z.infer<typeof NewRide>;
-const NewDestination = z.object({ to: NamedPlace }).meta({ id: 'NewDestination' });
+const NewDestination = z.object({ to: ChosenPlace }).meta({ id: 'NewDestination' });
 type NewDestination = z.infer<typeof NewDestination>;
 const Cancellation = z
   .object({
@@ -70,6 +77,8 @@ const GivenUp = z
   })
   .meta({ id: 'GivenUp' });
 type GivenUp = z.infer<typeof GivenUp>;
+const CaptainNear = z.object({ isNear: z.boolean() }).meta({ id: 'CaptainNear' });
+type CaptainNear = z.infer<typeof CaptainNear>;
 const Street = z.object({ name: z.string().nullable() }).meta({ id: 'Street' });
 type Street = z.infer<typeof Street>;
 
@@ -140,6 +149,25 @@ export class CustomerRideController {
   async oneQuote(@Bearer() token: string | undefined, @Param('id') id: string): Promise<Quote> {
     const customerId = await personAtRide(this.#sessions, token, 'customer');
     return quoteFor(this.#database, await readQuote(this.#database, idIn(id), customerId), customerId);
+  }
+
+  /** A question, although it is a POST: each one is counted. The key only for the rule. */
+  @Post('quotes/:id/captain-near')
+  @HttpCode(200)
+  @ForPhones()
+  @OneRide()
+  @ApiOperation({
+    operationId: 'isCaptainNear',
+    description: 'Before an order from Aleppo, where few of our cars stand. Nothing is ordered by it.',
+  })
+  @ApiResponse({ status: 200, description: 'Yes or no, and nothing about them', standardSchema: CaptainNear })
+  async isNear(
+    @IdempotencyKey() _key: string,
+    @Bearer() token: string | undefined,
+    @Param('id') id: string,
+  ): Promise<CaptainNear> {
+    const customerId = await personIn(this.#sessions, token, 'customer');
+    return { isNear: await this.#rides.isCaptainNear(customerId, idIn(id)) };
   }
 
   @Post('rides')

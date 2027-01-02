@@ -4,6 +4,7 @@ import 'log_page_lines_item_share.dart';
 import 'log_page_lines_item_subject.dart';
 import 'log_page_lines_item_terms_item.dart';
 import 'log_page_lines_item_who.dart';
+import 'logged_aleppo_change.dart';
 
 class LogPageLinesItem {
   const LogPageLinesItem({
@@ -32,7 +33,7 @@ class LogPageLinesItem {
     /// With permission_changed: whose permission it is.
     this.role,
 
-    /// With permission_changed, face_matched, car_checked and lost_item_answered.
+    /// With permission_changed, face_matched, car_checked and lost_item_answered. With door_changed: shown again or hidden.
     this.isOn,
 
     /// C-104 or J-31. The name of the same person is in subject, until it is erased.
@@ -41,8 +42,11 @@ class LogPageLinesItem {
     /// Which paper, with those about one.
     this.document,
 
-    /// With area_approved: cityBorder or serviceArea.
+    /// With area_approved: cityBorder, serviceArea or aleppo.
     this.area,
+
+    /// With aleppo_approved: what changed.
+    this.aleppo,
 
     /// From when the new prices, borders or terms count.
     this.startsAt,
@@ -116,6 +120,14 @@ class LogPageLinesItem {
           ? json["document"] as String
           : null,
       area: json.containsKey("area") ? json["area"] as String : null,
+      aleppo: json.containsKey("aleppo")
+          ? (json["aleppo"] as List<Object?>)
+                .map(
+                  (item) =>
+                      LoggedAleppoChange.fromJson(item as Map<String, Object?>),
+                )
+                .toList()
+          : null,
       startsAt: json.containsKey("startsAt")
           ? DateTime.parse(json["startsAt"] as String).toUtc()
           : null,
@@ -197,7 +209,7 @@ class LogPageLinesItem {
   /// With permission_changed: whose permission it is.
   final String? role;
 
-  /// With permission_changed, face_matched, car_checked and lost_item_answered.
+  /// With permission_changed, face_matched, car_checked and lost_item_answered. With door_changed: shown again or hidden.
   final bool? isOn;
 
   /// C-104 or J-31. The name of the same person is in subject, until it is erased.
@@ -206,8 +218,11 @@ class LogPageLinesItem {
   /// Which paper, with those about one.
   final String? document;
 
-  /// With area_approved: cityBorder or serviceArea.
+  /// With area_approved: cityBorder, serviceArea or aleppo.
   final String? area;
+
+  /// With aleppo_approved: what changed.
+  final List<LoggedAleppoChange>? aleppo;
 
   /// From when the new prices, borders or terms count.
   final DateTime? startsAt;
@@ -266,6 +281,7 @@ class LogPageLinesItem {
     "about",
     "document",
     "area",
+    "aleppo",
     "startsAt",
     "reason",
     "ride",
@@ -304,6 +320,8 @@ class LogPageLinesItem {
     if (this.about != null) "about": this.about,
     if (this.document != null) "document": this.document,
     if (this.area != null) "area": this.area,
+    if (this.aleppo != null)
+      "aleppo": this.aleppo?.map((item) => item.toJson()).toList(),
     if (this.startsAt != null)
       "startsAt": this.startsAt?.toUtc().toIso8601String(),
     if (this.reason != null) "reason": this.reason,

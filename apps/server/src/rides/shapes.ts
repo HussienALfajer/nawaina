@@ -45,7 +45,19 @@ import type { Point, Turn } from '../routes/routes.ts';
 import type { Secrets } from '../staff/secrets.ts';
 import { Account, accountOf } from './account.ts';
 import type { QuoteRow } from './quotes.ts';
-import { DRIVEN, hasEnded, notFound, placeOf, STATES, type State, WAITING_SINCE } from './ride.ts';
+import {
+  DRIVEN,
+  hasEnded,
+  notFound,
+  placeOf,
+  STATES,
+  type State,
+  UNCONFIRMED,
+  WAITING_SINCE,
+  WAY_OF_RIDE,
+  WAYS,
+  wayKindOf,
+} from './ride.ts';
 
 export const VehicleType = z.enum(VEHICLE_TYPES);
 const Moment = z.iso.datetime();
@@ -88,13 +100,35 @@ export const NamedPlace = CityPlace.extend({
 }).meta({ id: 'NamedPlace' });
 export const RidePlace = CityPlace.extend({ name: z.string().nullable() }).meta({ id: 'RidePlace' });
 
+const Way = {
+  way: z
+    .enum(WAYS)
+    .optional()
+    .describe(
+      'Inside Azaz, or between Azaz and Aleppo at the published price (RIDE-43). Older servers send none.',
+    ),
+};
+
 export const Quote = z
   .object({
     id: z.uuid(),
     vehicleType: VehicleType,
     from: RidePlace,
     to: RidePlace,
+    ...Way,
     price: Money,
+    aleppo: z
+      .object({
+        point: z.string().describe('The nearest point of the table.'),
+        pointPrice: Money,
+        furtherMetres: z.int().describe('How much further than the point the door is.'),
+        furtherPrice: Money,
+      })
+      .meta({ id: 'AleppoPrice' })
+      .nullish()
+      .describe(
+        'What the price to Aleppo is made of. A new door is at least what is driven already, and may cost more.',
+      ),
     ...Discounted,
     ...InCash,
     ...Promised,
@@ -113,6 +147,13 @@ const Stop = z
   .object({
     reason: z.enum(['customer_wants_out', 'car_broken']),
     isDisputed: z.boolean().describe('The customer said «هذا غير صحيح».'),
+    isAsked: z
+      .boolean()
+      .optional()
+      .describe('Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).'),
+    agreedPrice: Money.optional().describe(
+      'What the ride would have cost to its destination, without waiting.',
+    ),
   })
   .meta({ id: 'RideStop' });
 /** What the customer can say of a captain, and a captain of a customer. The database has the same lists. */
@@ -154,6 +195,7 @@ const Both = {
   version: z.int().describe('Rises with every change. Ignore a ride with a lower one than you have.'),
   state: z.enum(STATES),
   vehicleType: VehicleType,
+  ...Way,
   from: RidePlace,
   to: RidePlace,
   note: z.string().nullable(),
@@ -300,6 +342,7 @@ export const Offer = z
     sentAt: Moment,
     endsAt: Moment.describe('When the ring is empty.'),
     vehicleType: VehicleType,
+    ...Way,
     from: RidePlace,
     to: RidePlace,
     note: z.string().nullable(),
@@ -372,6 +415,7 @@ export const RideSummary = z
     number: z.string(),
     state: z.enum(STATES),
     vehicleType: VehicleType,
+    ...Way,
     from: RidePlace,
     to: RidePlace,
     price: Money,
@@ -442,6 +486,14 @@ const quoteShape = (row: QuoteRow): Quote => ({
   vehicleType: row.vehicle_type as Quote['vehicleType'],
   from: named(row.from, row.from_name),
   to: named(row.to, row.to_name),
+  way: wayKindOf(row.kind, row.from_aleppo),
+  aleppo:
+    row.kind === 'aleppo'
+      ? {
+          ...{ point: row.point ?? '', pointPrice: Number(row.point_price) },
+          ...{ furtherMetres: row.further_metres ?? 0, furtherPrice: Number(row.further_price) },
+        }
+      : null,
   price: Number(row.price),
   metres: row.metres_inside + row.metres_outside,
   minutes: minutesOf(row.seconds),
@@ -537,7 +589,7 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
     .leftJoin('share_links as l', (join) =>
       join.onRef('l.ride_id', '=', 'r.id').on('l.stopped_at', 'is', null).on('r.ended_by', 'is', null),
     )
-    .select(['w.place_at', 'r.marks', 'l.token as share_token'])
+    .select(['w.place_at', 'r.marks', 'l.token as share_token', WAY_OF_RIDE.as('way')])
     .select(
       sql<{ coordinates: [number, number][] } | null>`st_asgeojson(r.arrival_line)::json`.as('arrival_line'),
     )
@@ -564,6 +616,8 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
         where m.ride_id = r.id and r.state in ('accepted', 'arrived', 'in_progress', 'completed'))`.as(
         'commission',
       ),
+      sql<string | null>`(select price - waiting from ride_prices
+        where ride_id = r.id and why <> 'stopped' order by id desc limit 1)`.as('agreed_price'),
       reportOf.as('report'),
       reportUntil.as('report_until'),
       ...([
@@ -598,6 +652,7 @@ function both(row: Row, side: Side) {
     version: row.version,
     state: state as State,
     vehicleType: row.vehicle_type as Ride['vehicleType'],
+    way: row.way,
     from: named(row.from, row.from_name),
     to: named(row.to, row.to_name),
     note: row.note,
@@ -610,7 +665,12 @@ function both(row: Row, side: Side) {
     steps,
     endedBy: row.ended_by as Ride['endedBy'],
     stop: row.stop_reason
-      ? { reason: row.stop_reason as z.infer<typeof Stop>['reason'], isDisputed: row.is_stop_disputed }
+      ? {
+          reason: row.stop_reason as z.infer<typeof Stop>['reason'],
+          isDisputed: row.is_stop_disputed,
+          isAsked: row.marks.includes(UNCONFIRMED),
+          agreedPrice: Number(row.agreed_price),
+        }
       : null,
     receipt:
       received === null ? null : { price, received: Number(received), at: row.state_since.toISOString() },
@@ -766,6 +826,7 @@ export async function listRides(
     .select(['r.id', 'r.number', 'r.state', 'r.vehicle_type', 'r.from_name', 'r.to_name', 'r.received'])
     .select([
       'r.created_at',
+      WAY_OF_RIDE.as('way'),
       placeOf('r.from_place').$notNull().as('from'),
       placeOf('r.to_place').$notNull().as('to'),
       sql<string>`(select price from ride_prices where ride_id = r.id order by id desc limit 1)`.as('price'),
@@ -811,6 +872,7 @@ export async function listRides(
       number: numberOf(row.number),
       state: row.state as State,
       vehicleType: row.vehicle_type as Ride['vehicleType'],
+      way: row.way,
       from: named(row.from, row.from_name),
       to: named(row.to, row.to_name),
       price: Number(row.price),
@@ -863,7 +925,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
       ),
     )
     .select(['o.id', 'o.sent_at', 'o.ends_at', 'o.metres', 'o.seconds', 'o.answer', 'r.vehicle_type'])
-    .select(['r.from_name', 'r.to_name', 'r.note', 'c.first_name'])
+    .select(['r.from_name', 'r.to_name', 'r.note', 'c.first_name', WAY_OF_RIDE.as('way')])
     .select(['q.metres_inside', 'q.metres_outside', 'q.seconds as ride_seconds'])
     .select([
       placeOf('r.from_place').$notNull().as('from'),
@@ -923,6 +985,7 @@ export async function workOf(db: Kysely<DB>, captainId: string): Promise<Work> {
           sentAt: offer.sent_at.toISOString(),
           endsAt: offer.ends_at.toISOString(),
           vehicleType: offer.vehicle_type as Ride['vehicleType'],
+          way: offer.way,
           from: named(offer.from, offer.from_name),
           to: named(offer.to, offer.to_name),
           note: offer.note,

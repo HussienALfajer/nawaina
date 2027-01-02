@@ -18,6 +18,7 @@ import { LostItemPage } from './LostItemPage.tsx';
 import { MoneyPage } from './MoneyPage.tsx';
 import { NowPage } from './NowPage.tsx';
 import { ObjectionPage } from './ObjectionPage.tsx';
+import { PlacePage } from './PlacePage.tsx';
 import { PlacesPage } from './PlacesPage.tsx';
 import { PricesPage } from './PricesPage.tsx';
 import { RidePage } from './RidePage.tsx';
@@ -115,7 +116,11 @@ const PAGES: Page[] = [
   },
   { path: '/tariff', name: 'pricesPage', icon: 'price', permission: 'changePrices', Content: PricesPage },
   { path: '/borders', name: 'bordersPage', icon: 'zone', permission: 'changeAreas', Content: BordersPage },
-  { path: '/places', name: 'placesPage', icon: 'place', permission: 'changePlaces', Content: PlacesPage },
+  {
+    ...{ path: '/places', name: 'placesPage', icon: 'place', permission: 'changePlaces' },
+    Content: PlacesPage,
+    Ones: [{ name: 'placePage', Content: PlacePage }],
+  },
   { path: '/team', name: 'teamPage', icon: 'team', permission: 'changeTeam', Content: TeamPage },
   { path: '/log', name: 'log', icon: 'log', permission: 'readLog', Content: LogPage },
   {

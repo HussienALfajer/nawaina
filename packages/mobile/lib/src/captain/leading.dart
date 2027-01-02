@@ -279,7 +279,7 @@ class Leading {
 
   /// The approved place beside a turn.
   Place? landmarkAt(Spot spot) => switch (places().near(spot)) {
-    (:final place, isThere: true) => Place.landmark(place),
+    (:final place, door: _, isThere: true) => Place.landmark(place),
     _ => null,
   };
 

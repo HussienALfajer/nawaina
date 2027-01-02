@@ -2,7 +2,8 @@
 
 enum CityAreasCityBorderInForceKindValue {
   cityBorder("cityBorder"),
-  serviceArea("serviceArea");
+  serviceArea("serviceArea"),
+  aleppo("aleppo");
 
   const CityAreasCityBorderInForceKindValue(this.value);
   final String value;
@@ -15,6 +16,9 @@ sealed class CityAreasCityBorderInForceKind {
   );
   static const serviceArea = CityAreasCityBorderInForceKindKnown(
     CityAreasCityBorderInForceKindValue.serviceArea,
+  );
+  static const aleppo = CityAreasCityBorderInForceKindKnown(
+    CityAreasCityBorderInForceKindValue.aleppo,
   );
   factory CityAreasCityBorderInForceKind.fromJson(Object? json) {
     if (!(json is String)) {

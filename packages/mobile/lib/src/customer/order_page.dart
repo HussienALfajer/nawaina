@@ -260,18 +260,27 @@ class _OrderPageState extends State<OrderPage> {
           if (offer != null)
             PositionedDirectional(
               start: 16,
+              // Clear of the way back, which a low map has at the same height.
+              end: 76,
               bottom: 40,
-              child: Pops(
-                child: Container(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Pops(
+                  child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(
                     color: LookColours.day.onBrand,
                     borderRadius: const BorderRadius.all(LookCorner.full),
                   ),
-                  child: Text(
-                    _howFar(texts, offer),
-                    style: LookType.label.copyWith(color: LookColours.day.onDark),
+                  // A long way in the largest text is wider than the smallest phone.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _howFar(texts, offer),
+                      style: LookType.label.copyWith(color: LookColours.day.onDark),
+                    ),
                   ),
+                ),
                 ),
               ),
             ),
@@ -293,7 +302,7 @@ class _OrderPageState extends State<OrderPage> {
           Travels(
             name: 'find',
             child: JourneyCard(
-              from: draft.from.name ?? texts.yourPlace,
+              from: startText(texts, draft.from, here: session.here),
               to: placeText(texts, draft.to),
               onFrom: widget.onFrom,
               onTo: widget.onTo,
@@ -360,7 +369,8 @@ class _OrderPageState extends State<OrderPage> {
   }
 
   String _howFar(Texts texts, HeldPrice offer) =>
-      texts.farAndLong(farText(texts, offer.metres), texts.minutes(offer.minutes));
+      texts.farAndLong(
+    (offer.road == null ? farText : shortFar)(texts, offer.metres), texts.minutes(offer.minutes));
 
   /// How much of a low map the words about the way cover. The way is drawn beside them.
   double _labelWidth(Texts texts, HeldPrice? offer) {

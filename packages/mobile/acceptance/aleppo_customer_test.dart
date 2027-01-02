@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'aleppo_world.dart';
+import 'customer_test.dart' show complete;
 import 'customer_world.dart';
-import 'pictures.dart';
 
 const hospitalName = 'مستشفى الحكمة التخصصي';
 const question = 'نسأل: هل يوجد كابتن قربك في حلب؟';
@@ -36,14 +36,12 @@ void main() {
       for (final text in ['في أعزاز', 'إلى حلب، السعر للسيارة كلها', 'كراجات حلب', '900 ل.س', '950 ل.س']) {
         expect(screen(tester), contains(text));
       }
-      await picture(tester, 'search');
       await press(tester, 'كراجات حلب');
       expect((askedOf(world)['to'] as Map)['landmarkId'], garage['id']);
       expect(says(tester, '900'), isTrue);
       expect(screen(tester), contains('تدفع نقدًا'));
       expect(screen(tester), contains('للسيارة كلها'));
       expect(screen(tester), isNot(contains('أبعد')));
-      await picture(tester, 'price');
       await pull(tester);
       expect(world.ride!['price'], 900_00);
       handle.dispose();
@@ -60,7 +58,6 @@ void main() {
       await press(tester, 'هنا وجهتي');
       expect(says(tester, '990'), isTrue);
       expect(screen(tester), contains('للسيارة كلها: 900 إلى كراجات حلب، و90 لـ 3 كم أبعد'));
-      await picture(tester, 'price to a door');
       await pull(tester);
       expect(world.ride!['price'], 990_00);
       handle.dispose();
@@ -96,7 +93,6 @@ void main() {
       await press(tester, 'سوق الخضار');
       expect(screen(tester), contains('نوصل داخل أعزاز وقراها، وبينها وبين حلب.'));
       expect(shows('اسحب لتطلب'), findsNothing);
-      await picture(tester, 'not sold');
     });
 
     testWidgets('AC-6 the page that searches names three minutes', (tester) async {
@@ -129,7 +125,6 @@ void main() {
       await press(tester, 'كراجات حلب');
       expect(screen(tester), contains('لم نحسب السعر.'));
       expect(shows('اسحب لتطلب'), findsNothing);
-      await picture(tester, 'offline');
     });
   });
 
@@ -143,7 +138,6 @@ void main() {
       expect(screen(tester), contains('لم نرسل طلبك.'));
       expect(shows('اتصل بنا لنبحث لك'), findsOneWidget);
       expect(world.to('POST rides'), isEmpty);
-      await picture(tester, 'nobody near');
       world.isCaptainNear = true;
       await press(tester, 'اسأل مرة ثانية');
       expect(screen(tester), contains('اسحب لتطلب'));
@@ -165,7 +159,6 @@ void main() {
       expect(screen(tester), contains('السعر للسيارة كلها'));
       expect(says(tester, '900'), isTrue);
       expect(shows('اسحب لتطلب'), findsNothing);
-      await picture(tester, 'asking');
       await wait(tester, 5000);
       expect(screen(tester), contains('اسحب لتطلب'));
       expect(world.to('POST rides'), isEmpty);
@@ -196,14 +189,12 @@ void main() {
       await fromAleppo(tester, world);
       expect(screen(tester), contains('سألت مرات كثيرة.'));
       expect(shows('اسحب لتطلب'), findsNothing);
-      await picture(tester, 'too many questions');
       world
         ..refusals.clear()
         ..isCut = true;
       await press(tester, 'اسأل مرة ثانية');
-      expect(screen(tester), contains('لا يوجد إنترنت'));
+      expect(screen(tester), contains('بلا إنترنت'));
       expect(screen(tester), isNot(contains(nobody)), reason: 'nobody knows that');
-      await picture(tester, 'asking offline');
     });
 
     testWidgets('AC-5 the last captain went while the price was read: the order says so', (tester) async {
@@ -256,14 +247,12 @@ void main() {
       expect(screen(tester), contains('أي باب؟'));
       expect(screen(tester), contains('يأخذك الكابتن إلى الباب الذي تختاره.'));
       expect(screen(tester), contains('إن لم تكن متأكدًا، اختر هذا'));
-      await picture(tester, 'doors');
       await press(tester, 'باب الإسعاف');
       final to = askedOf(world)['to'] as Map;
       expect(to['landmarkId'], isNotNull);
       expect(to['doorId'], emergency['id']);
       expect(to['longitude'], closeTo(emergency['longitude'] as double, 1e-6));
       expect(screen(tester), contains('باب الإسعاف، $hospitalName'));
-      await picture(tester, 'price to a door of a place');
       await pull(tester);
       expect((world.ride!['to'] as Map)['name'], 'باب الإسعاف، $hospitalName');
     });
@@ -311,7 +300,6 @@ void main() {
       await press(tester, 'غيّر');
       // Near the hospital, where nobody knows which side of it is meant.
       await map.moveTo(tester, 37.0516, 36.5855);
-      await picture(tester, 'pin near a place with doors');
       await press(tester, 'اختر بابًا من $hospitalName');
       expect(screen(tester), contains('يلتقيك الكابتن عند الباب الذي تختاره.'));
       await press(tester, 'باب العيادات');
@@ -358,7 +346,6 @@ void main() {
       await press(tester, 'جامعة حلب');
       expect(screen(tester), contains('موافق على'));
       expect((world.ride!['to'] as Map)['name'], 'كراجات حلب');
-      await picture(tester, 'new destination');
       await press(tester, 'موافق على 950 ل.س');
       expect((world.ride!['to'] as Map)['name'], 'جامعة حلب');
       expect(world.ride!['price'], 950_00);
@@ -382,45 +369,88 @@ void main() {
     });
   });
 
-  for (final (name, setting, size) in [
-    ('by day with the largest text', Brightness.light, 2.0),
-    ('by night', Brightness.dark, 1.3),
+  // Every state on the smallest phone, in the four looks that `pnpm pictures` draws.
+  for (final (setting, textSize) in [
+    (Brightness.light, 1.0),
+    (Brightness.light, 2.0),
+    (Brightness.dark, 1.0),
+    (Brightness.dark, 1.3),
   ]) {
-    testWidgets('AC-12 everything stands on a small phone $name', (tester) async {
-      final world = roadWorld(hasBeen: true)..isCaptainNear = false;
-      final Customer(:map) = await open(tester, world: world, setting: setting, textSize: size);
-      await picture(tester, 'home');
-      await press(tester, hospitalName);
-      await picture(tester, 'doors');
-      await press(tester, 'باب الإسعاف');
-      await picture(tester, 'price to a door of a place');
+    Future<void> back(WidgetTester tester) async {
       await tester.tap(find.bySemanticsLabel('رجوع').last);
       await wait(tester, 900);
+    }
+
+    testWidgets('AC-12 to Aleppo and to a door, ${setting.name}, text × $textSize', (tester) async {
+      final world = roadWorld(hasBeen: true);
+      final Customer(:map) = await open(tester, world: world, setting: setting, textSize: textSize, still: true);
+      await complete(tester, 'home');
+      await press(tester, hospitalName);
+      await complete(tester, 'doors');
+      await press(tester, 'باب الإسعاف');
+      await complete(tester, 'price to a door of a place');
+      await back(tester);
       await search(tester);
-      await picture(tester, 'search');
+      await complete(tester, 'search');
       await reach(tester, 'كراجات حلب');
-      await picture(tester, 'search further down');
+      await press(tester, 'كراجات حلب');
+      await complete(tester, 'price to the garage');
+      await back(tester);
       await reach(tester, 'باب بيت في حلب');
       await press(tester, 'باب بيت في حلب');
+      await complete(tester, 'pin in Aleppo');
       await map.moveTo(tester, brother.longitude, brother.latitude);
       await press(tester, 'هنا وجهتي');
-      await picture(tester, 'price to Aleppo');
-      await tester.tap(find.bySemanticsLabel('رجوع').last);
-      await wait(tester, 900);
-      await tester.tap(find.bySemanticsLabel('رجوع').last);
-      await wait(tester, 900);
+      await complete(tester, 'price to a house in Aleppo');
+      await pull(tester);
+      await wait(tester, 1200);
+      await complete(tester, 'searching');
+      world
+        ..accept()
+        ..arrive()
+        ..start();
+      await wait(tester, 4000);
+      await press(tester, 'غيّر الوجهة');
+      await complete(tester, 'another destination');
+      await press(tester, 'جامعة حلب');
+      await complete(tester, 'price of another destination');
+    });
+
+    testWidgets('AC-12 back from Aleppo, ${setting.name}, text × $textSize', (tester) async {
+      final world = roadWorld();
+      final Customer(:map) = await open(tester, world: world, setting: setting, textSize: textSize, still: true);
+      await search(tester);
+      await press(tester, 'غيّر');
+      await map.moveTo(tester, 37.0516, 36.5855);
+      await complete(tester, 'pin near a place with doors');
+      await back(tester);
       await reach(tester, 'من حلب إلى أعزاز');
       await press(tester, 'من حلب إلى أعزاز');
       await map.moveTo(tester, brother.longitude, brother.latitude);
-      await picture(tester, 'meeting in Aleppo');
+      await complete(tester, 'meeting in Aleppo');
       await press(tester, 'يلتقيني هنا');
+      await complete(tester, 'search from Aleppo');
       world.slow['POST quotes/ID/captain-near'] = const Duration(seconds: 3);
       await reach(tester, 'سوق الخضار');
       await press(tester, 'سوق الخضار');
-      await picture(tester, 'asking');
+      await complete(tester, 'asking');
       await wait(tester, 3200);
-      await picture(tester, 'nobody near');
-      expect(tester.takeException(), isNull);
+      await complete(tester, 'nobody near');
+      world.slow.clear();
+      world.refusals['POST quotes/ID/captain-near'] = (429, {'code': 'too_many_tries'});
+      await press(tester, 'اسأل مرة ثانية');
+      await complete(tester, 'asked too often');
+      world
+        ..refusals.clear()
+        ..isCut = true;
+      await press(tester, 'اسأل مرة ثانية');
+      await complete(tester, 'asking offline');
+      world
+        ..isCut = false
+        ..isCaptainNear = true;
+      await wait(tester, 8000);
+      if (shows('اسأل مرة ثانية').evaluate().isNotEmpty) await press(tester, 'اسأل مرة ثانية');
+      await complete(tester, 'price from a house in Aleppo');
     });
   }
 }

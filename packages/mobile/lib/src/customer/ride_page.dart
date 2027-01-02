@@ -213,7 +213,7 @@ class SearchingPage extends StatelessWidget {
                 text: ride == null ? texts.orderOffline : texts.searchingOffline,
               ),
             ),
-          one(JourneyCard(from: from.name ?? texts.yourPlace, to: placeText(texts, to), moves: !isUnsure)),
+          one(JourneyCard(from: startText(texts, from, here: session.here), to: placeText(texts, to), moves: !isUnsure)),
           one(CarSummary(type: type, text: texts.cashToCaptain, price: price)),
         ],
       ),

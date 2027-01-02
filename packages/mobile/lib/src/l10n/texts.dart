@@ -2569,7 +2569,7 @@ abstract class Texts {
   /// No description provided for @askingNeedsNet.
   ///
   /// In ar, this message translates to:
-  /// **'لا يوجد إنترنت، فلا نعرف هل يوجد كابتن قربك. نسأل وحدنا حين يعود.'**
+  /// **'لا نعرف هل يوجد كابتن قربك. نسأل وحدنا حين يعود الإنترنت.'**
   String get askingNeedsNet;
 
   /// No description provided for @changeDestination.

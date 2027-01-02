@@ -1474,7 +1474,7 @@ class TextsAr extends Texts {
   String get askedTooOften => 'سألت مرات كثيرة. انتظر دقيقة، ثم اسأل من جديد.';
 
   @override
-  String get askingNeedsNet => 'لا يوجد إنترنت، فلا نعرف هل يوجد كابتن قربك. نسأل وحدنا حين يعود.';
+  String get askingNeedsNet => 'لا نعرف هل يوجد كابتن قربك. نسأل وحدنا حين يعود الإنترنت.';
 
   @override
   String get changeDestination => 'غيّر الوجهة';

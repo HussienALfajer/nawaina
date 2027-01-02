@@ -13,6 +13,7 @@ import '../pressable.dart';
 import '../theme.dart';
 import '../while_seen.dart';
 import 'cars.dart';
+import 'map_scene.dart' show Spot;
 import 'places.dart';
 import 'ride.dart';
 
@@ -1170,5 +1171,10 @@ String shortFar(Texts texts, num metres) {
   final far = (metres / 1000).toStringAsFixed(metres < 10000 ? 1 : 0);
   return texts.kilometres(far.endsWith('.0') ? far.substring(0, far.length - 2) : far);
 }
+
+/// Where the captain comes. A point without a name is «مكانك الآن» only for somebody who stands there.
+String startText(Texts texts, Place from, {required Spot? here}) =>
+    from.name ??
+    (here != null && metresBetween(here, from.spot) > 300 ? texts.placeOnMap : texts.yourPlace);
 
 String placeText(Texts texts, Place place) => place.name ?? texts.placeOnMap;

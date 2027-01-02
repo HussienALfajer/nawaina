@@ -292,7 +292,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget _from(Texts texts) {
     final colours = coloursOf(context);
     final from = widget.from;
-    final words = from == null ? texts.setYourPlace : (from.name ?? texts.yourPlace);
+    final words = from == null ? texts.setYourPlace : startText(texts, from, here: widget.session.here);
     return Pressable(
       label: texts.changeThis(texts.from, words),
       onPress: widget.onFrom,
@@ -356,7 +356,8 @@ class _SearchPageState extends State<SearchPage> {
                     isCollapsed: true,
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: LookSpace.close),
-                    hintText: session.road == null ? texts.findExample : texts.findExampleAleppo,
+                    hintText: session.road == null || session.isInAleppo(widget.from?.spot ?? session.here)
+                        ? texts.findExample : texts.findExampleAleppo,
                     hintStyle: LookType.text.copyWith(color: colours.soft),
                     hintMaxLines: 3,
                   ),

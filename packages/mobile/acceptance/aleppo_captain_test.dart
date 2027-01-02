@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'aleppo_world.dart' show garage, emergency;
 import 'captain_test.dart' show typeCode;
 import 'captain_world.dart';
+import 'customer_test.dart' show complete;
 import 'customer_world.dart' show says;
 import 'customer_world.dart' as customer show loadFont;
-import 'pictures.dart';
 
 final Json toGarage = place('كراجات حلب', garage['longitude'] as double, garage['latitude'] as double);
 final Json atDoor = place(
@@ -47,7 +47,6 @@ void main() {
     expect(says(tester, '900'), isTrue);
     expect(screen(tester), isNot(contains('طلب جديد')));
     expect(phone.ringing.toString(), contains('طلب إلى حلب، 900 ل.س نقدًا'));
-    await picture(tester, 'offer to Aleppo');
     // Twice as long as inside Azaz.
     await wait(tester, 20000);
     expect(shows('أقبل الرحلة'), findsOneWidget);
@@ -91,7 +90,6 @@ void main() {
     });
     await wait(tester, 600);
     await typeCode(tester, world.code);
-    await picture(tester, 'driving to Aleppo');
     await phone.standAt(on(.31));
     world.cut();
     await press(tester, 'توقفنا قبل الوجهة');
@@ -106,7 +104,6 @@ void main() {
     world.order(to: atDoor);
     await wait(tester, 1500);
     expect(screen(tester), contains('باب الإسعاف، مستشفى الحكمة التخصصي'));
-    await picture(tester, 'offer to a door');
     await press(tester, 'أقبل الرحلة');
     await wait(tester, 1000);
     await phone.standAt(meeting);
@@ -114,34 +111,36 @@ void main() {
     await wait(tester, 1000);
     await typeCode(tester, world.code);
     expect(screen(tester), contains('باب الإسعاف، مستشفى الحكمة التخصصي'));
-    await picture(tester, 'driving to a door');
     await phone.standAt(atDoor);
     await press(tester, 'وصلنا');
     await wait(tester, 900);
     expect(screen(tester), contains('استلم من خالد'));
   });
 
-  for (final (name, setting, size) in [
-    ('by day with the largest text', Brightness.light, 2.0),
-    ('by night', Brightness.dark, 1.3),
+  // Every state on the smallest phone, in the four looks that `pnpm pictures` draws.
+  for (final (setting, textSize) in [
+    (Brightness.light, 1.0),
+    (Brightness.light, 2.0),
+    (Brightness.dark, 1.0),
+    (Brightness.dark, 1.3),
   ]) {
-    testWidgets('AC-12 the offer and the way stand on a small phone $name', (tester) async {
-      final CaptainApp(:world, :phone) = await atWork(tester, setting: setting, textSize: size);
-      world.order(seconds: 30, to: toGarage, price: 900_00, more: {...road, 'way': 'to_aleppo'});
+    testWidgets('AC-12 the offer and the way, ${setting.name}, text × $textSize', (tester) async {
+      final CaptainApp(:world, :phone) = await atWork(tester, setting: setting, textSize: textSize);
+      world.order(seconds: 30, from: toGarage, to: meeting, price: 900_00, more: {...road, 'way': 'from_aleppo'});
       await wait(tester, 1500);
-      await picture(tester, 'offer to Aleppo');
+      await complete(tester, 'offer from Aleppo');
       await press(tester, 'لا، شكرًا');
-      world.order(from: atDoor, to: toGarage, price: 900_00, more: {...road, 'way': 'to_aleppo'});
+      world.order(seconds: 30, from: atDoor, to: toGarage, price: 900_00, more: {...road, 'way': 'to_aleppo'});
       await wait(tester, 1500);
+      await complete(tester, 'offer to Aleppo');
       await press(tester, 'أقبل الرحلة');
       await wait(tester, 1000);
-      await picture(tester, 'to the customer at a door');
+      await complete(tester, 'to the customer at a door');
       await phone.standAt(atDoor);
       await press(tester, 'وصلت');
       await wait(tester, 1000);
       await typeCode(tester, world.code);
-      await picture(tester, 'driving to Aleppo');
-      expect(tester.takeException(), isNull);
+      await complete(tester, 'driving to Aleppo');
     });
   }
 }

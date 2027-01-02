@@ -23,7 +23,7 @@ The states and transitions are **A** (D-055). Who may make each one, and when, i
 | --- | --- | --- |
 | RIDE-1 | A | The customer sets the pickup and destination by map pin or landmark, and may add a written note (F002) |
 | RIDE-2 | A | The final price in Syrian pounds appears before ordering and is stored on the ride with the tariff version that produced it (F003, F077) |
-| RIDE-3 | A | Only three things change a locked price: a new destination, an added stop, or waiting beyond the free minutes. Each shows the customer the new amount and its reason (F003). Traffic, a closed road or a wrong turn never do (D-043). A ride that stops midway can only cost less (RIDE-37) |
+| RIDE-3 | A | Only three things change a locked price: a new destination, an added stop, or waiting beyond the free minutes. Each shows the customer the new amount and its reason (F003). Traffic, a closed road or a wrong turn never do (D-043). A ride that stops midway never costs more (RIDE-37). Between Azaz and Aleppo a new destination never costs less than the agreed price (D-098) |
 | RIDE-4 | A | In the basic stage a ride has at most one added stop (F085) |
 | RIDE-5 | A | Price = opening amount + rate per km inside the city + a higher rate per km outside it + rate per expected minute, at least the minimum fare, rounded to the nearest 10 SYP. The border of the city is drawn by the owner, and a route that crosses it is charged part by part (D-042). The route estimate behind it is kept with the ride. The values are open (Q-11) |
 | RIDE-6 | A | The customer chooses a yellow taxi or a licensed private car (F004), subject to LAW-1 and LAW-2 |
@@ -61,7 +61,7 @@ No study with numbers for a small city was found. Group size, seconds per offer,
 | RIDE-26 | A | Both sides have an emergency button that sends the location to the support team on duty (F010, F046) |
 | RIDE-39 | A | An emergency rings at whoever is on duty, and after a minute, or with nobody on duty, at everybody who may follow emergencies and at the owner. Whoever pressed reads what is true, also that nobody has answered yet. The ordinary call to the police works in every case (D-076) |
 | RIDE-28 | A | Without internet at the pickup point the captain types the code and drives. The phone sends it when the connection is back, and a wrong code is told to both at once and recorded. If the ride has ended before the customer says that they were not in the car, it stays as it ended and is marked for the staff (D-057). The code itself is never on the captain's device (D-045) |
-| RIDE-37 | A | When a ride stops midway, the reason decides. The customer wants to get out: they pay for the part that was driven, by the tariff of the ride and never more than the locked price. The car broke down or the captain stopped: they pay nothing (D-044) |
+| RIDE-37 | A | When a ride stops midway, the reason decides. The customer wants to get out: they pay for the part that was driven, by the tariff of the ride and never more than the locked price. The car broke down or the captain stopped: they pay nothing (D-044). On the road between Azaz and Aleppo the customer who wants out pays the whole price once the car has arrived in the other city, on the way there the driven part and half of the rest, and before it has left the first city the penalty of this road or the driven part, whichever is more (D-098) |
 
 ## Cancellation and disputes
 

@@ -57,5 +57,6 @@ The one walk of M1.5 on the owner's phones (D-083). S-028 and S-029 add what onl
 
 ## Notes
 
+- On the road to Aleppo the agent also reads out what getting out early costs (D-098, AC-7 of S-029). A caller without the app cannot answer «هل طلبت النزول هنا؟», so such a ride stays marked until somebody has called them.
 - Last slice with a mobile app in this milestone: its pull request waits for the walk.
 - «اكتب اعتراضه» (D-096) is built here: in the file of a caller the agent writes down the objection that somebody without the app says on the phone. The record, the decision and its page exist since S-028.

@@ -1,6 +1,6 @@
 # S-029: One published price to Aleppo and back, and the right door
 
-- **Status:** merged
+- **Status:** building
 - **Milestone:** M1.5
 - **Features:** F005, F080
 - **Rules:** RIDE-2, RIDE-3, RIDE-7, RIDE-12, RIDE-37, RIDE-43, RIDE-44, MON-3, MON-5, INV-2, INV-8, INV-9
@@ -20,8 +20,8 @@ Khaled reads one price to his brother's door in Aleppo and the same one for the 
 - [x] AC-4: Given a ride inside Aleppo, from Aleppo to a place outside Azaz, or no table, the app says what we do sell and the server refuses it. *(`price.test.ts`, `closed.test.ts`, `aleppo_customer_test.dart`)*
 - [x] AC-5: Given a pickup in Aleppo and no free captain within 6 km, the customer reads it with the price, nothing is sent, and an order from outside the page is refused. Given one with this type of car, the answer is yes, without who, where or how far. More than six questions in a minute are refused. *(`near.test.ts`, `aleppo_customer_test.dart`)*
 - [x] AC-6: Given an offer on this road, in either direction, the captain has 30 seconds, and the search ends after 180. A captain 6.1 km away gets none. *(`near.test.ts`, `aleppo_captain_test.dart`, `settings.test.ts`)*
-- [x] AC-7: Given a customer who gets out after a third of the road of 900, the price is 300; after 200 metres it is the minimum of the tariff; it is never above 900. Without internet the captain's phone shows the same. *(`rides.test.ts`, `aleppo_captain_test.dart`; the phone rounds by itself without internet, and what is paid is the amount that it showed)*
-- [x] AC-8: Given a running ride to Aleppo, another door in Aleppo gets a price and waits for the yes of the customer; it is never below the part already driven. On the way back another door in Azaz costs the same. A destination of another kind is refused with words. *(`rides.test.ts`, `aleppo_customer_test.dart`)*
+- [ ] AC-7: Given a customer who gets out of a ride of 900 before the destination (D-098): anywhere in Aleppo it costs 900, in the middle of the road 670, 10 km from the start 550, and in Azaz 200 or the driven part when that is more. A ride of 1,100 to the airport that ends at «كراجات حلب» costs 1,100. On the way back it is the same with the two cities exchanged. It is never above the price, and a broken car costs nothing. Without internet the captain's phone shows the same. The customer read the rule before ordering, and is asked whether they wanted it: without a yes the ride is marked for the team.
+- [ ] AC-8: Given a running ride to Aleppo, another door in Aleppo gets a price and waits for the yes of the customer; it never costs less than the agreed price (D-098). On the way back another door in Azaz costs the same. A destination of another kind is refused with words.
 - [x] AC-9: Given a late cancellation on this road, the penalty is 200, and every text says so. *(`rides.test.ts`: price, ride and debt say 200; the rules in `aleppo_customer_test.dart`. The sheet of cancelling and the last page show the amount of the server, which the tests of S-028 prove)*
 - [x] AC-10: Given a hospital with three doors, whoever chooses it is asked which one, as pickup too. Two doors cost the same. Arrival counts at the door, the directions lead there, and customer, captain, family page and receipt name it. *(`doors.test.ts`, both files of the apps, `family.spec.ts`)*
 - [x] AC-11: Given a place or door that the owner moves or hides, a ride that was ordered keeps the old one, the next quote uses the new one, and the log holds both. A door 501 m from its place and a ninth one are refused. *(`doors.test.ts`, `aleppo.spec.ts`, two people at one place included)*
@@ -56,7 +56,7 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 - Two directions or two doors with different prices: the further metres are always measured from the middle of Azaz to the place, never to the door and never from where the customer stands.
 - A table that changes while somebody reads a price: the quote holds the ID of its table, and a new destination goes by the table of the order.
 - The penalty of the tariff on this road, or the one of the table inside Azaz: the trigger that writes the promise chooses by the kind.
-- A way out that costs more than the price, or less than the minimum: `least` and `greatest` in one function of the database, used by the check of the price and by the server.
+- A way out that costs more than the price: the server never goes above it, and the database takes no later price that is higher without a quote.
 - Finding captains by asking: only yes or no, counted per customer under a lock, and an order counts as a question too.
 
 **Order.** Map extract, acceptance tests, migration, server, generated clients, customer app, captain app, panel, family page, invented data.
@@ -83,6 +83,10 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 - On a low map the road lies down with the north on the right, as in the drawing. Upright, 46 km were a few pixels long.
 - `nearbyQuestionsPerDay`, 40, is proposed (P) and not on the page: six a minute alone do not end somebody who asks patiently.
 - Further metres are both measured on the map of today, the way to the point too. So a new map does not make a door dearer that lies beside its point.
+
+### Getting out early, decided after the reviews (D-098)
+
+The reviews had left open that a share of the price can be less than the price of a nearer point. The owner decided on 2027-01-02 what stands in AC-7 and AC-8 now, while the pull request was open, so it came into this slice and into migration 0023. Corrected with it, in a commit of their own: both tests of AC-7 and two of AC-8 in `rides.test.ts`, AC-7 in `aleppo_captain_test.dart`, and the list of numbers in `settings.test.ts`.
 
 ### Reviews
 

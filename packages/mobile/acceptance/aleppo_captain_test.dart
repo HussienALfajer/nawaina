@@ -6,7 +6,6 @@ import 'aleppo_world.dart' show garage, emergency;
 import 'captain_test.dart' show typeCode;
 import 'captain_world.dart';
 import 'customer_test.dart' show complete;
-import 'customer_world.dart' show says;
 import 'customer_world.dart' as customer show loadFont;
 
 final Json toGarage = place('كراجات حلب', garage['longitude'] as double, garage['latitude'] as double);
@@ -126,11 +125,23 @@ void main() {
   ]) {
     testWidgets('AC-12 the offer and the way, ${setting.name}, text × $textSize', (tester) async {
       final CaptainApp(:world, :phone) = await atWork(tester, setting: setting, textSize: textSize);
-      world.order(seconds: 30, from: toGarage, to: meeting, price: 900_00, more: {...road, 'way': 'from_aleppo'});
+      world.order(
+        seconds: 30,
+        from: toGarage,
+        to: meeting,
+        price: 900_00,
+        more: {...road, 'way': 'from_aleppo'},
+      );
       await wait(tester, 1500);
       await complete(tester, 'offer from Aleppo');
       await press(tester, 'لا، شكرًا');
-      world.order(seconds: 30, from: atDoor, to: toGarage, price: 900_00, more: {...road, 'way': 'to_aleppo'});
+      world.order(
+        seconds: 30,
+        from: atDoor,
+        to: toGarage,
+        price: 900_00,
+        more: {...road, 'way': 'to_aleppo'},
+      );
       await wait(tester, 1500);
       await complete(tester, 'offer to Aleppo');
       await press(tester, 'أقبل الرحلة');

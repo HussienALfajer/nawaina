@@ -37,7 +37,7 @@ Future<Place?> askForDoor(
   );
 }
 
-/// «ثلاثة أبواب», for those with more than one.
+/// How many doors it has, for those with more than one.
 String doorWords(Texts texts, Landmark place) => texts.doorCount('d${doorsOf(place).length}');
 
 /// The place as it can be ordered: with its door, when it has more than one. Null when nobody chose.

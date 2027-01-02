@@ -282,9 +282,7 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     final ride = _session.ride;
     final isSent = _session.waitingOrder != null;
     // A new ride, or an order without an answer, comes to the front.
-    if (ride != null && ride.id != _rideBefore ||
-        isSent && !_wasSent ||
-        _session.hadRideAlready && _hasWay) {
+    if (ride != null && ride.id != _rideBefore || isSent && !_wasSent || _session.hadRideAlready && _hasWay) {
       _isAway = false;
       _talks = false;
       _saidOnRide = null;
@@ -336,7 +334,9 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
     if (_session.alarm.isClosed && !_showsHelp) return _session.alarm.forget();
     if (_showsHelp && !_session.alarm.isOpen && !_session.alarm.isClosed) _showsHelp = false;
     // Suspended while they looked for a way: nothing of it can be ordered.
-    if (_session.kept.isSuspended && _stack.any((page) => page is _Order || page is _Search || page is _Ask || page is _Nobody)) _toFirst();
+    if (_session.kept.isSuspended &&
+        _stack.any((page) => page is _Order || page is _Search || page is _Ask || page is _Nobody))
+      _toFirst();
     _tellPerson(_session.kept.about);
     _followPhone();
     _followConsent();
@@ -893,7 +893,10 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
       session: _session,
       what: what,
       around: isInAleppo
-          ? [for (final point in _session.road?.points ?? const <PublishedPrice>[]) placeOfPoint(_session, point).spot]
+          ? [
+              for (final point in _session.road?.points ?? const <PublishedPrice>[])
+                placeOfPoint(_session, point).spot,
+            ]
           : null,
       start: switch (what) {
         _ when isInAleppo => null,

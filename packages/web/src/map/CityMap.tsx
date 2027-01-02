@@ -21,7 +21,8 @@ export type { NamedPoint, Point };
 export type Mark = {
   id: string;
   at: Point;
-  kind: 'car' | 'alarm';
+  /** A place stands still, and where nobody can press it the map below takes the press. */
+  kind: 'car' | 'alarm' | 'place';
   icon: IconName;
   /** What it is, for a screen reader, and what stands below it. */
   name: string;

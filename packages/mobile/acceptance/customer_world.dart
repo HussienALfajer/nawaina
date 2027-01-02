@@ -297,7 +297,7 @@ class World with SafetyWorld {
     ],
     ...{'endedBy': null, 'stop': null, 'receipt': null, 'now': _now, 'quoteId': quote['id']},
     for (final part in const ['way', 'terms'])
-      if (quote[part] case final its?) part: its,
+      part: ?quote[part],
     'searchEndsAt': clock()
         .add(Duration(seconds: (quote['way'] ?? 'azaz') == 'azaz' ? 90 : 180))
         .toUtc()

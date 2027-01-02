@@ -3,7 +3,7 @@ import { Notice, textOf as sharedTextOf, syrianDay, syrianTime } from '@nawaina/
 import type { ReactNode } from 'react';
 import type { Failure } from './request.tsx';
 import { failureText } from './request.tsx';
-import { Text, textOf } from './texts.ts';
+import { Text, type TextId, textOf } from './texts.ts';
 
 export type Start = 'now' | 'midnight' | 'sunday';
 const STARTS = ['now', 'midnight', 'sunday'] as const;
@@ -81,7 +81,11 @@ export const NotApproved = ({ failure }: { failure: Failure }) => (
 );
 
 type Version = { id: string; startsAt: string; savedAt: string; madeBy: { name: string } };
-type History<One extends Version> = { versions: One[]; what: (version: One, at: number) => ReactNode };
+type History<One extends Version> = {
+  versions: One[];
+  what: (version: One, at: number) => ReactNode;
+  title?: TextId;
+};
 
 /** Without it nothing can be approved, so it can be asked for again. */
 export const NotWorkedOut = ({ failure, onRetry }: { failure: Failure; onRetry: () => void }) => (
@@ -94,17 +98,17 @@ export const NotWorkedOut = ({ failure, onRetry }: { failure: Failure; onRetry: 
 );
 
 /** Who approved what and when. Nobody can change it, so nothing here can be pressed. */
-export const History = <One extends Version>({ versions, what }: History<One>) => (
+export const History = <One extends Version>({ versions, what, title = 'history' }: History<One>) => (
   <section className="card roomy">
     <h2>
-      <Text id="history" />
+      <Text id={title} />
     </h2>
     {versions.length === 0 ? (
       <p className="quiet">
         <Text id="noHistory" />
       </p>
     ) : (
-      <ul className="history" aria-label={textOf('history')}>
+      <ul className="history" aria-label={textOf(title)}>
         {versions.map((version, at) => (
           <li key={version.id}>
             <time dateTime={version.savedAt} dir="ltr">

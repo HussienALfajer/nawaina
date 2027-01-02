@@ -1165,16 +1165,15 @@ String farText(Texts texts, num metres) => metres >= 1000
     ? texts.kilometres((metres / 1000).toStringAsFixed(1))
     : texts.metres('${max(50, (metres / 50).round() * 50)}');
 
-/// As short as it can be said, for a way that nobody measures: «46 كم», «3 كم», «3.4 كم».
+/// As short as it can be said, for a way that nobody measures: 46, 3 or 3.4 km.
 String shortFar(Texts texts, num metres) {
   if (metres < 1000) return farText(texts, metres);
   final far = (metres / 1000).toStringAsFixed(metres < 10000 ? 1 : 0);
   return texts.kilometres(far.endsWith('.0') ? far.substring(0, far.length - 2) : far);
 }
 
-/// Where the captain comes. A point without a name is «مكانك الآن» only for somebody who stands there.
+/// Where the captain comes. A point without a name is "your place now" only for somebody who stands there.
 String startText(Texts texts, Place from, {required Spot? here}) =>
-    from.name ??
-    (here != null && metresBetween(here, from.spot) > 300 ? texts.placeOnMap : texts.yourPlace);
+    from.name ?? (here != null && metresBetween(here, from.spot) > 300 ? texts.placeOnMap : texts.yourPlace);
 
 String placeText(Texts texts, Place place) => place.name ?? texts.placeOnMap;

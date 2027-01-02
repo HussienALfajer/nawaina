@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { databaseUrl, setting } from './environment.mjs';
+import { databaseUrl, routingUrl, setting } from './environment.mjs';
 import { buildServer, node, serverBuild } from './run.mjs';
 
 /** Metres in a second, as in a town. */
@@ -39,6 +39,7 @@ if (!(await isRunning())) {
 }
 // `pnpm start` has built it. A check says where its own build is.
 if (!process.env.BUILD_FOLDER) await buildServer();
+process.env.ROUTING_URL ||= await routingUrl();
 const prepare = async (...args) => {
   const said = await node([`${serverBuild()}/play-prepare.js`, ...args], { cwd: 'apps/server' });
   return JSON.parse(said.trim().split('\n').at(-1));

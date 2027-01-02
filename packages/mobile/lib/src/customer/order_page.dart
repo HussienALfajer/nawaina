@@ -267,20 +267,20 @@ class _OrderPageState extends State<OrderPage> {
                 alignment: AlignmentDirectional.centerStart,
                 child: Pops(
                   child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  decoration: BoxDecoration(
-                    color: LookColours.day.onBrand,
-                    borderRadius: const BorderRadius.all(LookCorner.full),
-                  ),
-                  // A long way in the largest text is wider than the smallest phone.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _howFar(texts, offer),
-                      style: LookType.label.copyWith(color: LookColours.day.onDark),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: LookColours.day.onBrand,
+                      borderRadius: const BorderRadius.all(LookCorner.full),
+                    ),
+                    // A long way in the largest text is wider than the smallest phone.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _howFar(texts, offer),
+                        style: LookType.label.copyWith(color: LookColours.day.onDark),
+                      ),
                     ),
                   ),
-                ),
                 ),
               ),
             ),
@@ -330,7 +330,10 @@ class _OrderPageState extends State<OrderPage> {
               ),
             ),
           if (due)
-            LineComes(key: const ValueKey('due'), child: _Due(offer, isBack: session.isInAleppo(draft.from.spot)))
+            LineComes(
+              key: const ValueKey('due'),
+              child: _Due(offer, isBack: session.isInAleppo(draft.from.spot)),
+            )
           else if (offer?.discount case final its? when its.used > 0)
             LineComes(
               child: DiscountCard(
@@ -368,9 +371,10 @@ class _OrderPageState extends State<OrderPage> {
     );
   }
 
-  String _howFar(Texts texts, HeldPrice offer) =>
-      texts.farAndLong(
-    (offer.road == null ? farText : shortFar)(texts, offer.metres), texts.minutes(offer.minutes));
+  String _howFar(Texts texts, HeldPrice offer) => texts.farAndLong(
+    (offer.road == null ? farText : shortFar)(texts, offer.metres),
+    texts.minutes(offer.minutes),
+  );
 
   /// How much of a low map the words about the way cover. The way is drawn beside them.
   double _labelWidth(Texts texts, HeldPrice? offer) {

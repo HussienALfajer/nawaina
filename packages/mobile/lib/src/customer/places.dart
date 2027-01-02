@@ -126,7 +126,7 @@ class PlaceList {
   /// Those of Azaz and its villages.
   final List<Landmark> all;
 
-  /// Those inside «حدود حلب». Between two of them nobody is driven, so they are never mixed with the others in a list.
+  /// Those inside the border of Aleppo. Between two of them nobody is driven, so they are never mixed with the others in a list.
   final List<Landmark> aleppo;
 
   late final _everywhere = [...all, ...aleppo];

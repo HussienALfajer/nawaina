@@ -578,7 +578,10 @@ class OfferPage extends StatelessWidget {
                       Semantics(
                         header: true,
                         liveRegion: true,
-                        child: Text(orderWord(texts, offer.way), style: LookType.captain.copyWith(color: colours.ink)),
+                        child: Text(
+                          orderWord(texts, offer.way),
+                          style: LookType.captain.copyWith(color: colours.ink),
+                        ),
                       ),
                       FittedBox(
                         fit: BoxFit.scaleDown,

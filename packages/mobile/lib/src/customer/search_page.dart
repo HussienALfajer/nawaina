@@ -99,22 +99,25 @@ class _SearchPageState extends State<SearchPage> {
     final road = session.isInAleppo(near) ? null : session.road;
     final found = _kind == _aleppo
         ? const <Landmark>[]
-        : session.places.find(
-            _typed.text,
-            from: near,
-            types: _kind == null ? null : _typesOf(_kind!),
-          );
+        : session.places.find(_typed.text, from: near, types: _kind == null ? null : _typesOf(_kind!));
     final there = road == null || _kind != null && _kind != _aleppo
         ? const <({Place place, String? text, String? price})>[]
         : _inAleppo(texts, road, isWhole: !isFirst);
-    final kinds = [
-      if (road != null) (_aleppo, texts.kindAleppo, LookIcons.coach),
-      ('hospital', texts.kindHospitals, LookIcons.hospital),
-      ('market', texts.kindMarkets, LookIcons.market),
-      ('mosque', texts.kindMosques, LookIcons.mosque),
-      ('landmark', texts.kindLandmarks, LookIcons.landmark),
-      ('school', texts.kindSchools, LookIcons.school),
-    ].where((kind) => kind.$1 == _aleppo || session.places.all.any((place) => _typesOf(kind.$1).contains(place.type))).toList();
+    final kinds =
+        [
+              if (road != null) (_aleppo, texts.kindAleppo, LookIcons.coach),
+              ('hospital', texts.kindHospitals, LookIcons.hospital),
+              ('market', texts.kindMarkets, LookIcons.market),
+              ('mosque', texts.kindMosques, LookIcons.mosque),
+              ('landmark', texts.kindLandmarks, LookIcons.landmark),
+              ('school', texts.kindSchools, LookIcons.school),
+            ]
+            .where(
+              (kind) =>
+                  kind.$1 == _aleppo ||
+                  session.places.all.any((place) => _typesOf(kind.$1).contains(place.type)),
+            )
+            .toList();
     return Column(
       children: [
         PageTop(title: texts.whereToShort, onBack: widget.onBack),
@@ -365,7 +368,8 @@ class _SearchPageState extends State<SearchPage> {
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: LookSpace.close),
                     hintText: session.road == null || session.isInAleppo(widget.from?.spot ?? session.here)
-                        ? texts.findExample : texts.findExampleAleppo,
+                        ? texts.findExample
+                        : texts.findExampleAleppo,
                     hintStyle: LookType.text.copyWith(color: colours.soft),
                     hintMaxLines: 3,
                   ),

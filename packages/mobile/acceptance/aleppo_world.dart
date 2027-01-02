@@ -107,7 +107,9 @@ Future<void> reach(WidgetTester tester, String words) async {
   await tester.scrollUntilVisible(
     shows(words),
     120,
-    scrollable: find.byWidgetPredicate((one) => one is Scrollable && one.axisDirection == AxisDirection.down).last,
+    scrollable: find
+        .byWidgetPredicate((one) => one is Scrollable && one.axisDirection == AxisDirection.down)
+        .last,
   );
   await wait(tester, 600);
 }

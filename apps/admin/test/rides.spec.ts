@@ -118,6 +118,7 @@ const STOPPED: AdminRide = {
   ...{ lastCall: null, passedOn: [] },
   line: [HERE, THERE],
   track: [HERE],
+  aleppo: null,
   tariff: {
     ...{ opening: 50_00, inside: { metres: 2_800, amount: 84_00 }, outside: { metres: 0, amount: 0 } },
     ...{ minutes: 6, minutesAmount: 18_00, minimum: 100_00, price: 150_00, startsAt: at(0), period: 'نهار' },

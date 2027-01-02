@@ -9,9 +9,11 @@ import {
 } from '@nawaina/api-client';
 import { Button, CURRENCY, digits, Notice, Rolling, syrianDay, useOnline } from '@nawaina/web';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { AleppoPrices } from './AleppoPrices.tsx';
+import { goTo, useAddress } from './address.ts';
 import { useKept } from './kept.ts';
 import { NewPeriod } from './NewPeriod.tsx';
-import type { PageProps } from './pages.ts';
+import type { PageProps, PersonalPageProps } from './pages.ts';
 import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
 import {
   AMOUNTS,
@@ -36,7 +38,30 @@ import { usePreview } from './use-preview.ts';
 import { useSend } from './use-send.ts';
 import { History, momentOf, NotApproved, NotWorkedOut, type Start, StartChoice } from './versions.tsx';
 
-export function PricesPage({ onEnded }: PageProps) {
+/** Inside Azaz by kilometre and minute, and to Aleppo by one published price. */
+export function PricesPage(props: PersonalPageProps) {
+  const { pathname, searchParams } = useAddress();
+  const isToAleppo = searchParams.get('show') === 'aleppo';
+  return (
+    <>
+      <fieldset className="chips" aria-label={textOf('whichPrices')}>
+        <button type="button" aria-pressed={!isToAleppo} onClick={() => goTo(pathname, { instead: true })}>
+          <Text id="insideAzaz" />
+        </button>
+        <button
+          type="button"
+          aria-pressed={isToAleppo}
+          onClick={() => goTo(`${pathname}?show=aleppo`, { instead: true })}
+        >
+          <Text id="azazAndAleppo" />
+        </button>
+      </fieldset>
+      {isToAleppo ? <AleppoPrices {...props} /> : <PricesInAzaz onEnded={props.onEnded} />}
+    </>
+  );
+}
+
+function PricesInAzaz({ onEnded }: PageProps) {
   const send = useCallback((signal: AbortSignal) => readTariffs({ signal }), []);
   const { data, at, failure, again } = useLastAnswer<Tariffs>(send, onEnded);
   const online = useOnline();

@@ -66,7 +66,8 @@ class _PinPageState extends State<PinPage> {
   late List<Spot> _view = widget.around ?? viewAround(widget.session, widget.start);
 
   /// The pin stands where the customer is now, or where they meant before.
-  late bool _isKnown = widget.start != null || widget.around == null && _view.length == 1 && !widget.session.isPlaceOld;
+  late bool _isKnown =
+      widget.start != null || widget.around == null && _view.length == 1 && !widget.session.isPlaceOld;
 
   /// Where the finger left the map.
   Spot? _moved;
@@ -111,12 +112,7 @@ class _PinPageState extends State<PinPage> {
   bool get _isForRide => widget.what == PinFor.destination || widget.what == PinFor.meeting;
 
   Future<void> _askForDoor(Landmark place) async {
-    final door = await askForDoor(
-      context,
-      widget.session,
-      place,
-      isMeeting: widget.what == PinFor.meeting,
-    );
+    final door = await askForDoor(context, widget.session, place, isMeeting: widget.what == PinFor.meeting);
     if (door != null && mounted) widget.onChosen(door, '');
   }
 

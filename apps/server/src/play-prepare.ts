@@ -243,8 +243,12 @@ async function openTheRoad(database: Database, person: Person): Promise<void> {
   if (there.length > 0) return;
   const landmarks = new LandmarkReviewController(database);
   const points = [];
+  /** One of an earlier run that did not come to its end is taken again. */
+  const placed = async (place: Omit<Parameters<LandmarkReviewController['add']>[2], 'nicknames'>) =>
+    (await database.selectFrom('landmarks').select('id').where('name', '=', place.name).executeTakeFirst()) ??
+    (await landmarks.add(randomUUID(), person, { ...place, nicknames: [] }));
   for (const { taxi, private: own, ...place } of ALEPPO.points) {
-    const { id } = await landmarks.add(randomUUID(), person, { ...place, nicknames: [] });
+    const { id } = await placed(place);
     points.push({ landmarkId: id, taxi, private: own });
   }
   const { furtherKm, penalty } = ALEPPO;
@@ -252,7 +256,7 @@ async function openTheRoad(database: Database, person: Person): Promise<void> {
     ...{ points, furtherKm, penalty, start: 'now', basedOn: null },
   });
   const { longitude, latitude } = HOSPITAL.place;
-  const { id } = await landmarks.add(randomUUID(), person, { ...HOSPITAL.place, nicknames: [] });
+  const { id } = await placed(HOSPITAL.place);
   await new DoorController(database).save(randomUUID(), person, id, {
     place: { longitude, latitude },
     doors: HOSPITAL.doors.map((door) => ({ ...door, isHidden: false })),

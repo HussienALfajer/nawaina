@@ -398,7 +398,13 @@ void main() {
 
     testWidgets('AC-12 to Aleppo and to a door, ${setting.name}, text × $textSize', (tester) async {
       final world = roadWorld(hasBeen: true);
-      final Customer(:map) = await open(tester, world: world, setting: setting, textSize: textSize, still: true);
+      final Customer(:map) = await open(
+        tester,
+        world: world,
+        setting: setting,
+        textSize: textSize,
+        still: true,
+      );
       await complete(tester, 'home');
       await press(tester, hospitalName);
       await complete(tester, 'doors');
@@ -433,7 +439,13 @@ void main() {
 
     testWidgets('AC-12 back from Aleppo, ${setting.name}, text × $textSize', (tester) async {
       final world = roadWorld();
-      final Customer(:map) = await open(tester, world: world, setting: setting, textSize: textSize, still: true);
+      final Customer(:map) = await open(
+        tester,
+        world: world,
+        setting: setting,
+        textSize: textSize,
+        still: true,
+      );
       await search(tester);
       await press(tester, 'غيّر');
       await map.moveTo(tester, 37.0516, 36.5855);

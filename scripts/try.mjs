@@ -45,7 +45,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { androidPhone } from './android-phone.mjs';
 import { borrowedPhone, borrowPhone, returnPhone } from './borrowed-phone.mjs';
-import { databaseUrl, setting } from './environment.mjs';
+import { databaseUrl, routingUrl, setting } from './environment.mjs';
 import { adb } from './mobile.mjs';
 import { buildServer, node, output, root, serverBuild } from './run.mjs';
 
@@ -304,6 +304,7 @@ async function people() {
   if (!process.env.DATABASE_URL) process.env.NAWAINA_DEVELOPMENT ??= 'true';
   process.env.DATABASE_URL ||= databaseUrl('nawaina_server', 'POSTGRES_SERVER_PASSWORD');
   if (!process.env.BUILD_FOLDER) await buildServer();
+  process.env.ROUTING_URL ||= await routingUrl();
   const said = await node([`${serverBuild()}/play-prepare.js`], { cwd: 'apps/server' });
   const made = said.trim().split('\n').at(-1);
   writeFileSync(kept, made);

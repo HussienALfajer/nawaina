@@ -41,7 +41,7 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 
 ## Notes
 
-- The small extract for the tests (`scripts/map/azaz.osm.pbf`) covers Azaz alone. Try first how small it stays with the road and the part of Aleppo that the tests need.
+- The small extract for the tests (`scripts/map/azaz.osm.pbf`) holds the road and the part of Aleppo that the tests need since this slice: 984 KB instead of 786.
 
 ### Plan (T0), written before the code
 
@@ -62,3 +62,21 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 **Order.** Map extract, acceptance tests, migration, server, generated clients, customer app, captain app, panel, family page, invented data.
 
 **Undo.** Without a table or without «حدود حلب» the apps offer no ride to Aleppo, so the owner can close it in a minute. The migration can stay when the code goes back: every new column is empty or has the value of today.
+
+### What was learned
+
+- Acceptance tests first: `c103ae9` (server), `406afb5` (both apps), `a277d54` (panel). Corrected since, each because the test was wrong and not the criterion:
+  - server: the place of the emergency door, which lay 30 m beside its street; the shape of the answer of the family page; the status of the log; a check of the price that the trigger of today had to let through first; two times that a table compares to the second.
+  - apps: rows that stand below the edge are scrolled to, the number of quotes after a change, the letters typed into the search, the words of the page without internet, and AC-12 in four looks instead of two.
+  - panel: the page of a ride says «سعر أقرب نقطة، كراجات حلب», because the panel does not know the direction; the road is 3.1 km further and not 3; the history is counted by its versions and not by the changes inside them; the log shows the same lines of the test before.
+- `apps/server/test/rides.test.ts`, the invented people of `pnpm play`: one border more. It is no acceptance test.
+- Approved by the owner but not needed: the sentence in `customer_test.dart`. In its world Aleppo cannot be ordered, and then the app keeps «نوصل داخل أعزاز وقراها.».
+- **A live message on this road.** The way of 45 km is 32 KB before it is packed, and it is sent once. Fifteen minutes cost the customer 29 KB and the captain 11 KB, against a limit of 300 (S-013).
+- `pnpm play` and `pnpm try` ask Docker for the address of the routing server now, because a table is measured when it is announced.
+- The keyboard came back while the page of the search left: in a long list the field with `autofocus` is built again. The page has the focus now. Only the film showed it.
+
+### Settled here, because the spec leaves it open
+
+- The panel: «احذف» stands in the row of a point, because AC-3 has a table with a point less and the drawing no button for it. The map of the example shows the points in Aleppo with their names, not the whole road: on 240 px the three points lay over each other. «متى تسري؟» uses the words of the tariff, so that both pages of prices ask the same way.
+- A new door stands beside its place until somebody presses the map. A door that was never saved can be taken away, one that customers saw can only be hidden.
+- A point whose place was hidden keeps its price until the next table, and the page says that it has to go then.

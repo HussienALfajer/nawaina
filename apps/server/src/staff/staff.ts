@@ -386,7 +386,6 @@ function caseOf({ complaint, objection, corrected_ride: ride, is_found, new: now
     ...(is_found !== null && { isOn: is_found }),
   };
 }
-/** Of approved prices and borders: from when they count, and which border it is. */
 /** Whether the line is about hiding it, showing it again, or moving it. */
 function doorOf({ old, new: now }: Row) {
   const [was, is] = [old, now] as { isHidden: boolean }[];
@@ -420,6 +419,7 @@ function aleppoOf({ old, new: now }: Row): z.infer<typeof AleppoChange>[] {
       : [{ point, part, old: one?.amount ?? null, new: other?.amount ?? null }];
   });
 }
+/** Of approved prices and borders: from when they count, and which border it is. */
 function valuesOf(value: unknown): { startsAt?: string; area?: string } {
   const { startsAt, kind } = (value ?? {}) as { startsAt?: string; kind?: string };
   return { ...(startsAt && { startsAt }), ...(kind && { area: kind }) };

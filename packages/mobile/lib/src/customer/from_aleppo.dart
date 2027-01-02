@@ -124,9 +124,7 @@ class _AskNearPageState extends State<AskNearPage> {
           MapScene(view: [from.spot, to.spot, ...line], start: from.spot, end: to.spot, route: line),
           creditAbove: 29,
         ),
-        foot: [
-          if (failure != null) Button(text: texts.askNearAgain, onPress: () => unawaited(_ask())),
-        ],
+        foot: [if (failure != null) Button(text: texts.askNearAgain, onPress: () => unawaited(_ask()))],
         children: [
           if (failure == null) ...[
             one(Waiting(texts.askingNear)),

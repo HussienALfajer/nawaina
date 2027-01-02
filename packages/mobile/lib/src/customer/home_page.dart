@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' 
+import 'package:nawaina_api_client/nawaina_api_client.dart'
     show HomeOrdersPaused, Landmark, PublishedPrice, SavedPlace;
 
 import '../amount.dart';

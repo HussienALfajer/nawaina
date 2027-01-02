@@ -10,6 +10,7 @@ import {
 import { Button, digits, Notice, useOnline } from '@nawaina/web';
 import { CityMap, type NamedPoint, type Point } from '@nawaina/web/map';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useAddress } from './address.ts';
 import { useKept } from './kept.ts';
 import type { PageProps } from './pages.ts';
 import { LoadingCards, NotOpened, NotRefreshed, OfflineBar, useToast } from './parts.tsx';
@@ -21,13 +22,18 @@ import { useSend } from './use-send.ts';
 import { History, momentOf, NotApproved, NotWorkedOut, type Start, StartChoice } from './versions.tsx';
 
 type Kind = NewCityArea['kind'];
-const KINDS = ['cityBorder', 'serviceArea'] as const satisfies Kind[];
+const KINDS = ['cityBorder', 'serviceArea', 'aleppo'] as const satisfies Kind[];
 
-/** Where the first line of each kind begins, around the middle of Azaz. It counts for nothing until approved. */
+/** Where the first line of each kind begins, around the middle of its city. It counts for nothing until approved. */
 const MIDDLE: Point = { longitude: 37.045, latitude: 36.587 };
-const HALF: Record<Kind, [number, number]> = { cityBorder: [0.022, 0.016], serviceArea: [0.07, 0.05] };
+const ALEPPO: Point = { longitude: 37.14, latitude: 36.215 };
+const HALF: Record<Kind, [number, number]> = {
+  ...{ cityBorder: [0.022, 0.016], serviceArea: [0.07, 0.05] },
+  aleppo: [0.12, 0.075],
+};
 const firstLine = (kind: Kind): Point[] => {
   const [x, y] = HALF[kind];
+  const middle = kind === 'aleppo' ? ALEPPO : MIDDLE;
   return (
     [
       [-x, -y],
@@ -35,7 +41,7 @@ const firstLine = (kind: Kind): Point[] => {
       [x, y],
       [-x, y],
     ] as const
-  ).map(([east, north]) => ({ longitude: MIDDLE.longitude + east, latitude: MIDDLE.latitude + north }));
+  ).map(([east, north]) => ({ longitude: middle.longitude + east, latitude: middle.latitude + north }));
 };
 
 export function BordersPage({ onEnded }: PageProps) {
@@ -64,7 +70,10 @@ type BordersProps = PageProps & { areas: CityAreas; onApproved: () => Promise<vo
 
 function Borders({ areas, onApproved, onEnded }: BordersProps) {
   const hasService = Boolean(areas.serviceArea.inForce ?? areas.serviceArea.waiting[0]);
-  const [kind, setKind] = useState<Kind>(hasService ? 'cityBorder' : 'serviceArea');
+  const { searchParams } = useAddress();
+  const [kind, setKind] = useState<Kind>(
+    searchParams.get('show') === 'aleppo' ? 'aleppo' : hasService ? 'cityBorder' : 'serviceArea',
+  );
   const [drafts, setDrafts] = useKept<Partial<Record<Kind, Draft>>>('borders', {});
   const [isAsking, setAsking] = useState(false);
   const [chosenStart, setStart] = useState<Start>();
@@ -82,7 +91,8 @@ function Borders({ areas, onApproved, onEnded }: BordersProps) {
   // The first line is a proposal of ours, which nobody has approved yet.
   const isChanged = !newest || JSON.stringify(points) !== JSON.stringify(saved);
   const names = useNames();
-  const others = areas[kind === 'cityBorder' ? 'serviceArea' : 'cityBorder'];
+  // «حدود حلب» lies far away from the other two, and is no part of them.
+  const others = areas[kind === 'serviceArea' ? 'cityBorder' : 'serviceArea'];
   const around = (others.waiting.at(-1) ?? others.inForce)?.points;
 
   const {
@@ -187,7 +197,7 @@ function Borders({ areas, onApproved, onEnded }: BordersProps) {
           <Text id="borderChangedMeanwhile" values={{ name: before.madeBy.name }} />
         </Notice>
       )}
-      <fieldset className="chips" aria-label={textOf('whichBorder')}>
+      <fieldset className="chips wrapping" aria-label={textOf('whichBorder')}>
         {KINDS.map((one) => (
           <button
             key={one}
@@ -232,13 +242,23 @@ function Borders({ areas, onApproved, onEnded }: BordersProps) {
       </div>
       {problem && (
         <Notice kind="error">
-          <Text id={problem.kind === 'crosses' ? 'lineCrosses' : around ? 'lineLeaves' : 'serviceMissing'} />
+          <Text
+            id={
+              problem.kind === 'crosses'
+                ? 'lineCrosses'
+                : problem.kind === 'touches'
+                  ? 'aleppoTouches'
+                  : around
+                    ? 'lineLeaves'
+                    : 'serviceMissing'
+            }
+          />
         </Notice>
       )}
       {notLookedAt && <NotWorkedOut failure={notLookedAt} onRetry={lookAgain} />}
       {isAsking && isChanged && !problem ? (
         <section className="card roomy">
-          {kind === 'serviceArea' ? (
+          {kind !== 'cityBorder' ? (
             <p>
               <Text id="outsideRefused" />
             </p>

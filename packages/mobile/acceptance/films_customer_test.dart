@@ -106,12 +106,15 @@ void main() {
     await film(tester, 'customer: back from the door', (frame) => finger(tester, frame, back));
     await aleppo.search(tester);
     await aleppo.reach(tester, 'كراجات حلب');
-    await film(tester, 'customer: the price to Aleppo', (frame) => finger(tester, frame, shows('كراجات حلب')));
+    await film(
+      tester,
+      'customer: the price to Aleppo',
+      (frame) => finger(tester, frame, shows('كراجات حلب')),
+    );
   });
 
   testWidgets('film: a car near somebody in Aleppo', (tester) async {
-    final world = aleppo.roadWorld()
-      ..slow['POST quotes/ID/captain-near'] = const Duration(milliseconds: 900);
+    final world = aleppo.roadWorld()..slow['POST quotes/ID/captain-near'] = const Duration(milliseconds: 900);
     await open(
       tester,
       world: world,

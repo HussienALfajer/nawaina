@@ -617,7 +617,7 @@ class CaptainWorld with SafetyWorld {
     ride = {
       ...{'id': id(_count++), 'number': 'N-1041', 'version': 1, 'state': 'accepted', 'vehicleType': 'taxi'},
       ...{'from': taken['from'], 'to': taken['to'], 'note': taken['note'], 'price': taken['price']},
-      if (taken['way'] case final way?) 'way': way,
+      'way': ?taken['way'],
       ...{'metres': 1510, 'minutes': 4, 'createdAt': now, 'endedBy': null, 'stop': null, 'receipt': null},
       'steps': [
         {'state': 'searching', 'at': now},

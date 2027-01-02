@@ -241,6 +241,17 @@ button.map-mark::before {
   content: "";
 }
 
+/* Smaller than the pin of the place itself, and quiet: what moves next is the yellow one. */
+.map-mark[data-kind="place"]:not([data-chosen="true"]) {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+span.map-mark[data-kind="place"] {
+  pointer-events: none;
+}
+
 .map-mark > .map-label {
   position: absolute;
   inset-block-start: calc(100% + var(--space-hair) + 3px);

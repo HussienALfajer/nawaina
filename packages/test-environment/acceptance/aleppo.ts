@@ -178,7 +178,7 @@ export type WayQuote = Json & {
   from: Point & { name: string | null };
   to: Point & { name: string | null };
   cash: { price: number; due: number };
-  terms: { penalty: number };
+  terms: { penalty: number; stopRestPercent?: number | null };
 };
 export const quoteOf = (
   nawaina: TestEnvironment,

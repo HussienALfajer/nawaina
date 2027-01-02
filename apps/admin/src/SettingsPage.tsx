@@ -38,6 +38,10 @@ const SECTIONS: { title: TextId; lines: Line[] }[] = [
       { name: 'aleppoPickupMaxMetres', label: 'aleppoPickupMaxMetres', unit: 'kilometres' },
       { name: 'aleppoOfferSeconds', label: 'aleppoOfferSeconds', unit: 'seconds' },
       { name: 'aleppoSearchSeconds', label: 'aleppoSearchSeconds', unit: 'seconds' },
+      {
+        ...{ name: 'aleppoStopRestPercent', label: 'aleppoStopRestPercent', unit: 'percent' },
+        ...{ below: 'aleppoStopRestPercentWhat', dearer: 'higher' },
+      },
     ],
   },
   {

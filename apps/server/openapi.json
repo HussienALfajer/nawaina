@@ -16295,6 +16295,9 @@
               "aleppoSearchSeconds": {
                 "$ref": "#/components/schemas/CitySettingValue"
               },
+              "aleppoStopRestPercent": {
+                "$ref": "#/components/schemas/CitySettingValue"
+              },
               "noShowMinutes": {
                 "$ref": "#/components/schemas/CitySettingValue"
               },
@@ -16334,6 +16337,7 @@
               "aleppoPickupMaxMetres",
               "aleppoOfferSeconds",
               "aleppoSearchSeconds",
+              "aleppoStopRestPercent",
               "noShowMinutes",
               "startCodeTries",
               "signInCodeMinutes",
@@ -16493,6 +16497,11 @@
                 "type": "integer",
                 "minimum": 60,
                 "maximum": 900
+              },
+              "aleppoStopRestPercent": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
               },
               "noShowMinutes": {
                 "type": "integer",
@@ -17307,6 +17316,13 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991,
             "description": "What a late cancellation costs, and not coming."
+          },
+          "stopRestPercent": {
+            "description": "Only between Azaz and Aleppo (D-098): who gets out on the road pays the driven part and so much of the rest. In the other city it is the whole price, and before the car has left the first one at least `penalty`.",
+            "nullable": true,
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -17979,11 +17995,16 @@
           "isDisputed": {
             "type": "boolean",
             "description": "The customer said «هذا غير صحيح»."
+          },
+          "isAsked": {
+            "type": "boolean",
+            "description": "Between Azaz and Aleppo: nobody has said yet whether it is true (D-098)."
           }
         },
         "required": [
           "reason",
-          "isDisputed"
+          "isDisputed",
+          "isAsked"
         ]
       },
       "RideReceipt": {
@@ -21374,9 +21395,9 @@
             "maximum": 9007199254740991,
             "description": "In minor units."
           },
-          "driven": {
+          "agreed": {
             "nullable": true,
-            "description": "What was driven already, when the customer took another door.",
+            "description": "What the ride cost before the customer took another door. It never falls (D-098).",
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
@@ -21400,7 +21421,7 @@
           "furtherMetres",
           "furtherKm",
           "furtherPrice",
-          "driven",
+          "agreed",
           "price",
           "startsAt"
         ]

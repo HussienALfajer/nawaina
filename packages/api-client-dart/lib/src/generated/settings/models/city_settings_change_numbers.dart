@@ -9,6 +9,7 @@ class CitySettingsChangeNumbers {
     this.aleppoPickupMaxMetres,
     this.aleppoOfferSeconds,
     this.aleppoSearchSeconds,
+    this.aleppoStopRestPercent,
     this.noShowMinutes,
     this.startCodeTries,
     this.signInCodeMinutes,
@@ -44,6 +45,9 @@ class CitySettingsChangeNumbers {
             : null,
         aleppoSearchSeconds: json.containsKey("aleppoSearchSeconds")
             ? _readJsonInteger(json["aleppoSearchSeconds"])
+            : null,
+        aleppoStopRestPercent: json.containsKey("aleppoStopRestPercent")
+            ? _readJsonInteger(json["aleppoStopRestPercent"])
             : null,
         noShowMinutes: json.containsKey("noShowMinutes")
             ? _readJsonInteger(json["noShowMinutes"])
@@ -95,6 +99,8 @@ class CitySettingsChangeNumbers {
 
   final int? aleppoSearchSeconds;
 
+  final int? aleppoStopRestPercent;
+
   final int? noShowMinutes;
 
   final int? startCodeTries;
@@ -123,6 +129,7 @@ class CitySettingsChangeNumbers {
     "aleppoPickupMaxMetres",
     "aleppoOfferSeconds",
     "aleppoSearchSeconds",
+    "aleppoStopRestPercent",
     "noShowMinutes",
     "startCodeTries",
     "signInCodeMinutes",
@@ -151,6 +158,8 @@ class CitySettingsChangeNumbers {
       "aleppoOfferSeconds": this.aleppoOfferSeconds,
     if (this.aleppoSearchSeconds != null)
       "aleppoSearchSeconds": this.aleppoSearchSeconds,
+    if (this.aleppoStopRestPercent != null)
+      "aleppoStopRestPercent": this.aleppoStopRestPercent,
     if (this.noShowMinutes != null) "noShowMinutes": this.noShowMinutes,
     if (this.startCodeTries != null) "startCodeTries": this.startCodeTries,
     if (this.signInCodeMinutes != null)

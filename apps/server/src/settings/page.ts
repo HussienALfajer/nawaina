@@ -31,6 +31,7 @@ const ON_THE_PAGE = [
   'aleppoPickupMaxMetres',
   'aleppoOfferSeconds',
   'aleppoSearchSeconds',
+  'aleppoStopRestPercent',
   'noShowMinutes',
   'startCodeTries',
   'signInCodeMinutes',

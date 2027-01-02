@@ -88,13 +88,6 @@ const ratesAt = <More>(vehicleType: VehicleType, at: Date | undefined, more: Raw
       order by p.on_date nulls last limit 1
     ) p on true`;
 
-/** What getting out costs at least on the road to Aleppo: the minimum of Azaz, as it is now (D-096). */
-export async function minimumNow({ db }: City, vehicleType: VehicleType): Promise<number> {
-  const { rows } = await ratesAt(vehicleType, undefined, sql`true as is_known`).execute(db);
-  if (!rows[0]?.tariff_id) throw noPrice();
-  return Number(rows[0].minimum);
-}
-
 async function workOut(
   city: City,
   { from, to, vehicleType, at }: Asked,
@@ -170,31 +163,52 @@ const POINT_EVERY = 50;
 /** On 45 km the price rises by 10 SYP every 500 m, and each corner of the road would be a point that says nothing new. */
 export const FAR_APART = 200;
 
+type Along = {
+  route: Route;
+  before: Way;
+  whole: Way;
+  cityBorderId: string | null;
+  /** No two points closer than this. */
+  apart?: number;
+};
+
 /**
  * What a stop costs along the way, for a phone without internet: `costs` of the driven part, never above the
- * locked price. `before` was driven before this line begins. Without a border everything counts as outside.
+ * locked price.
  */
 export async function priceAlong(
-  { db }: City,
-  {
-    route,
-    before,
-    whole,
-    costs,
-    locked,
-    cityBorderId,
-    apart = 0,
-  }: {
-    route: Route;
-    before: Way;
-    whole: Way;
-    costs: (driven: Way) => number;
-    locked: number;
-    cityBorderId: string | null;
-    /** No two points closer than this. */
-    apart?: number;
-  },
+  city: City,
+  { costs, locked, ...along }: Along & { costs: (driven: Way) => number; locked: number },
 ): Promise<PriceHere[]> {
+  const points = await drivenAlong(city, along);
+  return points.map(({ at, driven }, index) => ({
+    ...at,
+    price: index === points.length - 1 ? locked : Math.min(locked, costs(driven)),
+  }));
+}
+
+/** In which area each of these points lies, by the borders that a quote keeps. */
+export async function sidesBy(
+  { db }: City,
+  { serviceAreaId, aleppoAreaId }: { serviceAreaId: string; aleppoAreaId: string },
+  points: Point[],
+): Promise<Side[]> {
+  const places = JSON.stringify(points.map(({ longitude, latitude }) => [longitude, latitude]));
+  const { rows } = await sql<{ kind: string | null }>`
+    select (select kind from city_areas where id in (${serviceAreaId}, ${aleppoAreaId}) and st_covers(
+      area::geometry, st_setsrid(st_point((place ->> 0)::float8, (place ->> 1)::float8), 4326)
+    ) limit 1) as kind
+    from jsonb_array_elements(${places}::jsonb) with ordinality as the (place, number) order by number`.execute(
+    db,
+  );
+  return rows.map(({ kind }) => (kind === null ? null : kind === 'aleppo' ? 'aleppo' : 'azaz'));
+}
+
+/** Points along the way and what is driven there, the end among them. Without a border everything counts as outside. */
+export async function drivenAlong(
+  { db }: City,
+  { route, before, whole, cityBorderId, apart = 0 }: Along,
+): Promise<{ at: Point; driven: Way }[]> {
   const { line, secondsBetween } = route;
   const { rows } = await sql<{ metres: number; inside: number }>`
     select st_length(piece.geom::geography) as metres,
@@ -212,16 +226,18 @@ export async function priceAlong(
     secondsBetween?.reduce((all, one) => all + one, 0) ?? drawn.all,
   );
 
-  const points: PriceHere[] = [];
+  const points: { at: Point; driven: Way }[] = [];
   const driven = { ...before };
   let since = Number.POSITIVE_INFINITY;
   const add = (at: Point) => {
-    const way = {
-      metresInside: Math.round(driven.metresInside),
-      metresOutside: Math.round(driven.metresOutside),
-      seconds: Math.round(driven.seconds),
-    };
-    points.push({ ...at, price: Math.min(locked, costs(way)) });
+    points.push({
+      at,
+      driven: {
+        metresInside: Math.round(driven.metresInside),
+        metresOutside: Math.round(driven.metresOutside),
+        seconds: Math.round(driven.seconds),
+      },
+    });
   };
   for (const [index, { metres, inside }] of rows.entries()) {
     const [from, to] = [line[index], line[index + 1]];
@@ -240,7 +256,7 @@ export async function priceAlong(
     }
   }
   const last = line.at(-1);
-  return last ? [...points, { ...last, price: locked }] : points;
+  return last ? [...points, { at: last, driven: whole }] : points;
 }
 
 const lineOf = (line: Point[]) => {

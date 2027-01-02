@@ -130,6 +130,13 @@ class _DestinationState extends State<_Destination> {
     },
   );
 
+  /// Between Azaz and Aleppo no door makes it cheaper (D-098).
+  static String _beside(Texts texts, HeldPrice offer, int now) => offer.way == RideWay.azaz
+      ? texts.insteadOf(amount(now))
+      : offer.cash == now
+      ? texts.sameRoadPrice
+      : texts.insteadOfRoad(amount(now));
+
   List<Widget> _search(Texts texts, CustomerSession session) {
     final found = session.places
         .find(
@@ -214,7 +221,7 @@ class _DestinationState extends State<_Destination> {
                   endStyle: LookType.cardTitle.copyWith(color: coloursOf(context).soft),
                 ),
               ),
-              Say(texts.insteadOf(amount(session.ride?.cash ?? offer.cash)), isCentred: true),
+              Say(_beside(texts, offer, session.ride?.cash ?? offer.cash), isCentred: true),
               if (offer.bill.waiting > 0 || offer.bill.penalties > 0)
                 ...billOf(texts, offer.bill, hasSum: false)
               else if (offer.discount case final its? when its.used > 0)

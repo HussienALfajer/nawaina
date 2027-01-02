@@ -30,6 +30,12 @@ export const RideTerms = z
     freeCancelMinutes: z.int().describe('Cancelling is free for so long after the acceptance.'),
     lateMinutes: z.int().describe('And when the captain is later than promised by more than this.'),
     penalty: Money.describe('What a late cancellation costs, and not coming.'),
+    stopRestPercent: z
+      .int()
+      .nullish()
+      .describe(
+        'Only between Azaz and Aleppo (D-098): who gets out on the road pays the driven part and so much of the rest. In the other city it is the whole price, and before the car has left the first one at least `penalty`.',
+      ),
   })
   .meta({ id: 'RideTerms', description: 'Fixed with the price of the order, for the whole ride (MON-5).' });
 

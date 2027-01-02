@@ -46,9 +46,9 @@ class KnownWay {
 
   Json get answer => {'metres': metres, 'seconds': seconds, 'line': line, 'turns': turns};
 
-  double get length => [
-    for (var i = 1; i < line.length; i += 1) _apart(line[i - 1], line[i]),
-  ].fold(0, (sum, one) => sum + one);
+  double get length =>
+      [for (var i = 1; i < line.length; i += 1) _apart(line[i - 1], line[i])]
+          .fold(0, (sum, one) => sum + one);
 
   /// What a captain has to be told, with the metres from the start: `until` is behind it, also behind a roundabout.
   late final List<({double at, double until, String word, String part})> told = () {

@@ -27,6 +27,7 @@ import {
   answerOf,
   type Captain,
   type Customer,
+  changeSetting,
   clearStreets,
   good,
   HERE,
@@ -100,11 +101,12 @@ async function outAt(price: number, from: Point, here: Point, whole: number, whe
   return Math.min(price, where === 'first' ? Math.max(PENALTY, tens) : tens);
 }
 
-test('AC-7 in Azaz 200, after 10 km 550, in the middle of the road 670, and everywhere in Aleppo all of the 900', async () => {
+test('AC-7 in Azaz 200, after 16 km 610, in the middle of the road 670, and everywhere in Aleppo all of the 900', async () => {
   const { nawaina } = world;
   for (const { share, where, expected } of [
     { share: 200 / 44_800, where: 'first', expected: 200_00 },
-    { share: 10 / 44.8, where: 'road', expected: 550_00 },
+    // The service area of the tests reaches 10 km down this road. For 550 after 10 km: `test/out-on-the-road.test.ts`.
+    { share: 16 / 44.8, where: 'road', expected: 610_00 },
     { share: 1 / 2, where: 'road', expected: 670_00 },
     { share: 0.97, where: 'other', expected: 900_00 },
   ] as const) {

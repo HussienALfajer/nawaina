@@ -27,6 +27,7 @@ import {
   type State,
   searchNumbers,
   type Trx,
+  UNCONFIRMED,
   wayKindOf,
   withMark,
   writeEvent,
@@ -323,10 +324,20 @@ async function isInHisCar(trx: Trx, ride: Ride, isYes: boolean): Promise<void> {
   });
 }
 
-/** «هذا غير صحيح», also after the end. It holds nothing up; the staff see it. */
+/** «هذا غير صحيح», also after the end. It holds nothing up; the staff see it, and also that nobody has answered. */
 async function disputeStop(trx: Trx, ride: Ride, isRight: boolean): Promise<void> {
   if (!ride.stop_reason) throw refused('This ride was not stopped');
-  if (isRight || ride.is_stop_disputed) return;
-  await change(trx, ride.id, { is_stop_disputed: true, marks: withMark(ride, 'reason_disputed') });
+  if (ride.is_stop_disputed) return;
+  const marks = ride.marks.filter((mark) => mark !== UNCONFIRMED);
+  if (isRight) {
+    if (marks.length === ride.marks.length) return;
+    await change(trx, ride.id, { marks });
+    await writeEvent(trx, ride.id, { kind: 'stop_confirmed', by: 'customer' });
+    return;
+  }
+  await change(trx, ride.id, {
+    is_stop_disputed: true,
+    marks: withMark({ ...ride, marks }, 'reason_disputed'),
+  });
   await writeEvent(trx, ride.id, { kind: 'reason_disputed', by: 'customer' });
 }

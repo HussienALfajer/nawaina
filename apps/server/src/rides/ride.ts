@@ -186,6 +186,9 @@ export async function priceNow(db: Kysely<DB>, rideId: string) {
   return { id: row.id, price, waiting, fare: price - waiting };
 }
 
+/** Somebody got out on the road to Aleppo, and the customer has not said yet whether they wanted it (D-098). */
+export const UNCONFIRMED = 'stop_unconfirmed';
+
 /**
  * Ends the open offers of a ride: all of them, or only those whose time is over. One that had run out
  * already was missed, whatever ended the others. After a few in a row the captain is asked whether they

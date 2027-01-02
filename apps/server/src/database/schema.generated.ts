@@ -736,6 +736,7 @@ export interface RidePrices {
 export interface RideQuotes {
   after_price_id: Int8 | null;
   after_start: boolean | null;
+  agreed_price: Int8 | null;
   aleppo_area_id: string | null;
   city_border_id: string | null;
   created_at: Generated<Timestamp>;
@@ -744,7 +745,6 @@ export interface RideQuotes {
   discount: Int8 | null;
   driven_inside: Generated<number>;
   driven_outside: Generated<number>;
-  driven_price: Int8 | null;
   driven_seconds: Generated<number>;
   ends_at: Timestamp;
   free_minutes: number | null;
@@ -774,6 +774,7 @@ export interface RideQuotes {
   ride_id: string | null;
   seconds: number;
   service_area_id: string;
+  stop_rest_percent: number | null;
   table_id: string | null;
   tariff_id: string | null;
   terms_id: Int8 | null;

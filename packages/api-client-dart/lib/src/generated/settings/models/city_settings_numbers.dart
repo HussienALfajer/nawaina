@@ -11,6 +11,7 @@ class CitySettingsNumbers {
     required this.aleppoPickupMaxMetres,
     required this.aleppoOfferSeconds,
     required this.aleppoSearchSeconds,
+    required this.aleppoStopRestPercent,
     required this.noShowMinutes,
     required this.startCodeTries,
     required this.signInCodeMinutes,
@@ -46,6 +47,9 @@ class CitySettingsNumbers {
         ),
         aleppoSearchSeconds: CitySettingValue.fromJson(
           json["aleppoSearchSeconds"] as Map<String, Object?>,
+        ),
+        aleppoStopRestPercent: CitySettingValue.fromJson(
+          json["aleppoStopRestPercent"] as Map<String, Object?>,
         ),
         noShowMinutes: CitySettingValue.fromJson(
           json["noShowMinutes"] as Map<String, Object?>,
@@ -97,6 +101,8 @@ class CitySettingsNumbers {
 
   final CitySettingValue aleppoSearchSeconds;
 
+  final CitySettingValue aleppoStopRestPercent;
+
   final CitySettingValue noShowMinutes;
 
   final CitySettingValue startCodeTries;
@@ -125,6 +131,7 @@ class CitySettingsNumbers {
     "aleppoPickupMaxMetres",
     "aleppoOfferSeconds",
     "aleppoSearchSeconds",
+    "aleppoStopRestPercent",
     "noShowMinutes",
     "startCodeTries",
     "signInCodeMinutes",
@@ -149,6 +156,7 @@ class CitySettingsNumbers {
     "aleppoPickupMaxMetres": this.aleppoPickupMaxMetres.toJson(),
     "aleppoOfferSeconds": this.aleppoOfferSeconds.toJson(),
     "aleppoSearchSeconds": this.aleppoSearchSeconds.toJson(),
+    "aleppoStopRestPercent": this.aleppoStopRestPercent.toJson(),
     "noShowMinutes": this.noShowMinutes.toJson(),
     "startCodeTries": this.startCodeTries.toJson(),
     "signInCodeMinutes": this.signInCodeMinutes.toJson(),

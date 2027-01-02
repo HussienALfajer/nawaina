@@ -32,12 +32,27 @@ export function fare(rates: Rates, { metresInside, metresOutside, seconds }: Way
 export const furtherPrice = (furtherKm: number, furtherMetres: number): number =>
   Number((2n * BigInt(furtherMetres) * BigInt(furtherKm) + 1_000_000n) / 2_000_000n) * BANKNOTE;
 
+/** Where a car is on the road between Azaz and Aleppo: in the city where the ride began, in the other one, or between. */
+export type RoadPart = 'first' | 'between' | 'other';
+
 /**
- * RIDE-37 on the road to Aleppo: the share of the price that is driven, in whole tens, rounded down, at least the
- * minimum and never above the price. `aleppo_share` of the database says the same.
+ * RIDE-37 on the road to Aleppo (D-098). In the other city the whole price; before it the driven part, and on the road
+ * between the two also so many percent of the rest, because the captain left for all of it. Never less than what not
+ * coming costs and never above the price. In whole tens, rounded down once.
  */
-export function shareOf(price: number, driven: number, whole: number, minimum: number): number {
-  const share =
-    Number((BigInt(price) * BigInt(driven)) / BigInt(Math.max(whole, 1)) / BigInt(BANKNOTE)) * BANKNOTE;
-  return Math.min(price, Math.max(minimum, driven >= whole ? price : share));
+export function outOnTheRoad(
+  price: number,
+  {
+    driven,
+    whole,
+    at,
+    restPercent,
+    atLeast,
+  }: { driven: number; whole: number; at: RoadPart; restPercent: number; atLeast: number },
+): number {
+  if (at === 'other' || driven >= whole) return price;
+  const percent = at === 'between' ? restPercent : 0;
+  const parts = BigInt(driven) * 100n + BigInt(whole - driven) * BigInt(percent);
+  const share = Number((BigInt(price) * parts) / (BigInt(whole) * 100n * BigInt(BANKNOTE))) * BANKNOTE;
+  return Math.min(price, Math.max(atLeast, share));
 }

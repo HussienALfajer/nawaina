@@ -1066,6 +1066,7 @@ export type CitySettings = {
         aleppoPickupMaxMetres: CitySettingValue;
         aleppoOfferSeconds: CitySettingValue;
         aleppoSearchSeconds: CitySettingValue;
+        aleppoStopRestPercent: CitySettingValue;
         noShowMinutes: CitySettingValue;
         startCodeTries: CitySettingValue;
         signInCodeMinutes: CitySettingValue;
@@ -1115,6 +1116,7 @@ export type CitySettingsChange = {
         aleppoPickupMaxMetres?: number;
         aleppoOfferSeconds?: number;
         aleppoSearchSeconds?: number;
+        aleppoStopRestPercent?: number;
         noShowMinutes?: number;
         startCodeTries?: number;
         signInCodeMinutes?: number;
@@ -1458,6 +1460,10 @@ export type RideTerms = {
      * What a late cancellation costs, and not coming.
      */
     penalty: number;
+    /**
+     * Only between Azaz and Aleppo (D-098): who gets out on the road pays the driven part and so much of the rest. In the other city it is the whole price, and before the car has left the first one at least `penalty`.
+     */
+    stopRestPercent?: number | null;
 };
 
 export type Street = {
@@ -1705,6 +1711,10 @@ export type RideStop = {
      * The customer said «هذا غير صحيح».
      */
     isDisputed: boolean;
+    /**
+     * Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).
+     */
+    isAsked: boolean;
 };
 
 export type RideReceipt = {
@@ -3025,9 +3035,9 @@ export type AdminRideAleppo = {
      */
     furtherPrice: number;
     /**
-     * What was driven already, when the customer took another door.
+     * What the ride cost before the customer took another door. It never falls (D-098).
      */
-    driven: number | null;
+    agreed: number | null;
     /**
      * In minor units.
      */

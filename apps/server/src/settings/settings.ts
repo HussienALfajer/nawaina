@@ -27,6 +27,8 @@ export type Numbers = {
   aleppoPickupMaxMetres: number;
   aleppoOfferSeconds: number;
   aleppoSearchSeconds: number;
+  /** Of the rest of the price, for who gets out on the road (D-098). */
+  aleppoStopRestPercent: number;
   /** How often a customer may ask whether a captain is near, so that nobody finds the captains by asking. */
   nearbyQuestionsPerMinute: number;
   nearbyQuestionsPerDay: number;
@@ -203,6 +205,7 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
   aleppoPickupMaxMetres: [500, 20_000],
   aleppoOfferSeconds: [15, 120],
   aleppoSearchSeconds: [60, 900],
+  aleppoStopRestPercent: [0, 100],
   nearbyQuestionsPerMinute: [1, 60],
   nearbyQuestionsPerDay: [6, 1000],
   noShowMinutes: [1, 30],
@@ -279,6 +282,7 @@ export const RANGES: Record<keyof Numbers, readonly [number, number]> = {
 /** What makes a ride dearer for its customer: a higher value, or a lower one. */
 const DEARER: Partial<Record<keyof Settings, 'higher' | 'lower'>> = {
   ...{ waitingMinutePrice: 'higher', waitingMostMinutes: 'higher', captainLateMinutes: 'higher' },
+  aleppoStopRestPercent: 'higher',
   ...{ noShowMinutes: 'lower', freeCancelMinutes: 'lower', carNearerMetres: 'lower' },
 };
 const isDearer = (name: keyof Settings, value: unknown, than: unknown): boolean =>

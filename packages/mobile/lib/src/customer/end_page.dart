@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ import '../notice.dart';
 import '../once.dart';
 import '../penalties/bill.dart';
 import '../penalties/end_page.dart';
+import '../penalties/rules_sheet.dart' show stopRuleOf;
 import '../press_motion.dart';
 import '../rating/rate_box.dart';
 import '../rating/rating.dart';
@@ -97,16 +99,27 @@ class _EndPageState extends State<EndPage> {
       ),
   ];
 
-  Future<void> _object() async {
+  /// Which answer is on its way, and whether the yes has arrived while this page was open.
+  bool? _saying;
+  bool _hasConfirmed = false;
+
+  /// Whether the customer wanted to get out here.
+  Future<void> _say({required bool isTrue}) async {
     if (_isSending) return;
     setState(() {
       _isSending = true;
+      _saying = isTrue;
       _failure = null;
     });
-    final answer = await widget.session.objectToStop(_objection.keyFor(widget.ride.id));
+    final answer = await widget.session.sayWhyStopped(
+      isTrue: isTrue,
+      key: _objection.keyFor('${widget.ride.id} $isTrue'),
+    );
     if (!mounted) return;
     setState(() {
       _isSending = false;
+      _saying = null;
+      if (answer is! Failed) _hasConfirmed = isTrue;
       _failure = answer is Failed<CustomerRide> ? answer : null;
     });
   }
@@ -246,6 +259,8 @@ class _EndPageState extends State<EndPage> {
     final receipt = ride.receipt;
     final stop = ride.stop!;
     final isTheirWish = stop.reason == 'customer_wants_out';
+    final rule = stopRuleOf(texts, ride.terms, ride.way);
+    final asks = isTheirWish && stop.isAsked && !stop.isDisputed;
     return PaperPage(
       foot: [
         ?call,
@@ -259,16 +274,36 @@ class _EndPageState extends State<EndPage> {
             key: const ValueKey('kept'),
             child: Notice(kind: NoticeKind.success, text: texts.objectionKept),
           )
-        else if (isTheirWish)
+        else if (asks)
+          Notice(kind: NoticeKind.warning, text: texts.didYouWantOut)
+        else if (_hasConfirmed)
+          LineComes(
+            key: const ValueKey('confirmed'),
+            child: Notice(kind: NoticeKind.success, text: texts.wantedOutKept),
+          )
+        else if (isTheirWish && rule == null)
           Notice(
             kind: NoticeKind.warning,
             text: texts.saidYouWantedOut,
-            action: (text: _isSending ? texts.loading : texts.notTrue, onPress: _object),
+            action: (text: _isSending ? texts.loading : texts.notTrue, onPress: () => _say(isTrue: false)),
           ),
         if (_failure case final failure?)
           LineComes(
             child: Notice(kind: NoticeKind.error, text: failureText(texts, failure)),
           ),
+        if (asks) ...[
+          Button(
+            text: texts.yesWantedOut,
+            busy: _saying ?? false,
+            onPress: () => unawaited(_say(isTrue: true)),
+          ),
+          Button(
+            text: texts.noNotWantedOut,
+            kind: ButtonKind.secondary,
+            busy: _saying == false,
+            onPress: () => unawaited(_say(isTrue: false)),
+          ),
+        ],
         JourneyCard(from: ride.from.name ?? texts.placeOnMap, to: placeText(texts, ride.to), moves: false),
         PaperCard(
           child: Column(
@@ -277,12 +312,13 @@ class _EndPageState extends State<EndPage> {
             children: [
               NameAndValue(texts.rideNumber, ride.number, isLtr: true),
               NameAndValue(texts.why, isTheirWish ? texts.youWantedOut : texts.carBroke),
-              NameAndValue(texts.drivenPrice, amount(ride.bill.price)),
+              NameAndValue(rule == null ? texts.drivenPrice : texts.price, amount(ride.bill.price)),
               ..._besidePrice(texts, ride.bill).map((line) => NameAndValue(line.$1, line.$2)),
               if (receipt != null) NameAndValue(texts.captainReceived, amount(receipt.received)),
             ],
           ),
         ),
+        if (rule != null && isTheirWish) Say(texts.ruleGetsOutThere(rule.city, rule.part)),
         if (receipt != null && receipt.received != ride.cash) _otherAmount(texts),
         if (ride.discount case final its?) Say(leftWords(texts, its)),
       ],

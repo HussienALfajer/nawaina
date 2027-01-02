@@ -11,7 +11,7 @@ import '../cases/pieces.dart';
 import '../code_boxes.dart';
 import '../customer/phone.dart';
 import '../customer/pieces.dart';
-import '../customer/ride.dart' show RideStage;
+import '../customer/ride.dart' show RideStage, RideWay;
 import '../customer/ride_page.dart' show YellowPage;
 import '../customer/rolling.dart';
 import '../customer/turning.dart';
@@ -21,6 +21,7 @@ import '../noon.dart';
 import '../notice.dart';
 import '../penalties/bill.dart';
 import '../penalties/meter.dart';
+import '../penalties/rules_sheet.dart' show stopRuleOf;
 import '../pressable.dart';
 import '../rows.dart';
 import '../safety/help.dart';
@@ -518,6 +519,8 @@ class RidingPage extends StatelessWidget {
 
   Future<void> _stop(BuildContext context) async {
     final texts = Texts.of(context);
+    final rule = stopRuleOf(texts, session.ride?.terms, session.ride?.way ?? RideWay.azaz);
+    final whatTheyPay = rule == null ? texts.wantsOutWhat : texts.wantsOutRoad(rule.city, rule.part);
     final forCustomer = await _ask<bool>(
       context,
       session,
@@ -535,14 +538,14 @@ class RidingPage extends StatelessWidget {
               title: title,
               onPress: () => Navigator.of(context).pop(isCustomer),
             ),
-          Say('${texts.wantsOut}: ${texts.wantsOutWhat}.'),
+          Say('${texts.wantsOut}: $whatTheyPay.'),
           Say('${texts.carBrokeHere}: ${texts.carBrokeHereWhat}.'),
         ] else ...[
           LineRow(
             icon: LookIcons.man,
             isAlone: true,
             title: texts.wantsOut,
-            text: texts.wantsOutWhat,
+            text: whatTheyPay,
             onPress: () => Navigator.of(context).pop(true),
           ),
           LineRow(
@@ -822,7 +825,13 @@ class CashPage extends StatelessWidget {
               LineComes(
                 child: Notice(kind: NoticeKind.error, text: texts.codeWrongAtEnd(ride.name)),
               ),
-            if (ride.isStopped) one(Text(texts.gotOutEarly, style: LookType.strong.copyWith(color: ink))),
+            if (ride.isStopped)
+              one(
+                Text(
+                  ride.way == RideWay.azaz ? texts.gotOutEarly : texts.gotOutOnTheRoad,
+                  style: LookType.strong.copyWith(color: ink),
+                ),
+              ),
             if (session.isOffline)
               LineComes(
                 child: Notice(kind: NoticeKind.offline, text: texts.keptOnPhone),

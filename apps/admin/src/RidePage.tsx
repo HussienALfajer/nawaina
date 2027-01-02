@@ -247,7 +247,7 @@ function Price({ ride }: { ride: AdminRide }) {
             <>
               <Pair isTotal label={<Text id="stoppedPrice" />} value={amount(cash.price)} />
               <small className="quiet">
-                <Text id="stoppedPriceWhat" />
+                <Text id={aleppo ? 'stoppedOnTheRoad' : 'stoppedPriceWhat'} />
               </small>
             </>
           )
@@ -320,7 +320,7 @@ function PartsInAzaz({ of: tariff }: { of: NonNullable<AdminRide['tariff']> }) {
 
 /** One published price, and what the door lies beyond its point (RIDE-43). */
 function PartsToAleppo({ of }: { of: NonNullable<AdminRide['aleppo']> }) {
-  const { point, pointPrice, furtherMetres, furtherKm, furtherPrice, driven, price } = of;
+  const { point, pointPrice, furtherMetres, furtherKm, furtherPrice, agreed, price } = of;
   return (
     <>
       <Pair label={<Text id="priceOfPoint" values={{ point }} />} value={amount(pointPrice)} />
@@ -330,8 +330,8 @@ function PartsToAleppo({ of }: { of: NonNullable<AdminRide['aleppo']> }) {
           value={sign(furtherPrice)}
         />
       )}
-      {driven !== null && price > pointPrice + furtherPrice && (
-        <Pair label={<Text id="drivenAlready" />} value={sign(price - pointPrice - furtherPrice)} />
+      {agreed !== null && price > pointPrice + furtherPrice && (
+        <Pair label={<Text id="agreedBefore" />} value={sign(price - pointPrice - furtherPrice)} />
       )}
     </>
   );

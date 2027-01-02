@@ -394,7 +394,7 @@ class _OrderPageState extends State<OrderPage> {
                   Pill(
                     text: texts.whenDearer,
                     icon: LookIcons.information,
-                    onPress: () => unawaited(showPriceRules(context, terms)),
+                    onPress: () => unawaited(showPriceRules(context, terms, way: offer!.way)),
                   ),
               ],
             ),
@@ -514,6 +514,11 @@ class _Due extends StatelessWidget {
               ].join(),
               style: LookType.small.copyWith(color: colours.soft),
             ),
+            if (stopRuleOf(texts, offer.terms, offer.way) case final stop?)
+              Text(
+                texts.ruleGetsOutShort(stop.city, stop.part),
+                style: LookType.small.copyWith(color: colours.soft),
+              ),
           ],
         ),
       ),

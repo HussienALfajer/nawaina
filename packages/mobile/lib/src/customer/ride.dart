@@ -78,6 +78,7 @@ class HeldPrice {
     this.line,
     this.endsAt,
     this.road,
+    this.way,
   );
 
   factory HeldPrice.of(Quote quote) => HeldPrice._(
@@ -102,6 +103,7 @@ class HeldPrice {
         (point: point, pointPrice: pointPrice, furtherMetres: furtherMetres, furtherPrice: furtherPrice),
       _ => null,
     },
+    RideWay.of(quote.toJson()['way']),
   );
 
   final String id;
@@ -132,6 +134,7 @@ class HeldPrice {
 
   /// Null for a ride inside Azaz.
   final RoadPrice? road;
+  final RideWay way;
 }
 
 typedef RideCaptain = ({
@@ -207,10 +210,12 @@ class CustomerRide with WithBill {
   bool get asksWhetherInHisCar => json['question'] == 'in_his_car';
 
   /// Why it ended before the destination, and whether the customer said that this is wrong.
-  ({String reason, bool isDisputed})? get stop => switch (json['stop']) {
+  /// On the road to Aleppo we ask them (D-098).
+  ({String reason, bool isDisputed, bool isAsked})? get stop => switch (json['stop']) {
     {'reason': final String reason, 'isDisputed': final bool isDisputed} => (
       reason: reason,
       isDisputed: isDisputed,
+      isAsked: (json['stop'] as Map)['isAsked'] == true,
     ),
     _ => null,
   };

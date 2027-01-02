@@ -7,6 +7,7 @@ alter table setting_changes add constraint setting_changes_of_aleppo check (
     when 'aleppoPickupMaxMetres' then is_whole_between(value, 500, 20000)
     when 'aleppoOfferSeconds' then is_whole_between(value, 15, 120)
     when 'aleppoSearchSeconds' then is_whole_between(value, 60, 900)
+    when 'aleppoStopRestPercent' then is_whole_between(value, 0, 100)
     when 'nearbyQuestionsPerMinute' then is_whole_between(value, 1, 60)
     when 'nearbyQuestionsPerDay' then is_whole_between(value, 6, 1000)
     else true
@@ -16,6 +17,7 @@ insert into setting_changes (name, value, effective_at, reason) values
   ('aleppoPickupMaxMetres', '6000', '-infinity', 'Starting value: 6 km by road (D-096)'),
   ('aleppoOfferSeconds', '30', '-infinity', 'Starting value: 30 seconds (D-096)'),
   ('aleppoSearchSeconds', '180', '-infinity', 'Starting value: 180 seconds (D-096)'),
+  ('aleppoStopRestPercent', '50', '-infinity', 'Starting value: half of the rest (D-098)'),
   ('nearbyQuestionsPerMinute', '6', '-infinity', 'Starting value: 6 questions (D-096)'),
   ('nearbyQuestionsPerDay', '40', '-infinity', 'Proposed starting value: 40 questions');
 
@@ -197,14 +199,6 @@ create function aleppo_price(point_price bigint, further_metres integer, further
 language sql immutable set search_path = ''
 return point_price + (2 * further_metres * further_km + 1000000) / 2000000 * 1000;
 
--- What getting out costs after so many metres of the whole way: a share of the price in whole tens, rounded down, at
--- least the minimum and never more than the price (RIDE-37).
-create function aleppo_share(price bigint, driven integer, whole integer, minimum bigint) returns bigint
-language sql immutable set search_path = ''
-return least(price, greatest(
-  minimum, case when driven >= whole then price else price * driven / whole / 1000 * 1000 end
-));
-
 -- What a price was made of, now of two kinds ---------------------------------------------------------------
 
 alter table ride_quotes
@@ -214,10 +208,12 @@ alter table ride_quotes
   add column table_id uuid,
   add column point_position integer,
   add column further_metres integer check (further_metres >= 0),
-  -- These three are copied out of the table, or worked out, by the database itself.
+  -- These are written by the database itself: two out of the table, what a running ride costs already, and the part of
+  -- the rest that getting out on the road costs (D-098).
   add column point_price bigint,
   add column further_km bigint,
-  add column driven_price bigint,
+  add column agreed_price bigint,
+  add column stop_rest_percent integer,
   -- The door, where the car drives. The price is measured to the place.
   add column from_stop geography(point, 4326),
   add column to_stop geography(point, 4326),
@@ -232,17 +228,17 @@ alter table ride_quotes
   drop constraint ride_quotes_price_is_the_tariff,
   add constraint ride_quotes_made_of check (case kind
     when 'azaz' then num_nulls(tariff_id, period_id, city_border_id, opening, km_inside, km_outside, minute) = 0
-      and num_nonnulls(aleppo_area_id, table_id, point_position, further_metres, point_price, further_km, driven_price) = 0
+      and num_nonnulls(aleppo_area_id, table_id, point_position, further_metres, point_price, further_km, agreed_price, stop_rest_percent) = 0
       and not from_aleppo
     else num_nonnulls(tariff_id, period_id, city_border_id, opening, km_inside, km_outside, minute) = 0
-      and num_nulls(aleppo_area_id, table_id, point_position, further_metres, point_price, further_km) = 0
-      and (driven_price is null or ride_id is not null)
+      and num_nulls(aleppo_area_id, table_id, point_position, further_metres, point_price, further_km, stop_rest_percent) = 0
+      and (agreed_price is null) = (ride_id is null)
   end),
   add constraint ride_quotes_price_is_right check (price = case kind
     when 'azaz' then fare_of(
       opening, km_inside, km_outside, minute, minimum, metres_inside, metres_outside, seconds
     )
-    else greatest(aleppo_price(point_price, further_metres, further_km), coalesce(driven_price, 0))
+    else greatest(aleppo_price(point_price, further_metres, further_km), coalesce(agreed_price, 0))
   end),
   -- The name of a place, and of its door before it.
   drop constraint ride_quotes_from_name_check,
@@ -250,13 +246,12 @@ alter table ride_quotes
   add constraint ride_quotes_from_name_check check (from_name ~ '\S' and length(from_name) <= 120),
   add constraint ride_quotes_to_name_check check (to_name ~ '\S' and length(to_name) <= 120);
 
--- A ride keeps its kind and its table. What is driven already is paid, whatever the new door costs (RIDE-3).
+-- A ride keeps its kind, its table and its rule for getting out. The captain left for the agreed price, so another door
+-- never costs less (D-098).
 create function fill_in_the_table() returns trigger
 language plpgsql set search_path = '' as $$
 declare
   ordered public.ride_quotes;
-  agreed public.ride_prices;
-  whole integer;
 begin
   if new.ride_id is not null then
     select q.* into ordered from public.rides r join public.ride_quotes q on q.id = r.quote_id where r.id = new.ride_id;
@@ -266,19 +261,20 @@ begin
   end if;
   new.point_price := null;
   new.further_km := null;
-  new.driven_price := null;
+  new.agreed_price := null;
+  new.stop_rest_percent := null;
   if new.kind <> 'aleppo' then return new; end if;
-  select t.further_km, case new.vehicle_type when 'taxi' then p.taxi else p.private end
-    into new.further_km, new.point_price
+  -- Not coming, and getting out before the car has left the first city, cost the same at least.
+  select t.further_km, t.penalty, case new.vehicle_type when 'taxi' then p.taxi else p.private end
+    into new.further_km, new.minimum, new.point_price
     from public.aleppo_points p join public.aleppo_tables t on t.id = p.table_id
     where p.table_id = new.table_id and p.position = new.point_position;
-  if new.after_start then
-    select * into agreed from public.ride_prices where id = new.after_price_id and ride_id = new.ride_id;
-    select q.metres_inside + q.metres_outside into whole
-      from public.ride_prices p join public.ride_quotes q on q.id = p.quote_id
-      where p.ride_id = new.ride_id and p.id <= new.after_price_id order by p.id desc limit 1;
-    new.driven_price := public.aleppo_share(
-      agreed.price - agreed.waiting, new.driven_inside + new.driven_outside, whole, new.minimum);
+  if new.ride_id is null then
+    new.stop_rest_percent := public.number_setting('aleppoStopRestPercent');
+  else
+    new.stop_rest_percent := ordered.stop_rest_percent;
+    select price - waiting into new.agreed_price
+      from public.ride_prices where id = new.after_price_id and ride_id = new.ride_id;
   end if;
   return new;
 end
@@ -308,6 +304,17 @@ begin
   new.owed := public.owed_penalties_of(new.customer_id);
   return new;
 end
+$$;
+
+-- As in 0022, and what getting out on the road to Aleppo costs (D-098).
+create or replace function terms_of(quote uuid) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('freeMinutes', q.free_minutes, 'minutePrice', q.waiting_price, 'mostMinutes', q.waiting_minutes,
+    'mostWaiting', public.waiting_of(0, q.waiting_price, q.waiting_minutes, q.waiting_minutes * 60),
+    'freeCancelMinutes', public.setting_at('freeCancelMinutes', q.created_at),
+    'lateMinutes', public.setting_at('captainLateMinutes', q.created_at), 'penalty', q.penalty)
+    || case when q.kind = 'aleppo' then jsonb_build_object('stopRestPercent', q.stop_rest_percent) else '{}' end
+  from public.ride_quotes q where q.id = quote and q.penalty is not null
 $$;
 
 -- «هل يوجد كابتن قربك؟» -------------------------------------------------------------------------------------

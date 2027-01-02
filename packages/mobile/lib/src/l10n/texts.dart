@@ -3106,6 +3106,30 @@ abstract class Texts {
   /// **'هذا غير صحيح'**
   String get notTrue;
 
+  /// No description provided for @didYouWantOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'قال الكابتن إنك طلبت النزول هنا. هل هذا صحيح؟'**
+  String get didYouWantOut;
+
+  /// No description provided for @yesWantedOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، طلبت النزول'**
+  String get yesWantedOut;
+
+  /// No description provided for @noNotWantedOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، لم أطلب ذلك'**
+  String get noNotWantedOut;
+
+  /// No description provided for @wantedOutKept.
+  ///
+  /// In ar, this message translates to:
+  /// **'شكرًا. سجّلنا جوابك.'**
+  String get wantedOutKept;
+
   /// No description provided for @objectionKept.
   ///
   /// In ar, this message translates to:
@@ -9441,6 +9465,96 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'ترى السعر الجديد قبل أن توافق.'**
   String get ruleDestinationWhat;
+
+  /// No description provided for @ruleDestinationRoad.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترى السعر الجديد قبل أن توافق، ولا ينقص السعر على هذا الطريق.'**
+  String get ruleDestinationRoad;
+
+  /// No description provided for @ruleGetsOut.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن نزلت قبل وجهتك'**
+  String get ruleGetsOut;
+
+  /// No description provided for @ruleGetsOutShort.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن نزلت قبل وجهتك: داخل {city} تدفع السعر كاملًا، وعلى الطريق {part}.'**
+  String ruleGetsOutShort(String city, String part);
+
+  /// No description provided for @ruleGetsOutThere.
+  ///
+  /// In ar, this message translates to:
+  /// **'داخل {city} تدفع السعر كاملًا، وعلى الطريق {part}.'**
+  String ruleGetsOutThere(String city, String part);
+
+  /// No description provided for @ruleGetsOutEarly.
+  ///
+  /// In ar, this message translates to:
+  /// **'قبل الخروج من {city}: {amount}، أو سعر الجزء المقطوع إن كان أكثر.'**
+  String ruleGetsOutEarly(String city, String amount);
+
+  /// No description provided for @ruleGetsOutBroken.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن تعطلت السيارة لا تدفع شيئًا.'**
+  String get ruleGetsOutBroken;
+
+  /// No description provided for @partAndHalf.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر الجزء المقطوع ونصف الباقي'**
+  String get partAndHalf;
+
+  /// No description provided for @partAndPercent.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر الجزء المقطوع و{percent}% من الباقي'**
+  String partAndPercent(String percent);
+
+  /// No description provided for @partOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر الجزء المقطوع'**
+  String get partOnly;
+
+  /// No description provided for @cityAzaz.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعزاز'**
+  String get cityAzaz;
+
+  /// No description provided for @cityAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'حلب'**
+  String get cityAleppo;
+
+  /// No description provided for @sameRoadPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر نفسه. على هذا الطريق لا ينقص السعر بتغيير الوجهة.'**
+  String get sameRoadPrice;
+
+  /// No description provided for @insteadOfRoad.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدل {amount}.'**
+  String insteadOfRoad(String amount);
+
+  /// No description provided for @wantsOutRoad.
+  ///
+  /// In ar, this message translates to:
+  /// **'داخل {city} السعر كاملًا، وعلى الطريق {part}. ونسأل الزبون إن كان هذا صحيحًا'**
+  String wantsOutRoad(String city, String part);
+
+  /// No description provided for @gotOutOnTheRoad.
+  ///
+  /// In ar, this message translates to:
+  /// **'نزل الزبون قبل الوجهة. هذا السعر بحسب قاعدة طريق حلب.'**
+  String get gotOutOnTheRoad;
 
   /// No description provided for @ruleNever.
   ///

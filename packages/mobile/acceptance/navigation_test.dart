@@ -21,66 +21,64 @@ void main() {
   setUpAll(loadFont);
 
   group('the next turn', () {
-    testWidgets(
-      'AC-1 the turn, its distance and the one after it are right during the whole drive',
-      (tester) async {
-        final app = await atTheStart(tester);
-        final seen = <int>{};
-        for (final (:at, :accuracy, :metres) in drive) {
-          await second(tester, app, at, accuracy: accuracy);
-          final now = bar(tester);
-          final where = 'after ${metres.round()} m: $now';
-          final index = indexAt(metres);
-          if (index < 0) {
-            expect(now, contains('سيجراز'), reason: where);
-            continue;
-          }
-          final turn = way.told[index];
-          final next = way.told.elementAtOrNull(index + 1);
-          // In the last metres before a junction the bar may already say what comes behind it. Never the other way.
-          final mayBeNext = turn.until - metres < 15;
-          final says = barOf(tester);
-          // Two turns one after the other may have the same words. Then the metres say which one is meant.
-          final isTheNext =
-              mayBeNext && next?.word == turn.word && ((metresIn(now) ?? 0) - (next!.at - metres)).abs() < 50;
-          final isNow = says.contains(turn.word) && !isTheNext;
-          if (!isNow) {
-            expect(mayBeNext, isTrue, reason: 'the turn at ${turn.at.round()} is missing $where');
-            // Two turns five metres apart: the second is told before the first is passed.
-            if (next != null && says.contains(next.word)) seen.add(index + 1);
-            continue;
-          }
-          seen.add(index);
-          final far = turn.at - metres;
-          final shown = metresIn(now);
-          expect(shown, isNotNull, reason: where);
-          if (shown == 0) {
-            expect(far, lessThan(80), reason: 'too early $where');
-          } else {
-            expect(far, greaterThan(15), reason: 'too late $where');
-            expect(
-              (shown! - far).abs(),
-              lessThan(shown >= 1000 ? 100 : 50),
-              reason: 'the turn is $far m away $where',
-            );
-          }
-          // What follows at once is said with it.
-          if (next != null && next.at - turn.until < 100) {
-            expect(now, contains('ثم ${next.word}'), reason: where);
-          }
-          if (next == null || next.at - turn.until > 150) {
-            expect(now, isNot(contains('ثم ')), reason: where);
-          }
+    testWidgets('AC-1 the turn, its distance and the one after it are right during the whole drive', (
+      tester,
+    ) async {
+      final app = await atTheStart(tester);
+      final seen = <int>{};
+      for (final (:at, :accuracy, :metres) in drive) {
+        await second(tester, app, at, accuracy: accuracy);
+        final now = bar(tester);
+        final where = 'after ${metres.round()} m: $now';
+        final index = indexAt(metres);
+        if (index < 0) {
+          expect(now, contains('سيجراز'), reason: where);
+          continue;
         }
-        // The first stands where the car starts.
-        expect(seen, containsAll([for (var index = 1; index < way.told.length; index += 1) index]));
-        expect(
-          app.world,
-          isA<NavigationWorld>().having((world) => world.asked.length, 'new ways', lessThan(2)),
-        );
-      },
-      timeout: const Timeout(Duration(minutes: 4)),
-    );
+        final turn = way.told[index];
+        final next = way.told.elementAtOrNull(index + 1);
+        // In the last metres before a junction the bar may already say what comes behind it. Never the other way.
+        final mayBeNext = turn.until - metres < 15;
+        final says = barOf(tester);
+        // Two turns one after the other may have the same words. Then the metres say which one is meant.
+        final isTheNext =
+            mayBeNext && next?.word == turn.word && ((metresIn(now) ?? 0) - (next!.at - metres)).abs() < 50;
+        final isNow = says.contains(turn.word) && !isTheNext;
+        if (!isNow) {
+          expect(mayBeNext, isTrue, reason: 'the turn at ${turn.at.round()} is missing $where');
+          // Two turns five metres apart: the second is told before the first is passed.
+          if (next != null && says.contains(next.word)) seen.add(index + 1);
+          continue;
+        }
+        seen.add(index);
+        final far = turn.at - metres;
+        final shown = metresIn(now);
+        expect(shown, isNotNull, reason: where);
+        if (shown == 0) {
+          expect(far, lessThan(80), reason: 'too early $where');
+        } else {
+          expect(far, greaterThan(15), reason: 'too late $where');
+          expect(
+            (shown! - far).abs(),
+            lessThan(shown >= 1000 ? 100 : 50),
+            reason: 'the turn is $far m away $where',
+          );
+        }
+        // What follows at once is said with it.
+        if (next != null && next.at - turn.until < 100) {
+          expect(now, contains('ثم ${next.word}'), reason: where);
+        }
+        if (next == null || next.at - turn.until > 150) {
+          expect(now, isNot(contains('ثم ')), reason: where);
+        }
+      }
+      // The first stands where the car starts.
+      expect(seen, containsAll([for (var index = 1; index < way.told.length; index += 1) index]));
+      expect(
+        app.world,
+        isA<NavigationWorld>().having((world) => world.asked.length, 'new ways', lessThan(2)),
+      );
+    }, timeout: const Timeout(Duration(minutes: 4)));
 
     testWidgets('AC-1 the way to the customer has its turns too', (tester) async {
       final world = NavigationWorld()

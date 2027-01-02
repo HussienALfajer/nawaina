@@ -111,6 +111,7 @@ class CaptainRide with WithBill {
   CarType get type => CarType.of(json['vehicleType']);
   Place get from => Place.fromJson(json['from'] as Map<String, dynamic>);
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
+  RideWay get way => RideWay.of(json['way']);
   String? get note => json['note'] as String?;
 
   /// Since the start it holds what the waiting cost (RIDE-22).

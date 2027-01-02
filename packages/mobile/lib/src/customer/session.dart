@@ -813,10 +813,14 @@ class CustomerSession extends ChangeNotifier implements WhoMayNeedHelp, WhoHasCa
     ),
   );
 
-  Future<Answer<CustomerRide>> objectToStop(String key) => _act(
+  /// Whether the customer wanted to get out, as the captain said. A no is an objection.
+  Future<Answer<CustomerRide>> sayWhyStopped({required bool isTrue, required String key}) => _act(
     (ride) => api.answer(
       ride.id,
-      const RideAnswer(question: RideAnswerQuestion.stopReason, answer: RideAnswerAnswer.no),
+      RideAnswer(
+        question: RideAnswerQuestion.stopReason,
+        answer: isTrue ? RideAnswerAnswer.yes : RideAnswerAnswer.no,
+      ),
       key: key,
     ),
   );

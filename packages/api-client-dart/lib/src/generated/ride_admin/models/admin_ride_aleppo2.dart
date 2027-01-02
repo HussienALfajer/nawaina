@@ -16,8 +16,8 @@ class AdminRideAleppo2 {
     /// In minor units.
     required this.furtherPrice,
 
-    /// What was driven already, when the customer took another door.
-    required this.driven,
+    /// What the ride cost before the customer took another door. It never falls (D-098).
+    required this.agreed,
 
     /// In minor units.
     required this.price,
@@ -28,8 +28,8 @@ class AdminRideAleppo2 {
   });
 
   factory AdminRideAleppo2.fromJson(Map<String, Object?> json) {
-    if (!json.containsKey("driven")) {
-      throw ArgumentError("Missing required property: driven");
+    if (!json.containsKey("agreed")) {
+      throw ArgumentError("Missing required property: agreed");
     }
     return AdminRideAleppo2(
       point: json["point"] as String,
@@ -37,7 +37,7 @@ class AdminRideAleppo2 {
       furtherMetres: _readJsonInteger(json["furtherMetres"]),
       furtherKm: _readJsonInteger(json["furtherKm"]),
       furtherPrice: _readJsonInteger(json["furtherPrice"]),
-      driven: json["driven"] == null ? null : _readJsonInteger(json["driven"]),
+      agreed: json["agreed"] == null ? null : _readJsonInteger(json["agreed"]),
       price: _readJsonInteger(json["price"]),
       startsAt: DateTime.parse(json["startsAt"] as String).toUtc(),
       additionalProperties: {
@@ -61,8 +61,8 @@ class AdminRideAleppo2 {
   /// In minor units.
   final int furtherPrice;
 
-  /// What was driven already, when the customer took another door.
-  final int? driven;
+  /// What the ride cost before the customer took another door. It never falls (D-098).
+  final int? agreed;
 
   /// In minor units.
   final int price;
@@ -76,7 +76,7 @@ class AdminRideAleppo2 {
     "furtherMetres",
     "furtherKm",
     "furtherPrice",
-    "driven",
+    "agreed",
     "price",
     "startsAt",
   };
@@ -91,7 +91,7 @@ class AdminRideAleppo2 {
     "furtherMetres": this.furtherMetres,
     "furtherKm": this.furtherKm,
     "furtherPrice": this.furtherPrice,
-    "driven": this.driven,
+    "agreed": this.agreed,
     "price": this.price,
     "startsAt": this.startsAt.toUtc().toIso8601String(),
   };

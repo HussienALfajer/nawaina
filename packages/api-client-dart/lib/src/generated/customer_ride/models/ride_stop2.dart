@@ -8,12 +8,16 @@ class RideStop2 {
 
     /// The customer said «هذا غير صحيح».
     required this.isDisputed,
+
+    /// Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).
+    required this.isAsked,
     this.additionalProperties = const {},
   });
 
   factory RideStop2.fromJson(Map<String, Object?> json) => RideStop2(
     reason: RideStop2Reason.fromJson(json["reason"]),
     isDisputed: json["isDisputed"] as bool,
+    isAsked: json["isAsked"] as bool,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -25,7 +29,10 @@ class RideStop2 {
   /// The customer said «هذا غير صحيح».
   final bool isDisputed;
 
-  static const _knownKeys = <String>{"reason", "isDisputed"};
+  /// Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).
+  final bool isAsked;
+
+  static const _knownKeys = <String>{"reason", "isDisputed", "isAsked"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -34,5 +41,6 @@ class RideStop2 {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "reason": this.reason.toJson(),
     "isDisputed": this.isDisputed,
+    "isAsked": this.isAsked,
   };
 }

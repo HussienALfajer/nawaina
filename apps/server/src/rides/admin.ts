@@ -150,7 +150,9 @@ const AdminRide = z
       .object({
         point: z.string().describe('The nearest point of the table.'),
         ...{ pointPrice: Money, furtherMetres: z.int(), furtherKm: Money, furtherPrice: Money },
-        driven: Money.nullable().describe('What was driven already, when the customer took another door.'),
+        agreed: Money.nullable().describe(
+          'What the ride cost before the customer took another door. It never falls (D-098).',
+        ),
         price: Money,
         startsAt: Moment.describe('Since when this table counts.'),
       })
@@ -377,7 +379,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           join.onRef('o.table_id', '=', 'q.table_id').onRef('o.position', '=', 'q.point_position'),
         )
         .select(['a.starts_at as table_starts_at', 'o.name as point', 'q.point_price', 'q.further_metres'])
-        .select(['q.further_km', 'q.driven_price'])
+        .select(['q.further_km', 'q.agreed_price'])
         .select(['q.opening', 'q.km_inside', 'q.km_outside', 'q.minute', 'q.minimum', 'q.price'])
         .select(['q.metres_inside', 'q.metres_outside', 'q.seconds', 't.starts_at', 'd.name as period'])
         .select(sql<{ coordinates: [number, number][] }>`st_asgeojson(q.line)::json`.as('line'))
@@ -482,7 +484,7 @@ const readRide = (database: Kysely<DB>, id: string, person: Person): Promise<Adm
           ...{ point: quote.point ?? '', pointPrice: Number(quote.point_price) },
           ...{ furtherMetres: quote.further_metres ?? 0, furtherKm: Number(quote.further_km) },
           furtherPrice: furtherPrice(Number(quote.further_km), quote.further_metres ?? 0),
-          driven: quote.driven_price === null ? null : Number(quote.driven_price),
+          agreed: quote.agreed_price === null ? null : Number(quote.agreed_price),
           ...{ price: Number(quote.price), startsAt: quote.table_starts_at.toISOString() },
         },
         tariff: quote.starts_at && {

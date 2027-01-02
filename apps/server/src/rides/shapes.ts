@@ -52,6 +52,7 @@ import {
   placeOf,
   STATES,
   type State,
+  UNCONFIRMED,
   WAITING_SINCE,
   WAY_OF_RIDE,
   WAYS,
@@ -146,6 +147,7 @@ const Stop = z
   .object({
     reason: z.enum(['customer_wants_out', 'car_broken']),
     isDisputed: z.boolean().describe('The customer said «هذا غير صحيح».'),
+    isAsked: z.boolean().describe('Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).'),
   })
   .meta({ id: 'RideStop' });
 /** What the customer can say of a captain, and a captain of a customer. The database has the same lists. */
@@ -655,7 +657,11 @@ function both(row: Row, side: Side) {
     steps,
     endedBy: row.ended_by as Ride['endedBy'],
     stop: row.stop_reason
-      ? { reason: row.stop_reason as z.infer<typeof Stop>['reason'], isDisputed: row.is_stop_disputed }
+      ? {
+          reason: row.stop_reason as z.infer<typeof Stop>['reason'],
+          isDisputed: row.is_stop_disputed,
+          isAsked: row.marks.includes(UNCONFIRMED),
+        }
       : null,
     receipt:
       received === null ? null : { price, received: Number(received), at: row.state_since.toISOString() },

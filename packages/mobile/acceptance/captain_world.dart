@@ -326,9 +326,8 @@ class CaptainWorld with SafetyWorld {
     final body = request.body.isEmpty ? <String, dynamic>{} : bodyOf(request);
     // What was done without internet to a ride that had ended is only noted. The first of it has to be late.
     if (name.startsWith('POST captain/rides/ID/') && ride?['state'] == 'cancelled') {
-      final late = DateTime.parse(
-        body['sentAt'] as String,
-      ).difference(DateTime.parse(body['happenedAt'] as String));
+      final late = DateTime.parse(body['sentAt'] as String)
+          .difference(DateTime.parse(body['happenedAt'] as String));
       if (late <= const Duration(seconds: 10) && !_isBeside) return _problem(409, {'code': 'refused'});
       _isBeside = true;
       return _json(200, ride!);
@@ -373,9 +372,8 @@ class CaptainWorld with SafetyWorld {
         });
       case 'POST captain/rides/ID/start':
         final isLate =
-            DateTime.parse(
-              body['sentAt'] as String,
-            ).difference(DateTime.parse(body['happenedAt'] as String)) >
+            DateTime.parse(body['sentAt'] as String)
+                .difference(DateTime.parse(body['happenedAt'] as String)) >
             const Duration(seconds: 10);
         if (body['code'] != code && !isLate) {
           _tries += 1;

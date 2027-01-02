@@ -1819,6 +1819,18 @@ class TextsAr extends Texts {
   String get notTrue => 'هذا غير صحيح';
 
   @override
+  String get didYouWantOut => 'قال الكابتن إنك طلبت النزول هنا. هل هذا صحيح؟';
+
+  @override
+  String get yesWantedOut => 'نعم، طلبت النزول';
+
+  @override
+  String get noNotWantedOut => 'لا، لم أطلب ذلك';
+
+  @override
+  String get wantedOutKept => 'شكرًا. سجّلنا جوابك.';
+
+  @override
   String get objectionKept => 'سجّلنا اعتراضك مع مكان التوقف ووقته. نراجعه ونتصل بك.';
 
   @override
@@ -5797,6 +5809,63 @@ class TextsAr extends Texts {
 
   @override
   String get ruleDestinationWhat => 'ترى السعر الجديد قبل أن توافق.';
+
+  @override
+  String get ruleDestinationRoad => 'ترى السعر الجديد قبل أن توافق، ولا ينقص السعر على هذا الطريق.';
+
+  @override
+  String get ruleGetsOut => 'إن نزلت قبل وجهتك';
+
+  @override
+  String ruleGetsOutShort(String city, String part) {
+    return 'إن نزلت قبل وجهتك: داخل $city تدفع السعر كاملًا، وعلى الطريق $part.';
+  }
+
+  @override
+  String ruleGetsOutThere(String city, String part) {
+    return 'داخل $city تدفع السعر كاملًا، وعلى الطريق $part.';
+  }
+
+  @override
+  String ruleGetsOutEarly(String city, String amount) {
+    return 'قبل الخروج من $city: $amount، أو سعر الجزء المقطوع إن كان أكثر.';
+  }
+
+  @override
+  String get ruleGetsOutBroken => 'إن تعطلت السيارة لا تدفع شيئًا.';
+
+  @override
+  String get partAndHalf => 'سعر الجزء المقطوع ونصف الباقي';
+
+  @override
+  String partAndPercent(String percent) {
+    return 'سعر الجزء المقطوع و$percent% من الباقي';
+  }
+
+  @override
+  String get partOnly => 'سعر الجزء المقطوع';
+
+  @override
+  String get cityAzaz => 'أعزاز';
+
+  @override
+  String get cityAleppo => 'حلب';
+
+  @override
+  String get sameRoadPrice => 'السعر نفسه. على هذا الطريق لا ينقص السعر بتغيير الوجهة.';
+
+  @override
+  String insteadOfRoad(String amount) {
+    return 'بدل $amount.';
+  }
+
+  @override
+  String wantsOutRoad(String city, String part) {
+    return 'داخل $city السعر كاملًا، وعلى الطريق $part. ونسأل الزبون إن كان هذا صحيحًا';
+  }
+
+  @override
+  String get gotOutOnTheRoad => 'نزل الزبون قبل الوجهة. هذا السعر بحسب قاعدة طريق حلب.';
 
   @override
   String get ruleNever => 'الزحام والطريق لا يغيّران السعر أبدًا.';

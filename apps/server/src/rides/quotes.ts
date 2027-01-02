@@ -5,16 +5,17 @@ import type { DB } from '../database/schema.generated.ts';
 import { ProblemError } from '../http/problem.ts';
 import type { RideTerms } from '../penalties/shapes.ts';
 import { type AleppoTable, aleppoTable, aleppoTableAt, priceAt, priceOfDoor } from '../prices/aleppo.ts';
-import { fare, type Rates, shareOf, type Way } from '../prices/fare.ts';
+import { fare, outOnTheRoad, type Rates, type RoadPart, type Way } from '../prices/fare.ts';
 import {
+  drivenAlong,
   FAR_APART,
   isOutside,
   measured,
-  minimumNow,
   type PriceHere,
   priceAlong,
   priceBetween,
   type Side,
+  sidesBy,
   sidesOf,
   type VehicleType,
 } from '../prices/price.ts';
@@ -35,9 +36,11 @@ type MadeOf =
       tableId: string;
       position: number;
       furtherMetres: number;
-      /** What getting out costs at least. */
-      minimum: number;
+      out: OutRule;
     };
+
+/** What getting out before the destination costs on this road, fixed with the order (D-098). */
+type OutRule = { restPercent: number; atLeast: number };
 
 /** Everything a row of ride_quotes holds, worked out before anything is locked. */
 export type Worked = {
@@ -103,36 +106,54 @@ async function workOutTheRoad(
     throw isOutside();
   }
   const { place: door, landmarkId } = fromAleppo ? from : to;
-  const [{ position, furtherMetres, price }, route, minimum] = await Promise.all([
-    priceOfDoor(city, table, { door, landmarkId, vehicleType }),
-    routeBetween(city, stopOf(from), stopOf(to)),
-    minimumNow(city, vehicleType),
-  ]);
+  const [{ position, furtherMetres, price }, route, { aleppoStopRestPercent: restPercent }] =
+    await Promise.all([
+      priceOfDoor(city, table, { door, landmarkId, vehicleType }),
+      routeBetween(city, stopOf(from), stopOf(to)),
+      numbersNow(city.db, 'aleppoStopRestPercent'),
+    ]);
   const whole = { metresInside: 0, metresOutside: route.metres, seconds: route.seconds };
-  const along = await alongTheRoad(city, { route, before: NOTHING, whole, price, minimum });
+  const madeOf: OnTheRoad = {
+    ...{ kind: 'aleppo', fromAleppo, areaId: aleppoAreaId, tableId: table.id, position, furtherMetres },
+    out: { restPercent, atLeast: table.penalty },
+  };
+  const along = await alongTheRoad(city, { route, before: NOTHING, whole, price, madeOf, serviceAreaId });
   return {
     ...{ vehicleType, from, to, whole, driven: NOTHING, route, along, price, serviceAreaId },
-    madeOf: {
-      ...{ kind: 'aleppo', fromAleppo, areaId: aleppoAreaId, tableId: table.id },
-      ...{ position, furtherMetres, minimum },
-    },
+    madeOf,
   };
 }
 
-const alongTheRoad = (
+type OnTheRoad = Extract<MadeOf, { kind: 'aleppo' }>;
+const partOf = (side: Side | undefined, fromAleppo: boolean): RoadPart =>
+  !side ? 'between' : (side === 'aleppo') === fromAleppo ? 'first' : 'other';
+const areasOf = ({ areaId }: OnTheRoad, serviceAreaId: string) => ({ serviceAreaId, aleppoAreaId: areaId });
+
+async function alongTheRoad(
   city: City,
   {
     route,
     before,
     whole,
     price,
-    minimum,
-  }: { route: Route; before: Way; whole: Way; price: number; minimum: number },
-) =>
-  priceAlong(city, {
-    ...{ route, before, whole, locked: price, cityBorderId: null, apart: FAR_APART },
-    costs: ({ metresOutside }) => shareOf(price, metresOutside, whole.metresOutside, minimum),
-  });
+    madeOf,
+    serviceAreaId,
+  }: { route: Route; before: Way; whole: Way; price: number; madeOf: OnTheRoad; serviceAreaId: string },
+): Promise<PriceHere[]> {
+  const points = await drivenAlong(city, { route, before, whole, cityBorderId: null, apart: FAR_APART });
+  const sides = await sidesBy(
+    city,
+    areasOf(madeOf, serviceAreaId),
+    points.map(({ at }) => at),
+  );
+  return points.map(({ at, driven }, index) => ({
+    ...at,
+    price: outOnTheRoad(price, {
+      ...{ driven: driven.metresOutside, whole: whole.metresOutside, ...madeOf.out },
+      at: partOf(sides[index], madeOf.fromAleppo),
+    }),
+  }));
+}
 
 /** The quote that this ride goes by now: what its price was made of, and how long the whole way is. */
 export async function currentQuote(db: Kysely<DB>, rideId: string) {
@@ -140,6 +161,7 @@ export async function currentQuote(db: Kysely<DB>, rideId: string) {
     .selectFrom('ride_quotes as q')
     .innerJoin('ride_prices as p', 'p.quote_id', 'q.id')
     .select(['q.opening', 'q.km_inside', 'q.km_outside', 'q.minute', 'q.minimum', 'q.price_along'])
+    .select(['q.stop_rest_percent'])
     .select(['q.tariff_id', 'q.period_id', 'q.city_border_id', 'q.service_area_id', 'q.kind'])
     .select(['q.from_aleppo', 'q.aleppo_area_id', 'q.table_id', 'q.point_position', 'q.further_metres'])
     .select(['q.metres_inside', 'q.metres_outside', 'q.from_name'])
@@ -171,7 +193,8 @@ function madeOf(row: {
   const minimum = Number(row.minimum);
   if (row.kind === 'aleppo') {
     return {
-      ...{ kind: 'aleppo', fromAleppo: row.from_aleppo, minimum },
+      ...{ kind: 'aleppo', fromAleppo: row.from_aleppo },
+      out: { restPercent: Number(row.stop_rest_percent), atLeast: minimum },
       ...{ areaId: String(row.aleppo_area_id), tableId: String(row.table_id) },
       ...{ position: Number(row.point_position), furtherMetres: Number(row.further_metres) },
     };
@@ -195,7 +218,7 @@ const ENDS_IN = { azaz: 'azaz', to_aleppo: 'aleppo', from_aleppo: 'azaz' } as co
 /**
  * RIDE-3: the tariff of the ride over the driven part and the way from here to the new place, with one
  * opening amount. The driven part is the best way from the pickup point, so a detour costs nothing. On the road to
- * Aleppo the new door has its price in the table of the order, and never less than what is driven already.
+ * Aleppo the new door has its price in the table of the order, and never less than the agreed price (D-098).
  */
 export async function workOutDestination(
   city: City,
@@ -241,7 +264,6 @@ export async function workOutDestination(
   };
   const here = common.ride.hasStarted ? { longitude: ride.longitude, latitude: ride.latitude } : null;
   if (madeOf.kind === 'azaz') return { ...common, ...(await anotherInAzaz(city, common, madeOf, here)) };
-  const locked = { agreed, metres: quote.metres };
   return {
     ...common,
     ...(await anotherOnTheRoad(
@@ -249,7 +271,7 @@ export async function workOutDestination(
       common,
       { ...madeOf, areaId: sides.aleppoAreaId ?? madeOf.areaId },
       here,
-      locked,
+      agreed,
     )),
   };
 }
@@ -286,13 +308,13 @@ async function anotherInAzaz(
 
 async function anotherOnTheRoad(
   city: City,
-  { from, to, vehicleType }: Ends,
-  madeOf: Extract<MadeOf, { kind: 'aleppo' }>,
+  { from, to, vehicleType, serviceAreaId }: Ends & { serviceAreaId: string },
+  madeOf: OnTheRoad,
   here: Point | null,
-  /** The price of now without the waiting, and the metres that it was made of. */
-  locked: { agreed: number; metres: number },
+  /** The price of now without the waiting. */
+  agreed: number,
 ): Promise<Priced> {
-  const { tableId, fromAleppo, minimum } = madeOf;
+  const { tableId, fromAleppo } = madeOf;
   const table: AleppoTable = await aleppoTable(city.db, tableId);
   const asDriven = ({ metres, seconds }: Route): Way => ({ metresInside: 0, metresOutside: metres, seconds });
   const [door, driven, route] = await Promise.all([
@@ -305,20 +327,27 @@ async function anotherOnTheRoad(
   ]);
   const { position, furtherMetres } = door ?? madeOf;
   const ofTheTable = door?.price ?? priceAt(table, { position, furtherMetres, vehicleType });
-  const soFar = here ? shareOf(locked.agreed, driven.metresOutside, locked.metres, minimum) : 0;
-  const price = Math.max(ofTheTable, soFar);
+  // The captain left for what was agreed.
+  const price = Math.max(ofTheTable, agreed);
   const whole = together(driven, asDriven(route));
-  const along = await alongTheRoad(city, { route, before: driven, whole, price, minimum });
+  const along = await alongTheRoad(city, { route, before: driven, whole, price, madeOf, serviceAreaId });
   return { madeOf: { ...madeOf, position, furtherMetres }, whole, driven, route, along, price };
 }
 
-/** RIDE-37: the tariff over the best way so far, at least the minimum, never above the locked price. Without the waiting. */
+/**
+ * RIDE-37: the tariff over the best way so far, at least the minimum, never above the locked price. On the road to Aleppo
+ * it goes by where the car is (D-098). Without the waiting.
+ */
 export async function priceOfAStop(city: City, rideId: string, from: Point, here: Point): Promise<number> {
-  const { madeOf, along, metres } = await currentQuote(city.db, rideId);
+  const { madeOf, along, metres, serviceAreaId } = await currentQuote(city.db, rideId);
   const { fare: locked } = await priceNow(city.db, rideId);
   try {
     const way = await routeBetween(city, from, here);
-    if (madeOf.kind === 'aleppo') return shareOf(locked, way.metres, metres, madeOf.minimum);
+    if (madeOf.kind === 'aleppo') {
+      const [side] = await sidesBy(city, areasOf(madeOf, serviceAreaId), [here]);
+      const at = partOf(side, madeOf.fromAleppo);
+      return outOnTheRoad(locked, { driven: way.metres, whole: metres, at, ...madeOf.out });
+    }
     return Math.min(locked, fare(madeOf.rates, await measured(city, way, madeOf.cityBorderId)));
   } catch (error) {
     // The routing server is away, or the place is far from every road. The same table that the phone has.
@@ -375,7 +404,8 @@ function columnsOf(made: MadeOf) {
     return {
       ...{ kind: made.kind, from_aleppo: made.fromAleppo, aleppo_area_id: made.areaId },
       ...{ table_id: made.tableId, point_position: made.position, further_metres: made.furtherMetres },
-      minimum: made.minimum,
+      // The database writes the one of its table.
+      minimum: made.out.atLeast,
     };
   }
   const { rates } = made;

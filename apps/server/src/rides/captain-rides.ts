@@ -32,6 +32,7 @@ import {
   type State,
   searchNumbers,
   type Trx,
+  UNCONFIRMED,
   waitingSince,
   wayOfRide,
   withMark,
@@ -636,11 +637,12 @@ async function stop(
   const { fare: locked, waiting } = await priceNow(trx, ride.id);
   if (isBroken) {
     await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price: 0 }).execute();
-    const set = { stop_reason: reason, arrival_seconds: null };
+    const marks = ride.marks.filter((mark) => mark !== UNCONFIRMED);
+    const set = { stop_reason: reason, marks, arrival_seconds: null };
     await move(trx, ride, 'cancelled', { ...line, kind: 'car_broken', set });
     return;
   }
-  const { along } = await currentQuote(trx, ride.id);
+  const { along, madeOf } = await currentQuote(trx, ride.id);
   let fare = Math.min(locked, worked ?? (when.place ? nearestPrice(along, when.place, locked) : locked));
   let { marks } = ride;
   // Without internet the customer paid what the phone showed. INV-2: never more than the locked price, and never less
@@ -652,6 +654,8 @@ async function stop(
     fare = Math.min(locked, Math.max(least, Math.floor(shown / WHOLE_TENS) * WHOLE_TENS));
     if (!along.some((point) => point.price === shown)) marks = withMark(ride, 'shown_price_unknown');
   }
+  // The captain earns more by it than by the kilometres, so the customer is asked (D-098).
+  if (madeOf.kind === 'aleppo') marks = withMark({ ...ride, marks }, UNCONFIRMED);
   const price = fare + waiting;
   await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price, waiting }).execute();
   await change(trx, ride.id, { stop_reason: reason, marks, arrival_seconds: null });

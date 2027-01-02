@@ -520,7 +520,7 @@ class RidingPage extends StatelessWidget {
   Future<void> _stop(BuildContext context) async {
     final texts = Texts.of(context);
     final rule = stopRuleOf(texts, session.ride?.terms, session.ride?.way ?? RideWay.azaz);
-    final whatTheyPay = rule == null ? texts.wantsOutWhat : texts.wantsOutRoad(rule.city, rule.part);
+    final whatTheyPay = rule == null ? texts.wantsOutWhat : '${rule.lines}\n${texts.wantsOutRoad}';
     final forCustomer = await _ask<bool>(
       context,
       session,
@@ -538,7 +538,7 @@ class RidingPage extends StatelessWidget {
               title: title,
               onPress: () => Navigator.of(context).pop(isCustomer),
             ),
-          Say('${texts.wantsOut}: $whatTheyPay.'),
+          Say(rule == null ? '${texts.wantsOut}: $whatTheyPay.' : '${texts.wantsOut}:\n$whatTheyPay'),
           Say('${texts.carBrokeHere}: ${texts.carBrokeHereWhat}.'),
         ] else ...[
           LineRow(
@@ -783,6 +783,7 @@ class CashPage extends StatelessWidget {
     final isLarge = hasLargeText(context);
     final canGoBack = !ride.isStopped && !isBusy;
     final back = _Link(texts.notThereYet, onPress: session.goBackToWay);
+    final roadRule = ride.isStopped ? stopRuleOf(texts, ride.terms, ride.way) : null;
     return _Yellow(
       child: Arriving(
         after: waitOf(context),
@@ -828,7 +829,7 @@ class CashPage extends StatelessWidget {
             if (ride.isStopped)
               one(
                 Text(
-                  ride.way == RideWay.azaz ? texts.gotOutEarly : texts.gotOutOnTheRoad,
+                  roadRule == null ? texts.gotOutEarly : texts.gotOutOnTheRoad,
                   style: LookType.strong.copyWith(color: ink),
                 ),
               ),
@@ -854,6 +855,8 @@ class CashPage extends StatelessWidget {
               ),
             ),
             if (_slip(texts) case final rows when rows.isNotEmpty) one(BlankTicket(children: rows)),
+            // Under the amount, for a customer who asks where it comes from.
+            if (roadRule != null) one(Text(roadRule.lines, style: LookType.small.copyWith(color: ink))),
             // The amount has to be seen whole beside the buttons that say it was received.
             if (canGoBack && isLarge) back,
           ],

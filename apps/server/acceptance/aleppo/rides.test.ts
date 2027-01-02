@@ -12,7 +12,7 @@ import {
   priceOf,
   VILLAGE,
 } from '@nawaina/test-environment/aleppo';
-import { SERVICE_AREA } from '@nawaina/test-environment/city';
+import { BORDER } from '@nawaina/test-environment/city';
 import {
   cancelShown,
   lookAfter,
@@ -87,7 +87,7 @@ function covers(border: Point[], { longitude, latitude }: Point): boolean {
 }
 const stopAt = (captain: Captain, id: string, place: Point, more = {}) =>
   act(world.nawaina, captain, id, 'stop', { place, reason: 'customer_wants_out', ...more });
-/** «حدود حلب» and the service area, as this file draws them: the city where the ride began, the road, or the other one. */
+/** By «حدود حلب» and the border of the city of Azaz: the city where the ride began, the road, or the other one. */
 type Where = 'first' | 'road' | 'other';
 /**
  * D-098: what getting out costs, in whole tens, by the metres of the routing server. Written out once more here, so that
@@ -101,12 +101,12 @@ async function outAt(price: number, from: Point, here: Point, whole: number, whe
   return Math.min(price, where === 'first' ? Math.max(PENALTY, tens) : tens);
 }
 
-test('AC-7 in Azaz 200, after 16 km 610, in the middle of the road 670, and everywhere in Aleppo all of the 900', async () => {
+test('AC-7 in Azaz 200, after 10 km 550, in the middle of the road 670, and everywhere in Aleppo all of the 900', async () => {
   const { nawaina } = world;
   for (const { share, where, expected } of [
     { share: 200 / 44_800, where: 'first', expected: 200_00 },
-    // The service area of the tests reaches 10 km down this road. For 550 after 10 km: `test/out-on-the-road.test.ts`.
-    { share: 16 / 44.8, where: 'road', expected: 610_00 },
+    // Still among the villages of the service area, and the car has left the city.
+    { share: 10 / 44.8, where: 'road', expected: 550_00 },
     { share: 1 / 2, where: 'road', expected: 670_00 },
     { share: 0.97, where: 'other', expected: 900_00 },
   ] as const) {
@@ -147,7 +147,9 @@ test('AC-7 back from Aleppo it is the same with the cities exchanged, and a brok
     // Still in Aleppo, and the driven part is more than the 200.
     { from: AIRPORT, here: GARAGE, where: 'first' },
     { from: GARAGE, here: undefined, where: 'road' },
-    { from: GARAGE, here: VILLAGE, where: 'other' },
+    // A village before the city is still the road.
+    { from: GARAGE, here: VILLAGE, where: 'road' },
+    { from: GARAGE, here: THERE, where: 'other' },
   ] as const) {
     await clearStreets(nawaina);
     const two = await world.two();
@@ -167,6 +169,30 @@ test('AC-7 back from Aleppo it is the same with the cities exchanged, and a brok
   expect(await marksOf(nawaina, id)).toEqual([]);
 });
 
+test('AC-7 whoever starts in a village has not left yet: 200 there, and the road begins behind the villages', async () => {
+  const { nawaina } = world;
+  for (const where of ['first', 'road'] as const) {
+    await clearStreets(nawaina);
+    const two = await world.two();
+    const { id, quote } = await underway(two, VILLAGE, GARAGE);
+    const place = where === 'first' ? VILLAGE : await after(quote.line as Point[], 0.5);
+    const wanted = await outAt(quote.price, VILLAGE, place, quote.metres, where);
+    if (where === 'first') expect(wanted).toBe(PENALTY);
+    expect(await stopAt(two.captain, id, place)).toMatchObject({ body: { price: wanted } });
+  }
+});
+
+test('AC-7 a phone that did not know its place well marks the ride, and a yes of the customer does not hide it', async () => {
+  const { nawaina } = world;
+  const two = await world.two();
+  const { id, quote } = await underway(two, HERE, GARAGE);
+  const place = await after(quote.line as Point[], 0.5);
+  good(await stopAt(two.captain, id, place, { accuracy: 1_500 }));
+  expect([...(await marksOf(nawaina, id))].sort()).toEqual(['place_unsure', 'stop_unconfirmed']);
+  good(await answerOf(nawaina, two.customer, id, { question: 'stop_reason', answer: 'yes' }));
+  expect(await marksOf(nawaina, id)).toEqual(['place_unsure']);
+});
+
 test('AC-7 without internet the phone of the captain shows the same, along the whole way', async () => {
   const two = await world.two();
   const { id, quote } = await underway(two, HERE, GARAGE);
@@ -181,7 +207,7 @@ test('AC-7 without internet the phone of the captain shows the same, along the w
   // The nearest point of the table of the phone, at ten places of the way.
   for (let part = 1; part <= 9; part += 1) {
     const here = along[Math.round((along.length * part) / 10)] as Point & { price: number };
-    const where = covers(ALEPPO, here) ? 'other' : covers(SERVICE_AREA, here) ? 'first' : 'road';
+    const where = covers(ALEPPO, here) ? 'other' : covers(BORDER, here) ? 'first' : 'road';
     const server = await outAt(900_00, HERE, here, quote.metres, where);
     expect(Math.abs(here.price - server), `at ${part * 10}%`).toBeLessThanOrEqual(10_00);
   }
@@ -227,6 +253,7 @@ test('AC-7 the customer is asked whether they wanted it: marked until the yes, a
     const { price } = good(await stopAt(two.captain, id, place));
     expect(good(await rideOf(nawaina, two.customer, id)).stop).toEqual({
       ...{ reason: 'customer_wants_out', isDisputed: false, isAsked: true },
+      agreedPrice: 900_00,
     });
     good(await act(nawaina, two.captain, id, 'finish', { place, received: price }));
     expect(await marksOf(nawaina, id)).toEqual(['stop_unconfirmed']);
@@ -236,6 +263,7 @@ test('AC-7 the customer is asked whether they wanted it: marked until the yes, a
     expect(said).toMatchObject({ state: 'completed', price });
     expect(said.stop).toEqual({
       ...{ reason: 'customer_wants_out', isDisputed: answer === 'no', isAsked: false },
+      agreedPrice: 900_00,
     });
     expect(await marksOf(nawaina, id)).toEqual(answer === 'no' ? ['reason_disputed'] : []);
     // Once more changes nothing, and after a yes a no is still an objection.

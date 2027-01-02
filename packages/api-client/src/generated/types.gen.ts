@@ -1714,7 +1714,11 @@ export type RideStop = {
     /**
      * Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).
      */
-    isAsked: boolean;
+    isAsked?: boolean;
+    /**
+     * What the ride would have cost to its destination, without waiting.
+     */
+    agreedPrice?: number;
 };
 
 export type RideReceipt = {

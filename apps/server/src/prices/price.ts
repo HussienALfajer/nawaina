@@ -136,22 +136,28 @@ export async function measured(city: City, route: Route, cityBorderId: string): 
 
 /** In the service area of Azaz, inside «حدود حلب», or in neither. The database keeps the two apart. */
 export type Side = 'azaz' | 'aleppo' | null;
-/** Where the two places of a ride lie now, and by which borders. */
+/**
+ * Where the two places of a ride lie now, and by which borders. A village of the
+ * service area lies outside the border of the city.
+ */
 export async function sidesOf({ db }: City, { from, to }: { from: Point; to: Point }) {
   const { rows } = await sql<{ id: string; kind: string; has_from: boolean; has_to: boolean }>`
     select id, kind, st_covers(area::geometry, ${pointIn(from)}) as has_from,
       st_covers(area::geometry, ${pointIn(to)}) as has_to
     from city_areas
-    where id in (area_at(${CITY}, 'serviceArea', clock_timestamp()), area_at(${CITY}, 'aleppo', clock_timestamp()))
+    where id in (area_at(${CITY}, 'serviceArea', clock_timestamp()), area_at(${CITY}, 'aleppo', clock_timestamp()),
+      area_at(${CITY}, 'cityBorder', clock_timestamp()))
   `.execute(db);
   const sideOf = (has: 'has_from' | 'has_to'): Side => {
-    const area = rows.find((row) => row[has]);
+    const area = rows.find((row) => row[has] && row.kind !== 'cityBorder');
     return area ? (area.kind === 'aleppo' ? 'aleppo' : 'azaz') : null;
   };
   const idOf = (kind: string) => rows.find((row) => row.kind === kind)?.id;
+  const city = rows.find((row) => row.kind === 'cityBorder');
   return {
     ...{ from: sideOf('has_from'), to: sideOf('has_to') },
     ...{ serviceAreaId: idOf('serviceArea'), aleppoAreaId: idOf('aleppo') },
+    ...{ cityBorderId: city?.id ?? null, startsInTheCity: city?.has_from ?? false },
   };
 }
 export const isOutside = () =>
@@ -190,12 +196,12 @@ export async function priceAlong(
 /** In which area each of these points lies, by the borders that a quote keeps. */
 export async function sidesBy(
   { db }: City,
-  { serviceAreaId, aleppoAreaId }: { serviceAreaId: string; aleppoAreaId: string },
+  { azazAreaId, aleppoAreaId }: { azazAreaId: string; aleppoAreaId: string },
   points: Point[],
 ): Promise<Side[]> {
   const places = JSON.stringify(points.map(({ longitude, latitude }) => [longitude, latitude]));
   const { rows } = await sql<{ kind: string | null }>`
-    select (select kind from city_areas where id in (${serviceAreaId}, ${aleppoAreaId}) and st_covers(
+    select (select kind from city_areas where id in (${azazAreaId}, ${aleppoAreaId}) and st_covers(
       area::geometry, st_setsrid(st_point((place ->> 0)::float8, (place ->> 1)::float8), 4326)
     ) limit 1) as kind
     from jsonb_array_elements(${places}::jsonb) with ordinality as the (place, number) order by number`.execute(

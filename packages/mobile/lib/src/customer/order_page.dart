@@ -305,6 +305,15 @@ class _OrderPageState extends State<OrderPage> {
                 style: LookType.strong.copyWith(color: coloursOf(context).ink),
               ),
             ),
+          // The sentence in the card may lie below the edge, and nobody orders without having seen that there is a rule.
+          if (offer?.terms case final terms? when stopRuleOf(texts, terms, offer!.way) != null)
+            Center(
+              child: Pill(
+                text: texts.readRuleGetsOut,
+                icon: LookIcons.information,
+                onPress: () => unawaited(showPriceRules(context, terms, way: offer.way)),
+              ),
+            ),
           Pull(
             text: texts.pullToOrder,
             sending: texts.sendingOrder,

@@ -50,7 +50,7 @@ Future<World> gotOut(
   world
     ..change({
       'price': 670_00,
-      'stop': {'reason': 'customer_wants_out', 'isDisputed': false, 'isAsked': true},
+      'stop': {'reason': 'customer_wants_out', 'isDisputed': false, 'isAsked': true, 'agreedPrice': 900_00},
     })
     ..finish();
   await wait(tester, 4000);
@@ -173,12 +173,16 @@ void main() {
         expect(
           screen(tester),
           contains(
-            'إن نزلت قبل وجهتك: داخل حلب تدفع السعر كاملًا، وعلى الطريق سعر الجزء المقطوع ونصف الباقي.',
+            'إن نزلت قبل وجهتك: داخل حلب تدفع السعر كاملًا، '
+            'وعلى الطريق سعر الطريق المقطوع ونصف سعر الطريق الباقي.',
           ),
         );
-        await press(tester, 'متى يزيد السعر؟');
+        // Beside the button, whatever lies below the edge.
+        await press(tester, 'السعر إن نزلت قبل الوجهة');
         expect(screen(tester), contains('إن نزلت قبل وجهتك'));
-        expect(screen(tester), contains('قبل الخروج من أعزاز: 200 ل.س، أو سعر الجزء المقطوع إن كان أكثر.'));
+        expect(screen(tester), contains('قبل الخروج من أعزاز: 200 ل.س، أو سعر الطريق المقطوع إن كان أكثر.'));
+        expect(screen(tester), contains('على الطريق: سعر الطريق المقطوع ونصف سعر الطريق الباقي.'));
+        expect(screen(tester), contains('داخل حلب: السعر كاملًا.'));
         expect(screen(tester), contains('إن تعطلت السيارة لا تدفع شيئًا.'));
         expect(screen(tester), contains('ولا ينقص السعر على هذا الطريق.'));
       },
@@ -200,7 +204,7 @@ void main() {
         await open(tester, world: world);
         await search(tester);
         await press(tester, 'كراجات حلب');
-        expect(screen(tester), contains('سعر الجزء المقطوع و30% من الباقي.'));
+        expect(screen(tester), contains('سعر الطريق المقطوع و30% من سعر الطريق الباقي.'));
         await close(tester);
 
         await open(tester, world: roadWorld());
@@ -586,10 +590,12 @@ void main() {
         expect(screen(tester), contains('توقفت الرحلة قبل الوجهة'));
         expect(screen(tester), contains('قال الكابتن إنك طلبت النزول هنا. هل هذا صحيح؟'));
         expect(says(tester, '670'), isTrue);
-        expect(
-          screen(tester),
-          contains('داخل حلب تدفع السعر كاملًا، وعلى الطريق سعر الجزء المقطوع ونصف الباقي.'),
-        );
+        expect(says(tester, '900'), isTrue);
+        expect(screen(tester), contains('السعر المتفق عليه'));
+        expect(screen(tester), contains('على الطريق: سعر الطريق المقطوع ونصف سعر الطريق الباقي.'));
+        // Whoever goes on without an answer does not press a word that sounds like a yes.
+        expect(shows('تمام'), findsNothing);
+        expect(shows('تخطّي السؤال'), findsOneWidget);
         expect(screen(tester), isNot(contains('سعر الطريق المقطوع فقط')));
         await press(tester, button);
         await wait(tester, 1000);

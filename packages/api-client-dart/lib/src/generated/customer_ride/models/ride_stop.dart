@@ -10,14 +10,20 @@ class RideStop {
     required this.isDisputed,
 
     /// Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).
-    required this.isAsked,
+    this.isAsked,
+
+    /// What the ride would have cost to its destination, without waiting.
+    this.agreedPrice,
     this.additionalProperties = const {},
   });
 
   factory RideStop.fromJson(Map<String, Object?> json) => RideStop(
     reason: RideStop2Reason.fromJson(json["reason"]),
     isDisputed: json["isDisputed"] as bool,
-    isAsked: json["isAsked"] as bool,
+    isAsked: json.containsKey("isAsked") ? json["isAsked"] as bool : null,
+    agreedPrice: json.containsKey("agreedPrice")
+        ? _readJsonInteger(json["agreedPrice"])
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -30,9 +36,17 @@ class RideStop {
   final bool isDisputed;
 
   /// Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).
-  final bool isAsked;
+  final bool? isAsked;
 
-  static const _knownKeys = <String>{"reason", "isDisputed", "isAsked"};
+  /// What the ride would have cost to its destination, without waiting.
+  final int? agreedPrice;
+
+  static const _knownKeys = <String>{
+    "reason",
+    "isDisputed",
+    "isAsked",
+    "agreedPrice",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -41,6 +55,17 @@ class RideStop {
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "reason": this.reason.toJson(),
     "isDisputed": this.isDisputed,
-    "isAsked": this.isAsked,
+    if (this.isAsked != null) "isAsked": this.isAsked,
+    if (this.agreedPrice != null) "agreedPrice": this.agreedPrice,
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

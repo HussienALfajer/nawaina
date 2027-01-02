@@ -230,7 +230,8 @@ alter table ride_quotes
     when 'azaz' then num_nulls(tariff_id, period_id, city_border_id, opening, km_inside, km_outside, minute) = 0
       and num_nonnulls(aleppo_area_id, table_id, point_position, further_metres, point_price, further_km, agreed_price, stop_rest_percent) = 0
       and not from_aleppo
-    else num_nonnulls(tariff_id, period_id, city_border_id, opening, km_inside, km_outside, minute) = 0
+    -- The border says where the car has left Azaz. Without one it is the service area (D-098).
+    else num_nonnulls(tariff_id, period_id, opening, km_inside, km_outside, minute) = 0
       and num_nulls(aleppo_area_id, table_id, point_position, further_metres, point_price, further_km, stop_rest_percent) = 0
       and (agreed_price is null) = (ride_id is null)
   end),

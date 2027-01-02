@@ -261,10 +261,20 @@ class _EndPageState extends State<EndPage> {
     final isTheirWish = stop.reason == 'customer_wants_out';
     final rule = stopRuleOf(texts, ride.terms, ride.way);
     final asks = isTheirWish && stop.isAsked && !stop.isDisputed;
+    final journey = JourneyCard(
+      from: ride.from.name ?? texts.placeOnMap,
+      to: placeText(texts, ride.to),
+      moves: false,
+    );
     return PaperPage(
       foot: [
-        ?call,
-        Button(text: texts.done, onPress: widget.onDone),
+        // The question is the one thing to press, and whoever does not answer may still leave.
+        if (!asks) ?call,
+        Button(
+          text: asks ? texts.skipQuestion : texts.done,
+          kind: asks ? ButtonKind.quiet : ButtonKind.main,
+          onPress: widget.onDone,
+        ),
       ],
       children: [
         PageTitle(texts.stoppedBefore),
@@ -294,6 +304,7 @@ class _EndPageState extends State<EndPage> {
         if (asks) ...[
           Button(
             text: texts.yesWantedOut,
+            kind: ButtonKind.secondary,
             busy: _saying ?? false,
             onPress: () => unawaited(_say(isTrue: true)),
           ),
@@ -304,21 +315,32 @@ class _EndPageState extends State<EndPage> {
             onPress: () => unawaited(_say(isTrue: false)),
           ),
         ],
-        JourneyCard(from: ride.from.name ?? texts.placeOnMap, to: placeText(texts, ride.to), moves: false),
+        // Whoever is asked sees with the question what they paid.
+        if (!asks) journey,
         PaperCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: LookSpace.tight,
             children: [
               NameAndValue(texts.rideNumber, ride.number, isLtr: true),
-              NameAndValue(texts.why, isTheirWish ? texts.youWantedOut : texts.carBroke),
-              NameAndValue(rule == null ? texts.drivenPrice : texts.price, amount(ride.bill.price)),
+              if (!asks) NameAndValue(texts.why, isTheirWish ? texts.youWantedOut : texts.carBroke),
+              if (rule != null && isTheirWish)
+                if (stop.agreedPrice case final agreed?) NameAndValue(texts.agreedPrice, amount(agreed)),
+              NameAndValue(
+                rule == null
+                    ? texts.drivenPrice
+                    : isTheirWish
+                    ? texts.priceAfterStop
+                    : texts.price,
+                amount(ride.bill.price),
+              ),
               ..._besidePrice(texts, ride.bill).map((line) => NameAndValue(line.$1, line.$2)),
               if (receipt != null) NameAndValue(texts.captainReceived, amount(receipt.received)),
             ],
           ),
         ),
-        if (rule != null && isTheirWish) Say(texts.ruleGetsOutThere(rule.city, rule.part)),
+        if (rule != null && isTheirWish) Say(rule.lines),
+        if (asks) journey,
         if (receipt != null && receipt.received != ride.cash) _otherAmount(texts),
         if (ride.discount case final its?) Say(leftWords(texts, its)),
       ],

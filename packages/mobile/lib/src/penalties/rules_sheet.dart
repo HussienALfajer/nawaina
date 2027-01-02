@@ -12,18 +12,25 @@ import '../theme.dart';
 import 'meter.dart' show waitingRule;
 
 /// What getting out before the destination costs between Azaz and Aleppo (D-098), and null for every other ride.
-({String city, String from, String part})? stopRuleOf(Texts texts, RideTerms? terms, RideWay way) {
+({String city, String part, String lines})? stopRuleOf(Texts texts, RideTerms? terms, RideWay way) {
   final percent = terms?.stopRestPercent;
   if (percent == null || way == RideWay.azaz) return null;
   final goes = way == RideWay.toAleppo;
+  final (from, city) = goes ? (texts.cityAzaz, texts.cityAleppo) : (texts.cityAleppo, texts.cityAzaz);
+  final part = switch (percent) {
+    0 => texts.partOnly,
+    50 => texts.partAndHalf,
+    _ => texts.partAndPercent('$percent'),
+  };
   return (
-    city: goes ? texts.cityAleppo : texts.cityAzaz,
-    from: goes ? texts.cityAzaz : texts.cityAleppo,
-    part: switch (percent) {
-      0 => texts.partOnly,
-      50 => texts.partAndHalf,
-      _ => texts.partAndPercent('$percent'),
-    },
+    city: city,
+    part: part,
+    // In the order of the journey, each on a line of its own.
+    lines: [
+      texts.ruleGetsOutEarly(from, amount(terms!.penalty)),
+      texts.ruleGetsOutRoad(part),
+      texts.ruleGetsOutIn(city),
+    ].join('\n'),
   );
 }
 
@@ -47,15 +54,7 @@ Future<void> showPriceRules(BuildContext context, RideTerms terms, {RideWay way 
         ),
         (texts.ruleNobody, texts.ruleNobodyWhat(texts.minutes(terms.freeMinutes), penalty)),
         (texts.ruleDestination, stop == null ? texts.ruleDestinationWhat : texts.ruleDestinationRoad),
-        if (stop != null)
-          (
-            texts.ruleGetsOut,
-            [
-              texts.ruleGetsOutThere(stop.city, stop.part),
-              texts.ruleGetsOutEarly(stop.from, penalty),
-              texts.ruleGetsOutBroken,
-            ].join(' '),
-          ),
+        if (stop != null) (texts.ruleGetsOut, '${stop.lines}\n${texts.ruleGetsOutBroken}'),
       ])
         MergeSemantics(
           child: Column(
@@ -66,7 +65,7 @@ Future<void> showPriceRules(BuildContext context, RideTerms terms, {RideWay way 
             ],
           ),
         ),
-      Say(texts.ruleNever),
+      Say(stop == null ? texts.ruleNever : texts.ruleNeverRoad),
       Button(text: texts.understood, onPress: () => Navigator.of(context).pop()),
     ],
   );

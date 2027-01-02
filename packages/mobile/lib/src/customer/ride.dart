@@ -211,11 +211,12 @@ class CustomerRide with WithBill {
 
   /// Why it ended before the destination, and whether the customer said that this is wrong.
   /// On the road to Aleppo we ask them (D-098).
-  ({String reason, bool isDisputed, bool isAsked})? get stop => switch (json['stop']) {
+  ({String reason, bool isDisputed, bool isAsked, int? agreedPrice})? get stop => switch (json['stop']) {
     {'reason': final String reason, 'isDisputed': final bool isDisputed} => (
       reason: reason,
       isDisputed: isDisputed,
       isAsked: (json['stop'] as Map)['isAsked'] == true,
+      agreedPrice: (json['stop'] as Map)['agreedPrice'] as int?,
     ),
     _ => null,
   };

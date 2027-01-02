@@ -607,7 +607,7 @@ test('AC-7 the part of the rest is a setting: less begins at once, more at midni
   const part = field(page, 'من باقي السعر عند النزول على طريق حلب');
   await expect(part).toHaveValue('50');
   await expect(
-    page.getByText('داخل حلب يدفع السعر كاملًا، وعلى الطريق المقطوع وهذا الجزء من الباقي'),
+    page.getByText('داخل حلب يدفع السعر كاملًا، وعلى الطريق سعر الطريق المقطوع وهذا الجزء من سعر الباقي'),
   ).toBeVisible();
   const now = async () =>
     (await nawaina.query<{ value: number }>(`select setting_at('aleppoStopRestPercent') as value`))[0]?.value;

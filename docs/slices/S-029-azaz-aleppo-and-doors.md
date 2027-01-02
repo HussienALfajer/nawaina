@@ -1,6 +1,6 @@
 # S-029: One published price to Aleppo and back, and the right door
 
-- **Status:** building
+- **Status:** merged
 - **Milestone:** M1.5
 - **Features:** F005, F080
 - **Rules:** RIDE-2, RIDE-3, RIDE-7, RIDE-12, RIDE-37, RIDE-43, RIDE-44, MON-3, MON-5, INV-2, INV-8, INV-9
@@ -20,8 +20,8 @@ Khaled reads one price to his brother's door in Aleppo and the same one for the 
 - [x] AC-4: Given a ride inside Aleppo, from Aleppo to a place outside Azaz, or no table, the app says what we do sell and the server refuses it. *(`price.test.ts`, `closed.test.ts`, `aleppo_customer_test.dart`)*
 - [x] AC-5: Given a pickup in Aleppo and no free captain within 6 km, the customer reads it with the price, nothing is sent, and an order from outside the page is refused. Given one with this type of car, the answer is yes, without who, where or how far. More than six questions in a minute are refused. *(`near.test.ts`, `aleppo_customer_test.dart`)*
 - [x] AC-6: Given an offer on this road, in either direction, the captain has 30 seconds, and the search ends after 180. A captain 6.1 km away gets none. *(`near.test.ts`, `aleppo_captain_test.dart`, `settings.test.ts`)*
-- [ ] AC-7: Given a customer who gets out of a ride of 900 before the destination (D-098): anywhere in Aleppo it costs 900, in the middle of the road 670, 10 km from the start 550, and in Azaz 200 or the driven part when that is more. A ride of 1,100 to the airport that ends at «كراجات حلب» costs 1,100. On the way back it is the same with the two cities exchanged. It is never above the price, and a broken car costs nothing. Without internet the captain's phone shows the same. The customer read the rule before ordering, and is asked whether they wanted it: without a yes the ride is marked for the team.
-- [ ] AC-8: Given a running ride to Aleppo, another door in Aleppo gets a price and waits for the yes of the customer; it never costs less than the agreed price (D-098). On the way back another door in Azaz costs the same. A destination of another kind is refused with words.
+- [x] AC-7: Given a customer who gets out of a ride of 900 before the destination (D-098): anywhere in Aleppo it costs 900, in the middle of the road 670, 10 km from the start 550, and in Azaz 200 or the driven part when that is more. A ride of 1,100 to the airport that ends at «كراجات حلب» costs 1,100. On the way back it is the same with the two cities exchanged. It is never above the price, and a broken car costs nothing. Without internet the captain's phone shows the same. The customer read the rule before ordering, and is asked whether they wanted it: without a yes the ride is marked for the team. *(`rides.test.ts`, `out-on-the-road.test.ts`, `aleppo_customer_test.dart`, `aleppo_captain_test.dart`, `aleppo.spec.ts`; on a real phone it waits for the walk of S-030)*
+- [x] AC-8: Given a running ride to Aleppo, another door in Aleppo gets a price and waits for the yes of the customer; it never costs less than the agreed price (D-098). On the way back another door in Azaz costs the same. A destination of another kind is refused with words. *(`rides.test.ts`, `aleppo_customer_test.dart`; the database refuses a lower price by itself)*
 - [x] AC-9: Given a late cancellation on this road, the penalty is 200, and every text says so. *(`rides.test.ts`: price, ride and debt say 200; the rules in `aleppo_customer_test.dart`. The sheet of cancelling and the last page show the amount of the server, which the tests of S-028 prove)*
 - [x] AC-10: Given a hospital with three doors, whoever chooses it is asked which one, as pickup too. Two doors cost the same. Arrival counts at the door, the directions lead there, and customer, captain, family page and receipt name it. *(`doors.test.ts`, both files of the apps, `family.spec.ts`)*
 - [x] AC-11: Given a place or door that the owner moves or hides, a ride that was ordered keeps the old one, the next quote uses the new one, and the log holds both. A door 501 m from its place and a ninth one are refused. *(`doors.test.ts`, `aleppo.spec.ts`, two people at one place included)*
@@ -32,7 +32,7 @@ Khaled reads one price to his brother's door in Aleppo and the same one for the 
 From the spec. Approved by the owner on 2027-01-01 (D-096).
 
 - `packages/mobile/acceptance/customer_test.dart`, a place outside the area: «نوصل داخل أعزاز وقراها.» becomes «نوصل داخل أعزاز وقراها، وبينها وبين حلب.»
-- `apps/server/acceptance/city/settings.test.ts`, AC-19: the three numbers for the road to Aleppo.
+- `apps/server/acceptance/city/settings.test.ts`, AC-19: the four numbers for the road to Aleppo.
 
 ## Out of scope
 
@@ -87,6 +87,23 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 ### Getting out early, decided after the reviews (D-098)
 
 The reviews had left open that a share of the price can be less than the price of a nearer point. The owner decided on 2027-01-02 what stands in AC-7 and AC-8 now, while the pull request was open, so it came into this slice and into migration 0023. Corrected with it, in a commit of their own: both tests of AC-7 and two of AC-8 in `rides.test.ts`, AC-7 in `aleppo_captain_test.dart`, and the list of numbers in `settings.test.ts`.
+
+The tests were corrected in `1d519ca`. Two reviews and the `critic` read this part once more. Repaired:
+
+- **Where Azaz ends.** The first version took the whole service area for the city, so 10 km from the start cost 200 and not 550, and the test had been moved to 16 km to fit. It asks for 550 after 10 km again. The border of the city decides now. The spec did not say what holds for a ride that begins in a village outside that border: there it is the edge of the service area, because such a car has left nothing yet. The owner has been told and can change it.
+- Going on without an answer is called «تخطّي السؤال» and not «تمام», and yes and no look alike. The page shows the agreed price beside the one after the stop, and all three cases of the rule. The price page has the rule beside «اسحب لتطلب», because the sentence in the card can lie below the edge.
+- A stop whose place the phone did not know well is marked `place_unsure`. When the routing server is away, the place of the car and not the nearest point of the road says in which city it is.
+- `isAsked` and `agreedPrice` may be missing in an answer.
+
+Left as it is, with the reason:
+
+- On the way back a farther door in Azaz costs the same, so the share of the way that was driven gets smaller, and a stop after such a change can cost some tens less (720 to 650 in the worst example). The spec divides by the road of the quote. [Backlog](../backlog.md).
+- The offline table of the phone goes by the nearest point of the road, 200 m apart, so at a border it can be one point off. What the phone showed is what is paid.
+- With a percentage far below 50, leaving the city could cost less than staying in it. The rule says so, and nobody has chosen such a number.
+- A setting that changes in the second between working a price out and saving it: the phone without internet would show the old percentage.
+- «متى يزيد السعر؟» keeps its name from S-028, although it also says when a ride costs less.
+
+The part `mobile` of the check ran into its limit of 20 minutes at GitHub twice, without a failed test. The limit is 30 now.
 
 ### Reviews
 

@@ -17997,14 +17997,19 @@
             "description": "The customer said «هذا غير صحيح»."
           },
           "isAsked": {
-            "type": "boolean",
-            "description": "Between Azaz and Aleppo: nobody has said yet whether it is true (D-098)."
+            "description": "Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).",
+            "type": "boolean"
+          },
+          "agreedPrice": {
+            "description": "What the ride would have cost to its destination, without waiting.",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
           "reason",
-          "isDisputed",
-          "isAsked"
+          "isDisputed"
         ]
       },
       "RideReceipt": {

@@ -33,6 +33,8 @@ type MadeOf =
       kind: 'aleppo';
       fromAleppo: boolean;
       areaId: string;
+      /** Where Azaz ends on this road, and null for a ride that begins in a village outside of it. */
+      cityBorderId: string | null;
       tableId: string;
       position: number;
       furtherMetres: number;
@@ -101,6 +103,8 @@ async function workOutTheRoad(
 ): Promise<Worked> {
   const fromAleppo = sides.from === 'aleppo';
   const { serviceAreaId, aleppoAreaId } = sides;
+  // Whoever starts in a village has left nothing yet: for them the service area is where they set out from.
+  const cityBorderId = fromAleppo || sides.startsInTheCity ? sides.cityBorderId : null;
   const table = await aleppoTableAt(city.db);
   if ((fromAleppo ? sides.to : sides.from) !== 'azaz' || !serviceAreaId || !aleppoAreaId || !table) {
     throw isOutside();
@@ -114,7 +118,8 @@ async function workOutTheRoad(
     ]);
   const whole = { metresInside: 0, metresOutside: route.metres, seconds: route.seconds };
   const madeOf: OnTheRoad = {
-    ...{ kind: 'aleppo', fromAleppo, areaId: aleppoAreaId, tableId: table.id, position, furtherMetres },
+    ...{ kind: 'aleppo', fromAleppo, areaId: aleppoAreaId, cityBorderId },
+    ...{ tableId: table.id, position, furtherMetres },
     out: { restPercent, atLeast: table.penalty },
   };
   const along = await alongTheRoad(city, { route, before: NOTHING, whole, price, madeOf, serviceAreaId });
@@ -127,7 +132,9 @@ async function workOutTheRoad(
 type OnTheRoad = Extract<MadeOf, { kind: 'aleppo' }>;
 const partOf = (side: Side | undefined, fromAleppo: boolean): RoadPart =>
   !side ? 'between' : (side === 'aleppo') === fromAleppo ? 'first' : 'other';
-const areasOf = ({ areaId }: OnTheRoad, serviceAreaId: string) => ({ serviceAreaId, aleppoAreaId: areaId });
+const areasOf = ({ areaId, cityBorderId }: OnTheRoad, serviceAreaId: string) => ({
+  ...{ azazAreaId: cityBorderId ?? serviceAreaId, aleppoAreaId: areaId },
+});
 
 async function alongTheRoad(
   city: City,
@@ -196,6 +203,7 @@ function madeOf(row: {
       ...{ kind: 'aleppo', fromAleppo: row.from_aleppo },
       out: { restPercent: Number(row.stop_rest_percent), atLeast: minimum },
       ...{ areaId: String(row.aleppo_area_id), tableId: String(row.table_id) },
+      cityBorderId: row.city_border_id as string | null,
       ...{ position: Number(row.point_position), furtherMetres: Number(row.further_metres) },
     };
   }
@@ -351,8 +359,13 @@ export async function priceOfAStop(city: City, rideId: string, from: Point, here
     return Math.min(locked, fare(madeOf.rates, await measured(city, way, madeOf.cityBorderId)));
   } catch (error) {
     // The routing server is away, or the place is far from every road. The same table that the phone has.
-    if (error instanceof ProblemError && error.code === 'no_route') return nearestPrice(along, here, locked);
-    throw error;
+    if (!(error instanceof ProblemError && error.code === 'no_route')) throw error;
+    if (madeOf.kind === 'azaz') return nearestPrice(along, here, locked);
+    // Where the car is, and not the nearest point of the road, says in which city it is.
+    const [side, ...sides] = await sidesBy(city, areasOf(madeOf, serviceAreaId), [here, ...along]);
+    if (partOf(side ?? null, madeOf.fromAleppo) === 'other') return locked;
+    const same = along.filter((_, index) => sides[index] === side);
+    return nearestPrice(same.length > 0 ? same : along, here, locked);
   }
 }
 
@@ -403,6 +416,7 @@ function columnsOf(made: MadeOf) {
   if (made.kind === 'aleppo') {
     return {
       ...{ kind: made.kind, from_aleppo: made.fromAleppo, aleppo_area_id: made.areaId },
+      city_border_id: made.cityBorderId,
       ...{ table_id: made.tableId, point_position: made.position, further_metres: made.furtherMetres },
       // The database writes the one of its table.
       minimum: made.out.atLeast,

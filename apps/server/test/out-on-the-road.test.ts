@@ -23,17 +23,20 @@ test('it is whole tens, never above the price, and never falls while the car dri
         for (let driven = 0; driven <= WHOLE + 2_000; driven += 700) {
           const costs = out(driven, at, { price, restPercent });
           expect(costs % 10_00).toBe(0);
-          expect(costs).toBeGreaterThanOrEqual(Math.max(before, Math.min(price, 200_00)));
+          expect(costs).toBeGreaterThanOrEqual(before);
+          if (at === 'first') expect(costs).toBeGreaterThanOrEqual(Math.min(price, 200_00));
           expect(costs).toBeLessThanOrEqual(price);
           before = costs;
         }
         expect(before).toBe(price);
       }
-      // Leaving the first city never makes it cheaper, and arriving neither.
-      expect(out(9_600, 'between', { price, restPercent })).toBeGreaterThanOrEqual(
-        out(9_600, 'first', { price, restPercent }),
-      );
     }
+  }
+});
+
+test('with half of the rest, leaving the first city never makes it cheaper', () => {
+  for (const driven of [0, 500, 2_700, 12_000, 40_000]) {
+    expect(out(driven, 'between')).toBeGreaterThanOrEqual(out(driven, 'first'));
   }
 });
 

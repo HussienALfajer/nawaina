@@ -147,7 +147,13 @@ const Stop = z
   .object({
     reason: z.enum(['customer_wants_out', 'car_broken']),
     isDisputed: z.boolean().describe('The customer said «هذا غير صحيح».'),
-    isAsked: z.boolean().describe('Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).'),
+    isAsked: z
+      .boolean()
+      .optional()
+      .describe('Between Azaz and Aleppo: nobody has said yet whether it is true (D-098).'),
+    agreedPrice: Money.optional().describe(
+      'What the ride would have cost to its destination, without waiting.',
+    ),
   })
   .meta({ id: 'RideStop' });
 /** What the customer can say of a captain, and a captain of a customer. The database has the same lists. */
@@ -610,6 +616,8 @@ const rideRows = (db: Kysely<DB>, side: Side) =>
         where m.ride_id = r.id and r.state in ('accepted', 'arrived', 'in_progress', 'completed'))`.as(
         'commission',
       ),
+      sql<string | null>`(select price - waiting from ride_prices
+        where ride_id = r.id and why <> 'stopped' order by id desc limit 1)`.as('agreed_price'),
       reportOf.as('report'),
       reportUntil.as('report_until'),
       ...([
@@ -661,6 +669,7 @@ function both(row: Row, side: Side) {
           reason: row.stop_reason as z.infer<typeof Stop>['reason'],
           isDisputed: row.is_stop_disputed,
           isAsked: row.marks.includes(UNCONFIRMED),
+          agreedPrice: Number(row.agreed_price),
         }
       : null,
     receipt:

@@ -3109,8 +3109,26 @@ abstract class Texts {
   /// No description provided for @didYouWantOut.
   ///
   /// In ar, this message translates to:
-  /// **'قال الكابتن إنك طلبت النزول هنا. هل هذا صحيح؟'**
+  /// **'قال الكابتن إنك طلبت النزول هنا. هل هذا صحيح؟ إن لم تطلبه، نراجع الرحلة ونتصل بك.'**
   String get didYouWantOut;
+
+  /// No description provided for @skipQuestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'تخطّي السؤال'**
+  String get skipQuestion;
+
+  /// No description provided for @agreedPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر المتفق عليه'**
+  String get agreedPrice;
+
+  /// No description provided for @priceAfterStop.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر بعد النزول'**
+  String get priceAfterStop;
 
   /// No description provided for @yesWantedOut.
   ///
@@ -9484,16 +9502,28 @@ abstract class Texts {
   /// **'إن نزلت قبل وجهتك: داخل {city} تدفع السعر كاملًا، وعلى الطريق {part}.'**
   String ruleGetsOutShort(String city, String part);
 
-  /// No description provided for @ruleGetsOutThere.
+  /// No description provided for @readRuleGetsOut.
   ///
   /// In ar, this message translates to:
-  /// **'داخل {city} تدفع السعر كاملًا، وعلى الطريق {part}.'**
-  String ruleGetsOutThere(String city, String part);
+  /// **'السعر إن نزلت قبل الوجهة'**
+  String get readRuleGetsOut;
+
+  /// No description provided for @ruleGetsOutRoad.
+  ///
+  /// In ar, this message translates to:
+  /// **'على الطريق: {part}.'**
+  String ruleGetsOutRoad(String part);
+
+  /// No description provided for @ruleGetsOutIn.
+  ///
+  /// In ar, this message translates to:
+  /// **'داخل {city}: السعر كاملًا.'**
+  String ruleGetsOutIn(String city);
 
   /// No description provided for @ruleGetsOutEarly.
   ///
   /// In ar, this message translates to:
-  /// **'قبل الخروج من {city}: {amount}، أو سعر الجزء المقطوع إن كان أكثر.'**
+  /// **'قبل الخروج من {city}: {amount}، أو سعر الطريق المقطوع إن كان أكثر.'**
   String ruleGetsOutEarly(String city, String amount);
 
   /// No description provided for @ruleGetsOutBroken.
@@ -9505,19 +9535,19 @@ abstract class Texts {
   /// No description provided for @partAndHalf.
   ///
   /// In ar, this message translates to:
-  /// **'سعر الجزء المقطوع ونصف الباقي'**
+  /// **'سعر الطريق المقطوع ونصف سعر الطريق الباقي'**
   String get partAndHalf;
 
   /// No description provided for @partAndPercent.
   ///
   /// In ar, this message translates to:
-  /// **'سعر الجزء المقطوع و{percent}% من الباقي'**
+  /// **'سعر الطريق المقطوع و{percent}% من سعر الطريق الباقي'**
   String partAndPercent(String percent);
 
   /// No description provided for @partOnly.
   ///
   /// In ar, this message translates to:
-  /// **'سعر الجزء المقطوع'**
+  /// **'سعر الطريق المقطوع'**
   String get partOnly;
 
   /// No description provided for @cityAzaz.
@@ -9547,13 +9577,13 @@ abstract class Texts {
   /// No description provided for @wantsOutRoad.
   ///
   /// In ar, this message translates to:
-  /// **'داخل {city} السعر كاملًا، وعلى الطريق {part}. ونسأل الزبون إن كان هذا صحيحًا'**
-  String wantsOutRoad(String city, String part);
+  /// **'نسأل الزبون إن كان هذا صحيحًا.'**
+  String get wantsOutRoad;
 
   /// No description provided for @gotOutOnTheRoad.
   ///
   /// In ar, this message translates to:
-  /// **'نزل الزبون قبل الوجهة. هذا السعر بحسب قاعدة طريق حلب.'**
+  /// **'نزل الزبون قبل الوجهة.'**
   String get gotOutOnTheRoad;
 
   /// No description provided for @ruleNever.
@@ -9561,6 +9591,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'الزحام والطريق لا يغيّران السعر أبدًا.'**
   String get ruleNever;
+
+  /// No description provided for @ruleNeverRoad.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يتغيّر السعر بسبب الزحام أو طريق أطول.'**
+  String get ruleNeverRoad;
 
   /// No description provided for @freeLeft.
   ///

@@ -655,7 +655,14 @@ async function stop(
     if (!along.some((point) => point.price === shown)) marks = withMark(ride, 'shown_price_unknown');
   }
   // The captain earns more by it than by the kilometres, so the customer is asked (D-098).
-  if (madeOf.kind === 'aleppo') marks = withMark({ ...ride, marks }, UNCONFIRMED);
+  if (madeOf.kind === 'aleppo') {
+    marks = withMark({ ...ride, marks }, UNCONFIRMED);
+    // At a border some metres change the price by much, so the team hears that the place was a guess.
+    const { nearMetres } = await numbersNow(trx, 'nearMetres');
+    if (!when.place || when.accuracy === null || when.accuracy > nearMetres) {
+      marks = withMark({ ...ride, marks }, 'place_unsure');
+    }
+  }
   const price = fare + waiting;
   await trx.insertInto('ride_prices').values({ ride_id: ride.id, why: 'stopped', price, waiting }).execute();
   await change(trx, ride.id, { stop_reason: reason, marks, arrival_seconds: null });

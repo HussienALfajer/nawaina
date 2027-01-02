@@ -96,13 +96,13 @@ void main() {
     expect(
       screen(tester),
       contains(
-        'داخل حلب السعر كاملًا، وعلى الطريق سعر الجزء المقطوع ونصف الباقي. ونسأل الزبون إن كان هذا صحيحًا',
+        'على الطريق: سعر الطريق المقطوع ونصف سعر الطريق الباقي. داخل حلب: السعر كاملًا. نسأل الزبون إن كان هذا صحيحًا.',
       ),
     );
     await press(tester, 'الزبون يريد النزول هنا');
     await wait(tester, 900);
     expect(screen(tester), contains('580'));
-    expect(screen(tester), contains('نزل الزبون قبل الوجهة. هذا السعر بحسب قاعدة طريق حلب.'));
+    expect(screen(tester), contains('نزل الزبون قبل الوجهة.'));
     expect(screen(tester), isNot(contains('900')));
   });
 

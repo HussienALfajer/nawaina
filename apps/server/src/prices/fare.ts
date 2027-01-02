@@ -36,9 +36,9 @@ export const furtherPrice = (furtherKm: number, furtherMetres: number): number =
 export type RoadPart = 'first' | 'between' | 'other';
 
 /**
- * RIDE-37 on the road to Aleppo (D-098). In the other city the whole price; before it the driven part, and on the road
- * between the two also so many percent of the rest, because the captain left for all of it. Never less than what not
- * coming costs and never above the price. In whole tens, rounded down once.
+ * RIDE-37 on the road to Aleppo (D-098). In the other city the whole price. On the road between the two
+ * the driven part and so many percent of the rest, because the captain left for all of it. Before the car has left the
+ * first city the driven part, and at least what not coming costs. Never above the price. In whole tens, rounded down once.
  */
 export function outOnTheRoad(
   price: number,
@@ -54,5 +54,5 @@ export function outOnTheRoad(
   const percent = at === 'between' ? restPercent : 0;
   const parts = BigInt(driven) * 100n + BigInt(whole - driven) * BigInt(percent);
   const share = Number((BigInt(price) * parts) / (BigInt(whole) * 100n * BigInt(BANKNOTE))) * BANKNOTE;
-  return Math.min(price, Math.max(atLeast, share));
+  return Math.min(price, at === 'first' ? Math.max(atLeast, share) : share);
 }

@@ -1142,6 +1142,9 @@ class TextsAr extends Texts {
   String get findExample => 'مشفى، سوق، جامع';
 
   @override
+  String get findExampleAleppo => 'مشفى، سوق، حلب';
+
+  @override
   String get homePlace => 'البيت';
 
   @override
@@ -1155,6 +1158,72 @@ class TextsAr extends Texts {
 
   @override
   String get cityPlaces => 'أماكن في المدينة';
+
+  @override
+  String get inAzaz => 'في أعزاز';
+
+  @override
+  String get kindAleppo => 'حلب';
+
+  @override
+  String get toAleppoWhole => 'إلى حلب، السعر للسيارة كلها';
+
+  @override
+  String farWholeCar(String far) {
+    return '$far، للسيارة كلها';
+  }
+
+  @override
+  String get houseInAleppo => 'باب بيت في حلب';
+
+  @override
+  String get houseInAleppoWhat => 'حدّده على الخريطة';
+
+  @override
+  String get fromAleppo => 'من حلب إلى أعزاز';
+
+  @override
+  String get fromAleppoWhat => 'نسأل أولًا عن كابتن قربك';
+
+  @override
+  String doorCount(String count) {
+    String _temp0 = intl.Intl.selectLogic(count, {
+      'd2': 'بابان',
+      'd3': 'ثلاثة أبواب',
+      'd4': 'أربعة أبواب',
+      'd5': 'خمسة أبواب',
+      'd6': 'ستة أبواب',
+      'd7': 'سبعة أبواب',
+      'other': 'ثمانية أبواب',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get whichDoor => 'أي باب؟';
+
+  @override
+  String whichDoorTo(String name) {
+    return '$name مكان كبير. يأخذك الكابتن إلى الباب الذي تختاره.';
+  }
+
+  @override
+  String whichDoorFrom(String name) {
+    return '$name مكان كبير. يلتقيك الكابتن عند الباب الذي تختاره.';
+  }
+
+  @override
+  String get mainDoorWhy => 'إن لم تكن متأكدًا، اختر هذا';
+
+  @override
+  String doorOf(String door, String place) {
+    return '$door، $place';
+  }
+
+  @override
+  String chooseDoorOf(String name) {
+    return 'اختر بابًا من $name';
+  }
 
   @override
   String get noLocation => 'الموقع مغلق، فلا نعرف مكانك.';
@@ -1375,6 +1444,39 @@ class TextsAr extends Texts {
   String get outsideArea => 'هذا المكان خارج منطقتنا الآن. نوصل داخل أعزاز وقراها.';
 
   @override
+  String get outsideBothAreas => 'هذا المكان خارج منطقتنا الآن. نوصل داخل أعزاز وقراها، وبينها وبين حلب.';
+
+  @override
+  String get otherKindOfRide => 'هذه رحلة ثانية. أنهِ هذه أولًا، ثم اطلبها.';
+
+  @override
+  String get askingNear => 'نسأل: هل يوجد كابتن قربك في حلب؟';
+
+  @override
+  String get nothingOrderedYet => 'لم نطلب شيئًا بعد.';
+
+  @override
+  String get priceWholeCar => 'السعر للسيارة كلها';
+
+  @override
+  String get nobodyNear => 'لا سيارة قربك في حلب الآن';
+
+  @override
+  String get nobodyNearWhat => 'كباتننا يعملون من أعزاز، ولا يوجد أحد منهم قربك. لم نرسل طلبك.';
+
+  @override
+  String get callToLook => 'اتصل بنا لنبحث لك';
+
+  @override
+  String get askNearAgain => 'اسأل مرة ثانية';
+
+  @override
+  String get askedTooOften => 'سألت مرات كثيرة. انتظر دقيقة، ثم اسأل من جديد.';
+
+  @override
+  String get askingNeedsNet => 'لا يوجد إنترنت، فلا نعرف هل يوجد كابتن قربك. نسأل وحدنا حين يعود.';
+
+  @override
   String get changeDestination => 'غيّر الوجهة';
 
   @override
@@ -1437,6 +1539,11 @@ class TextsAr extends Texts {
 
   @override
   String get answerSoon => 'نخبرك خلال دقيقة ونصف على الأكثر.';
+
+  @override
+  String answerWithin(String time) {
+    return 'نخبرك خلال $time على الأكثر.';
+  }
 
   @override
   String get orderOnItsWay => 'نرسل طلبك. نعيد المحاولة وحدنا.';
@@ -2211,6 +2318,12 @@ class TextsAr extends Texts {
   String get newOrder => 'طلب جديد';
 
   @override
+  String get orderToAleppo => 'طلب إلى حلب';
+
+  @override
+  String get orderFromAleppo => 'طلب من حلب';
+
+  @override
   String inCashShort(String currency) {
     return '$currency نقدًا';
   }
@@ -2282,8 +2395,8 @@ class TextsAr extends Texts {
   String get someoneFirstWhat => 'هذا لا يؤثر عليك. نعيدك إلى الانتظار تلقائيًا.';
 
   @override
-  String newOrderFor(String amount) {
-    return 'طلب جديد، $amount نقدًا';
+  String newOrderFor(String order, String amount) {
+    return '$order، $amount نقدًا';
   }
 
   @override
@@ -5583,6 +5696,19 @@ class TextsAr extends Texts {
   @override
   String dueForRide(String price) {
     return '$price للرحلة';
+  }
+
+  @override
+  String get dueWholeCar => 'للسيارة كلها';
+
+  @override
+  String dueWholeCarFurther(String price, String point, String further, String far) {
+    return 'للسيارة كلها: $price إلى $point، و$further لـ $far أبعد';
+  }
+
+  @override
+  String dueWholeCarFurtherBack(String price, String point, String further, String far) {
+    return 'للسيارة كلها: $price من $point، و$further لـ $far أبعد';
   }
 
   @override

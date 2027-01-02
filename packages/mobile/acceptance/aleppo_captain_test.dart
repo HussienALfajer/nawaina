@@ -1,12 +1,11 @@
 // S-029: the road to Aleppo and doors with names, on the phone of the captain.
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'aleppo_world.dart' show garage, emergency;
 import 'captain_test.dart' show typeCode;
 import 'captain_world.dart';
-import 'customer_world.dart' show Json, hospital, place, press, screen, says, shows, wait;
+import 'customer_world.dart' show says;
 import 'customer_world.dart' as customer show loadFont;
 import 'pictures.dart';
 

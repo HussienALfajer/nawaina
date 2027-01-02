@@ -15,6 +15,7 @@ import '../notice.dart';
 import '../rows.dart';
 import '../sheet.dart';
 import '../theme.dart';
+import 'doors.dart';
 import 'pieces.dart';
 import 'places.dart';
 import 'ride.dart';
@@ -64,6 +65,13 @@ class _DestinationState extends State<_Destination> {
   void _onChange() {
     if (widget.session.ride?.stage == RideStage.inProgress) return;
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) Navigator.of(context).pop();
+  }
+
+  Future<void> _choose(Place chosen) async {
+    final to = await withDoor(context, widget.session, chosen);
+    if (!mounted) return;
+    _onChange();
+    if (to != null && widget.session.ride?.stage == RideStage.inProgress) await _ask(to);
   }
 
   Future<void> _ask(Place to) async {
@@ -124,7 +132,12 @@ class _DestinationState extends State<_Destination> {
 
   List<Widget> _search(Texts texts, CustomerSession session) {
     final found = session.places
-        .find(_typed.text, from: session.ride?.captain?.position ?? session.here)
+        .find(
+          _typed.text,
+          from: session.ride?.captain?.position ?? session.here,
+          // The other side of the road is another ride (RIDE-43).
+          among: session.ride?.way == RideWay.toAleppo ? session.places.aleppo : null,
+        )
         // It goes there already.
         .where((place) => !(session.ride?.to.isAt(Place.landmark(place)) ?? false))
         .take(5);
@@ -145,7 +158,8 @@ class _DestinationState extends State<_Destination> {
               ListRow(
                 place: place.type,
                 title: place.name,
-                onPress: () => unawaited(_ask(Place.landmark(place))),
+                text: doorsOf(place).isEmpty ? null : doorWords(texts, place),
+                onPress: () => unawaited(_choose(Place.landmark(place))),
               ),
           ],
         ),
@@ -174,7 +188,8 @@ class _DestinationState extends State<_Destination> {
               NotReachable() => texts.noPrice,
               Refused(:final problem) => switch (problem.code) {
                 'captain_unreachable' => texts.captainUnreachable,
-                'outside_service_area' => texts.outsideArea,
+                'outside_service_area' => session.road == null ? texts.outsideArea : texts.outsideBothAreas,
+                'other_kind_of_ride' => texts.otherKindOfRide,
                 'no_route' => texts.noPrice,
                 _ => failureText(texts, failure),
               },

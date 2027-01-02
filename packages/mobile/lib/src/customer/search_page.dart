@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show Landmark, HomeAleppo;
 
+import '../amount.dart';
 import '../arrive.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
@@ -9,6 +11,7 @@ import '../press_motion.dart';
 import '../pressable.dart';
 import '../rows.dart';
 import '../theme.dart';
+import 'doors.dart';
 import 'home_page.dart';
 import 'map_scene.dart';
 import 'pieces.dart';
@@ -23,6 +26,8 @@ class SearchPage extends StatefulWidget {
     required this.from,
     required this.onFrom,
     required this.onPin,
+    required this.onPinInAleppo,
+    required this.onFromAleppo,
     required this.onGo,
     required this.onBack,
     super.key,
@@ -34,6 +39,10 @@ class SearchPage extends StatefulWidget {
   final Place? from;
   final VoidCallback onFrom;
   final VoidCallback onPin;
+
+  /// To the door of a house in Aleppo, and from there back to Azaz.
+  final VoidCallback onPinInAleppo;
+  final VoidCallback onFromAleppo;
   final ValueChanged<Place> onGo;
   final VoidCallback onBack;
 
@@ -46,6 +55,12 @@ class _SearchPageState extends State<SearchPage> {
   String? _kind;
 
   static const _most = 7;
+
+  /// Before anybody types, so that Aleppo is seen below them.
+  static const _first = 3;
+
+  /// The kind that is a city. Everything else is a kind of place in Azaz.
+  static const _aleppo = 'aleppo';
 
   @override
   void initState() {
@@ -70,19 +85,28 @@ class _SearchPageState extends State<SearchPage> {
     final texts = Texts.of(context);
     final session = widget.session;
     final near = widget.from?.spot ?? session.here;
-    final found = session.places.find(
-      _typed.text,
-      from: near,
-      types: _kind == null ? null : _typesOf(_kind!),
-    );
-    final isFirst = plainWord(_typed.text).isEmpty && _kind == null;
+    final hasTyped = plainWord(_typed.text).isNotEmpty;
+    final isFirst = !hasTyped && _kind == null;
+    // From Aleppo they go to Azaz, and not to somewhere else in Aleppo.
+    final road = session.isInAleppo(near) ? null : session.road;
+    final found = _kind == _aleppo
+        ? const <Landmark>[]
+        : session.places.find(
+            _typed.text,
+            from: near,
+            types: _kind == null ? null : _typesOf(_kind!),
+          );
+    final there = road == null || _kind != null && _kind != _aleppo
+        ? const <({Place place, String? text, String? price})>[]
+        : _inAleppo(texts, road, isWhole: !isFirst);
     final kinds = [
+      if (road != null) (_aleppo, texts.kindAleppo, LookIcons.coach),
       ('hospital', texts.kindHospitals, LookIcons.hospital),
       ('market', texts.kindMarkets, LookIcons.market),
       ('mosque', texts.kindMosques, LookIcons.mosque),
       ('landmark', texts.kindLandmarks, LookIcons.landmark),
       ('school', texts.kindSchools, LookIcons.school),
-    ].where((kind) => session.places.all.any((place) => _typesOf(kind.$1).contains(place.type))).toList();
+    ].where((kind) => kind.$1 == _aleppo || session.places.all.any((place) => _typesOf(kind.$1).contains(place.type))).toList();
     return Column(
       children: [
         PageTop(title: texts.whereToShort, onBack: widget.onBack),
@@ -132,7 +156,9 @@ class _SearchPageState extends State<SearchPage> {
                     liveRegion: true,
                     child: one(
                       SmallTitle(
-                        isFirst
+                        there.isNotEmpty
+                            ? texts.inAzaz
+                            : isFirst
                             ? (near == null ? texts.cityPlaces : texts.nearestToYou)
                             : texts.placesFound(found.length),
                       ),
@@ -142,22 +168,57 @@ class _SearchPageState extends State<SearchPage> {
                   one(
                     RowList(
                       children: [
-                        for (final place in found.take(_most))
+                        for (final place in found.take(isFirst && road != null ? _first : _most))
                           _Comes(
                             key: ValueKey(place.id),
                             child: ListRow(
                               place: place.type,
                               title: place.name,
-                              text: near == null
-                                  ? null
-                                  : farText(texts, metresBetween(near, Place.landmark(place).spot)),
+                              text: whatOf(texts, place, from: near),
                               onPress: () => widget.onGo(Place.landmark(place)),
                             ),
                           ),
                       ],
                     ),
                   ),
-                ] else if (session.places.all.isEmpty)
+                ],
+                if (there.isNotEmpty) ...[
+                  if (found.isNotEmpty) const SizedBox(height: 14),
+                  one(SmallTitle(texts.toAleppoWhole)),
+                  const SizedBox(height: LookSpace.tight),
+                  one(
+                    RowList(
+                      children: [
+                        for (final (:place, :text, :price) in there)
+                          _Comes(
+                            key: ValueKey(place.landmarkId),
+                            child: ListRow(
+                              place: place.type,
+                              title: place.name!,
+                              text: text,
+                              end: price,
+                              onPress: () => widget.onGo(place),
+                            ),
+                          ),
+                        LineRow(
+                          icon: LookIcons.home,
+                          title: texts.houseInAleppo,
+                          text: texts.houseInAleppoWhat,
+                          onPress: widget.onPinInAleppo,
+                        ),
+                        LineRow(
+                          icon: LookIcons.taxi,
+                          title: texts.fromAleppo,
+                          text: texts.fromAleppoWhat,
+                          onPress: widget.onFromAleppo,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (found.isNotEmpty || there.isNotEmpty)
+                  const SizedBox.shrink()
+                else if (session.places.all.isEmpty)
                   one(
                     session.isOffline
                         ? Nothing(
@@ -192,6 +253,37 @@ class _SearchPageState extends State<SearchPage> {
         ),
       ],
     );
+  }
+
+  /// The points of the table with what they cost, and, for somebody who looks for more, the other places there.
+  List<({Place place, String? text, String? price})> _inAleppo(
+    Texts texts,
+    HomeAleppo road, {
+    required bool isWhole,
+  }) {
+    final places = widget.session.places;
+    final found = places.find(_typed.text, among: places.aleppo);
+    final points = {for (final point in road.points) point.landmarkId: point};
+    final hasTyped = plainWord(_typed.text).isNotEmpty;
+    return [
+      for (final point in road.points)
+        // A phone that has the table and not yet the places knows at least their names.
+        if (!hasTyped ||
+            found.any((place) => place.id == point.landmarkId) ||
+            places.byId(point.landmarkId) == null && plainWord(point.name).contains(plainWord(_typed.text)))
+          (
+            place: placeOfPoint(widget.session, point),
+            text: [
+              if (places.byId(point.landmarkId) case final its? when doorsOf(its).isNotEmpty)
+                doorWords(texts, its),
+              shortFar(texts, point.metres),
+            ].join(texts.comma),
+            price: amount(point.taxi),
+          ),
+      if (isWhole)
+        for (final place in found.where((place) => !points.containsKey(place.id)).take(_most))
+          (place: Place.landmark(place), text: whatOf(texts, place), price: null),
+    ];
   }
 
   String _wordOf(List<(String, String, LookShape)> kinds) =>
@@ -236,6 +328,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _to(Texts texts) {
+    final session = widget.session;
     final colours = coloursOf(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 50),
@@ -263,7 +356,7 @@ class _SearchPageState extends State<SearchPage> {
                     isCollapsed: true,
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: LookSpace.close),
-                    hintText: texts.findExample,
+                    hintText: session.road == null ? texts.findExample : texts.findExampleAleppo,
                     hintStyle: LookType.text.copyWith(color: colours.soft),
                     hintMaxLines: 3,
                   ),

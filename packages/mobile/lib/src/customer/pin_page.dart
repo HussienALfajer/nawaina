@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:nawaina_api_client/nawaina_api_client.dart' show Landmark;
 
 import '../arrive.dart';
 import '../button.dart';
@@ -12,6 +13,7 @@ import '../rows.dart';
 import '../sign_in/about_page.dart' show keepWithin, writtenWords;
 import '../theme.dart';
 import 'city_map.dart';
+import 'doors.dart';
 import 'home_page.dart';
 import 'location.dart';
 import 'map_scene.dart';
@@ -31,6 +33,7 @@ class PinPage extends StatefulWidget {
     required this.onChosen,
     required this.onBack,
     this.start,
+    this.around,
     this.isBusy = false,
     this.failure,
     super.key,
@@ -41,6 +44,9 @@ class PinPage extends StatefulWidget {
 
   /// Where the pin stands first.
   final Spot? start;
+
+  /// Where the map begins when it is somewhere else than the customer, as in Aleppo. Nobody meant a point there yet.
+  final List<Spot>? around;
   final bool isBusy;
   final String? failure;
 
@@ -57,10 +63,10 @@ class _PinPageState extends State<PinPage> {
 
   /// As long as the server takes it.
   static const _most = 40;
-  late List<Spot> _view = viewAround(widget.session, widget.start);
+  late List<Spot> _view = widget.around ?? viewAround(widget.session, widget.start);
 
   /// The pin stands where the customer is now, or where they meant before.
-  late bool _isKnown = widget.start != null || _view.length == 1 && !widget.session.isPlaceOld;
+  late bool _isKnown = widget.start != null || widget.around == null && _view.length == 1 && !widget.session.isPlaceOld;
 
   /// Where the finger left the map.
   Spot? _moved;
@@ -86,7 +92,7 @@ class _PinPageState extends State<PinPage> {
     super.didUpdateWidget(old);
     // The phone knows only now where it is. Nobody's own choice is moved away.
     final here = widget.session.here;
-    if (_moved == null && widget.start == null && here != null) {
+    if (_moved == null && widget.start == null && widget.around == null && here != null) {
       if (_view.length != 1 || _view.single != here) {
         _view = [here];
         unawaited(widget.session.findStreet(here));
@@ -101,12 +107,32 @@ class _PinPageState extends State<PinPage> {
     super.dispose();
   }
 
+  /// A car drives there, so it is a door that counts. A place of their own stays the point that they showed.
+  bool get _isForRide => widget.what == PinFor.destination || widget.what == PinFor.meeting;
+
+  Future<void> _askForDoor(Landmark place) async {
+    final door = await askForDoor(
+      context,
+      widget.session,
+      place,
+      isMeeting: widget.what == PinFor.meeting,
+    );
+    if (door != null && mounted) widget.onChosen(door, '');
+  }
+
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final session = widget.session;
     final spot = _spot;
-    final place = spot == null ? null : session.nameOf(spot, texts.nearPlace);
+    final place = spot == null
+        ? null
+        : _isForRide
+        ? session.chosenAt(spot, texts.nearPlace)
+        : session.nameOf(spot, texts.nearPlace);
+    final hasDoors = spot == null || !_isForRide || place?.doorId != null
+        ? null
+        : session.places.withDoorsNear(spot);
     final here = session.here;
     final (title, button) = switch (widget.what) {
       PinFor.destination => (texts.movePin, texts.myDestination),
@@ -168,6 +194,16 @@ class _PinPageState extends State<PinPage> {
                     ),
                   ),
                 ),
+              ),
+            ),
+          if (hasDoors != null)
+            LineComes(
+              key: ValueKey(hasDoors.id),
+              child: LineRow(
+                icon: LookIcons.place,
+                isAlone: true,
+                title: texts.chooseDoorOf(hasDoors.name),
+                onPress: () => unawaited(_askForDoor(hasDoors)),
               ),
             ),
           if (widget.what == PinFor.other)

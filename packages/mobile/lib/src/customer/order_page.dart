@@ -14,7 +14,6 @@ import '../field.dart';
 import '../generated/look.dart';
 import '../l10n/texts.dart';
 import '../notice.dart';
-import '../penalties/bill.dart';
 import '../penalties/rules_sheet.dart';
 import '../press_motion.dart';
 import '../pressable.dart';
@@ -227,7 +226,7 @@ class _OrderPageState extends State<OrderPage> {
     final OrderPage(:session, :draft) = widget;
     final offer = _offers[draft.type];
     // Beside the price stands something else that is paid with it.
-    final due = offer != null && offer.bill.penalties > 0;
+    final due = offer != null && (offer.bill.penalties > 0 || offer.road != null);
     final paused = session.kept.home?.ordersPaused;
     final failed = _failure;
     final (problem, missing) = _problem(texts, failed);
@@ -322,7 +321,7 @@ class _OrderPageState extends State<OrderPage> {
               ),
             ),
           if (due)
-            LineComes(key: const ValueKey('due'), child: _Due(offer.bill))
+            LineComes(key: const ValueKey('due'), child: _Due(offer, isBack: session.isInAleppo(draft.from.spot)))
           else if (offer?.discount case final its? when its.used > 0)
             LineComes(
               child: DiscountCard(
@@ -386,9 +385,9 @@ class _OrderPageState extends State<OrderPage> {
       // The end that is outside is the one to change.
       Refused(:final problem)
           when problem.code == 'outside_service_area' && !widget.session.isInArea(widget.draft.from.spot) =>
-        (notice(NoticeKind.warning, texts.outsideArea, texts.changeStart, widget.onFrom), texts.changeStart),
+        (notice(NoticeKind.warning, _outside(texts), texts.changeStart, widget.onFrom), texts.changeStart),
       Refused(:final problem) when problem.code == 'outside_service_area' => (
-        notice(NoticeKind.warning, texts.outsideArea, texts.changeDestination, widget.onTo),
+        notice(NoticeKind.warning, _outside(texts), texts.changeDestination, widget.onTo),
         texts.chooseNearer,
       ),
       Refused(:final problem) when problem.code == 'orders_paused' => (
@@ -402,6 +401,9 @@ class _OrderPageState extends State<OrderPage> {
     };
   }
 
+  /// With what we do sell.
+  String _outside(Texts texts) => widget.session.road == null ? texts.outsideArea : texts.outsideBothAreas;
+
   Future<void> _note() async {
     final note = await showSheet<String>(
       context,
@@ -414,13 +416,29 @@ class _OrderPageState extends State<OrderPage> {
 
 /// What is paid in the car, and what it is for, before anybody orders (MON-21).
 class _Due extends StatelessWidget {
-  const _Due(this.bill);
-  final Bill bill;
+  const _Due(this.offer, {required this.isBack});
+  final HeldPrice offer;
+
+  /// From Aleppo.
+  final bool isBack;
+
+  /// Between Azaz and Aleppo it is the published price, and how much of it is for a door behind the point.
+  String _price(Texts texts) => switch (offer.road) {
+    null => texts.dueForRide(digits(offer.bill.price)),
+    (furtherPrice: 0, furtherMetres: _, point: _, pointPrice: _) => texts.dueWholeCar,
+    final road => (isBack ? texts.dueWholeCarFurtherBack : texts.dueWholeCarFurther)(
+      digits(road.pointPrice),
+      road.point,
+      digits(road.furtherPrice),
+      shortFar(texts, road.furtherMetres),
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
     final texts = Texts.of(context);
     final colours = coloursOf(context);
+    final bill = offer.bill;
     return MergeSemantics(
       child: PaperCard(
         child: Column(
@@ -443,8 +461,8 @@ class _Due extends StatelessWidget {
             ),
             Text(
               [
-                texts.dueForRide(digits(bill.price)),
-                texts.duePenalty(digits(bill.penalties), max(1, bill.count)),
+                _price(texts),
+                if (bill.penalties > 0) texts.duePenalty(digits(bill.penalties), max(1, bill.count)),
                 if (bill.discount > 0) texts.dueDiscount(digits(bill.discount)),
               ].join(),
               style: LookType.small.copyWith(color: colours.soft),

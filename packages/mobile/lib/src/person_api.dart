@@ -35,7 +35,7 @@ abstract class PersonApi {
   Future<Answer<Home>> home() => api.home();
 
   /// The list, or null when it is still the one with this [mark].
-  Future<Answer<({List<Landmark> places, String? mark})?>> landmarks(String? mark) => ask(
+  Future<Answer<({List<Landmark> places, List<Landmark> aleppo, String? mark})?>> landmarks(String? mark) => ask(
     (givenUp) async {
       // Not with the generated client, which knows no answer without a list.
       final request = http.AbortableRequest('GET', Uri.parse('$apiUrl/v1/landmarks'), abortTrigger: givenUp);
@@ -47,9 +47,9 @@ abstract class PersonApi {
       final (status, newMark, bytes) = result;
       if (status == 304) return const Got(null);
       final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-      return status == 200
-          ? Got((places: Landmarks.fromJson(json).landmarks, mark: newMark))
-          : Refused(Problem.fromJson(json));
+      if (status != 200) return Refused(Problem.fromJson(json));
+      final Landmarks(:landmarks, :aleppo) = Landmarks.fromJson(json);
+      return Got((places: landmarks, aleppo: aleppo ?? const [], mark: newMark));
     },
   );
 

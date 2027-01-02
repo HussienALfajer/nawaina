@@ -1,5 +1,4 @@
 // S-029: one published price to Aleppo and back, and the right door, on the phone of the customer.
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,8 +124,8 @@ void main() {
       world.isCut = true;
       await open(tester, world: world, again: true);
       await search(tester);
-      expect(screen(tester), contains('كراجات حلب'));
       expect(screen(tester), contains('نبحث في الأماكن المحفوظة على هاتفك.'));
+      await reach(tester, 'كراجات حلب');
       await press(tester, 'كراجات حلب');
       expect(screen(tester), contains('لم نحسب السعر.'));
       expect(shows('اسحب لتطلب'), findsNothing);
@@ -273,10 +272,12 @@ void main() {
       final Customer(:world) = await open(tester, world: roadWorld());
       await search(tester);
       await press(tester, hospitalName);
+      // The first page asked what the places of before cost. Nothing more is asked than that.
+      final asked = world.to('POST quotes').length;
       await tester.tapAt(const Offset(180, 40));
       await wait(tester, 800);
       expect(shows('أي باب؟'), findsNothing);
-      expect(world.to('POST quotes'), isEmpty);
+      expect(world.to('POST quotes'), hasLength(asked));
       expect(screen(tester), contains('إلى أين؟'));
     });
 
@@ -314,6 +315,8 @@ void main() {
       await press(tester, 'اختر بابًا من $hospitalName');
       expect(screen(tester), contains('يلتقيك الكابتن عند الباب الذي تختاره.'));
       await press(tester, 'باب العيادات');
+      await tester.enterText(find.byType(EditableText).last, 'سوق');
+      await wait(tester, 700);
       await press(tester, 'سوق الخضار');
       expect((askedOf(world)['from'] as Map)['doorId'], clinics['id']);
       expect(screen(tester), contains('باب العيادات، $hospitalName'));
@@ -395,6 +398,9 @@ void main() {
       await wait(tester, 900);
       await search(tester);
       await picture(tester, 'search');
+      await reach(tester, 'كراجات حلب');
+      await picture(tester, 'search further down');
+      await reach(tester, 'باب بيت في حلب');
       await press(tester, 'باب بيت في حلب');
       await map.moveTo(tester, brother.longitude, brother.latitude);
       await press(tester, 'هنا وجهتي');
@@ -403,11 +409,13 @@ void main() {
       await wait(tester, 900);
       await tester.tap(find.bySemanticsLabel('رجوع').last);
       await wait(tester, 900);
+      await reach(tester, 'من حلب إلى أعزاز');
       await press(tester, 'من حلب إلى أعزاز');
       await map.moveTo(tester, brother.longitude, brother.latitude);
       await picture(tester, 'meeting in Aleppo');
       await press(tester, 'يلتقيني هنا');
       world.slow['POST quotes/ID/captain-near'] = const Duration(seconds: 3);
+      await reach(tester, 'سوق الخضار');
       await press(tester, 'سوق الخضار');
       await picture(tester, 'asking');
       await wait(tester, 3200);

@@ -13,6 +13,25 @@ enum CarType {
   static CarType of(Object? name) => name == 'private' ? private : taxi;
 }
 
+/// The two ends of the one road that we sell beside the rides inside Azaz.
+enum CitySide { azaz, aleppo }
+
+enum RideWay {
+  azaz,
+  toAleppo,
+  fromAleppo;
+
+  /// Of a server from before the road, or a way that this app does not know, it is a ride inside Azaz.
+  static RideWay of(Object? word) => switch (word) {
+    'to_aleppo' => toAleppo,
+    'from_aleppo' => fromAleppo,
+    _ => azaz,
+  };
+}
+
+/// What a price between Azaz and Aleppo is made of. Amounts in minor units.
+typedef RoadPrice = ({String point, int pointPrice, int furtherMetres, int furtherPrice});
+
 enum RideStage {
   searching('searching'),
   accepted('accepted'),
@@ -58,6 +77,7 @@ class HeldPrice {
     this.minutes,
     this.line,
     this.endsAt,
+    this.road,
   );
 
   factory HeldPrice.of(Quote quote) => HeldPrice._(
@@ -72,6 +92,16 @@ class HeldPrice {
     quote.minutes,
     _line(quote.toJson()['line']),
     quote.endsAt,
+    switch (quote.toJson()['aleppo']) {
+      {
+        'point': final String point,
+        'pointPrice': final int pointPrice,
+        'furtherMetres': final int furtherMetres,
+        'furtherPrice': final int furtherPrice,
+      } =>
+        (point: point, pointPrice: pointPrice, furtherMetres: furtherMetres, furtherPrice: furtherPrice),
+      _ => null,
+    },
   );
 
   final String id;
@@ -99,6 +129,9 @@ class HeldPrice {
 
   /// By the clock of the server.
   final DateTime endsAt;
+
+  /// Null for a ride inside Azaz.
+  final RoadPrice? road;
 }
 
 typedef RideCaptain = ({
@@ -133,6 +166,7 @@ class CustomerRide with WithBill {
   CarType get type => CarType.of(json['vehicleType']);
   Place get from => Place.fromJson(json['from'] as Map<String, dynamic>);
   Place get to => Place.fromJson(json['to'] as Map<String, dynamic>);
+  RideWay get way => RideWay.of(json['way']);
   String? get note => json['note'] as String?;
   int get price => json['price'] as int;
   RideDiscount? get discount => discountIn(json['discount']);
@@ -143,6 +177,12 @@ class CustomerRide with WithBill {
   DateTime get now => DateTime.parse(json['now'] as String);
   DateTime? get searchEndsAt => switch (json['searchEndsAt']) {
     final String moment => DateTime.parse(moment),
+    _ => null,
+  };
+
+  /// How long captains are looked for, from the last time that it began.
+  Duration? get searchLasts => switch ((cameTo(RideStage.searching), searchEndsAt)) {
+    (final from?, final to?) => to.difference(from),
     _ => null,
   };
   String? get endedBy => json['endedBy'] as String?;

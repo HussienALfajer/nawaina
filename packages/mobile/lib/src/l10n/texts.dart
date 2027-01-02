@@ -2020,6 +2020,12 @@ abstract class Texts {
   /// **'مشفى، سوق، جامع'**
   String get findExample;
 
+  /// No description provided for @findExampleAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشفى، سوق، حلب'**
+  String get findExampleAleppo;
+
   /// No description provided for @homePlace.
   ///
   /// In ar, this message translates to:
@@ -2049,6 +2055,96 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'أماكن في المدينة'**
   String get cityPlaces;
+
+  /// No description provided for @inAzaz.
+  ///
+  /// In ar, this message translates to:
+  /// **'في أعزاز'**
+  String get inAzaz;
+
+  /// No description provided for @kindAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'حلب'**
+  String get kindAleppo;
+
+  /// No description provided for @toAleppoWhole.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلى حلب، السعر للسيارة كلها'**
+  String get toAleppoWhole;
+
+  /// No description provided for @farWholeCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'{far}، للسيارة كلها'**
+  String farWholeCar(String far);
+
+  /// No description provided for @houseInAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'باب بيت في حلب'**
+  String get houseInAleppo;
+
+  /// No description provided for @houseInAleppoWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'حدّده على الخريطة'**
+  String get houseInAleppoWhat;
+
+  /// No description provided for @fromAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'من حلب إلى أعزاز'**
+  String get fromAleppo;
+
+  /// No description provided for @fromAleppoWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسأل أولًا عن كابتن قربك'**
+  String get fromAleppoWhat;
+
+  /// No description provided for @doorCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'{count, select, d2{بابان} d3{ثلاثة أبواب} d4{أربعة أبواب} d5{خمسة أبواب} d6{ستة أبواب} d7{سبعة أبواب} other{ثمانية أبواب}}'**
+  String doorCount(String count);
+
+  /// No description provided for @whichDoor.
+  ///
+  /// In ar, this message translates to:
+  /// **'أي باب؟'**
+  String get whichDoor;
+
+  /// No description provided for @whichDoorTo.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} مكان كبير. يأخذك الكابتن إلى الباب الذي تختاره.'**
+  String whichDoorTo(String name);
+
+  /// No description provided for @whichDoorFrom.
+  ///
+  /// In ar, this message translates to:
+  /// **'{name} مكان كبير. يلتقيك الكابتن عند الباب الذي تختاره.'**
+  String whichDoorFrom(String name);
+
+  /// No description provided for @mainDoorWhy.
+  ///
+  /// In ar, this message translates to:
+  /// **'إن لم تكن متأكدًا، اختر هذا'**
+  String get mainDoorWhy;
+
+  /// No description provided for @doorOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'{door}، {place}'**
+  String doorOf(String door, String place);
+
+  /// No description provided for @chooseDoorOf.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر بابًا من {name}'**
+  String chooseDoorOf(String name);
 
   /// No description provided for @noLocation.
   ///
@@ -2410,6 +2506,72 @@ abstract class Texts {
   /// **'هذا المكان خارج منطقتنا الآن. نوصل داخل أعزاز وقراها.'**
   String get outsideArea;
 
+  /// No description provided for @outsideBothAreas.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا المكان خارج منطقتنا الآن. نوصل داخل أعزاز وقراها، وبينها وبين حلب.'**
+  String get outsideBothAreas;
+
+  /// No description provided for @otherKindOfRide.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذه رحلة ثانية. أنهِ هذه أولًا، ثم اطلبها.'**
+  String get otherKindOfRide;
+
+  /// No description provided for @askingNear.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسأل: هل يوجد كابتن قربك في حلب؟'**
+  String get askingNear;
+
+  /// No description provided for @nothingOrderedYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم نطلب شيئًا بعد.'**
+  String get nothingOrderedYet;
+
+  /// No description provided for @priceWholeCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'السعر للسيارة كلها'**
+  String get priceWholeCar;
+
+  /// No description provided for @nobodyNear.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا سيارة قربك في حلب الآن'**
+  String get nobodyNear;
+
+  /// No description provided for @nobodyNearWhat.
+  ///
+  /// In ar, this message translates to:
+  /// **'كباتننا يعملون من أعزاز، ولا يوجد أحد منهم قربك. لم نرسل طلبك.'**
+  String get nobodyNearWhat;
+
+  /// No description provided for @callToLook.
+  ///
+  /// In ar, this message translates to:
+  /// **'اتصل بنا لنبحث لك'**
+  String get callToLook;
+
+  /// No description provided for @askNearAgain.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسأل مرة ثانية'**
+  String get askNearAgain;
+
+  /// No description provided for @askedTooOften.
+  ///
+  /// In ar, this message translates to:
+  /// **'سألت مرات كثيرة. انتظر دقيقة، ثم اسأل من جديد.'**
+  String get askedTooOften;
+
+  /// No description provided for @askingNeedsNet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد إنترنت، فلا نعرف هل يوجد كابتن قربك. نسأل وحدنا حين يعود.'**
+  String get askingNeedsNet;
+
   /// No description provided for @changeDestination.
   ///
   /// In ar, this message translates to:
@@ -2481,6 +2643,12 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'نخبرك خلال دقيقة ونصف على الأكثر.'**
   String get answerSoon;
+
+  /// No description provided for @answerWithin.
+  ///
+  /// In ar, this message translates to:
+  /// **'نخبرك خلال {time} على الأكثر.'**
+  String answerWithin(String time);
 
   /// No description provided for @orderOnItsWay.
   ///
@@ -3862,6 +4030,18 @@ abstract class Texts {
   /// **'طلب جديد'**
   String get newOrder;
 
+  /// No description provided for @orderToAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب إلى حلب'**
+  String get orderToAleppo;
+
+  /// No description provided for @orderFromAleppo.
+  ///
+  /// In ar, this message translates to:
+  /// **'طلب من حلب'**
+  String get orderFromAleppo;
+
   /// No description provided for @inCashShort.
   ///
   /// In ar, this message translates to:
@@ -3943,8 +4123,8 @@ abstract class Texts {
   /// No description provided for @newOrderFor.
   ///
   /// In ar, this message translates to:
-  /// **'طلب جديد، {amount} نقدًا'**
-  String newOrderFor(String amount);
+  /// **'{order}، {amount} نقدًا'**
+  String newOrderFor(String order, String amount);
 
   /// No description provided for @orderFrom.
   ///
@@ -9141,6 +9321,24 @@ abstract class Texts {
   /// In ar, this message translates to:
   /// **'{price} للرحلة'**
   String dueForRide(String price);
+
+  /// No description provided for @dueWholeCar.
+  ///
+  /// In ar, this message translates to:
+  /// **'للسيارة كلها'**
+  String get dueWholeCar;
+
+  /// No description provided for @dueWholeCarFurther.
+  ///
+  /// In ar, this message translates to:
+  /// **'للسيارة كلها: {price} إلى {point}، و{further} لـ {far} أبعد'**
+  String dueWholeCarFurther(String price, String point, String further, String far);
+
+  /// No description provided for @dueWholeCarFurtherBack.
+  ///
+  /// In ar, this message translates to:
+  /// **'للسيارة كلها: {price} من {point}، و{further} لـ {far} أبعد'**
+  String dueWholeCarFurtherBack(String price, String point, String further, String far);
 
   /// No description provided for @duePenalty.
   ///

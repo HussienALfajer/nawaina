@@ -1,5 +1,6 @@
 // S-029: the road between Azaz and Aleppo, and places with doors, in the invented Nawaina of the phones. The places are
 // real ones, the prices are invented.
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'customer_world.dart';
@@ -100,5 +101,15 @@ World roadWorld({bool hasBeen = false, bool isSold = true}) {
 /// The last price that was asked for a yellow taxi.
 Json askedOf(World world) =>
     world.to('POST quotes').map(world.bodyOf).lastWhere((quote) => quote['vehicleType'] == 'taxi');
+
+/// Scrolls the list of the search until it stands there, as a thumb does.
+Future<void> reach(WidgetTester tester, String words) async {
+  await tester.scrollUntilVisible(
+    shows(words),
+    120,
+    scrollable: find.byWidgetPredicate((one) => one is Scrollable && one.axisDirection == AxisDirection.down).last,
+  );
+  await wait(tester, 600);
+}
 
 Future<void> search(WidgetTester tester) => press(tester, 'ابحث عن مكان أو معلم');

@@ -108,15 +108,12 @@ String plainWord(String text) => text
     .trim()
     .toLowerCase();
 
+/// Those of a place that the customer chooses from. One door is no choice.
+List<LandmarkDoor> doorsOf(Landmark place) => (place.doors?.length ?? 0) > 1 ? place.doors! : const [];
+
 /// The approved places of the city, as this phone has them. The search never leaves the phone.
 class PlaceList {
-  PlaceList(this.all)
-    : _words = [
-        for (final place in all)
-          [
-            for (final name in [place.name, ...place.nicknames]) ..._spellings(plainWord(name)),
-          ],
-      ];
+  PlaceList(this.all, [this.aleppo = const []]);
 
   /// A hospital has two names in Syria, and the map has now one, now the other: whoever writes either finds it.
   static const _hospitals = ('\u0645\u0633\u062a\u0634\u0641\u064a', '\u0645\u0634\u0641\u064a');
@@ -126,48 +123,102 @@ class PlaceList {
     if (name.contains(_hospitals.$2)) name.replaceAll(_hospitals.$2, _hospitals.$1),
   ];
 
+  /// Those of Azaz and its villages.
   final List<Landmark> all;
-  final List<List<String>> _words;
+
+  /// Those inside «حدود حلب». Between two of them nobody is driven, so they are never mixed with the others in a list.
+  final List<Landmark> aleppo;
+
+  late final _everywhere = [...all, ...aleppo];
+  late final _words = {
+    for (final place in _everywhere)
+      place: [
+        for (final name in [place.name, ...place.nicknames]) ..._spellings(plainWord(name)),
+      ],
+  };
 
   /// Whoever stands this close is there.
   static const _at = 30.0;
   static const _near = 300.0;
 
-  /// The nearest one, and whether it is the place itself or only near it.
-  ({Landmark place, bool isThere})? near(Spot spot) {
-    Landmark? nearest;
+  static Spot _spotOf(LandmarkDoor door) =>
+      (longitude: door.longitude.toDouble(), latitude: door.latitude.toDouble());
+
+  /// The nearest one, whether it is the place itself or only near it, and the door that somebody stands at.
+  ({Landmark place, LandmarkDoor? door, bool isThere})? near(Spot spot) {
+    ({Landmark place, LandmarkDoor? door})? nearest;
     var best = double.infinity;
-    for (final place in all) {
+    for (final place in _everywhere) {
       final away = metresBetween(spot, Place.landmark(place).spot);
-      if (away < best) (best, nearest) = (away, place);
+      if (away < best) (best, nearest) = (away, (place: place, door: null));
+      // A door counts for those who stand at it. Everywhere else the place has the name.
+      for (final door in place.doors ?? const <LandmarkDoor>[]) {
+        final toDoor = metresBetween(spot, _spotOf(door));
+        if (toDoor <= _at && toDoor < best) (best, nearest) = (toDoor, (place: place, door: door));
+      }
     }
-    return nearest == null || best > _near ? null : (place: nearest, isThere: best <= _at);
+    return nearest == null || best > _near
+        ? null
+        : (place: nearest.place, door: nearest.door, isThere: best <= _at);
   }
+
+  /// The place of our list, and the door, that a ride of before went to. It says only a point and a name.
+  ({Landmark place, LandmarkDoor? door})? knownAt(Spot spot) {
+    for (final place in _everywhere) {
+      for (final door in place.doors ?? const <LandmarkDoor>[]) {
+        if (metresBetween(spot, _spotOf(door)) < 1) return (place: place, door: door);
+      }
+      if (metresBetween(spot, Place.landmark(place).spot) < 1) return (place: place, door: null);
+    }
+    return null;
+  }
+
+  /// The same place with its ID, so that it costs what it cost before (RIDE-43, RIDE-44).
+  Place known(Place place) {
+    if (place.landmarkId != null) return place;
+    final known = knownAt(place.spot);
+    return known == null
+        ? place
+        : Place(
+            place.spot,
+            place.name,
+            type: known.place.type,
+            landmarkId: known.place.id,
+            doorId: known.door?.id,
+          );
+  }
+
+  /// A place with several doors so near that somebody who puts the pin there may mean one of them.
+  Landmark? withDoorsNear(Spot spot) => find('', from: spot, among: _everywhere)
+      .where((place) => doorsOf(place).isNotEmpty && metresBetween(spot, Place.landmark(place).spot) <= _near)
+      .firstOrNull;
+
+  Landmark? byId(String? id) => _everywhere.where((place) => place.id == id).firstOrNull;
 
   /// The nearest one within so many metres, for somebody who has to say where they are.
   Landmark? nearest(Spot spot, {required double within}) {
-    final first = find('', from: spot).firstOrNull;
+    final first = find('', from: spot, among: _everywhere).firstOrNull;
     return first == null || metresBetween(spot, Place.landmark(first).spot) > within ? null : first;
   }
 
   /// The names around a point, for a map.
-  List<NamedSpot> namesNear(Spot spot) => [
-    for (final place in find('', from: spot).take(16))
+  List<NamedSpot> namesNear(Spot? spot, {int count = 16}) => [
+    for (final place in find('', from: spot, among: _everywhere).take(count))
       (spot: Place.landmark(place).spot, name: place.name, type: place.type),
   ];
 
   /// Those with every word of [text] in a name or a nickname. The ones that begin with it come first, then the
-  /// nearest.
-  List<Landmark> find(String text, {Spot? from, Set<String>? types}) {
+  /// nearest. Those of Azaz, unless [among] says others.
+  List<Landmark> find(String text, {Spot? from, Set<String>? types, List<Landmark>? among}) {
     final typed = plainWord(text);
     final words = typed.split(' ').where((word) => word.isNotEmpty).toList();
     final found = <({Landmark place, bool begins, double away})>[
-      for (final (index, place) in all.indexed)
+      for (final place in among ?? all)
         if (types == null || types.contains(place.type))
-          if (words.every((word) => _words[index].any((name) => name.contains(word))))
+          if (words.every((word) => _words[place]!.any((name) => name.contains(word))))
             (
               place: place,
-              begins: typed.isNotEmpty && _words[index].any((name) => name.startsWith(typed)),
+              begins: typed.isNotEmpty && _words[place]!.any((name) => name.startsWith(typed)),
               away: from == null ? 0 : metresBetween(from, Place.landmark(place).spot),
             ),
     ];

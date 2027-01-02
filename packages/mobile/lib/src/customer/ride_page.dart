@@ -182,7 +182,14 @@ class SearchingPage extends StatelessWidget {
                     : isLate
                     ? texts.askingFurther
                     : texts.askingNearest(session.kept.home?.captainsPerRound ?? 3),
-                more: ride == null ? null : texts.answerSoon,
+                more: switch (ride?.searchLasts) {
+                  _ when ride == null => null,
+                  // To Aleppo everybody has longer to decide.
+                  final its? when its > const Duration(seconds: 100) => texts.answerWithin(
+                    texts.minutes((its.inSeconds / 60).ceil()),
+                  ),
+                  _ => texts.answerSoon,
+                },
               ),
             ),
           if (ride?.wasWithdrawn ?? false)

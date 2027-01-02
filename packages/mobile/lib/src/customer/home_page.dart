@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nawaina_api_client/nawaina_api_client.dart' show HomeOrdersPaused, Landmark, SavedPlace;
+import 'package:nawaina_api_client/nawaina_api_client.dart' 
+    show HomeOrdersPaused, Landmark, PublishedPrice, SavedPlace;
 
 import '../amount.dart';
 import '../api.dart' show Got;
@@ -16,6 +17,7 @@ import '../safety/help.dart';
 import '../syrian_time.dart';
 import '../theme.dart';
 import 'city_map.dart';
+import 'doors.dart';
 import 'location.dart';
 import 'map_scene.dart';
 import 'pieces.dart';
@@ -117,14 +119,31 @@ class _HomePageState extends State<HomePage> {
   static const _asksAgainAfter = Duration(minutes: 1);
 
   /// Where the customer went before, the last one first, and when.
-  static List<({Place place, DateTime at})> _before(CustomerSession session) {
-    final places = <({Place place, DateTime at})>[];
+  static List<({Place place, DateTime at, Landmark? doors})> _before(CustomerSession session) {
+    final places = <({Place place, DateTime at, Landmark? doors})>[];
+    final isInAleppo = session.isInAleppo(session.pickup);
     for (final ride in session.rides) {
       if (ride.state.toJson() != 'completed') continue;
-      final to = Place.fromJson(ride.to.toJson());
+      final went = Place.fromJson(ride.to.toJson());
+      final known = session.places.knownAt(went.spot)?.place;
+      final doors = known == null || doorsOf(known).isEmpty ? null : known;
+      // Another time it may be another door.
+      final to = doors == null ? went : Place.landmark(doors);
+      // Nobody is driven from one place in Aleppo to another.
+      if (isInAleppo && session.isInAleppo(to.spot)) continue;
       if (to.name == null || places.any((one) => one.place.name == to.name || one.place.isAt(to))) continue;
       final type = session.places.near(to.spot);
-      places.add((place: Place(to.spot, to.name, type: type?.place.type ?? 'unknown'), at: ride.createdAt));
+      places.add((
+        place: Place(
+          to.spot,
+          to.name,
+          type: type?.place.type ?? 'unknown',
+          landmarkId: to.landmarkId,
+          doorId: to.doorId,
+        ),
+        at: ride.createdAt,
+        doors: doors,
+      ));
       if (places.length == 3) break;
     }
     return places;
@@ -173,6 +192,12 @@ class _HomePageState extends State<HomePage> {
       final offer = session.offerFor(session.nameOf(from, texts.nearPlace), to, CarType.taxi);
       return offer == null ? null : amount(offer.price);
     }
+
+    final road = session.road;
+    // The first point of the table, so that everybody sees that we drive there, and for how much.
+    final point = road == null || session.isInAleppo(session.pickup)
+        ? null
+        : road.points.where((point) => !rows.any((row) => row.name == point.name)).firstOrNull;
 
     final view = here == null
         ? [for (final place in session.places.all.take(8)) Place.landmark(place).spot]
@@ -290,7 +315,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           if (nearest.isNotEmpty) one(SmallTitle(here == null ? texts.cityPlaces : texts.nearestToYou)),
-          if (rows.isNotEmpty)
+          if (rows.isNotEmpty || point != null)
             one(
               RowList(
                 children: [
@@ -299,12 +324,21 @@ class _HomePageState extends State<HomePage> {
                       place: place.type,
                       title: place.name!,
                       text: index < before.length
-                          ? texts.wentThere(syrianDay(texts, before[index].at, session.now))
-                          : here == null
-                          ? null
-                          : farText(texts, metresBetween(here, place.spot)),
+                          ? [
+                              if (before[index].doors case final doors?) doorWords(texts, doors),
+                              texts.wentThere(syrianDay(texts, before[index].at, session.now)),
+                            ].join(texts.comma)
+                          : whatOf(texts, nearest[index - before.length], from: here),
                       end: price(place),
                       onPress: () => widget.onGo(place),
+                    ),
+                  if (point != null)
+                    ListRow(
+                      place: session.places.byId(point.landmarkId)?.type ?? 'unknown',
+                      title: point.name,
+                      text: texts.farWholeCar(shortFar(texts, point.metres)),
+                      end: amount(point.taxi),
+                      onPress: () => widget.onGo(placeOfPoint(session, point)),
                     ),
                 ],
               ),
@@ -317,8 +351,23 @@ class _HomePageState extends State<HomePage> {
   static List<NamedSpot> _names(CustomerSession session, Spot? here) => namesAround(session, here, 24);
 }
 
+/// Below the name of a place: how many doors it has, and how far away it is.
+String? whatOf(Texts texts, Landmark place, {Spot? from}) {
+  final words = [
+    if (doorsOf(place).isNotEmpty) doorWords(texts, place),
+    if (from != null) farText(texts, metresBetween(from, Place.landmark(place).spot)),
+  ];
+  return words.isEmpty ? null : words.join(texts.comma);
+}
+
+/// A point of the table, as somewhere to go.
+Place placeOfPoint(CustomerSession session, PublishedPrice point) => Place(
+  (longitude: point.longitude.toDouble(), latitude: point.latitude.toDouble()),
+  point.name,
+  type: session.places.byId(point.landmarkId)?.type ?? 'unknown',
+  landmarkId: point.landmarkId,
+);
+
 /// The nearest names, as many as a phone can draw without waiting.
-List<NamedSpot> namesAround(CustomerSession session, Spot? middle, int count) => [
-  for (final place in session.places.find('', from: middle).take(count))
-    (spot: Place.landmark(place).spot, name: place.name, type: place.type),
-];
+List<NamedSpot> namesAround(CustomerSession session, Spot? middle, int count) =>
+    session.places.namesNear(middle, count: count);

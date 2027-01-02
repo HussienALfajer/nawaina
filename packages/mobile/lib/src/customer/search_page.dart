@@ -52,6 +52,10 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   final _typed = TextEditingController();
+
+  /// Of the page and not of the field: a long list builds the field anew when it comes back, and then `autofocus` would
+  /// open the keyboard once more, also while the page already leaves.
+  final _field = FocusNode();
   String? _kind;
 
   static const _most = 7;
@@ -66,11 +70,15 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _typed.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _field.requestFocus();
+    });
   }
 
   @override
   void dispose() {
     _typed.dispose();
+    _field.dispose();
     super.dispose();
   }
 
@@ -348,7 +356,7 @@ class _SearchPageState extends State<SearchPage> {
                 label: texts.whereToShort,
                 child: TextField(
                   controller: _typed,
-                  autofocus: true,
+                  focusNode: _field,
                   textInputAction: TextInputAction.search,
                   style: LookType.text.copyWith(color: colours.ink),
                   cursorColor: colours.ink,

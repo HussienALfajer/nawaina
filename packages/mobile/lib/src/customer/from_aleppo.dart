@@ -142,7 +142,13 @@ class _AskNearPageState extends State<AskNearPage> {
                 },
               ),
             ),
-          one(JourneyCard(from: startText(texts, from, here: widget.session.here), to: placeText(texts, to))),
+          Travels(
+            name: 'find',
+            child: JourneyCard(
+              from: startText(texts, from, here: widget.session.here),
+              to: placeText(texts, to),
+            ),
+          ),
           if (offer != null)
             LineComes(child: NameAndValue(texts.priceWholeCar, amount(offer.price), isLarge: true)),
         ],

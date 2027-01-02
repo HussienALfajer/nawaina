@@ -55,7 +55,8 @@ class _TurningState extends State<Turning> with SingleTickerProviderStateMixin {
     _before = {
       for (final MapEntry(key: name, value: key) in _travellers.entries)
         if (key.currentContext?.findRenderObject() case final RenderBox box when box.hasSize)
-          name: box.localToGlobal(Offset.zero) & box.size,
+          // One that a long list keeps alive while it is scrolled away stands nowhere, and travels from nowhere.
+          if (box.localToGlobal(Offset.zero) case final at when at.isFinite) name: at & box.size,
     };
     _travellers.clear();
     _old = (at: before.at, child: before.child, round: _round - 1);

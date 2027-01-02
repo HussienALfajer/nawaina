@@ -76,6 +76,21 @@ void main() {
       expect(shows('سوق الخضار'), findsNothing);
     });
 
+    testWidgets('AC-1 whoever scrolls to Aleppo and back is not given the keyboard again', (tester) async {
+      await open(tester, world: roadWorld(), textSize: 2);
+      await search(tester);
+      expect(tester.testTextInput.isVisible, isTrue);
+      await reach(tester, 'من حلب إلى أعزاز');
+      expect(find.byType(EditableText), findsNothing);
+      expect(tester.testTextInput.isVisible, isFalse);
+      for (var i = 0; i < 9; i++) {
+        await tester.dragFrom(const Offset(180, 300), const Offset(0, 300));
+        await wait(tester, 400);
+      }
+      expect(find.byType(EditableText), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('AC-4 without a table there is no word about Aleppo', (tester) async {
       final Customer(:world) = await open(tester, world: roadWorld(isSold: false));
       expect(screen(tester), isNot(contains('حلب')));

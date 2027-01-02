@@ -19,6 +19,7 @@ import {
   type Two,
 } from '@nawaina/test-environment/penalties';
 import {
+  clearStreets,
   good,
   HERE,
   letTimePass,
@@ -48,11 +49,14 @@ const test = base.extend<{ two: Two }, { environment: TestEnvironment }>({
     },
     { scope: 'worker', timeout: 120_000 },
   ],
-  two: async ({ nawaina }, use) =>
-    use({
+  two: async ({ nawaina }, use) => {
+    // An order that the test before left open would ring at this captain first.
+    await clearStreets(nawaina);
+    await use({
       captain: await newCaptain(nawaina, { name: 'أحمد العلي' }),
       customer: await newCustomer(nawaina, 'خالد'),
-    }),
+    });
+  },
 });
 test.beforeEach(async ({ page }) => page.setViewportSize(PC));
 

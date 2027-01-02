@@ -134,14 +134,14 @@ export class CustomerRides {
    * RIDE-43: whether a captain with this type of car is near in Aleppo. Yes or no and nothing else, and only so many
    * times a minute and a day, because otherwise somebody would find the captains by asking from many places.
    */
-  async isCaptainNear(customerId: string, quoteId: string): Promise<boolean> {
+  async isCaptainNear(customerId: string, quoteId: string, isOrder = false): Promise<boolean> {
     const quote = await readQuote(this.#database, quoteId, customerId);
     if (wayKindOf(quote.kind, quote.from_aleppo) !== 'from_aleppo') {
       throw refused('Only on the way from Aleppo somebody has to be near');
     }
     if (!quote.is_open) throw quoteExpired();
     const { rows } = await sql<{ waits_until: Date | null }>`
-      select count_a_near_question(${customerId}) as waits_until`.execute(this.#database);
+      select count_a_near_question(${customerId}, ${isOrder}) as waits_until`.execute(this.#database);
     const waitsUntil = rows[0]?.waits_until;
     if (waitsUntil) {
       throw new ProblemError(429, 'too_many_tries', 'Too many questions', {
@@ -161,7 +161,7 @@ export class CustomerRides {
     const quote = await readQuote(this.#database, quoteId, customerId);
     if (!quote.from_aleppo || !quote.is_open) return undefined;
     try {
-      if (await this.isCaptainNear(customerId, quoteId)) return undefined;
+      if (await this.isCaptainNear(customerId, quoteId, true)) return undefined;
       return new ProblemError(409, 'no_captain_near', 'No captain is near in Aleppo');
     } catch (error) {
       if (error instanceof ProblemError) return error;

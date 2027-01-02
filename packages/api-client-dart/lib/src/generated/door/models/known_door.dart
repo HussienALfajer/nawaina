@@ -3,17 +3,17 @@
 class KnownDoor {
   const KnownDoor({
     required this.id,
-    required this.longitude,
-    required this.latitude,
-    required this.isHidden,
+    this.longitude,
+    this.latitude,
+    this.isHidden,
     this.additionalProperties = const {},
   });
 
   factory KnownDoor.fromJson(Map<String, Object?> json) => KnownDoor(
     id: json["id"] as String,
-    longitude: json["longitude"] as num,
-    latitude: json["latitude"] as num,
-    isHidden: json["isHidden"] as bool,
+    longitude: json.containsKey("longitude") ? json["longitude"] as num : null,
+    latitude: json.containsKey("latitude") ? json["latitude"] as num : null,
+    isHidden: json.containsKey("isHidden") ? json["isHidden"] as bool : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -22,11 +22,11 @@ class KnownDoor {
 
   final String id;
 
-  final num longitude;
+  final num? longitude;
 
-  final num latitude;
+  final num? latitude;
 
-  final bool isHidden;
+  final bool? isHidden;
 
   static const _knownKeys = <String>{"id", "longitude", "latitude", "isHidden"};
 
@@ -36,8 +36,8 @@ class KnownDoor {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "id": this.id,
-    "longitude": this.longitude,
-    "latitude": this.latitude,
-    "isHidden": this.isHidden,
+    if (this.longitude != null) "longitude": this.longitude,
+    if (this.latitude != null) "latitude": this.latitude,
+    if (this.isHidden != null) "isHidden": this.isHidden,
   };
 }

@@ -242,6 +242,7 @@ void main() {
       await wait(tester, 800);
       expect(screen(tester), contains('سألت مرات كثيرة. انتظر دقيقة'));
       expect(screen(tester), isNot(contains('غير متوقع')));
+      expect(shows('اتصل بنا لنبحث لك'), findsOneWidget);
       expect(world.ride, isNull);
     });
 
@@ -280,6 +281,8 @@ void main() {
       await pull(tester);
       await wait(tester, 800);
       expect(screen(tester), contains(nobody));
+      expect(screen(tester), contains('السعر للسيارة كلها'));
+      expect(screen(tester), contains('900 ل.س'));
       expect(world.ride, isNull);
     });
 

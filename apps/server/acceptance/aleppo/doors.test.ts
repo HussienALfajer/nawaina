@@ -204,6 +204,29 @@ test('AC-11 whoever changes only a door does not take back where a colleague has
   );
 });
 
+test('AC-11 two people at one door: whoever moves it does not show it again, and whoever hides it does not move it', async () => {
+  const { nawaina, owner } = world;
+  const { id, ...made } = await hospital();
+  const door = doorOf({ id, ...made }, 'باب الإسعاف');
+  const colleague = await openAccount(nawaina, 'owner', 'هدى المجرّبة');
+  const half = async (staff: typeof owner, what: Json) => {
+    const body = { doors: [{ id: door.id, ...what }] };
+    const answer = await send(nawaina, 'PUT', `admin/places/${id}/doors`, { cookie: staff.cookie, body });
+    expect(answer.status).toBe(200);
+    return doorOf((await answer.json()) as PlaceWithDoors, 'باب الإسعاف');
+  };
+  const { longitude, latitude } = north(EMERGENCY, 60);
+  await half(colleague, { isHidden: true });
+  expect(await half(owner, { longitude, latitude })).toMatchObject({ isHidden: true });
+  const shown = await half(colleague, { isHidden: false });
+  expect(shown.isHidden).toBe(false);
+  expect(shown.latitude).toBeCloseTo(latitude, 6);
+  const broken = { doors: [{ id: door.id, longitude }] };
+  expect(
+    (await send(nawaina, 'PUT', `admin/places/${id}/doors`, { cookie: owner.cookie, body: broken })).status,
+  ).toBe(400);
+});
+
 test('AC-11 the log holds the old and the new value of every change', async () => {
   const { nawaina, owner } = world;
   const made = await hospital();

@@ -351,6 +351,47 @@ test('AC-11 two people at one place: what the other one moved stays, and a door 
   expect(added?.y).toBeGreaterThan(HOSPITAL.latitude);
 });
 
+test('AC-11 two people at one door: it is moved here and stays hidden as the other one left it, and what was taken back stays away', async ({
+  page,
+  nawaina,
+  inside,
+  owner,
+}) => {
+  await page.setViewportSize(PC);
+  const id = await hospital(nawaina, owner);
+  const [main, emergency] = (await doorIds(nawaina, id)) as [string, string];
+  await inside('owner', `/places/${id}`);
+  await mapIsReady(page);
+  // Hidden and shown again: that is no change.
+  await button(page, 'أخفِ المدخل الرئيسي').click();
+  await button(page, 'أظهر المدخل الرئيسي').click();
+  await expect(page.getByText('تغييرات لم تُحفظ')).toHaveCount(0);
+
+  const other = await openAccount(nawaina, 'owner', 'هدى المجرّبة');
+  await savedDoors(nawaina, other, id, {
+    doors: [
+      { id: main, ...at(37.0503, 36.5836), isHidden: true },
+      { id: emergency, ...at(37.0512, 36.5843), isHidden: true },
+    ],
+  });
+  await button(page, 'انقل باب الإسعاف').click();
+  await pressMap(page, 40, 30);
+  await button(page, 'احفظ').click();
+  await expect(page.getByText('حُفظت. تصل إلى هواتف الزبائن حين تتصل بالإنترنت.')).toBeVisible();
+  await expect(page.getByText('تغييرات لم تُحفظ')).toHaveCount(0);
+  const doors = await doorsOf(nawaina, id);
+  expect(doors.map(({ is_hidden }) => is_hidden)).toEqual([true, true]);
+  expect(doors.find(({ name }) => name === 'باب الإسعاف')?.x).not.toBeCloseTo(37.0512, 6);
+
+  // Two spaces in a name are one, and the door is saved with it.
+  await page.getByLabel('باب جديد', { exact: true }).fill('باب  الصيدلية');
+  await button(page, 'أضفه ثم ضعه على الخريطة').click();
+  await pressMap(page, -30, 20);
+  await button(page, 'احفظ').click();
+  await expect(page.getByText('تغييرات لم تُحفظ')).toHaveCount(0);
+  expect((await doorsOf(nawaina, id)).map(({ name }) => name)).toContain('باب الصيدلية');
+});
+
 test('AC-11 the answer to a new door is lost and the door is moved again: it is saved once, where it stands now', async ({
   page,
   nawaina,
@@ -397,6 +438,14 @@ test('AC-3 a point that was moved on the map can be announced again, and a point
   const { garage, university } = await openAleppo(nawaina, owner);
   await savedDoors(nawaina, owner, garage.id, { place: HOUSE_FURTHER, doors: [] });
   await inside('owner', PRICES);
+  await expect(button(page, REVIEW)).toBeVisible();
+  // Nothing was typed, so there is nothing to take back. The bar stays while another example is worked out.
+  await expect(button(page, 'تراجع')).toHaveCount(0);
+  await page.route('**/v1/admin/prices/aleppo/preview', (route) => route.abort());
+  await button(page, 'بيت أقرب 4 كم').click();
+  await expect(button(page, REVIEW)).toBeVisible();
+  await page.unroute('**/v1/admin/prices/aleppo/preview');
+  await button(page, 'بيت أبعد 3 كم').click();
   await button(page, REVIEW).click();
   await expect(sheet(page)).toContainText('كراجات حلب');
   await expect(sheet(page)).toContainText('نُقل على الخريطة');

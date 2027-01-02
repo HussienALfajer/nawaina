@@ -18,7 +18,12 @@ import { CityPlace } from './place.ts';
 const Where = { ...CityPlace.shape, isHidden: z.boolean() };
 const DoorAnswer = z
   .union([
-    z.object({ id: z.uuid(), ...Where }).meta({ id: 'KnownDoor' }),
+    z
+      .object({ id: z.uuid(), ...z.object(Where).partial().shape })
+      .refine(({ longitude, latitude }) => (longitude === undefined) === (latitude === undefined), {
+        error: 'A point has both numbers',
+      })
+      .meta({ id: 'KnownDoor' }),
     z
       .object({
         name: Name.pipe(z.string().max(30)).describe('What people call it: «باب الإسعاف».'),
@@ -30,7 +35,7 @@ const DoorAnswer = z
 const PlaceAndDoors = z.object({ place: CityPlace.optional(), doors: z.array(DoorAnswer).max(40) }).meta({
   id: 'PlaceAndDoors',
   description:
-    'The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it.',
+    'The first door that is not hidden is the main entrance. What is left out stays as it is, the place and half of a door too: somebody else may have changed it.',
 });
 type PlaceAndDoors = z.infer<typeof PlaceAndDoors>;
 
@@ -89,20 +94,20 @@ export class DoorController {
         ...{ longitude: door.longitude, latitude: door.latitude },
       });
       // Hidden ones first, so that a new door may take the name of an old one.
-      for (const door of [...doors].sort((one, other) => Number(other.isHidden) - Number(one.isHidden))) {
-        const values = {
-          place: sql<string>`${pointIn(door)}::geography`,
-          is_hidden: door.isHidden,
-        };
+      for (const door of [...doors].sort(
+        (one, other) => Number(other.isHidden ?? false) - Number(one.isHidden ?? false),
+      )) {
         if (!('id' in door)) continue;
         const old = before.doors.find((one) => one.id === door.id);
         if (!old) throw new ProblemError(404, 'not_found', 'There is no such door');
-        if (isSame(old, door) && old.isHidden === door.isHidden) continue;
-        this.#mustBeFree(before.doors, doors, { ...old, ...door });
+        const now = { ...old, ...door };
+        if (isSame(old, now) && old.isHidden === now.isHidden) continue;
+        this.#mustBeFree(before.doors, doors, now);
+        const values = { place: sql<string>`${pointIn(now)}::geography`, is_hidden: now.isHidden };
         await trx.updateTable('landmark_doors').set(values).where('id', '=', door.id).execute();
         await writeLog(trx, {
           action: 'door_changed',
-          ...{ old: isLogged(old), new: isLogged({ ...old, ...door }), ...by },
+          ...{ old: isLogged(old), new: isLogged(now), ...by },
         });
       }
       for (const door of doors) {

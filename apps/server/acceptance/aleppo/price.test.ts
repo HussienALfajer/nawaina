@@ -67,6 +67,22 @@ test('AC-1 a door 3 km further costs 990 and says both parts; one before the poi
   });
 });
 
+test('AC-1 a new map that measures the road to a point anew makes no door dearer', async () => {
+  const before = await priceOf(world.nawaina, khaled, { to: HOUSE_FURTHER });
+  // As if the map of the day of the table had known a way that is 2 km shorter.
+  const measured = (by: number) =>
+    world.nawaina.query(`
+      alter table aleppo_points disable trigger user;
+      update aleppo_points set metres = metres + ${by};
+      alter table aleppo_points enable trigger user`);
+  await measured(-2_000);
+  try {
+    expect((await priceOf(world.nawaina, khaled, { to: HOUSE_FURTHER })).price).toBe(before.price);
+  } finally {
+    await measured(2_000);
+  }
+});
+
 test('AC-2 between two points the nearest one by road counts', async () => {
   const { garage, university, airport } = world.aleppo;
   const roads = await Promise.all(

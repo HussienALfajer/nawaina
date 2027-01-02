@@ -1031,7 +1031,7 @@ export type ApprovedAleppoTable = {
 };
 
 /**
- * The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it.
+ * The first door that is not hidden is the main entrance. What is left out stays as it is, the place and half of a door too: somebody else may have changed it.
  */
 export type PlaceAndDoors = {
     place?: CityPlace;
@@ -1042,9 +1042,9 @@ export type DoorAnswer = KnownDoor | NewDoor;
 
 export type KnownDoor = {
     id: string;
-    longitude: number;
-    latitude: number;
-    isHidden: boolean;
+    longitude?: number;
+    latitude?: number;
+    isHidden?: boolean;
 };
 
 export type NewDoor = {

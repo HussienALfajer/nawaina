@@ -323,8 +323,8 @@ class _CustomerShellState extends State<CustomerShell> with WidgetsBindingObserv
         final sent = _session.takeRefusal();
         if (!_hasWay) _draft = _draftOf(_session.refused!);
         if (sent != null) {
-          final OrderDraft(:from, :to, :type) = _draft!;
-          _nobodyNear(_session.offerFor(from, to, type)?.price);
+          // The price that was agreed to. The offer itself went with the order.
+          _nobodyNear(_session.refused!.price);
         }
       } else if (!_hasOrder) {
         // The page of the price was left when nobody answered. Now it has to say why.

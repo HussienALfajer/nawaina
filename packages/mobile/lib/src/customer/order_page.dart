@@ -25,6 +25,7 @@ import 'cars.dart';
 import 'city_map.dart';
 import 'map_scene.dart';
 import 'pieces.dart';
+import 'phone.dart';
 import 'places.dart';
 import 'ride.dart';
 import 'rolling.dart';
@@ -86,6 +87,9 @@ class _OrderPageState extends State<OrderPage> {
 
   /// Something about the price or the last order that the customer has to read.
   String? _said;
+
+  /// The sentence under which somebody can call us instead.
+  String? _calls;
   Timer? _renews;
   int _round = 0;
   bool _wasOffline = false;
@@ -195,7 +199,7 @@ class _OrderPageState extends State<OrderPage> {
           _failure = Refused(problem);
         });
       case 'too_many_tries':
-        setState(() => _said = askedTooOften(texts, problem, widget.session.now));
+        setState(() => _calls = _said = askedTooOften(texts, problem, widget.session.now));
       case 'account_suspended':
         setState(() => _said = texts.cannotOrderSuspended);
       case 'penalties_open':
@@ -251,7 +255,7 @@ class _OrderPageState extends State<OrderPage> {
                     46,
                   )
                 : EdgeInsets.fromLTRB(44, 60 + MediaQuery.paddingOf(context).top, 44, 60),
-            mayLie: true,
+            mayLie: session.isInAleppo(from.spot) || session.isInAleppo(to.spot),
             start: from.spot,
             end: to.spot,
             route: line,
@@ -335,6 +339,15 @@ class _OrderPageState extends State<OrderPage> {
               key: ValueKey(said),
               child: Notice(kind: NoticeKind.warning, text: said),
             ),
+          if (_said != null && _said == _calls)
+            if (session.teamPhone case final phone?)
+              LineComes(
+                child: Button(
+                  text: texts.callToLook,
+                  kind: ButtonKind.call,
+                  onPress: () => unawaited(dial(phone)),
+                ),
+              ),
           if (problem != null)
             LineComes(child: problem)
           else if (_offers.isEmpty)

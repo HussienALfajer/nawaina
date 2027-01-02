@@ -43,9 +43,6 @@ class DoorAnswer {
 bool _matches1(Object? value) => (_matches2(value));
 bool _matches2(Object? value) =>
     (value is! Map<String, Object?> || value.containsKey("id")) &&
-    (value is! Map<String, Object?> || value.containsKey("longitude")) &&
-    (value is! Map<String, Object?> || value.containsKey("latitude")) &&
-    (value is! Map<String, Object?> || value.containsKey("isHidden")) &&
     (value is! Map<String, Object?> ||
         !value.containsKey("id") ||
         _matches3(value["id"])) &&

@@ -88,7 +88,7 @@ From the spec. Approved by the owner on 2027-01-01 (D-096).
 
 Four read the change: `critic`, `spec-reviewer`, and a code review each for server with database and for apps with panel. The security review was part of the one for the server. Nobody found a way to a wrong price or past the check of the database. Repaired, each with a test where one can see it:
 
-- Whoever saved a door put the place back where it was on their page. The page sends only what this person changed, and `place` may be left out.
+- Whoever saved a door put the place back where it was on their page. The page sends only what this person changed, of a door too, and the rest may be left out.
 - An answer that came while the page of the question left broke the app. The test fails without the repair.
 - The price page named a door that the owner had hidden meanwhile, while the order went to the main entrance. It names what the price is for, and says so.
 - The list of places was not asked for again after a start without internet; an order after too many questions read like an unknown error; «لا سيارة قربك» did not say that only one type was asked for.
@@ -96,7 +96,10 @@ Four read the change: `critic`, `spec-reviewer`, and a code review each for serv
 - A door whose answer was lost and that was moved then could not be saved; a door could not be moved with the keyboard.
 - With the largest text «اسحب لتطلب» stood alone. The amount stands above it now, on every road.
 
+A second look at the repairs alone found eight smaller ones. Seven are repaired: a door that a colleague had hidden was shown again by moving it; a name with two inner spaces could not be finished; a change that was taken back could return; after the last question of the day the order was refused too, although a captain was near (an order has six more); «تراجع» stood beside a point that was only moved; «لا سيارة قربك» after an order had no price; rides inside Azaz were turned on their side.
+
 Left as it is, with the reason:
 
+- A service area that starts at midnight gives the places inside it back to Azaz at once, also where «حدود حلب» still covers them until then. It rights itself at midnight. The other order would leave them out of Azaz for good.
 - «إن لم تكن متأكدًا، اختر هذا» goes with the first door that is not hidden: that is the rule, and the panel says which door it is.
 - A place or a door more than 200 m from every road is saved without a warning: [backlog](../backlog.md).

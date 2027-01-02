@@ -9,7 +9,7 @@ import {
 } from '@nawaina/api-client';
 import { Button, CURRENCY, digits, Icon, Notice, Rolling, Sheet, useOnline } from '@nawaina/web';
 import { CityMap, type Point } from '@nawaina/web/map';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { goTo } from './address.ts';
 import {
   type AleppoChange,
@@ -128,14 +128,20 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
     (body) => (signal) => previewAleppoTable({ body, signal }),
     onEnded,
   );
+  /** Known until the next answer, so that the bar at the bottom does not come and go while it is on its way. */
+  const places = useRef(new Map<string, Point>());
+  if (isFresh) {
+    for (const [at, { landmarkId }] of points.entries()) {
+      const place = preview?.places[at];
+      if (place) places.current.set(landmarkId, place);
+    }
+  }
   /** Where each point stands now. One that was moved on its own page is measured anew by the next table. */
   const placeNow = ({ landmarkId, longitude, latitude }: DraftPoint): Point =>
-    (isFresh && preview?.places[points.findIndex((one) => one.landmarkId === landmarkId)]) || {
-      longitude,
-      latitude,
-    };
+    places.current.get(landmarkId) ?? { longitude, latitude };
+  const isTyped = numbersOf(draft) !== numbersOf(saved);
   const isChanged =
-    numbersOf(draft) !== numbersOf(saved) ||
+    isTyped ||
     points.some((point) => {
       const was = saved.points.find(({ landmarkId }) => landmarkId === point.landmarkId);
       return was && isElsewhere(was, placeNow(point));
@@ -381,18 +387,21 @@ function Prices({ tables, person, onApproved, onEnded }: PricesProps) {
               }
             />
           </b>
-          <button
-            type="button"
-            className="save-undo"
-            disabled={isBusy}
-            onClick={() => {
-              setDraft(undefined);
-              setAdding(false);
-              undo();
-            }}
-          >
-            <Text id="undo" />
-          </button>
+          {/* A point that was moved is put back on its own page. */}
+          {isTyped && (
+            <button
+              type="button"
+              className="save-undo"
+              disabled={isBusy}
+              onClick={() => {
+                setDraft(undefined);
+                setAdding(false);
+                undo();
+              }}
+            >
+              <Text id="undo" />
+            </button>
+          )}
           {whole && online && (
             <button type="button" className="save" onClick={() => setAsking(true)}>
               <Text id="reviewAndAnnounce" />

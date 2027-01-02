@@ -13,7 +13,7 @@ import '../customer/cars.dart';
 import '../customer/city_map.dart';
 import '../customer/map_scene.dart';
 import '../customer/pieces.dart';
-import '../customer/ride.dart' show CarType;
+import '../customer/ride.dart' show CarType, RideWay;
 import '../customer/rolling.dart';
 import '../customer/turning.dart';
 import '../generated/look.dart';
@@ -625,7 +625,7 @@ class OfferPage extends StatelessWidget {
                     MapScene(
                       view: [?here, offer.from.spot, offer.to.spot, ...offer.line],
                       room: EdgeInsets.all(isLow ? 22 : 36),
-                      mayLie: true,
+                      mayLie: offer.way != RideWay.azaz,
                       me: here,
                       start: offer.from.spot,
                       end: offer.to.spot,

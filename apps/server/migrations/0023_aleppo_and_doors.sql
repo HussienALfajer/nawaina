@@ -330,8 +330,9 @@ end
 $$;
 create trigger customers_leave_no_questions after update of gone_at on customers for each row
   when (new.gone_at is not null) execute function forget_near_questions();
--- Counts this question, or says from when on the next one is answered.
-create function count_a_near_question(customer uuid) returns timestamptz
+-- Counts this question, or says from when on the next one is answered. An order is one too, but whoever was just told
+-- that a captain is near can still order when that was the last question of the day.
+create function count_a_near_question(customer uuid, is_order boolean) returns timestamptz
 language plpgsql set search_path = '' as $$
 declare
   now_is timestamptz;
@@ -345,7 +346,10 @@ begin
     cross join lateral (
       select asked_at + most.during as opens_at from public.near_questions
       where customer_id = customer and asked_at > now_is - most.during
-      order by asked_at desc offset public.number_setting(most.setting) - 1 limit 1) as one;
+      order by asked_at desc offset public.number_setting(most.setting) - 1
+        + case when is_order and most.setting = 'nearbyQuestionsPerDay'
+            then public.number_setting('nearbyQuestionsPerMinute') else 0 end
+      limit 1) as one;
   if waits_until is null then insert into public.near_questions (customer_id) values (customer); end if;
   return waits_until;
 end

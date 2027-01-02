@@ -139,7 +139,9 @@ function Place({ place: read, others, onSaved, onEnded }: Props) {
   const door = doors.find(({ key }) => key === moving);
 
   const change = (next: Partial<Changes>) => {
-    setKept({ ...changes, ...next });
+    const all = { ...changes, ...next };
+    // What was taken back is no change any more. While a save is on its way it is one again.
+    setKept(isBusy ? all : stillChanged(all, saved));
     forgetFailure();
   };
   const changeDoor = ({ id, name: called }: ShownDoor, next: Changes['doors'][string]) =>
@@ -157,7 +159,8 @@ function Place({ place: read, others, onSaved, onEnded }: Props) {
     else if (door) changeDoor(door, { at: pointOf(to) });
   };
   const add = () => {
-    const called = name.trim();
+    // As the server writes it, so that the saved door is known by its name.
+    const called = name.replace(/\s+/g, ' ').trim();
     const problem = !called
       ? 'needsDoorName'
       : shown.some((one) => one.name === called)
@@ -179,10 +182,19 @@ function Place({ place: read, others, onSaved, onEnded }: Props) {
   const save = async () => {
     const body = {
       ...(changes.place && { place: changes.place }),
-      doors: doors.flatMap(({ id, name: called, isHidden, at }): DoorAnswer[] => {
-        if (!at || (id && !changes.doors[id])) return [];
-        return [{ ...(id ? { id } : { name: called }), ...at, isHidden } as DoorAnswer];
-      }),
+      // Of a door only the half that this person changed: somebody else may have changed the other one.
+      doors: [
+        ...Object.entries(changes.doors).map(
+          ([id, { at, isHidden }]): DoorAnswer => ({
+            id,
+            ...at,
+            ...(isHidden !== undefined && { isHidden }),
+          }),
+        ),
+        ...changes.added.flatMap(({ name: called, at }): DoorAnswer[] =>
+          at ? [{ name: called, ...at, isHidden: false }] : [],
+        ),
+      ],
     };
     await send(
       body,
@@ -197,6 +209,10 @@ function Place({ place: read, others, onSaved, onEnded }: Props) {
       },
     );
   };
+  // What the server has by now is forgotten, or it would undo the next change of somebody else.
+  useEffect(() => {
+    if (!isBusy) setKept((now) => now && stillChanged(now, saved));
+  }, [isBusy, saved, setKept]);
   // Somebody else has added it, or the answer to this person was lost. With the list of now it is a door that moved.
   const isTaken = failure?.problem?.reason === 'door_name_taken';
   const readAgain = useRef(onSaved);

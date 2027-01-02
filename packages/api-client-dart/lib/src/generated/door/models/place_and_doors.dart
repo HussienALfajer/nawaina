@@ -3,7 +3,7 @@
 import '../../home/models/city_place.dart';
 import 'door_answer.dart';
 
-/// The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it.
+/// The first door that is not hidden is the main entrance. What is left out stays as it is, the place and half of a door too: somebody else may have changed it.
 class PlaceAndDoors {
   const PlaceAndDoors({
     this.place,

@@ -16201,7 +16201,7 @@
         "required": [
           "doors"
         ],
-        "description": "The first door that is not hidden is the main entrance. What is left out stays as it is, the place too: somebody else may have moved it."
+        "description": "The first door that is not hidden is the main entrance. What is left out stays as it is, the place and half of a door too: somebody else may have changed it."
       },
       "DoorAnswer": {
         "anyOf": [
@@ -16236,10 +16236,7 @@
           }
         },
         "required": [
-          "id",
-          "longitude",
-          "latitude",
-          "isHidden"
+          "id"
         ]
       },
       "NewDoor": {

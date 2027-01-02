@@ -233,10 +233,16 @@ class World with SafetyWorld {
         if (given != null) change({'state': 'cancelled', 'endedBy': 'customer', 'searchEndsAt': null});
         return _json(200, {'ride': ride});
       case 'POST rides/ID/destination':
-        return _json(
-          201,
-          _quote((ride!['from'] as Map).cast(), body['to'] as Json, ride!['vehicleType'] as String),
+        final quote = _quote(
+          (ride!['from'] as Map).cast(),
+          body['to'] as Json,
+          ride!['vehicleType'] as String,
         );
+        // D-098: between Azaz and Aleppo it is never less than what was agreed.
+        if (quote['aleppo'] != null && (quote['price'] as int) < (ride!['price'] as int)) {
+          quote['price'] = ride!['price'];
+        }
+        return _json(201, quote);
       case 'POST rides/ID/answers':
         if (body['question'] == 'new_destination' && body['answer'] == 'yes') {
           final quote = _quotes[body['quoteId']]!;
@@ -254,7 +260,11 @@ class World with SafetyWorld {
         }
         if (body['question'] == 'stop_reason') {
           change({
-            'stop': {...ride!['stop'] as Json, 'isDisputed': true},
+            'stop': {
+              ...ride!['stop'] as Json,
+              'isAsked': false,
+              if (body['answer'] == 'no') 'isDisputed': true,
+            },
           });
         }
         return _json(200, ride!);

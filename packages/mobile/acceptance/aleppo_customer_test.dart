@@ -24,6 +24,39 @@ Future<Customer> fromAleppo(WidgetTester tester, World world) async {
   return customer;
 }
 
+/// Khaled rides to the garage and got out in the middle of the road, as the captain says.
+Future<World> gotOut(
+  WidgetTester tester, {
+  Brightness setting = Brightness.light,
+  double textSize = 1,
+  bool still = false,
+}) async {
+  final Customer(:world) = await open(
+    tester,
+    world: roadWorld(),
+    setting: setting,
+    textSize: textSize,
+    still: still,
+  );
+  await search(tester);
+  await reach(tester, 'كراجات حلب');
+  await press(tester, 'كراجات حلب');
+  await pull(tester);
+  world
+    ..accept()
+    ..arrive()
+    ..start();
+  await wait(tester, 4000);
+  world
+    ..change({
+      'price': 670_00,
+      'stop': {'reason': 'customer_wants_out', 'isDisputed': false, 'isAsked': true},
+    })
+    ..finish();
+  await wait(tester, 4000);
+  return world;
+}
+
 void main() {
   setUpAll(loadFont);
 
@@ -130,6 +163,53 @@ void main() {
       expect(screen(tester), contains('200'));
       expect(screen(tester), isNot(contains('50 ل.س')));
     });
+
+    testWidgets(
+      'AC-7 whoever reads the price reads what getting out early costs, and all of it in the rules',
+      (tester) async {
+        await open(tester, world: roadWorld());
+        await search(tester);
+        await press(tester, 'كراجات حلب');
+        expect(
+          screen(tester),
+          contains(
+            'إن نزلت قبل وجهتك: داخل حلب تدفع السعر كاملًا، وعلى الطريق سعر الجزء المقطوع ونصف الباقي.',
+          ),
+        );
+        await press(tester, 'متى يزيد السعر؟');
+        expect(screen(tester), contains('إن نزلت قبل وجهتك'));
+        expect(screen(tester), contains('قبل الخروج من أعزاز: 200 ل.س، أو سعر الجزء المقطوع إن كان أكثر.'));
+        expect(screen(tester), contains('إن تعطلت السيارة لا تدفع شيئًا.'));
+        expect(screen(tester), contains('ولا ينقص السعر على هذا الطريق.'));
+      },
+    );
+
+    testWidgets(
+      'AC-7 a part that the owner has changed is read as it is, and inside Azaz there is no such rule',
+      (tester) async {
+        final world = roadWorld();
+        world.priced = (quote, {required to}) {
+          final its = roadPrice(quote, to: to);
+          return its['way'] == 'azaz'
+              ? its
+              : {
+                  ...its,
+                  'terms': {...its['terms'] as Json, 'stopRestPercent': 30},
+                };
+        };
+        await open(tester, world: world);
+        await search(tester);
+        await press(tester, 'كراجات حلب');
+        expect(screen(tester), contains('سعر الجزء المقطوع و30% من الباقي.'));
+        await close(tester);
+
+        await open(tester, world: roadWorld());
+        await search(tester);
+        await press(tester, 'سوق الخضار');
+        expect(screen(tester), contains('متى يزيد السعر؟'));
+        expect(screen(tester), isNot(contains('إن نزلت قبل وجهتك')));
+      },
+    );
 
     testWidgets('AC-12 without internet the places are there, and a price is not invented', (tester) async {
       final world = roadWorld();
@@ -469,6 +549,15 @@ void main() {
       expect(world.ride!['price'], 950_00);
     });
 
+    testWidgets('AC-8 a nearer door costs what was agreed, and the sheet says why', (tester) async {
+      final world = await riding(tester, 'جامعة حلب');
+      await press(tester, 'كراجات حلب');
+      expect(screen(tester), contains('السعر نفسه. على هذا الطريق لا ينقص السعر بتغيير الوجهة.'));
+      await press(tester, 'موافق على 950 ل.س');
+      expect((world.ride!['to'] as Map)['name'], 'كراجات حلب');
+      expect(world.ride!['price'], 950_00);
+    });
+
     testWidgets('AC-8 another kind of ride is refused with words', (tester) async {
       final world = await riding(tester, 'كراجات حلب');
       world.refusals['POST rides/ID/destination'] = (409, {'code': 'other_kind_of_ride'});
@@ -484,6 +573,45 @@ void main() {
       expect((body['to'] as Map)['doorId'], emergency['id']);
       await press(tester, 'موافق على 160 ل.س');
       expect((world.ride!['to'] as Map)['name'], 'باب الإسعاف، $hospitalName');
+    });
+  });
+
+  group('getting out early', () {
+    for (final (button, isDisputed, answer) in [
+      ('نعم، طلبت النزول', false, 'شكرًا. سجّلنا جوابك.'),
+      ('لا، لم أطلب ذلك', true, 'سجّلنا اعتراضك'),
+    ]) {
+      testWidgets('AC-7 the customer is asked whether they wanted it: «$button»', (tester) async {
+        final world = await gotOut(tester);
+        expect(screen(tester), contains('توقفت الرحلة قبل الوجهة'));
+        expect(screen(tester), contains('قال الكابتن إنك طلبت النزول هنا. هل هذا صحيح؟'));
+        expect(says(tester, '670'), isTrue);
+        expect(
+          screen(tester),
+          contains('داخل حلب تدفع السعر كاملًا، وعلى الطريق سعر الجزء المقطوع ونصف الباقي.'),
+        );
+        expect(screen(tester), isNot(contains('سعر الطريق المقطوع فقط')));
+        await press(tester, button);
+        await wait(tester, 1000);
+        final body = world.bodyOf(world.to('POST rides/ID/answers').single);
+        expect(body, {'question': 'stop_reason', 'answer': isDisputed ? 'no' : 'yes'});
+        expect((world.ride!['stop'] as Map)['isDisputed'], isDisputed);
+        expect(screen(tester), contains(answer));
+        expect(shows('نعم، طلبت النزول'), findsNothing);
+      });
+    }
+
+    testWidgets('AC-7 an answer that did not arrive is asked for again', (tester) async {
+      final world = await gotOut(tester);
+      world.isCut = true;
+      await press(tester, 'نعم، طلبت النزول');
+      await wait(tester, 1000);
+      expect(shows('نعم، طلبت النزول'), findsOneWidget);
+      expect(screen(tester), isNot(contains('شكرًا. سجّلنا جوابك.')));
+      world.isCut = false;
+      await press(tester, 'نعم، طلبت النزول');
+      await wait(tester, 1000);
+      expect(screen(tester), contains('شكرًا. سجّلنا جوابك.'));
     });
   });
 
@@ -538,6 +666,28 @@ void main() {
       await complete(tester, 'another destination');
       await press(tester, 'جامعة حلب');
       await complete(tester, 'price of another destination');
+    });
+
+    testWidgets('AC-12 getting out early, ${setting.name}, text × $textSize', (tester) async {
+      final world = await gotOut(tester, setting: setting, textSize: textSize, still: true);
+      await complete(tester, 'asked whether they wanted out');
+      world.isCut = true;
+      await press(tester, 'نعم، طلبت النزول');
+      await wait(tester, 1000);
+      await complete(tester, 'the answer did not arrive');
+      world.isCut = false;
+      await press(tester, 'نعم، طلبت النزول');
+      await wait(tester, 1000);
+      await complete(tester, 'wanted out');
+    });
+
+    testWidgets('AC-12 the rules of the road, ${setting.name}, text × $textSize', (tester) async {
+      await open(tester, world: roadWorld(), setting: setting, textSize: textSize, still: true);
+      await search(tester);
+      await reach(tester, 'جامعة حلب');
+      await press(tester, 'جامعة حلب');
+      await press(tester, 'متى يزيد السعر؟');
+      await complete(tester, 'rules of the road');
     });
 
     testWidgets('AC-12 back from Aleppo, ${setting.name}, text × $textSize', (tester) async {

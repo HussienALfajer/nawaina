@@ -32,9 +32,10 @@ final published = [
   _point(university, metres: 49_100, taxi: 950_00, private: 800_00),
 ];
 
-Json termsOf({required int penalty}) => {
+Json termsOf({required int penalty, int? rest}) => {
   ...{'freeMinutes': 5, 'minutePrice': 5_00, 'mostMinutes': 15, 'mostWaiting': 70_00},
   ...{'freeCancelMinutes': 2, 'lateMinutes': 5, 'penalty': penalty},
+  'stopRestPercent': ?rest,
 };
 
 bool isInAleppo(Json point) => (point['latitude'] as num) < 36.28;
@@ -57,7 +58,7 @@ Json roadPrice(Json quote, {required Json to}) {
       'metres': (point['metres'] as int) + further,
       'minutes': 55,
     },
-    ...{'price': costs + further * 3, 'terms': termsOf(penalty: 200_00)},
+    ...{'price': costs + further * 3, 'terms': termsOf(penalty: 200_00, rest: 50)},
     'aleppo': {
       ...{'point': point['name'], 'pointPrice': costs},
       ...{'furtherMetres': further, 'furtherPrice': further * 3},

@@ -2,7 +2,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'aleppo_world.dart' show garage, emergency;
+import 'aleppo_world.dart' show emergency, garage, termsOf;
 import 'captain_test.dart' show typeCode;
 import 'captain_world.dart';
 import 'customer_test.dart' show complete;
@@ -29,6 +29,7 @@ Future<CaptainApp> atWork(
 }
 
 const road = {'metres': 46_200, 'minutes': 55};
+final rules = termsOf(penalty: 200_00, rest: 50);
 
 void main() {
   setUpAll(customer.loadFont);
@@ -70,7 +71,7 @@ void main() {
     tester,
   ) async {
     final CaptainApp(:world, :phone) = await atWork(tester);
-    world.order(to: toGarage, price: 900_00, more: {...road, 'way': 'to_aleppo'});
+    world.order(to: toGarage, price: 900_00, more: {...road, 'way': 'to_aleppo', 'terms': rules});
     await wait(tester, 1500);
     await press(tester, 'أقبل الرحلة');
     await wait(tester, 1000);
@@ -83,7 +84,7 @@ void main() {
     };
     world.change({
       'priceAlong': [
-        for (final (part, price) in [(0.0, 100_00), (.1, 100_00), (.3, 270_00), (.4, 360_00), (1.0, 900_00)])
+        for (final (part, price) in [(0.0, 200_00), (.1, 200_00), (.3, 580_00), (.4, 630_00), (1.0, 900_00)])
           {...on(part), 'price': price},
       ],
     });
@@ -92,9 +93,16 @@ void main() {
     await phone.standAt(on(.31));
     world.cut();
     await press(tester, 'توقفنا قبل الوجهة');
+    expect(
+      screen(tester),
+      contains(
+        'داخل حلب السعر كاملًا، وعلى الطريق سعر الجزء المقطوع ونصف الباقي. ونسأل الزبون إن كان هذا صحيحًا',
+      ),
+    );
     await press(tester, 'الزبون يريد النزول هنا');
     await wait(tester, 900);
-    expect(screen(tester), contains('270'));
+    expect(screen(tester), contains('580'));
+    expect(screen(tester), contains('نزل الزبون قبل الوجهة. هذا السعر بحسب قاعدة طريق حلب.'));
     expect(screen(tester), isNot(contains('900')));
   });
 
@@ -140,7 +148,7 @@ void main() {
         from: atDoor,
         to: toGarage,
         price: 900_00,
-        more: {...road, 'way': 'to_aleppo'},
+        more: {...road, 'way': 'to_aleppo', 'terms': rules},
       );
       await wait(tester, 1500);
       await complete(tester, 'offer to Aleppo');
@@ -152,6 +160,11 @@ void main() {
       await wait(tester, 1000);
       await typeCode(tester, world.code);
       await complete(tester, 'driving to Aleppo');
+      await press(tester, 'توقفنا قبل الوجهة');
+      await complete(tester, 'why we stopped on the road');
+      await press(tester, 'الزبون يريد النزول هنا');
+      await wait(tester, 900);
+      await complete(tester, 'got out on the road');
     });
   }
 }

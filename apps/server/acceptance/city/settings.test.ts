@@ -33,6 +33,7 @@ const START = {
   aleppoPickupMaxMetres: 6000,
   aleppoOfferSeconds: 30,
   aleppoSearchSeconds: 180,
+  aleppoStopRestPercent: 50,
   noShowMinutes: 5,
   startCodeTries: 5,
   signInCodeMinutes: 5,

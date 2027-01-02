@@ -5,6 +5,7 @@ import { startTestEnvironment, type TestEnvironment } from '@nawaina/test-enviro
 import {
   addPlace,
   announced,
+  chosen,
   drawAleppo,
   GARAGE,
   HOUSE_FURTHER,
@@ -16,7 +17,22 @@ import {
   UNIVERSITY,
 } from '@nawaina/test-environment/aleppo';
 import { importPlaces, nextInSyria } from '@nawaina/test-environment/city';
-import { at, good, newCustomer, openCity, order } from '@nawaina/test-environment/rides';
+import { ask } from '@nawaina/test-environment/phones';
+import {
+  accept,
+  act,
+  answerOf,
+  at,
+  good,
+  HERE,
+  newCaptain,
+  newCustomer,
+  openCity,
+  order,
+  rideOf,
+  ring,
+  works,
+} from '@nawaina/test-environment/rides';
 import { openAccount, type Staff } from '@nawaina/test-environment/staff';
 import type { Page } from '@playwright/test';
 import { fits, test as inCity, map, mapIsReady } from './city.ts';
@@ -579,6 +595,69 @@ test('AC-6 the three numbers of an order to Aleppo are settings of their own', a
   await fits(page);
   await page.goto(new URL('/log', page.url()).href);
   await expect(page.getByRole('table').locator('tbody tr').first()).toContainText('أبعد كابتن يصله طلب حلب');
+});
+
+test('AC-7 the part of the rest is a setting: less begins at once, more at midnight, and it is read as a sentence', async ({
+  page,
+  nawaina,
+  inside,
+  owner: _,
+}) => {
+  await inside('owner', '/settings');
+  const part = field(page, 'من باقي السعر عند النزول على طريق حلب');
+  await expect(part).toHaveValue('50');
+  await expect(
+    page.getByText('داخل حلب يدفع السعر كاملًا، وعلى الطريق المقطوع وهذا الجزء من الباقي'),
+  ).toBeVisible();
+  const now = async () =>
+    (await nawaina.query<{ value: number }>(`select setting_at('aleppoStopRestPercent') as value`))[0]?.value;
+  await part.fill('40');
+  await button(page, 'احفظ').click();
+  await expect.poll(now).toBe(40);
+  await part.fill('60');
+  await button(page, 'احفظ').click();
+  await expect(page.getByText(/منتصف الليل/).first()).toBeVisible();
+  expect(await now()).toBe(40);
+  await fits(page);
+});
+
+test('AC-7 the page of a ride says that nobody confirmed a stop, and that a new door kept the agreed price', async ({
+  page,
+  nawaina,
+  inside,
+  owner,
+}) => {
+  await page.setViewportSize(PHONE);
+  const aleppo = await openAleppo(nawaina, owner);
+  const [khaled, ahmad] = [await newCustomer(nawaina), await newCaptain(nawaina)];
+  await works(nawaina, ahmad, HERE);
+  const quote = await priceOf(nawaina, khaled, { to: chosen(aleppo.airport) });
+  const { id } = good(await order(nawaina, khaled, quote.id)) as { id: string };
+  const offer = await ring(nawaina, ahmad);
+  good(await accept(nawaina, ahmad, offer.id));
+  good(await act(nawaina, ahmad, id, 'arrive'));
+  const other = good(
+    await ask(nawaina, 'POST', `rides/${id}/destination`, { token: khaled.token, body: { to: GARAGE } }),
+  );
+  good(
+    await answerOf(nawaina, khaled, id, { question: 'new_destination', answer: 'yes', quoteId: other.id }),
+  );
+  const { code } = good(await rideOf(nawaina, khaled, id));
+  good(await act(nawaina, ahmad, id, 'start', { code }));
+  const { price } = good(await act(nawaina, ahmad, id, 'stop', { reason: 'customer_wants_out' }));
+  expect(price).toBe(200_00);
+  good(await act(nawaina, ahmad, id, 'finish', { received: price }));
+  await inside('owner', `/rides/${id}`);
+  await expect(page.getByText('لم يؤكد الزبون أنه طلب النزول. اتصل به واسأله.')).toBeVisible();
+  const how = page.getByRole('region', { name: 'السعر وكيف حُسب' });
+  await expect(how).toContainText('السعر المتفق عليه لا ينقص بتغيير الوجهة');
+  await expect(how).toContainText('+200');
+  await expect(how).toContainText('نزل الزبون قبل الوجهة، والسعر بحسب قاعدة طريق حلب.');
+  await fits(page);
+  good(await answerOf(nawaina, khaled, id, { question: 'stop_reason', answer: 'yes' }));
+  await page.reload();
+  await expect(page.getByText('أكّد الزبون أنه طلب النزول')).toBeVisible();
+  await expect(page.getByText('لم يؤكد الزبون أنه طلب النزول. اتصل به واسأله.')).toHaveCount(0);
 });
 
 test('AC-1 the page of a ride to Aleppo says what its price is made of', async ({
